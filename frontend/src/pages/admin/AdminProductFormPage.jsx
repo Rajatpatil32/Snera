@@ -44,6 +44,7 @@ const emptyForm = {
   placement: null,
   designColors: [], // [{ mockup, name, hex, isDefault, image? }]
   // ── SEO ──────────────────────────────────────────────────────────────────
+  slug: '',          // URL slug — blank on create = generated from the name
   seo: {
     metaTitle: '',
     metaDescription: '',
@@ -52,6 +53,7 @@ const emptyForm = {
     ogTitle: '',
     ogDescription: '',
     canonicalUrl: '',
+    imageAlt: '',    // alt-text base for the product images (blank = product name + colour)
     noIndex: false,
   },
 };
@@ -391,6 +393,7 @@ export default function AdminProductFormPage() {
           ogTitle: p.seo?.ogTitle || '',
           ogDescription: p.seo?.ogDescription || '',
           canonicalUrl: p.seo?.canonicalUrl || '',
+          imageAlt: p.seo?.imageAlt || '',
           noIndex: p.seo?.noIndex || false,
         },
       });
@@ -935,9 +938,6 @@ export default function AdminProductFormPage() {
               className="btn btn-ghost"
               style={{ fontSize: '.62rem', padding: '.45rem .9rem' }}
               onClick={() => {
-                const slug = form.name
-                  ? `/product/${form.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`
-                  : '/product/product-slug';
                 setForm(f => ({
                   ...f,
                   seo: {
@@ -946,7 +946,7 @@ export default function AdminProductFormPage() {
                     metaDescription: f.seo.metaDescription || (f.description?.slice(0, 155) || ''),
                     ogTitle: f.seo.ogTitle || `${f.name} | SNERA`,
                     ogDescription: f.seo.ogDescription || (f.description?.slice(0, 200) || ''),
-                    canonicalUrl: f.seo.canonicalUrl || `https://snera.in${slug}`,
+                    // canonicalUrl is left blank on purpose: blank = automatic, always correct.
                   },
                 }));
               }}
@@ -959,7 +959,7 @@ export default function AdminProductFormPage() {
           <div style={{ background: 'var(--off)', border: '1px solid var(--sand)', padding: '1.1rem 1.25rem', marginBottom: '1.5rem' }}>
             <div style={{ fontSize: '.58rem', letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--stone)', marginBottom: '.75rem' }}>Google Search Preview</div>
             <div style={{ fontSize: '.78rem', color: '#1a7340', marginBottom: '.15rem' }}>
-              snera.in/product/{form.name ? form.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') : 'product-slug'}
+              snera.in/product/{form.slug || (form.name ? form.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') : 'product-slug')}
             </div>
             <div style={{ fontSize: '1.05rem', color: '#1a0dab', marginBottom: '.2rem', lineHeight: 1.3 }}>
               {(form.seo.metaTitle || form.name || 'Product Title — SNERA').slice(0, 60)}
@@ -986,6 +986,32 @@ export default function AdminProductFormPage() {
                     : <span style={{ color: 'var(--accent)' }}>⚠ Add focus keyword to Meta Title for better ranking</span>}
                 </div>
               )}
+            </div>
+
+            {/* URL slug */}
+            <div className="form-group">
+              <label className="form-label">🔗 URL Slug
+                <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0, color: 'var(--stone)', marginLeft: '.4rem' }}>— snera.in/product/<b>{form.slug || '…'}</b></span>
+              </label>
+              <input className="form-input" value={form.slug || ''}
+                onChange={e => setForm(f => ({ ...f, slug: e.target.value.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') }))}
+                placeholder={isEdit ? '' : 'leave blank to generate from the name'} />
+              <div style={{ fontSize: '.64rem', color: 'var(--stone)', marginTop: '.3rem' }}>
+                {isEdit ? 'Changing this is safe: the old URL automatically redirects (301) to the new one.' : 'Lowercase letters, numbers and hyphens.'}
+              </div>
+            </div>
+
+            {/* Image alt text */}
+            <div className="form-group">
+              <label className="form-label">🖼 Image Alt Text
+                <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0, color: 'var(--stone)', marginLeft: '.4rem' }}>— describe the product</span>
+              </label>
+              <input className="form-input" value={form.seo.imageAlt || ''}
+                onChange={e => setForm(f => ({ ...f, seo: { ...f.seo, imageAlt: e.target.value } }))}
+                placeholder="blank = product name + colour (+ view number)" />
+              <div style={{ fontSize: '.64rem', color: 'var(--stone)', marginTop: '.3rem' }}>
+                The colour name and photo number are appended automatically so every image gets a unique alt text.
+              </div>
             </div>
 
             {/* Meta Title */}

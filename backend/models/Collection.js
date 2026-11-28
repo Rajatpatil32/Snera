@@ -7,6 +7,9 @@ const collectionSchema = new mongoose.Schema({
   image:        String,
   imageAspectRatio: { type: String, enum: ['9:16', '16:9'], default: '16:9' }, // controls how the banner image is framed on the homepage
   icon:         String,
+  // Homepage tab this collection belongs to. '' = detect automatically from the name
+  // (mug / keychain / bag … → gifts, everything else → apparel). Set explicitly to override.
+  group:        { type: String, enum: ['', 'apparel', 'gifts'], default: '' },
   products:     [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
   isActive:     { type: Boolean, default: true },
   isFeatured:   { type: Boolean, default: false },

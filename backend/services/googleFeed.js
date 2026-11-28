@@ -1,0 +1,114 @@
+/**
+ * googleFeed.js — Google Merchant Center product feed (RSS 2.0 + g: namespace).
+ *
+ * Built from live product data: prices (incl. per-size add-ons and compare/sale price),
+ * stock (colour/size sold-out flags), images and URLs always match the storefront.
+ * One <item> per purchasable variant (colour × size), grouped with <g:item_group_id>.
+ * Product-level facts only — shipping and tax are configured in Merchant Center itself.
+ *
+ * NOT implemented here (and not claimed): Merchant Center approval. That needs an account,
+ * domain verification and a scheduled-fetch data source pointing at /api/feed/google.xml.
+ */
+const seo = require('./seo');
+
+const xmlEscape = (v) =>
+  String(v == null ? '' : v)
+    // strip characters that are illegal in XML 1.0
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+
+const money = (n) => `${Number(n).toFixed(2)} ${seo.CURRENCY}`;
+const isHttps = (u) => /^https:\/\//i.test(u || '');
+
+/**
+ * Only mapped when it is certain; otherwise omitted so Google classifies the item itself.
+ * <g:product_type> (the store's own category) is always sent.
+ */
+function googleCategory(product) {
+  const text = `${product.name} ${product.category} ${(product.tags || []).join(' ')}`.toLowerCase();
+  if (/\bt-?shirts?\b|\btees?\b|\btshirts?\b/.test(text)) return 'Apparel & Accessories > Clothing > Shirts & Tops';
+  return null;
+}
+
+const tag = (name, value) => (value === null || value === undefined || value === '' ? '' : `<g:${name}>${xmlEscape(value)}</g:${name}>`);
+
+function buildItems(product) {
+  const base = seo.buildProductSeo(product);
+  const variants = seo.getVariants(product);
+  const colours = seo.getColours(product);
+  const id = String(product._id);
+  const gender = product.gender === 'Men' ? 'male' : product.gender === 'Women' ? 'female' : 'unisex';
+  const description = (seo.clean(product.description) || base.description).slice(0, 5000);
+  const category = googleCategory(product);
+  const apparel = seo.isApparel(product); // gender / age_group only make sense for clothing
+  const items = [];
+  const problems = [];
+
+  for (const v of variants) {
+    const colour = v.colourIndex != null ? colours[v.colourIndex] : null;
+    // Images: this colour's photos first, then the rest of the gallery.
+    const own = colour ? colour.images.map(seo.absMedia) : [];
+    const all = [...own, ...base.images.map((i) => i.url)].filter(isHttps);
+    const gallery = [...new Set(all)];
+    if (!gallery.length) { problems.push(`${v.sku}: no https image`); continue; }
+
+    const qs = [];
+    if (v.colourIndex != null && colours.length > 1) qs.push(`colour=${v.colourIndex}`);
+    if (v.size) qs.push(`size=${encodeURIComponent(v.size)}`);
+    const link = `${base.url}${qs.length ? `?${qs.join('&')}` : ''}`;
+
+    const name = seo.clean(product.name);
+    const title = (v.colour && !name.toLowerCase().includes(v.colour.toLowerCase()) ? `${name} – ${v.colour}` : name).slice(0, 150);
+
+    const onSale = v.comparePrice && v.comparePrice > v.price;
+    items.push(`
+    <item>
+      ${tag('id', v.sku)}
+      <title>${xmlEscape(title)}</title>
+      <description>${xmlEscape(description)}</description>
+      <link>${xmlEscape(link)}</link>
+      ${tag('image_link', gallery[0])}
+      ${gallery.slice(1, 11).map((u) => tag('additional_image_link', u)).join('')}
+      ${tag('availability', v.inStock ? 'in_stock' : 'out_of_stock')}
+      ${tag('price', money(onSale ? v.comparePrice : v.price))}
+      ${onSale ? tag('sale_price', money(v.price)) : ''}
+      ${tag('brand', seo.BRAND)}
+      ${tag('condition', 'new')}
+      ${tag('identifier_exists', 'no')}
+      ${tag('item_group_id', variants.length > 1 ? id : '')}
+      ${tag('color', v.colour)}
+      ${tag('size', v.size)}
+      ${apparel ? tag('gender', gender) : ''}
+      ${apparel ? tag('age_group', 'adult') : ''}
+      ${tag('material', seo.clean(product.fabric))}
+      ${tag('product_type', seo.clean(product.category))}
+      ${tag('google_product_category', category)}
+    </item>`);
+  }
+  return { items, problems };
+}
+
+/** @param {object[]} products ACTIVE, indexable products (lean objects) */
+function buildGoogleFeed(products) {
+  const all = [];
+  const skipped = [];
+  for (const p of products) {
+    if (!p.slug || !(Number(p.price) > 0)) { skipped.push({ id: String(p._id), reason: 'missing slug or price' }); continue; }
+    const { items, problems } = buildItems(p);
+    all.push(...items);
+    problems.forEach((reason) => skipped.push({ id: String(p._id), reason }));
+  }
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
+  <channel>
+    <title>${seo.BRAND}</title>
+    <link>${xmlEscape(seo.SITE_URL)}</link>
+    <description>${seo.BRAND} product feed</description>${all.join('')}
+  </channel>
+</rss>`;
+  return { xml, count: all.length, skipped };
+}
+
+module.exports = { buildGoogleFeed, googleCategory };

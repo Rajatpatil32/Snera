@@ -56,7 +56,16 @@ app.use('/api/design',   require('./routes/design'));
 //   /api/sitemap/pages.xml
 //   /api/sitemap/products.xml
 // robots.txt points to: /api/sitemap.xml (serves index directly)
-app.use('/api/sitemap',  require('./routes/sitemap'));
+const sitemapRoutes = require('./routes/sitemap');
+// The index must be reachable at /sitemap.xml and /api/sitemap.xml — a router mounted at
+// /api/sitemap does NOT match '/api/sitemap.xml', so these are mounted explicitly.
+app.get(['/sitemap.xml', '/api/sitemap.xml'], sitemapRoutes.sitemapIndex);
+app.use('/api/sitemap',  sitemapRoutes);
+
+// SEO: prerender manifest (used at frontend build time) + Google Shopping product feed
+app.use('/api/seo',  require('./routes/seo'));
+app.use('/api/feed', require('./routes/feed'));
+app.use('/api/enquiries', require('./routes/enquiries'));  // homepage enquiry form → email (WhatsApp redirect is client-side)
 
 app.use('/api/blog',        require('./routes/blog'));
 app.use('/api/collections', require('./routes/collection'));

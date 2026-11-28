@@ -1,14 +1,12 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { CartProvider } from './context/CartContext';
-import AdminCollectionsPage  from './pages/admin/AdminCollectionsPage';
-import AdminSeoPage from './pages/admin/AdminSeoPage';
-
 // Layout
 import Navbar      from './components/Navbar';
 import Footer      from './components/Footer';
 import CartDrawer  from './components/CartDrawer';
+import EnquiryChat from './components/EnquiryChat';
 import Toast       from './components/Toast';
 
 // Public pages
@@ -31,26 +29,28 @@ import SizeGuidePage      from './pages/SizeGuidePage';
 import CareGuidePage      from './pages/CareGuidePage';
 
 // Admin pages
-import AdminLoginPage        from './pages/admin/AdminLoginPage';
-import AdminLayout           from './pages/admin/AdminLayout';
-import AdminDashboard        from './pages/admin/AdminDashboard';
-import AdminOrdersPage       from './pages/admin/AdminOrdersPage';
-import AdminOrderDetailPage  from './pages/admin/AdminOrderDetailPage';
-import AdminProductsPage     from './pages/admin/AdminProductsPage';
-import AdminProductFormPage  from './pages/admin/AdminProductFormPage';
-import AdminImagesPage       from './pages/admin/AdminImagesPage';
-import AdminMockupsPage      from './pages/admin/AdminMockupsPage';
 import NotFoundPage          from './pages/NotFoundPage';
 
 import BlogListPage          from './pages/Bloglistpage';
 import BlogDetailPage        from './pages/Blogdetailpage';
 import CollectionDetailPage  from './pages/Collectiondetailpage';
-import AdminBlogPage         from './pages/admin/Adminblogpage';
-import AdminBlogFormPage     from './pages/admin/Adminblogformpage';
-import AdminCollectionFormPage from './pages/admin/Admincollectionsformpage';
-import AdminProductImportPage  from './pages/admin/Adminproductimportpage';
- 
 
+// Admin screens are code-split: shoppers and crawlers never download the admin bundle.
+const AdminCollectionsPage = lazy(() => import('./pages/admin/AdminCollectionsPage'));
+const AdminSeoPage = lazy(() => import('./pages/admin/AdminSeoPage'));
+const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'));
+const AdminOrderDetailPage = lazy(() => import('./pages/admin/AdminOrderDetailPage'));
+const AdminProductsPage = lazy(() => import('./pages/admin/AdminProductsPage'));
+const AdminProductFormPage = lazy(() => import('./pages/admin/AdminProductFormPage'));
+const AdminImagesPage = lazy(() => import('./pages/admin/AdminImagesPage'));
+const AdminMockupsPage = lazy(() => import('./pages/admin/AdminMockupsPage'));
+const AdminBlogPage = lazy(() => import('./pages/admin/Adminblogpage'));
+const AdminBlogFormPage = lazy(() => import('./pages/admin/Adminblogformpage'));
+const AdminCollectionFormPage = lazy(() => import('./pages/admin/Admincollectionsformpage'));
+const AdminProductImportPage = lazy(() => import('./pages/admin/Adminproductimportpage'));
 // Storefront wrapper — includes Navbar, Footer, Cart
 function StoreLayout({ children }) {
   return (
@@ -59,6 +59,7 @@ function StoreLayout({ children }) {
       <main>{children}</main>
       <Footer />
       <CartDrawer />
+      <EnquiryChat />   {/* guided "Tell us what you need" chat → WhatsApp, on every storefront page */}
       <Toast />
     </>
   );
@@ -69,6 +70,7 @@ export default function App() {
     <HelmetProvider>
       <CartProvider>
         <BrowserRouter>
+          <Suspense fallback={<div className="page-loader"><div className="loader-ring"/></div>}>
           <Routes>
 
             {/* ── Public / Storefront ── */}
@@ -153,6 +155,7 @@ export default function App() {
             }/>
 
           </Routes>
+          </Suspense>
         </BrowserRouter>
       </CartProvider>
     </HelmetProvider>

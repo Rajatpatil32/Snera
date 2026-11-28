@@ -1,34 +1,28 @@
 # ── SNERA robots.txt ────────────────────────────────────────────────────────
 # https://snera.in/robots.txt
 
-# ── Allow all crawlers ───────────────────────────────────────────────────────
+# ── All crawlers (Google, Bing, Google Images/Shopping, AI search bots …) ────
 User-agent: *
 Allow: /
-Allow: /shop
-Allow: /product/
-Allow: /custom
-Allow: /custom/
-Allow: /privacy-policy
-Allow: /refund-policy
-Allow: /terms
-Allow: /shipping-policy
-Allow: /contact
-Allow: /track-order
 
-# ── Disallow private / non-indexable routes ───────────────────────────────────
+# Private / transactional / non-indexable routes
 Disallow: /admin
-Disallow: /admin/
 Disallow: /checkout
 Disallow: /order-success
-Disallow: /api/
-Disallow: /uploads/
+Disallow: /track-order
 
-# ── Disallow duplicate filter-param URLs (canonical = /shop) ─────────────────
-# NOTE: ?q= is NOT disallowed — it powers the WebSite SearchAction sitelinks
-# search box. Disallowing it would break that rich-result feature.
-Disallow: /*?category=*
-Disallow: /*?gender=*
-Disallow: /*?colour=*
+# The API is not for crawling — but the sitemaps and the Shopping feed live under it
+Disallow: /api/
+Allow: /api/sitemap
+Allow: /api/feed/google.xml
+
+# Duplicate filter / tracking-parameter URLs (canonical = /shop, /product/<slug>)
+# Note: product images (/uploads/, CDN) are deliberately NOT blocked.
+Disallow: /*?category=
+Disallow: /*?gender=
+Disallow: /*?colour=
+Disallow: /*?color=
+Disallow: /*?size=
 
 # ── AI crawlers — explicitly allowed for AI search / answer engines ──────────
 User-agent: GPTBot
@@ -61,7 +55,7 @@ Allow: /
 User-agent: Bytespider
 Allow: /
 
-# ── Crawl-delay for less aggressive bots ──────────────────────────────────────
+# ── Crawl-delay for aggressive SEO-tool bots ─────────────────────────────────
 User-agent: SemrushBot
 Crawl-delay: 10
 
@@ -79,4 +73,7 @@ User-agent: BLEXBot
 Disallow: /
 
 # ── Sitemap ───────────────────────────────────────────────────────────────────
-Sitemap: https://snera.in/api/sitemap.xml
+# Served live by the API (always current). A sitemap on another host is valid when it is
+# referenced from this robots.txt. If /api on snera.in is proxied to the backend, you may
+# switch this to https://snera.in/api/sitemap.xml.
+Sitemap: https://snera-1.onrender.com/sitemap.xml

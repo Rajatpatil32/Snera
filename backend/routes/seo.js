@@ -1,0 +1,30 @@
+/**
+ * seo.js — SEO data endpoints.
+ *
+ *   GET /api/seo/manifest   Everything frontend/scripts/prerender.js needs to generate static,
+ *                           crawlable HTML for every public page (head tags, JSON-LD, body
+ *                           snapshot) plus 301 (renamed slug) and 410 (archived product) rules.
+ *                           Contains only public data.
+ */
+const router     = require('express').Router();
+const Product    = require('../models/Product');
+const Collection = require('../models/Collection');
+const { buildManifest } = require('../services/seoRender');
+
+const PRODUCT_FIELDS = 'name slug slugHistory category gender price comparePrice description fabric careInstructions sizes sizePricing soldSizes colorGroups images designMode designColors isActive isFeatured tags seo';
+
+router.get('/manifest', async (req, res) => {
+  try {
+    const [products, collections] = await Promise.all([
+      Product.find({}).select(PRODUCT_FIELDS).sort({ createdAt: -1 }).lean(),
+      Collection.find({ isActive: true }).select('name slug description image seo products displayOrder group').sort({ displayOrder: 1, name: 1 }).lean(),
+    ]);
+    res.set('Cache-Control', 'no-store');
+    res.json(buildManifest(products, collections));
+  } catch (err) {
+    console.error('[seo/manifest]', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+module.exports = router;

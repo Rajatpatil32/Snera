@@ -55,10 +55,10 @@ export default function ShopPage() {
   };
 
   const canonicalUrl = `${SITE}/shop`;
-  const categoryLabel = catParam !== 'All' ? catParam : 'All Custom Apparel';
+  const categoryLabel = catParam !== 'All' ? catParam : 'All Products';
   const genderLabel   = genderParam !== 'All' ? ` for ${genderParam}` : '';
-  const shopTitle     = `${categoryLabel}${genderLabel} | Customizable T-Shirts | SNERA`;
-  const shopDesc      = 'Browse SNERA\'s collection of customizable t-shirts and premium apparel. 220 GSM heavyweight cotton made in India. Free shipping above ₹999.';
+  const shopTitle     = `${categoryLabel}${genderLabel} | Custom T-Shirts & Personalised Gifts | SNERA`;
+  const shopDesc      = 'Browse SNERA\'s custom t-shirts and personalised gifts. Design your own and get it delivered across India. Free shipping above ₹999.';
 
   const shopCrumbs = [
     { name: 'Home', url: '/' },

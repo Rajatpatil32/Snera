@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
@@ -9,6 +9,7 @@ export default function ProductDetailPage() {
   const { slug }              = useParams();
   const [searchParams]        = useSearchParams();
   const navigate              = useNavigate();
+  const location              = useLocation();
   const { dispatch, toast }   = useCart();
 
   const [product,   setProduct]   = useState(null);
@@ -32,6 +33,11 @@ export default function ProductDetailPage() {
     API.get(`/products/${slug}`)
       .then(r => {
         const p = r.data;
+        // Old URL (slug renamed in Admin): API still returns the product — move to the current URL.
+        if (p.slug && p.slug !== slug) {
+          navigate(`/product/${p.slug}${location.search}`, { replace: true });
+          return;
+        }
         // Design-mode products bake one composite image per colour on the
         // server; present them through the same colorGroups shape the rest
         // of this page already knows how to render.
@@ -54,7 +60,10 @@ export default function ProductDetailPage() {
         const group     = hasGroups ? p.colorGroups[initColour] : null;
         const soldSizes = group?.soldSizes || p.soldSizes || [];
         const first     = (p.sizes || []).find(s => !soldSizes.includes(s));
-        setSelSize(first || '');
+        // Variant deep-link (?size=M) — used by Google Shopping feed landing pages
+        const sizeParam = searchParams.get('size');
+        const wanted    = sizeParam && (p.sizes || []).includes(sizeParam) && !soldSizes.includes(sizeParam) ? sizeParam : null;
+        setSelSize(wanted || first || '');
       })
       .catch(err => { if (err.response?.status === 404) setNotFound(true); })
       .finally(() => setLoading(false));
@@ -74,6 +83,8 @@ export default function ProductDetailPage() {
   if (loading) return <div style={{ paddingTop:'var(--nav-h)' }}><div className="page-loader"><div className="loader-ring"/></div></div>;
   if (notFound || !product) return (
     <div style={{ paddingTop:'var(--nav-h)', textAlign:'center', padding:'8rem 2rem' }}>
+      {/* Never let a missing/archived product be indexed (the host answers 404/410 where it can) */}
+      <SEOHead title="Product not found | SNERA" description="This product is no longer available. Browse the SNERA collection." url={`https://snera.in/product/${slug}`} noindex={true} />
       <h1 style={{ fontFamily:'var(--serif)', fontSize:'2rem', fontWeight:300, marginBottom:'1rem' }}>Product not found</h1>
       <Link to="/shop" className="btn btn-dark">Back to Shop</Link>
     </div>
@@ -115,37 +126,43 @@ export default function ProductDetailPage() {
   };
 
   // ── SEO ────────────────────────────────────────────────────────────────────
-  const crumbs = [
+  // The API returns `seoMeta` (generated server-side from the real product data — the same
+  // values baked into the prerendered HTML). Fallbacks keep older API versions working.
+  const sm = product.seoMeta;
+
+  const crumbs = sm?.breadcrumbs || [
     { name: 'Home', url: '/' },
     { name: 'Shop', url: '/shop' },
-    { name: product.category, url: '/shop' },
+    { name: product.category, url: `/shop?category=${encodeURIComponent(product.category)}` },
     { name: product.name, url: `/product/${product.slug}` },
   ];
 
-  // CHANGED: title now includes "Buy" + "Online" for purchase-intent search queries.
-  // e.g. "Buy Ivory Relaxed Tee Online | Tops | SNERA"
-  // Admin seo.metaTitle override takes priority when set.
-  const seoTitle = product.seo?.metaTitle
+  const seoTitle = sm?.title || product.seo?.metaTitle
     || `Buy ${product.name} Online | ${product.category} | SNERA`;
 
-  // CHANGED: richer meta description fallback with fabric, sizes, and free-shipping hook.
-  // Admin seo.metaDescription override takes priority when set.
-  const metaDescription = product.seo?.metaDescription
+  const metaDescription = sm?.description || product.seo?.metaDescription
     || (product.description
       ? `Buy ${product.name} online at SNERA. ${product.description.slice(0, 100)}. ${product.fabric ? `Made from ${product.fabric}. ` : ''}Free shipping above ₹999.`
       : `Buy ${product.name} online at SNERA — premium Indian fashion. ${product.fabric ? `Made from ${product.fabric}. ` : ''}Available in ${(product.sizes || []).join(', ')}. Free shipping above ₹999.`);
 
-  // Primary image for OG
-  const ogImg = (() => {
+  const ogImg = sm?.og?.image || (() => {
     const imgs = (product.colorGroups?.find(g => g.isDefault) || product.colorGroups?.[0])?.images || product.images || [];
-    return imgs[0] ? (imgs[0].startsWith('http') ? imgs[0] : `https://snera.in${imgs[0]}`) : 'https://snera.in/og-image.jpg';
+    return imgs[0] ? (imgs[0].startsWith('http') ? imgs[0] : `https://snera.in${imgs[0]}`) : 'https://snera.in/images/og-image.webp';
   })();
 
+  // Alt text: admin override / generated text from the server, with the old text as fallback.
+  const altFor = (src, fallback) => sm?.images?.find(i => i.url === getImageUrl(src))?.alt || fallback;
+
+  // SEOHead only receives the values the server already validated (never the raw canonical override).
+  const headProduct = sm
+    ? { price: product.price, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og.title, ogDescription: sm.og.description } }
+    : product;
+
   // schemas comes from useSEO — this is the ONLY place product JSON-LD is built.
-  // SEOHead no longer builds its own productSchema.
   const schemas = useSEO({
     type: 'product',
     product,
+    productJsonLd: sm?.jsonLd?.product,
     breadcrumbs: crumbs,
     pageUrl: `/product/${product.slug}`,
     pageName: seoTitle,
@@ -160,19 +177,25 @@ export default function ProductDetailPage() {
         title={seoTitle}
         description={metaDescription}
         url={`https://snera.in/product/${product.slug}`}
+        canonical={sm?.canonical}
+        noindex={sm ? !sm.indexable : false}
         image={ogImg}
-        product={product}
+        product={headProduct}
         schemas={schemas}
       />
 
       <div style={{ paddingTop:'var(--nav-h)' }}>
         <div className="container" style={{ paddingTop:'.75rem' }}>
-          <div className="breadcrumb">
-            <Link to="/">Home</Link><span>/</span>
-            <Link to="/shop">Shop</Link><span>/</span>
-            <Link to={`/shop?category=${product.category}`}>{product.category}</Link><span>/</span>
-            <span style={{ color:'var(--ink)' }}>{product.name}</span>
-          </div>
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            {crumbs.map((c, i) => (
+              <React.Fragment key={c.url + i}>
+                {i > 0 && <span>/</span>}
+                {i === crumbs.length - 1
+                  ? <span style={{ color:'var(--ink)' }}>{c.name}</span>
+                  : <Link to={c.url}>{c.name}</Link>}
+              </React.Fragment>
+            ))}
+          </nav>
         </div>
 
         <div className="container" style={{ paddingBottom:'5rem' }}>
@@ -185,7 +208,9 @@ export default function ProductDetailPage() {
                 {images[activeImg] ? (
                   <img
                     src={getImageUrl(images[activeImg])}
-                    alt={`${product.name}${activeGroup ? ` — ${activeGroup.name}` : ''} view ${activeImg+1}`}
+                    alt={altFor(images[activeImg], `${product.name}${activeGroup ? ` — ${activeGroup.name}` : ''} view ${activeImg+1}`)}
+                    width="900" height="1200"
+                    fetchpriority="high" decoding="async"
                     style={{ width:'100%', height:'100%', objectFit:'cover' }}
                   />
                 ) : (
@@ -222,7 +247,7 @@ export default function ProductDetailPage() {
                         cursor:'pointer', background:'none', transition:'border-color var(--t)',
                       }}
                     >
-                      <img src={getImageUrl(img)} alt={`${product.name}${activeGroup ? ` ${activeGroup.name}` : ''} — view ${i + 1}`} loading="lazy" decoding="async" style={{ width:'100%', height:'100%', objectFit:'cover' }}/>
+                      <img src={getImageUrl(img)} alt={altFor(img, `${product.name}${activeGroup ? ` ${activeGroup.name}` : ''} — view ${i + 1}`)} width="64" height="86" loading="lazy" decoding="async" style={{ width:'100%', height:'100%', objectFit:'cover' }}/>
                     </button>
                   ))}
                 </div>

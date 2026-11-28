@@ -19,7 +19,7 @@ const IG = 'https://www.instagram.com/snera.store/';
 
 // ─── Image URL helper ─────────────────────────────────────────────────────────
 function absImg(path) {
-  if (!path) return `${SITE}/og-image.jpg`;
+  if (!path) return `${SITE}/images/og-image.webp`;
   if (path.startsWith('http')) return path;
   return `${SITE}${path}`;
 }
@@ -220,7 +220,7 @@ export function productSchema(product) {
       name: BRAND,
       '@id': `${SITE}/#organization`,
     },
-    image: allImages.length ? allImages.map(absImg) : [`${SITE}/og-image.jpg`],
+    image: allImages.length ? allImages.map(absImg) : [`${SITE}/images/og-image.webp`],
     // ── aggregateRating: shows star ratings in Google search results ───────────
     // Requires avgRating (Number 1–5) and reviewCount (Number) on the product.
     // Add these fields to the Product model and populate them from user reviews.
@@ -445,6 +445,7 @@ export function speakableSchema(pageUrl, selectors = ['h1', 'h2', '.speakable'])
 export default function useSEO({
   type = 'webpage',
   product = null,
+  productJsonLd = null,   // server-generated Product/ProductGroup JSON-LD (preferred when the API provides it)
   products = [],
   breadcrumbs = [],
   pageUrl = '/',
@@ -486,7 +487,7 @@ export default function useSEO({
   }
 
   if (type === 'product' && product) {
-    schemas.push(productSchema(product));
+    schemas.push(productJsonLd || productSchema(product));
     schemas.push(faqSchema(product));
     schemas.push(speakableSchema(`/product/${product.slug}`, ['h1', '.product-desc', '.speakable']));
   }

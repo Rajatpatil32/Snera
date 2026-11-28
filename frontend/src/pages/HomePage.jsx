@@ -4,9 +4,16 @@ import API from '../utils/api';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
 import ProductCard from '../components/ProductCard';
+import { groupOf } from '../utils/collectionGroup';
 import { useReveal } from '../hooks/useReveal';
 
 const WA_NUMBER = '919826992021';
+
+// ── Homepage tabs: apparel vs gifts (grouping rule lives in utils/collectionGroup.js) ──
+const GROUPS = [
+  { key: 'apparel', label: 'Custom T-Shirts & Apparel', blurb: 'Tees, hoodies and more — printed on demand with your design.' },
+  { key: 'gifts',   label: 'Personalised Gifts',        blurb: 'Mugs, keychains, cases and more — made personal for someone special.' },
+];
 
 const CATEGORIES = ['Custom Oversized Tee', 'Classic Fit Tee', 'Polo T-Shirt', 'Custom Hoodie', 'Drop Shoulder Tee', 'Custom Tank Top', 'Custom Mug', 'Custom Keychain', 'Custom Phone Case', 'Custom Tote Bag', 'Other Custom Item'];
 
@@ -515,6 +522,7 @@ export default function HomePage() {
   const [shelves, setShelves] = useState([]);
   const [shelvesLoading, setShelvesLoading] = useState(true);
   const [blogs, setBlogs] = useState([]);
+  const [activeTab, setActiveTab] = useState(() => (typeof window !== 'undefined' && window.location.hash === '#gifts') ? 'gifts' : '');
 
   useEffect(() => {
     API.get('/collections').then(async (r) => {
@@ -538,17 +546,33 @@ export default function HomePage() {
 
   useReveal();
 
+  // Tabs: only groups that actually have products; the first present group is the default.
+  const presentGroups = GROUPS.filter(g => shelves.some(s => groupOf(s.collection) === g.key));
+  const activeKey = presentGroups.some(g => g.key === activeTab) ? activeTab : (presentGroups[0]?.key || 'apparel');
+  const showTabs = presentGroups.length > 1;
+  // Hero "Personalised Gifts" button: switch to the Gifts tab and bring the tabs into view
+  const showGifts = () => {
+    setActiveTab('gifts');
+    setTimeout(() => document.getElementById('shop-by-category')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
+  const perGroup = {};
+  const shelfView = shelves.map(s => {
+    const key = groupOf(s.collection);
+    perGroup[key] = perGroup[key] || 0;
+    return { ...s, key, gi: perGroup[key]++ };
+  });
+
   return (
     <>
       <SEOHead
-        title="Custom T-Shirt Printing India — On Demand, No Minimum | SNERA"
-        description="On-demand custom t-shirt printing in India with SNERA. Design your own tee. Upload your design, choose premium 220 GSM cotton, and get it printed and delivered across India. Free shipping above ₹999."
+        title="Custom T-Shirts & Personalised Gifts in India | SNERA"
+        description="Design your own custom t-shirts and personalised gifts with SNERA. Printed on demand, no minimum order, delivered across India. Free shipping above ₹999."
         url="https://snera.in"
         schemas={useSEO({
           type: 'home',
           pageUrl: '/',
-          pageName: 'Custom T-Shirt Printing India — On Demand, No Minimum | SNERA',
-          pageDescription: 'On-demand custom t-shirt printing in India with SNERA. Design your own tee. Upload your design, choose premium 220 GSM cotton, and get it printed and delivered across India.',
+          pageName: 'Custom T-Shirts & Personalised Gifts in India | SNERA',
+          pageDescription: 'Design your own custom t-shirts and personalised gifts with SNERA. Printed on demand, no minimum order, delivered across India. Free shipping above ₹999.',
           breadcrumbs: [{ name: 'Home', url: '/' }],
         })}
       />
@@ -582,7 +606,7 @@ export default function HomePage() {
         }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '.6rem', padding: '.4rem .9rem', background: 'var(--white)', borderRadius: '30px', border: '1px solid rgba(108,92,231,.18)', boxShadow: '0 4px 14px rgba(108,92,231,.08)', marginBottom: '1.75rem', width: 'fit-content', opacity: 0, animation: 'fadeUp .8s var(--ease) .2s forwards' }}>
             <span style={{ fontSize: '.7rem' }}>✨</span>
-            <span style={{ fontSize: '.68rem', letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--accent2)', fontWeight: 700 }}>On-Demand T-Shirt Printing · India</span>
+            <span style={{ fontSize: '.68rem', letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--accent2)', fontWeight: 700 }}>Custom T-Shirts & Personalised Gifts · India</span>
           </div>
 
           <div style={{ marginBottom: '1.5rem' }}>
@@ -590,9 +614,9 @@ export default function HomePage() {
               fontFamily: 'var(--sans)', fontWeight: 700,
               fontSize: 'clamp(2.8rem,6.2vw,5.5rem)', lineHeight: 1.05, letterSpacing: '-.03em', color: 'var(--ink)'
             }}>
-              <span className="h-line"><span style={{ animationDelay: '.30s' }}>DESIGN.</span></span>
-              <span className="h-line"><span style={{ animationDelay: '.45s' }}><span className="gradient-text">PRINT. WEAR.</span></span></span>
-              <span className="h-line"><span style={{ animationDelay: '.60s' }}>YOUR WAY.</span></span>
+              <span className="h-line"><span style={{ animationDelay: '.30s' }}>PERSONALISE</span></span>
+              <span className="h-line"><span style={{ animationDelay: '.45s' }}><span className="gradient-text">ANYTHING.</span></span></span>
+              <span className="h-line"><span style={{ animationDelay: '.60s' }}>WEAR IT. GIFT IT.</span></span>
             </h1>
           </div>
 
@@ -600,13 +624,18 @@ export default function HomePage() {
             fontSize: '1rem', color: 'var(--stone2)', lineHeight: 1.75, maxWidth: '40ch', marginBottom: '2.5rem',
             opacity: 0, animation: 'fadeUp .9s var(--ease) .48s forwards'
           }}>
-            SNERA prints custom t-shirts on demand — design your own, no minimum order, printed on 220 GSM heavyweight cotton and delivered across India in 5–7 days.
+            Custom t-shirts and personalised gifts, printed on demand — design your own, no minimum order, delivered across India in 5–7 days.
           </p>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem', flexWrap: 'wrap', opacity: 0, animation: 'fadeUp .9s var(--ease) .62s forwards' }}>
             <a href="#concept" className="btn btn-gradient btn-pulse" style={{ padding: '1rem 2.2rem', fontSize: '.78rem' }}>
               ✨ Design Your Tee Now
             </a>
+            {presentGroups.some(g => g.key === 'gifts') && (
+              <button type="button" onClick={showGifts} className="btn btn-outline" style={{ padding: '.95rem 2rem', fontSize: '.75rem' }}>
+                🎁 Personalised Gifts
+              </button>
+            )}
             <Link to="/shop" className="btn btn-outline" style={{ padding: '.95rem 2rem', fontSize: '.75rem' }}>
               Browse Collection
             </Link>
@@ -647,8 +676,8 @@ export default function HomePage() {
             border: '1px solid var(--sand)'
           }}>
             <img
-              src="https://suvidhasetu.netraa.co.in/uploads/hero.webp"
-              alt="SNERA Custom T-Shirts"
+              src="https://suvidhasetu.netraa.co.in/uploads/landing_page_section.webp"
+              alt="SNERA custom t-shirts and personalised gifts"
               loading="eager"
               fetchPriority="high"
               style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 15%' }}
@@ -712,14 +741,49 @@ export default function HomePage() {
         </>
       )}
 
-      {shelves.map((shelf, idx) => (
+      {/* Tabs — keeps gifts and apparel apart so visitors never have to scroll past the other kind.
+          Both groups stay in the page (the inactive one is just hidden), so all links remain crawlable. */}
+      {showTabs && (
+        <section className="sect" id="shop-by-category" style={{ borderTop: '1px solid var(--sand)', background: 'var(--white)', paddingBottom: 0 }} aria-label="Shop by category">
+          <div className="container" style={{ textAlign: 'center' }}>
+            <span className="label" style={{ paddingLeft: 0 }}>Shop by category</span>
+            <div role="tablist" aria-label="Product categories" style={{ display: 'flex', gap: '.75rem', justifyContent: 'center', flexWrap: 'wrap', marginTop: '1rem' }}>
+              {presentGroups.map(g => (
+                <button
+                  key={g.key}
+                  type="button"
+                  role="tab"
+                  id={`tab-${g.key}`}
+                  aria-selected={activeKey === g.key}
+                  aria-controls={`panel-${g.key}`}
+                  onClick={() => setActiveTab(g.key)}
+                  className={`btn ${activeKey === g.key ? 'btn-dark' : 'btn-outline'}`}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+            <p style={{ marginTop: '1rem', color: 'var(--stone)' }}>
+              {GROUPS.find(g => g.key === activeKey)?.blurb}{' '}
+              <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('snera:open-chat'))}
+                style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer', font: 'inherit', color: 'inherit', borderBottom: '1px solid currentColor' }}>Can’t find it? Ask us →</button>
+            </p>
+          </div>
+        </section>
+      )}
+
+      {shelfView.map((shelf) => (
         <React.Fragment key={shelf.collection._id}>
         <section
           className="sect"
+          id={shelf.gi === 0 ? `panel-${shelf.key}` : undefined}
+          role={showTabs && shelf.gi === 0 ? 'tabpanel' : undefined}
+          aria-labelledby={showTabs && shelf.gi === 0 ? `tab-${shelf.key}` : undefined}
           style={{
             borderTop: '1px solid var(--sand)',
-            background: idx % 2 === 0 ? 'var(--off)' : 'var(--white)',
+            background: shelf.gi % 2 === 0 ? 'var(--off)' : 'var(--white)',
             position: 'relative', overflow: 'hidden',
+            display: showTabs && shelf.key !== activeKey ? 'none' : undefined,
           }}
         >
           {/* Watermark */}
@@ -775,7 +839,7 @@ export default function HomePage() {
             </div>
           </div>
         </section>
-        {idx === 0 && <PromoVideo />}
+        {shelf.gi === 0 && shelf.key === activeKey && <PromoVideo />}
         </React.Fragment>
       ))}
 

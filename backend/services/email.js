@@ -364,7 +364,33 @@ async function sendShippingNotification(order) {
   }
 }
 
+// ─── Homepage enquiry → SNERA inbox ───────────────────────────────────────────
+// The customer is also sent to WhatsApp, but a wa.me link only pre-fills the chat — they still have to
+// press Send. This email makes sure the lead is never lost if they don't.
+async function sendEnquiryNotification(enquiry) {
+  const to = process.env.ENQUIRY_TO || 'contact@snera.in';
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rows = [['Name', enquiry.name], ['Phone', enquiry.phone], ['Interested in', enquiry.interest], ['Quantity', enquiry.quantity], ['Message', enquiry.message], ['Page', enquiry.page]]
+    .filter(([, v]) => v)
+    .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#777">${k}</td><td>${esc(v)}</td></tr>`).join('');
+  const html = `<h3>New website enquiry</h3><table>${rows}</table><p style="color:#777">Sent from the snera.in chat box. The customer was also redirected to WhatsApp.</p>`;
+  const subject = `New website enquiry — ${enquiry.name || enquiry.message.slice(0, 40)}`;
+
+  if (process.env.BREVO_API_KEY) {
+    try {
+      await api.sendTransacEmail({ sender: { email: process.env.EMAIL_FROM, name: 'SNERA' }, to: [{ email: to }], subject, htmlContent: html });
+      return true;
+    } catch (err) { console.error('✗ Brevo enquiry email failed, trying SMTP:', err.message); }
+  }
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) { console.log('⚠ Email not configured — enquiry email skipped'); return false; }
+  try {
+    await createTransporter().sendMail({ from: process.env.EMAIL_FROM, to, subject, html });
+    return true;
+  } catch (err) { console.error('✗ Enquiry email failed:', err.message); return false; }
+}
+
 module.exports = {
+  sendEnquiryNotification,
   sendOrderConfirmation,
   sendShippingNotification,
   getCourierTrackingUrl,

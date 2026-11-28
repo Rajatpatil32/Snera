@@ -9,6 +9,7 @@ const emptyForm = {
   imageAspectRatio: '16:9', // controls how the banner shows on the homepage
   icon: '',
   displayOrder: 0,
+  group: '',            // '' = auto-detect, or 'apparel' / 'gifts' (homepage tab)
   isActive: true,
   isFeatured: false,
   products: [],
@@ -57,6 +58,7 @@ export default function AdminCollectionFormPage() {
           imageAspectRatio: col.imageAspectRatio || '16:9',
           icon:         col.icon         || '',
           displayOrder: col.displayOrder || 0,
+          group:        col.group        || '',
           isActive:     col.isActive     ?? true,
           isFeatured:   col.isFeatured   || false,
           products:     (col.products || []).map(p => p._id || p),
@@ -354,6 +356,17 @@ export default function AdminCollectionFormPage() {
                   <input style={input} type="number" value={form.displayOrder}
                     onChange={e => set('displayOrder', Number(e.target.value))} min={0} />
                   <p style={{ fontSize: '.62rem', color: '#bbb', marginTop: '.25rem' }}>Lower number = shown first — controls the order of shelves on the homepage and the category list in Shop/Nav.</p>
+                </div>
+
+                {/* Homepage tab */}
+                <div>
+                  <label style={label}>Homepage Tab</label>
+                  <select style={input} value={form.group || ''} onChange={e => set('group', e.target.value)}>
+                    <option value="">Automatic (detect from the collection name)</option>
+                    <option value="apparel">Custom T-Shirts &amp; Apparel</option>
+                    <option value="gifts">Personalised Gifts</option>
+                  </select>
+                  <p style={{ fontSize: '.62rem', color: '#bbb', marginTop: '.25rem' }}>The homepage shows apparel and gifts in separate tabs. Names containing mug, keychain, case, bag, bottle… are treated as gifts automatically; pick a tab here to override.</p>
                 </div>
 
                 {/* Active toggle */}

@@ -1,0 +1,146 @@
+/**
+ * prerender.js — runs automatically after `npm run build` (npm "postbuild").
+ *
+ * The app is a client-side React SPA on static hosting, so crawlers that do not execute
+ * JavaScript (and many AI/social bots) would otherwise receive an empty shell. This script:
+ *
+ *   1. Fetches GET {API}/seo/manifest  (head tags, JSON-LD and a crawlable HTML snapshot for
+ *      the home page, /shop, every collection and every active product — generated from the
+ *      live database by backend/services/seo*.js).
+ *   2. Writes one static HTML file per URL into build/  (e.g. build/product/<slug>.html).
+ *      React is unchanged: it replaces the snapshot as soon as it mounts.
+ *   3. Saves the pristine, un-prerendered shell as build/_shell.html (fallback for SPA routes).
+ *   4. Writes the 301 (renamed slug) and 410 (archived product) rules into build/.htaccess.
+ *
+ * Config (env):
+ *   PRERENDER_API_URL   Backend API base, e.g. https://snera-1.onrender.com/api
+ *                       (default: REACT_APP_API_URL from .env.production)
+ *   PRERENDER_STRICT    "true" = fail the build if the API is unreachable (default: warn & continue)
+ *   PRERENDER_SKIP      "true" = skip entirely
+ *
+ * Never required for the site to work: if anything fails the normal SPA build is left intact.
+ */
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const BUILD = path.join(ROOT, 'build');
+const STRICT = String(process.env.PRERENDER_STRICT).toLowerCase() === 'true';
+
+const log = (m) => console.log(`[prerender] ${m}`);
+function bail(msg) {
+  console.warn(`[prerender] ⚠ ${msg}`);
+  if (STRICT) process.exit(1);
+  console.warn('[prerender] Continuing with the plain SPA build (no pre-rendered pages).');
+  process.exit(0);
+}
+
+function apiBase() {
+  if (process.env.PRERENDER_API_URL) return process.env.PRERENDER_API_URL.replace(/\/+$/, '');
+  for (const f of ['.env.production.local', '.env.production', '.env']) {
+    const file = path.join(ROOT, f);
+    if (!fs.existsSync(file)) continue;
+    const m = fs.readFileSync(file, 'utf8').match(/^REACT_APP_API_URL\s*=\s*(.+)$/m);
+    if (m) return m[1].trim().replace(/\/+$/, '');
+  }
+  return null;
+}
+
+async function fetchManifest(base) {
+  // Render's free tier may need a while to wake up — retry with a long timeout.
+  let lastErr;
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 70000);
+      const res = await fetch(`${base}/seo/manifest`, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+      clearTimeout(t);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch (err) {
+      lastErr = err;
+      log(`attempt ${attempt} failed (${err.message})${attempt < 4 ? ' — retrying' : ''}`);
+      await new Promise((r) => setTimeout(r, 4000 * attempt));
+    }
+  }
+  throw lastErr;
+}
+
+// Tags the page-specific <head> replaces. The shell's generic defaults must go, otherwise every
+// page would carry the homepage's title/description/OG tags as well.
+const SHELL_DEFAULTS = [
+  /<title>[\s\S]*?<\/title>\s*/i,
+  /<meta\s+name="description"[^>]*>\s*/gi,
+  /<meta\s+name="keywords"[^>]*>\s*/gi,
+  /<meta\s+name="robots"[^>]*>\s*/gi,
+  /<meta\s+name="googlebot"[^>]*>\s*/gi,
+  /<link\s+rel="canonical"[^>]*>\s*/gi,
+  /<link\s+rel="alternate"\s+hreflang[^>]*>\s*/gi,
+  /<meta\s+property="og:[^"]*"[^>]*>\s*/gi,
+  /<meta\s+name="twitter:[^"]*"[^>]*>\s*/gi,
+];
+
+/** Marks every injected tag so the app can drop it on boot (Helmet then owns the live <head>). */
+const markTags = (head) => head.replace(/<(title|meta|link|script)\b/g, '<$1 data-prerender="1"');
+
+function inject(shell, page) {
+  let html = shell;
+  SHELL_DEFAULTS.forEach((re) => { html = html.replace(re, ''); });
+  html = html.replace('</head>', () => `    ${markTags(page.head)}\n  </head>`); // function form: content may contain '$'
+  // Snapshot sits beside the boot loader (a fixed white overlay), so visitors see no unstyled
+  // flash; React replaces everything inside #root on mount. Visitors with JS disabled see the
+  // snapshot because the noscript style hides the loader.
+  html = html.replace(/(<div id="root">\s*<div id="boot-loader">[\s\S]*?<\/div>)/, (m) => m + page.body);
+  html = html.replace('</head>', '    <noscript><style>#boot-loader{display:none!important}</style></noscript>\n  </head>');
+  return html;
+}
+
+function outFile(pagePath) {
+  if (pagePath === '/') return path.join(BUILD, 'index.html');
+  return path.join(BUILD, `${pagePath.replace(/^\/+/, '')}.html`);
+}
+
+const BEGIN = '# BEGIN SNERA PRERENDER (generated — do not edit)';
+const END = '# END SNERA PRERENDER';
+
+function writeHtaccess(manifest) {
+  const file = path.join(BUILD, '.htaccess');
+  if (!fs.existsSync(file)) { log('no build/.htaccess found (public/.htaccess missing?) — 301/410 rules skipped'); return; }
+  const esc = (p) => p.replace(/^\//, '').replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+  const rules = [
+    ...(manifest.redirects || []).map((r) => `RewriteRule ^${esc(r.from)}/?$ ${r.to} [R=301,L]`),
+    ...(manifest.gone || []).map((p) => `RewriteRule ^${esc(p)}/?$ - [G,L]`),
+  ];
+  const block = `${BEGIN}\n${rules.join('\n')}\n${END}`;
+  let content = fs.readFileSync(file, 'utf8');
+  const re = new RegExp(`${BEGIN.replace(/[()]/g, '\\$&')}[\\s\\S]*?${END}`);
+  content = re.test(content) ? content.replace(re, block) : content.replace('# @@PRERENDER_RULES@@', block);
+  fs.writeFileSync(file, content);
+  log(`.htaccess: ${manifest.redirects.length} × 301, ${manifest.gone.length} × 410`);
+}
+
+(async () => {
+  if (String(process.env.PRERENDER_SKIP).toLowerCase() === 'true') return log('skipped (PRERENDER_SKIP=true)');
+  if (!fs.existsSync(path.join(BUILD, 'index.html'))) return bail('build/index.html not found — run `npm run build` first');
+  const base = apiBase();
+  if (!base) return bail('no API URL (set PRERENDER_API_URL or REACT_APP_API_URL)');
+
+  log(`fetching ${base}/seo/manifest`);
+  let manifest;
+  try { manifest = await fetchManifest(base); } catch (err) { return bail(`API unreachable: ${err.message}`); }
+  if (!manifest || !Array.isArray(manifest.pages) || !manifest.pages.length) return bail('manifest was empty');
+
+  const shellPath = path.join(BUILD, '_shell.html');
+  if (!fs.existsSync(shellPath)) fs.copyFileSync(path.join(BUILD, 'index.html'), shellPath);
+  const shell = fs.readFileSync(shellPath, 'utf8');
+
+  let n = 0;
+  for (const page of manifest.pages) {
+    const file = outFile(page.path);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, inject(shell, page));
+    n += 1;
+  }
+  writeHtaccess(manifest);
+  log(`✓ wrote ${n} pre-rendered pages (${manifest.pages.filter((p) => p.path.startsWith('/product/')).length} products)`);
+})().catch((err) => bail(err.stack || err.message));

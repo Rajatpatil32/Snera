@@ -5,6 +5,7 @@
  * AFTER the DB operation succeeds. They never block or throw to the caller.
  */
 const { syncProduct, updateProduct, deleteProduct } = require('./googleMerchant');
+const { triggerRebuild } = require('./rebuildHook');
 
 function logHook(event, productId, err) {
   console.log(JSON.stringify({
@@ -18,6 +19,7 @@ function logHook(event, productId, err) {
 
 // Call after product CREATE
 function onProductCreated(product) {
+  triggerRebuild('product.created');   // regenerate static SEO pages (no-op unless configured)
   if (!product.isActive) return;
   setImmediate(async () => {
     try {
@@ -31,6 +33,7 @@ function onProductCreated(product) {
 
 // Call after product UPDATE
 function onProductUpdated(product) {
+  triggerRebuild('product.updated');
   setImmediate(async () => {
     try {
       if (product.isActive) {
@@ -48,6 +51,7 @@ function onProductUpdated(product) {
 
 // Call after product DELETE
 function onProductDeleted(productId) {
+  triggerRebuild('product.deleted');
   setImmediate(async () => {
     try {
       logHook('product.deleted → merchant.delete', productId);

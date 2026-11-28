@@ -1,11 +1,14 @@
 const router  = require('express').Router();
 const slugify = require('slugify');
 const Product = require('../models/Product');
+const Collection = require('../models/Collection');
 const TshirtMockup = require('../models/TshirtMockup');
 const auth    = require('../middleware/auth');
 const { onProductCreated, onProductUpdated, onProductDeleted } = require('../services/productHooks');
 const { composeDesign } = require('../services/compose');
 const { smartUpload } = require('../services/ftp');
+const { buildProductSeo, toSlug } = require('../services/seo');
+const { triggerRebuild } = require('../services/rebuildHook');
 
 // ─── Bake each designColors[] entry (design + global mockup) into a flat image ──
 // Runs on create/update whenever the product is in designMode, so the admin
@@ -64,12 +67,36 @@ router.get('/', async (req, res) => {
   }
 });
 
-// GET /api/products/:slug — single product by slug
+// Canonical overrides (Admin → SEO) are only honoured when they point at another ACTIVE product.
+async function activeSlugSet(product) {
+  const set = new Set([product.slug]);
+  const m = String((product.seo && product.seo.canonicalUrl) || '').match(/\/product\/([^/?#]+)/);
+  if (m && m[1] !== product.slug && await Product.exists({ slug: m[1], isActive: true })) set.add(m[1]);
+  return set;
+}
+
+// Product as plain JSON + generated SEO data (title, description, canonical, JSON-LD …).
+// Additive: existing consumers of this endpoint simply ignore `seoMeta`.
+async function withSeoMeta(product) {
+  const [collection, activeSlugs] = await Promise.all([
+    Collection.findOne({ name: product.category, isActive: true }).select('name slug').lean(),
+    activeSlugSet(product),
+  ]);
+  const obj = product.toObject();
+  obj.seoMeta = buildProductSeo(obj, { collection, activeSlugs });
+  return obj;
+}
+
+// GET /api/products/:slug — single product by slug.
+// An OLD slug (renamed in Admin) still resolves; the storefront sees product.slug !== requested slug
+// and redirects to the new URL (the static-host layer answers old URLs with a real 301, see .htaccess).
 router.get('/:slug', async (req, res) => {
   try {
-    const product = await Product.findOne({ slug: req.params.slug, isActive: true });
+    const { slug } = req.params;
+    let product = await Product.findOne({ slug, isActive: true });
+    if (!product) product = await Product.findOne({ slugHistory: slug, isActive: true });
     if (!product) return res.status(404).json({ error: 'Product not found' });
-    res.json(product);
+    res.json(await withSeoMeta(product));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -81,10 +108,11 @@ router.get('/:slug', async (req, res) => {
 router.post('/', auth, async (req, res) => {
   try {
     const { name } = req.body;
-    const base = slugify(name, { lower: true, strict: true });
+    // Admin may type a custom URL slug; otherwise it is generated from the name.
+    const base = toSlug(req.body.slug) || slugify(name, { lower: true, strict: true });
     let slug = base; let n = 1;
     while (await Product.findOne({ slug })) slug = `${base}-${n++}`;
-    const product = await Product.create({ ...req.body, slug });
+    const product = await Product.create({ ...req.body, slug, slugHistory: [] });
     await bakeDesignColors(product);   // 🎨 compose design onto each selected mockup
     onProductCreated(product);   // 🔁 auto-sync to Google Merchant
     res.status(201).json(product);
@@ -96,14 +124,32 @@ router.post('/', auth, async (req, res) => {
 // PUT /api/products/:id — update
 router.put('/:id', auth, async (req, res) => {
   try {
-    const product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const update = { ...req.body };
+    ['_id', '__v', 'createdAt', 'updatedAt', 'slugHistory', 'seoMeta'].forEach(k => delete update[k]);
+
+    // Slug edit: keep the old slug so its URL can 301 to the new one, and never create duplicates.
+    if ('slug' in update) {
+      const existing = await Product.findById(req.params.id).select('slug slugHistory');
+      if (!existing) return res.status(404).json({ error: 'Product not found' });
+      const next = toSlug(update.slug);
+      if (!next || next === existing.slug) {
+        delete update.slug;
+      } else {
+        const clash = await Product.exists({ slug: next, _id: { $ne: existing._id } });
+        if (clash) return res.status(409).json({ error: `The URL slug "${next}" is already used by another product` });
+        update.slug = next;
+        update.slugHistory = [...new Set([...(existing.slugHistory || []), existing.slug])].filter(s => s !== next);
+      }
+    }
+
+    const product = await Product.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
     if (!product) return res.status(404).json({ error: 'Product not found' });
     // Only re-bake when the design, its placement, or the colour list changed —
     // avoids re-compositing on unrelated edits (price, description, etc.)
     if (product.designMode && ('designUrl' in req.body || 'placement' in req.body || 'designColors' in req.body)) {
       await bakeDesignColors(product);
     }
-    onProductUpdated(product);   // 🔁 auto-sync to Google Merchant
+    onProductUpdated(product);   // 🔁 auto-sync to Google Merchant + storefront rebuild hook
     res.json(product);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -198,6 +244,7 @@ router.post('/admin/bulk-import', auth, async (req, res) => {
         results.push({ status: 'error', name: p.name, error: err.message });
       }
     }
+    triggerRebuild('bulk-import');
     res.json({ results });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
@@ -234,6 +281,7 @@ router.post('/admin/bulk-price-update', auth, async (req, res) => {
     });
 
     await Product.bulkWrite(ops);
+    triggerRebuild('bulk-price-update');
     res.json({ success: true, updated: ops.length });
   } catch (err) {
     res.status(500).json({ error: err.message });

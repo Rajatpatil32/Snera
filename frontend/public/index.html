@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
 
-    <!-- ── Viewport & Mobile SEO ─────────────────────────────────────────── -->
+    <!-- ── Viewport & Mobile ─────────────────────────────────────────────── -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1C1B18" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -12,96 +12,90 @@
     <meta name="apple-mobile-web-app-title" content="SNERA" />
     <meta name="format-detection" content="telephone=no" />
 
-    <!-- ── Primary SEO (fallback — react-helmet-async overrides per page) ── -->
-    <title>Custom T-Shirt Printing India — On Demand, No Minimum | SNERA</title>
-    <meta name="description" content="On-demand custom t-shirt printing in India. Design your own tee, printed on 220 GSM cotton — no minimum order, delivered in 5–7 days. Free shipping above ₹999." />
-    <meta name="keywords" content="customizable t-shirt, custom t-shirt India, design your own t-shirt, custom printed t-shirt online, personalised t-shirt India, SNERA, premium fashion India, minimal clothing, Indian fashion, buy clothes online India" />
+    <!-- ── Default SEO (generic fallback) ─────────────────────────────────────
+         Every page gets its own title / description / canonical / Open Graph / JSON-LD:
+           • at build time  → scripts/prerender.js bakes them into each page's static HTML
+           • in the browser → react-helmet-async (src/components/SEOHead.jsx)
+         The values below only apply to routes that have neither. They mirror the homepage.
+         NOTE: canonical, hreflang and og:url are deliberately NOT set here — a fixed homepage
+         canonical in this shared file would mark EVERY page as a duplicate of the homepage. -->
+    <title>Custom T-Shirts &amp; Personalised Gifts in India | SNERA</title>
+    <meta name="description" content="Design your own custom t-shirts and personalised gifts with SNERA. Printed on demand, no minimum order, delivered across India. Free shipping above ₹999." />
+    <meta name="keywords" content="custom t-shirt India, personalised gifts India, design your own t-shirt, custom printed gifts, personalised mugs, SNERA" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="googlebot" content="index, follow" />
-    <!-- ── Canonical & hreflang ──────────────────────────────────────────── -->
-    <link rel="canonical" href="https://snera.in" />
-    <link rel="alternate" hreflang="en-IN" href="https://snera.in" />
-    <link rel="alternate" hreflang="x-default" href="https://snera.in" />
 
-    <!-- ── Performance: LCP hero preload ─────────────────────────────────── -->
-    <link rel="preload" as="image" href="/images/hero.webp" type="image/webp" fetchpriority="high" />
-
-    <!-- ── Geo ───────────────────────────────────────────────────────────── -->
-    <meta name="geo.region"   content="IN" />
-    <meta name="language"     content="English" />
+    <!-- ── Language / region ─────────────────────────────────────────────── -->
+    <meta name="geo.region" content="IN" />
     <meta name="content-language" content="en-IN" />
 
     <!-- ── Open Graph ────────────────────────────────────────────────────── -->
-    <meta property="og:type"        content="website" />
-    <meta property="og:title"       content="Custom T-Shirt Printing India — On Demand | SNERA" />
-    <meta property="og:description" content="On-demand custom t-shirt printing in India. Design your own tee, no minimum order, delivered in 5–7 days." />
-    <meta property="og:image"       content="https://snera.in/images/og-image.webp" />
-    <meta property="og:image:width"  content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:type"         content="website" />
+    <meta property="og:title"        content="Custom T-Shirts &amp; Personalised Gifts in India | SNERA" />
+    <meta property="og:description"  content="Design your own custom t-shirts and personalised gifts. Printed on demand, no minimum order, delivered across India." />
+    <meta property="og:image"        content="https://snera.in/images/og-image.webp" />
+    <meta property="og:image:width"  content="1254" />
+    <meta property="og:image:height" content="1254" />
     <meta property="og:image:type"   content="image/webp" />
-    <meta property="og:url"         content="https://snera.in" />
-    <meta property="og:site_name"   content="SNERA" />
-    <meta property="og:locale"      content="en_IN" />
+    <meta property="og:site_name"    content="SNERA" />
+    <meta property="og:locale"       content="en_IN" />
 
-    <!-- ── Twitter Card ──────────────────────────────────────────────────── -->
+    <!-- ── Twitter / X Card ──────────────────────────────────────────────── -->
     <meta name="twitter:card"        content="summary_large_image" />
     <meta name="twitter:site"        content="@snera_official" />
-    <meta name="twitter:title"       content="Custom T-Shirt Printing India — On Demand | SNERA" />
-    <meta name="twitter:description" content="On-demand custom t-shirt printing in India. Design your own tee, no minimum order, delivered in 5–7 days." />
+    <meta name="twitter:title"       content="Custom T-Shirts &amp; Personalised Gifts in India | SNERA" />
+    <meta name="twitter:description" content="Design your own custom t-shirts and personalised gifts. Printed on demand, no minimum order, delivered across India." />
     <meta name="twitter:image"       content="https://snera.in/images/og-image.webp" />
 
-    <!-- ── Performance: DNS prefetch + Preconnect ────────────────────────── -->
-    <!-- Reduces connection latency for critical external origins -->
-    <link rel="dns-prefetch"    href="//fonts.googleapis.com" />
-    <link rel="dns-prefetch"    href="//fonts.gstatic.com" />
-    <link rel="dns-prefetch"    href="//checkout.razorpay.com" />
-    <link rel="preconnect"      href="https://fonts.googleapis.com" crossorigin />
-    <link rel="preconnect"      href="https://fonts.gstatic.com" crossorigin />
+    <!-- ── Performance: early connections ─────────────────────────────────── -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="dns-prefetch" href="//checkout.razorpay.com" />
+    <!-- Fonts: starting the CSS request here (index.css also @imports it, which is only discovered later) -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" />
+    <!-- The loading animation is shown on every first paint -->
+    <link rel="preload" href="/snera-loader.gif" as="image" />
+    <!-- The homepage hero image is preloaded only in the home page's own HTML (scripts/prerender.js),
+         so other pages don't download an image they never show. -->
 
-    <!--
-      Performance note: Fonts are loaded via @import in index.css.
-      For production, move the <link> here with rel="preload" + as="style"
-      and use font-display:swap (already in index.css via &display=swap).
+    <!-- ── Icons & PWA ───────────────────────────────────────────────────── -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
 
-      CRITICAL CSS NOTE: In production, inline critical CSS here to eliminate
-      render-blocking. Use critters or critical npm packages in your build step.
+    <!-- ── Google Search Console verification ─────────────────────────────── -->
+    <!-- Add your token from Search Console → Settings → Ownership verification → HTML tag, then uncomment:
+    <meta name="google-site-verification" content="YOUR_GSC_TOKEN_HERE" />
     -->
 
-    <!-- ── Favicons & PWA ────────────────────────────────────────────────── -->
-    <link rel="icon"             href="/favicon.ico" />
-    <link rel="apple-touch-icon" href="/logo192.png" />
-    <link rel="manifest"         href="/manifest.json" />
-
-    <!-- ── Google Search Console Verification ────────────────────────────── -->
-    <!-- Replace with your actual GSC verification token -->
-    <!-- <meta name="google-site-verification" content="YOUR_GSC_TOKEN_HERE" /> -->
-
-    <!-- ── Organisation (global baseline — react-helmet-async enhances per-page) -->
-    <script type="application/ld+json">
+    <!-- ── Organisation (global baseline; removed on boot, react-helmet-async re-adds it per page) ── -->
+    <script type="application/ld+json" data-prerender="1">
     {
       "@context": "https://schema.org",
       "@type": "Organization",
       "@id": "https://snera.in/#organization",
       "name": "SNERA",
       "legalName": "SNERA",
-      "alternateName": ["SNERA Fashion", "SNERA Brand", "snera.in"],
+      "alternateName": ["SNERA Fashion", "snera.in"],
       "url": "https://snera.in",
       "logo": {
         "@type": "ImageObject",
         "@id": "https://snera.in/#logo",
-        "url": "https://snera.in/images/logo.png",
-        "contentUrl": "https://snera.in/images/logo.png",
+        "url": "https://snera.in/logo512.png",
+        "contentUrl": "https://snera.in/logo512.png",
         "width": 512,
         "height": 512,
-        "caption": "SNERA — Official Indian Fashion Brand"
+        "caption": "SNERA logo"
       },
       "image": {
         "@type": "ImageObject",
         "url": "https://snera.in/images/og-image.webp",
-        "width": 1200,
-        "height": 630
+        "width": 1254,
+        "height": 1254
       },
-      "description": "SNERA is an Indian fashion brand offering customizable t-shirts and premium minimal essentials for men and women. Customers can design their own t-shirts online. Founded in India, all products are designed and sold exclusively at snera.in.",
+      "description": "SNERA is an Indian brand for customizable t-shirts and personalised gifts, alongside premium minimal essentials for men and women. Customers can design their own products online. Available exclusively at snera.in.",
       "slogan": "Wear less. Mean more.",
       "foundingDate": "2026",
       "foundingLocation": {
@@ -109,23 +103,19 @@
         "name": "India",
         "address": { "@type": "PostalAddress", "addressCountry": "IN" }
       },
-      "address": { "@type": "PostalAddress", "addressCountry": "IN", "addressRegion": "India" },
-      "naics": "448120",
-      "isicV4": "4771",
-      "knowsAbout": ["customizable t-shirts", "custom t-shirt printing India", "design your own t-shirt", "Indian fashion", "minimal clothing", "premium essentials", "men's fashion India", "women's fashion India"],
-      "keywords": "customizable t-shirt, custom t-shirt India, design your own t-shirt, personalised t-shirt, SNERA, SNERA fashion brand, SNERA clothing, snera.in, Indian fashion brand",
+      "address": { "@type": "PostalAddress", "addressCountry": "IN" },
+      "areaServed": "IN",
+      "knowsAbout": ["customizable t-shirts", "custom t-shirt printing", "personalised gifts", "design your own t-shirt", "premium minimal clothing"],
       "brand": {
         "@type": "Brand",
         "@id": "https://snera.in/#brand",
         "name": "SNERA",
-        "logo": "https://snera.in/images/logo.png",
-        "description": "SNERA is a premium minimal Indian fashion brand offering customizable t-shirts. Official website: snera.in.",
+        "logo": "https://snera.in/logo512.png",
         "url": "https://snera.in",
         "slogan": "Wear less. Mean more."
       },
       "sameAs": [
-        "https://www.instagram.com/snera.store/",
-        "https://snera.in"
+        "https://www.instagram.com/snera.store/"
       ],
       "contactPoint": [{
         "@type": "ContactPoint",
@@ -137,8 +127,8 @@
     }
     </script>
 
-    <!-- ── WebSite + SearchBox ────────────────────────────────────────────── -->
-    <script type="application/ld+json">
+    <!-- ── WebSite ───────────────────────────────────────────────────────── -->
+    <script type="application/ld+json" data-prerender="1">
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
@@ -146,29 +136,28 @@
       "name": "SNERA",
       "alternateName": "SNERA Fashion",
       "url": "https://snera.in",
-      "description": "Official website of SNERA — premium minimal Indian fashion brand.",
+      "description": "Official website of SNERA — custom t-shirts and personalised gifts, printed on demand in India.",
       "inLanguage": "en-IN",
       "publisher": { "@id": "https://snera.in/#organization" }
     }
     </script>
-    <link rel="preload" href="/snera-loader.gif" as="image" />
-  <style>
-    :root { --loader-gif: url('/snera-loader.gif'); }
-    #boot-loader { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #fff; }
-    #boot-loader img { width: clamp(140px, 34vmin, 300px); height: clamp(140px, 34vmin, 300px); }
-  </style>
-</head>
+
+    <style>
+      :root { --loader-gif: url('/snera-loader.gif'); }
+      #boot-loader { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #fff; }
+      #boot-loader img { width: clamp(140px, 34vmin, 300px); height: clamp(140px, 34vmin, 300px); }
+    </style>
+  </head>
   <body>
     <!--
-      noscript: React is a SPA — crawlers with JS disabled see this.
-      The JSON-LD above is still parsed by Googlebot even without JS.
-      For full SSR/SSG, consider migrating to Next.js.
+      Shown only when JavaScript is disabled. Pre-rendered pages (see scripts/prerender.js) also carry
+      their own full, crawlable content, so this block deliberately has no <h1> (it would duplicate theirs).
     -->
     <noscript>
       <div style="font-family:sans-serif;text-align:center;padding:3rem;">
-        <h1>SNERA — Premium Essentials</h1>
-        <p>On-demand custom t-shirt printing in India. Please enable JavaScript to browse our collection.</p>
-        <p><a href="/custom">Custom printing</a> · <a href="/custom/on-demand-tshirt-printing">On-demand t-shirt printing</a> · <a href="/custom/bulk-tshirt-printing">Bulk orders</a> · <a href="/shop">Shop</a></p>
+        <p><strong>SNERA — custom t-shirts &amp; personalised gifts</strong></p>
+        <p>Printed on demand in India. Please enable JavaScript to design, order and check out.</p>
+        <p><a href="/shop">Shop</a> · <a href="/custom">Custom printing</a> · <a href="/custom/bulk-tshirt-printing">Bulk orders</a> · <a href="/about">About</a> · <a href="/contact">Contact</a></p>
         <p><a href="mailto:contact@snera.in">contact@snera.in</a></p>
       </div>
     </noscript>

@@ -15,6 +15,9 @@ const colorGroupSchema = new mongoose.Schema({
 const productSchema = new mongoose.Schema({
   name:         { type: String, required: true },
   slug:         { type: String, required: true, unique: true },
+  // Previous slugs of this product (appended automatically when the slug is edited in Admin).
+  // Used to answer old URLs with a 301 to the current one instead of a 404.
+  slugHistory:  { type: [String], default: [], index: true },
   category:     { type: String, required: true }, // now free-form — validated against Collection names in the admin UI
   gender:       { type: String, enum: ['Men', 'Women', 'Unisex'], default: 'Unisex' },
   price:        { type: Number, required: true },
@@ -85,7 +88,8 @@ const productSchema = new mongoose.Schema({
     keywords:        { type: [String], default: [] }, // shown in <meta keywords>
     ogTitle:         { type: String },   // WhatsApp / Facebook share title override
     ogDescription:   { type: String },   // WhatsApp / Facebook share description override
-    canonicalUrl:    { type: String },   // canonical URL override (leave blank = auto)
+    canonicalUrl:    { type: String },   // canonical URL override (leave blank = auto; only honoured when it points to another ACTIVE product)
+    imageAlt:        { type: String },   // alt-text base for product images (blank = product name + colour)
     noIndex:         { type: Boolean, default: false }, // true = hide from Google
   },
 }, { timestamps: true });

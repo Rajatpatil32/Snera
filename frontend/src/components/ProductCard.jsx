@@ -159,7 +159,22 @@ export default function ProductCard({ product, index = 0, showFlip = false }) {
       {/* ── Info row ── */}
       <div style={{ paddingTop: '.65rem' }}>
         <div className="prod-cat">{product.category}</div>
-        <div className="prod-name">{product.name}</div>
+        {/* Real anchor so crawlers (and "open in new tab") can reach /product/:slug.
+            A plain left-click still opens Quick View exactly as before. */}
+        <div className="prod-name">
+          <a
+            href={`/product/${product.slug}`}
+            style={{ color: 'inherit', textDecoration: 'none' }}
+            onClick={e => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) { e.stopPropagation(); return; }
+              e.preventDefault();
+              e.stopPropagation();
+              go();
+            }}
+          >
+            {product.name}
+          </a>
+        </div>
 
         {/* Colour swatches — only shown if product has multiple colour groups */}
         {hasGroups && colorGroups.length > 1 && (

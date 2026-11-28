@@ -3,6 +3,7 @@ const Collection = require('../models/Collection');
 const Product    = require('../models/Product');
 const slugify    = require('slugify');
 const auth       = require('../middleware/auth');
+const { buildCollectionSeo } = require('../services/seo');
 
 // GET /api/collections — public: active collections only, for Navbar/Shop/Homepage.
 // Sorted by displayOrder (lower = shown first), so the Admin "Display Order"
@@ -29,13 +30,21 @@ router.get('/featured/list', async (req, res) => {
   }
 });
 
-// GET /api/collections/slug/:slug — public: single collection with its curated products
+// GET /api/collections/slug/:slug — public: single collection with its curated products.
+// Archived products are filtered out (they would otherwise be linked but return 404).
+// `seoMeta` (title, description, canonical, JSON-LD …) is additive — existing consumers ignore it.
 router.get('/slug/:slug', async (req, res) => {
   try {
     const collection = await Collection.findOne({ slug: req.params.slug, isActive: true })
-      .populate('products', 'name slug price images category');
+      .populate({
+        path: 'products',
+        match: { isActive: true },
+        select: 'name slug price comparePrice images colorGroups designMode designColors category',
+      });
     if (!collection) return res.status(404).json({ error: 'Not found' });
-    res.json(collection);
+    const obj = collection.toObject();
+    obj.seoMeta = buildCollectionSeo(obj, obj.products || []);
+    res.json(obj);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

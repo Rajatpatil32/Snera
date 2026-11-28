@@ -1,31 +1,46 @@
 /**
- * sitemap.js — Dynamic XML Sitemap for SNERA
+ * sitemap.js — Dynamic XML sitemaps for SNERA (always reflect the current database).
  *
- * Endpoints:
- *   GET /api/sitemap/          → Sitemap index
- *   GET /api/sitemap/pages.xml → Static pages sitemap
- *   GET /api/sitemap/products.xml → Product pages + image tags
+ *   GET /sitemap.xml  and  /api/sitemap.xml   → sitemap index   (mounted in server.js)
+ *   GET /api/sitemap/                         → sitemap index
+ *   GET /api/sitemap/pages.xml                → static pages + /custom landing pages
+ *   GET /api/sitemap/products.xml             → active, indexable products (+ image entries)
+ *   GET /api/sitemap/collections.xml          → active collections that contain ≥ 1 active product
+ *   GET /api/sitemap/blog.xml                 → published blog posts
  *
- * Changes made:
- *  1. Removed /api/sitemap/categories.xml entirely.
- *     Filter URLs like /shop?category=Tops are UI state, not indexable pages.
- *     They were also conflicting with the ShopPage canonical (always /shop).
- *     Removed from sitemap index too.
- *  2. Fixed the .xml redirect — it now points to the correct final URL
- *     so robots.txt `Sitemap:` line can reference the non-redirect endpoint directly.
+ * Rules:
+ *   • Every <loc> is the canonical https://snera.in URL (never the API host).
+ *   • Archived / inactive products and noIndex products are excluded automatically.
+ *   • Empty collections (thin pages) are excluded.
+ *   • <lastmod> comes from the record's real updatedAt — never "today".
+ *   • Cart, checkout, order, tracking and admin URLs are never listed.
+ *
+ * Changes vs the previous version:
+ *   • FIX: require('../data/seoSlugs.json') → the file is committed as Seoslugs.json; on a
+ *     case-sensitive filesystem (Render / Linux) the old require crashed the whole server at boot.
+ *   • FIX: /api/sitemap.xml was never reachable (router mounted at /api/sitemap does not match
+ *     /api/sitemap.xml) — server.js now mounts the index explicitly.
+ *   • Added collection sitemap; image entries use real alt-derived data; dropped Google's
+ *     deprecated <image:title>/<image:caption>.
  */
+const router     = require('express').Router();
+const Product    = require('../models/Product');
+const Collection = require('../models/Collection');
+const Blog       = require('../models/Blog');
+const seoSlugs   = require('../data/Seoslugs.json');
+const seo        = require('../services/seo');
 
-const router  = require('express').Router();
-const Product = require('../models/Product');
-const Blog    = require('../models/Blog');
-const seoSlugs = require('../data/seoSlugs.json');
+const SITE = seo.SITE_URL;
 
-const BASE     = process.env.FRONTEND_URL || 'https://snera.in';
-const API_BASE = process.env.BACKEND_URL  || 'https://snera.in';
+// Child sitemaps are served by the API host. When robots.txt on snera.in references the index,
+// cross-host sitemaps are valid (sitemaps protocol "cross submit" via robots.txt).
+const sitemapBase = () =>
+  (process.env.SITEMAP_PUBLIC_URL || process.env.API_PUBLIC_URL || process.env.BACKEND_URL || process.env.RENDER_EXTERNAL_URL || SITE)
+    .replace(/\/+$/, '');
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function xmlEscape(str) {
-  return String(str || '')
+  return String(str == null ? '' : str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -33,175 +48,143 @@ function xmlEscape(str) {
     .replace(/'/g, '&apos;');
 }
 
-function today() {
-  return new Date().toISOString().split('T')[0];
+const day = (d) => (d ? new Date(d).toISOString().split('T')[0] : null);
+
+function send(res, xml, maxAge = 900) {
+  res.set('Content-Type', 'application/xml; charset=utf-8');
+  res.set('Cache-Control', `public, max-age=${maxAge}`);
+  res.send(xml);
 }
 
-function absImageUrl(path) {
-  if (!path) return null;
-  if (path.startsWith('http')) return path;
-  return `${API_BASE}${path}`;
+function fail(res, err) {
+  console.error('[sitemap]', err.message);
+  res.status(503).type('text/plain').send('Sitemap temporarily unavailable');
 }
 
-// ── Sitemap Index ─────────────────────────────────────────────────────────────
-// CHANGED: removed categories sitemap entry — filter URLs are not indexable pages
-router.get('/', async (req, res) => {
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <sitemap>
-    <loc>${BASE}/api/sitemap/pages.xml</loc>
-    <lastmod>${today()}</lastmod>
-  </sitemap>
-  <sitemap>
-    <loc>${BASE}/api/sitemap/products.xml</loc>
-    <lastmod>${today()}</lastmod>
-  </sitemap>
-  <sitemap>
-    <loc>${BASE}/api/sitemap/blog.xml</loc>
-    <lastmod>${today()}</lastmod>
-  </sitemap>
-</sitemapindex>`;
+const urlEntry = ({ loc, lastmod, changefreq, priority, images = [] }) => `
+  <url>
+    <loc>${xmlEscape(loc)}</loc>${lastmod ? `
+    <lastmod>${lastmod}</lastmod>` : ''}${changefreq ? `
+    <changefreq>${changefreq}</changefreq>` : ''}${priority ? `
+    <priority>${priority}</priority>` : ''}${images.map((u) => `
+    <image:image>
+      <image:loc>${xmlEscape(u)}</image:loc>
+    </image:image>`).join('')}
+  </url>`;
 
-  res.header('Content-Type', 'application/xml');
-  res.header('Cache-Control', 'public, max-age=3600');
-  res.send(xml);
-});
+const urlset = (entries) => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${entries.join('')}
+</urlset>`;
 
-// CHANGED: .xml now serves the sitemap index directly instead of redirecting.
-// robots.txt points to /api/sitemap.xml — this makes that URL resolve without a redirect.
-router.get('.xml', async (req, res) => {
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <sitemap>
-    <loc>${BASE}/api/sitemap/pages.xml</loc>
-    <lastmod>${today()}</lastmod>
-  </sitemap>
-  <sitemap>
-    <loc>${BASE}/api/sitemap/products.xml</loc>
-    <lastmod>${today()}</lastmod>
-  </sitemap>
-  <sitemap>
-    <loc>${BASE}/api/sitemap/blog.xml</loc>
-    <lastmod>${today()}</lastmod>
-  </sitemap>
-</sitemapindex>`;
+async function latest(Model, filter) {
+  try {
+    const doc = await Model.findOne(filter).sort({ updatedAt: -1 }).select('updatedAt').lean();
+    return doc && doc.updatedAt ? day(doc.updatedAt) : null;
+  } catch (_) { return null; }
+}
 
-  res.header('Content-Type', 'application/xml');
-  res.header('Cache-Control', 'public, max-age=3600');
-  res.send(xml);
-});
+// ── Sitemap index ─────────────────────────────────────────────────────────────
+async function sitemapIndex(req, res) {
+  try {
+    const base = sitemapBase();
+    const [products, collections, blog] = await Promise.all([
+      latest(Product, { isActive: true }),
+      latest(Collection, { isActive: true }),
+      latest(Blog, { isPublished: true }),
+    ]);
+    const child = (name, lastmod) => `
+  <sitemap>
+    <loc>${xmlEscape(`${base}/api/sitemap/${name}.xml`)}</loc>${lastmod ? `
+    <lastmod>${lastmod}</lastmod>` : ''}
+  </sitemap>`;
+    send(res, `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${child('pages')}${child('products', products)}${child('collections', collections)}${child('blog', blog)}
+</sitemapindex>`);
+  } catch (err) { fail(res, err); }
+}
 
-// ── Static Pages Sitemap ──────────────────────────────────────────────────────
+router.get('/', sitemapIndex);
+
+// ── Static pages ──────────────────────────────────────────────────────────────
 router.get('/pages.xml', (req, res) => {
   const pages = [
     { loc: '/',               priority: '1.0', changefreq: 'daily'   },
     { loc: '/shop',           priority: '0.9', changefreq: 'daily'   },
+    { loc: '/custom',         priority: '0.9', changefreq: 'weekly'  },
     { loc: '/blog',           priority: '0.8', changefreq: 'daily'   },
     { loc: '/about',          priority: '0.8', changefreq: 'monthly' },
     { loc: '/size-guide',     priority: '0.8', changefreq: 'monthly' },
     { loc: '/care-guide',     priority: '0.7', changefreq: 'monthly' },
     { loc: '/contact',        priority: '0.7', changefreq: 'monthly' },
-    { loc: '/privacy-policy', priority: '0.3', changefreq: 'yearly'  },
+    { loc: '/shipping-policy', priority: '0.3', changefreq: 'yearly' },
     { loc: '/refund-policy',  priority: '0.3', changefreq: 'yearly'  },
+    { loc: '/privacy-policy', priority: '0.3', changefreq: 'yearly'  },
     { loc: '/terms',          priority: '0.3', changefreq: 'yearly'  },
-    { loc: '/shipping-policy',priority: '0.3', changefreq: 'yearly'  },
-    { loc: '/custom',         priority: '0.9', changefreq: 'weekly'  },
-    ...seoSlugs.map(s => ({ loc: `/custom/${s}`, priority: '0.8', changefreq: 'monthly' })),
+    ...seoSlugs.map((s) => ({ loc: `/custom/${s}`, priority: '0.8', changefreq: 'monthly' })),
   ];
-
-  const urls = pages.map(p => `
-  <url>
-    <loc>${xmlEscape(`${BASE}${p.loc}`)}</loc>
-    <lastmod>${today()}</lastmod>
-    <changefreq>${p.changefreq}</changefreq>
-    <priority>${p.priority}</priority>
-  </url>`).join('');
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls}
-</urlset>`;
-
-  res.header('Content-Type', 'application/xml');
-  res.header('Cache-Control', 'public, max-age=86400');
-  res.send(xml);
+  send(res, urlset(pages.map((p) => urlEntry({ ...p, loc: p.loc === '/' ? SITE : `${SITE}${p.loc}` }))), 86400);
 });
 
-// ── Product Pages Sitemap (with image sitemap extension) ──────────────────────
+// ── Products (+ image sitemap extension) ──────────────────────────────────────
 router.get('/products.xml', async (req, res) => {
   try {
-    const products = await Product.find({ isActive: true })
-      .select('slug name updatedAt images colorGroups category gender')
+    const products = await Product.find({ isActive: true, 'seo.noIndex': { $ne: true } })
+      .select('slug name price updatedAt images colorGroups designMode designColors seo')
+      .sort({ updatedAt: -1 })
       .lean();
 
-    const urls = products.map(p => {
-      const allImages = p.colorGroups?.length
-        ? p.colorGroups.flatMap(g => (g.images || []))
-        : (p.images || []);
-
-      const imageTags = allImages
-        .slice(0, 10)
-        .map(img => {
-          const url = absImageUrl(img);
-          if (!url) return '';
-          return `
-    <image:image>
-      <image:loc>${xmlEscape(url)}</image:loc>
-      <image:title>${xmlEscape(p.name)}</image:title>
-      <image:caption>${xmlEscape(`${p.name} — ${p.category} | SNERA`)}</image:caption>
-    </image:image>`;
-        }).join('');
-
-      return `
-  <url>
-    <loc>${xmlEscape(`${BASE}/product/${p.slug}`)}</loc>
-    <lastmod>${p.updatedAt ? p.updatedAt.toISOString().split('T')[0] : today()}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>${imageTags}
-  </url>`;
-    }).join('');
-
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset
-  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${urls}
-</urlset>`;
-
-    res.header('Content-Type', 'application/xml');
-    res.header('Cache-Control', 'public, max-age=3600');
-    res.send(xml);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+    const entries = products
+      .filter((p) => p.slug && Number(p.price) > 0)
+      .map((p) => urlEntry({
+        loc: seo.absUrl(seo.productPath(p.slug)),
+        lastmod: day(p.updatedAt),
+        changefreq: 'weekly',
+        priority: '0.9',
+        images: seo.getImages(p).slice(0, 10).map((i) => i.url),
+      }));
+    send(res, urlset(entries));
+  } catch (err) { fail(res, err); }
 });
 
-// ── Blog Sitemap ────────────────────────────────────────────────────────────
-router.get('/blog.xml', async (req, res) => {
+// ── Collections (only those with ≥ 1 active product — no thin pages) ──────────
+router.get('/collections.xml', async (req, res) => {
   try {
-    const posts = await Blog.find({ isPublished: true })
-      .select('slug updatedAt publishedAt')
+    const collections = await Collection.find({ isActive: true, 'seo.noIndex': { $ne: true } })
+      .populate({ path: 'products', match: { isActive: true }, select: '_id' })
       .lean();
 
-    const urls = posts.map(b => `
-  <url>
-    <loc>${xmlEscape(`${BASE}/blog/${b.slug}`)}</loc>
-    <lastmod>${(b.updatedAt || b.publishedAt) ? new Date(b.updatedAt || b.publishedAt).toISOString().split('T')[0] : today()}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>`).join('');
+    const entries = collections
+      .filter((c) => c.slug && c.products && c.products.length > 0)
+      .map((c) => urlEntry({
+        loc: seo.absUrl(seo.collectionPath(c.slug)),
+        lastmod: day(c.updatedAt),
+        changefreq: 'weekly',
+        priority: '0.8',
+        images: [seo.absMedia(c.image)].filter(Boolean),
+      }));
+    send(res, urlset(entries));
+  } catch (err) { fail(res, err); }
+});
 
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls}
-</urlset>`;
-
-    res.header('Content-Type', 'application/xml');
-    res.header('Cache-Control', 'public, max-age=3600');
-    res.send(xml);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+// ── Blog ──────────────────────────────────────────────────────────────────────
+router.get('/blog.xml', async (req, res) => {
+  try {
+    const posts = await Blog.find({ isPublished: true, 'seo.noIndex': { $ne: true } })
+      .select('slug updatedAt publishedAt')
+      .lean();
+    const entries = posts
+      .filter((b) => b.slug)
+      .map((b) => urlEntry({
+        loc: `${SITE}/blog/${b.slug}`,
+        lastmod: day(b.updatedAt || b.publishedAt),
+        changefreq: 'monthly',
+        priority: '0.6',
+      }));
+    send(res, urlset(entries));
+  } catch (err) { fail(res, err); }
 });
 
 module.exports = router;
+module.exports.sitemapIndex = sitemapIndex;
