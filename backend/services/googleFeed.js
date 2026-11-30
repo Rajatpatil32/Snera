@@ -13,9 +13,10 @@ const seo = require('./seo');
 
 const xmlEscape = (v) =>
   String(v == null ? '' : v)
-    // strip characters that are illegal in XML 1.0
+    // strip characters that are illegal in XML 1.0 (control characters, unpaired surrogates)
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 
@@ -40,7 +41,7 @@ function buildItems(product) {
   const colours = seo.getColours(product);
   const id = String(product._id);
   const gender = product.gender === 'Men' ? 'male' : product.gender === 'Women' ? 'female' : 'unisex';
-  const description = (seo.clean(product.description) || base.description).slice(0, 5000);
+  const description = seo.safeSlice(seo.clean(product.description) || base.description, 5000);
   const category = googleCategory(product);
   const apparel = seo.isApparel(product); // gender / age_group only make sense for clothing
   const items = [];
@@ -60,7 +61,7 @@ function buildItems(product) {
     const link = `${base.url}${qs.length ? `?${qs.join('&')}` : ''}`;
 
     const name = seo.clean(product.name);
-    const title = (v.colour && !name.toLowerCase().includes(v.colour.toLowerCase()) ? `${name} – ${v.colour}` : name).slice(0, 150);
+    const title = seo.safeSlice(v.colour && !name.toLowerCase().includes(v.colour.toLowerCase()) ? `${name} – ${v.colour}` : name, 150);
 
     const onSale = v.comparePrice && v.comparePrice > v.price;
     items.push(`

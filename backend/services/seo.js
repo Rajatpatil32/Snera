@@ -33,16 +33,27 @@ const ROBOTS_NOINDEX = 'noindex, nofollow';
 // ─── Text helpers ────────────────────────────────────────────────────────────
 function clean(value) {
   return String(value == null ? '' : value)
+    // control characters and unpaired surrogates are illegal in XML/HTML output and break validators
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
+/** String.slice that never cuts an emoji / surrogate pair in half. */
+function safeSlice(str, end) {
+  const out = String(str).slice(0, end);
+  const last = out.charCodeAt(out.length - 1);
+  return last >= 0xD800 && last <= 0xDBFF ? out.slice(0, -1) : out;
+}
+
 function truncate(text, max) {
   const t = clean(text);
   if (t.length <= max) return t;
-  const slice = t.slice(0, max - 1);
+  const slice = safeSlice(t, max - 1);
   const lastSpace = slice.lastIndexOf(' ');
   const cut = (lastSpace > max * 0.6 ? slice.slice(0, lastSpace) : slice).replace(/[\s,;:–—-]+$/, '');
   return `${cut}…`;
@@ -96,7 +107,7 @@ function mediaBase() {
 
 function absMedia(src) {
   if (!src) return null;
-  const s = String(src).trim();
+  const s = String(src).trim().replace(/\s/g, '%20');   // raw spaces are invalid in sitemap / feed URLs
   if (!s) return null;
   if (/^https?:\/\//i.test(s)) return s;
   return `${mediaBase()}${s.startsWith('/') ? s : `/${s}`}`;
@@ -165,8 +176,10 @@ function getVariants(product) {
     const row = Array.from(product.sizePricing || []).find((sp) => sp.size === size);
     return (row && Number(row.extraPrice)) || 0;
   };
+  const basePrice = Number(product.price);          // imports may deliver "799" — never concatenate
+  const baseCompare = Number(product.comparePrice);
   const id = String(product._id || product.slug);
-  const onSale = !!(product.comparePrice && product.comparePrice > product.price);
+  const onSale = !!(baseCompare && baseCompare > basePrice);
   const variants = [];
   const usedSkus = new Set();
   // Stable, readable variant ids: <productId>-<colour>-<size>, max 50 chars (Merchant Center limit).
@@ -187,8 +200,8 @@ function getVariants(product) {
         colourIndex: colour ? colours.indexOf(colour) : null,
         colour: colour ? colour.name : null,
         size,
-        price: round2(product.price + (size ? extra(size) : 0)),
-        comparePrice: onSale ? round2(product.comparePrice + (size ? extra(size) : 0)) : null,
+        price: round2(basePrice + (size ? extra(size) : 0)),
+        comparePrice: onSale ? round2(baseCompare + (size ? extra(size) : 0)) : null,
         inStock: size ? !sold.includes(size) : true,
         image: colour && colour.images[0] ? absMedia(colour.images[0]) : null,
       });
@@ -230,7 +243,7 @@ function buildTitle(product, name, category) {
     `${name} | Buy Online | ${BRAND}`,
     `${name} | ${BRAND}`,
   ].filter(Boolean);
-  return candidates.find((c) => c.length <= 60) || truncate(`${name} | ${BRAND}`, 60);
+  return candidates.find((c) => c.length <= 60) || `${truncate(name, 60 - BRAND.length - 3)} | ${BRAND}`;
 }
 
 function buildDescription(product, name, category, colours, sizes) {
@@ -512,7 +525,7 @@ function buildCollectionSeo(collection, products = []) {
 }
 
 // The homepage hero image (LCP). KEEP IN SYNC with the hero <img src> in frontend/src/pages/HomePage.jsx.
-const HERO_IMAGE = process.env.HERO_IMAGE_URL || 'https://suvidhasetu.netraa.co.in/landing_page_section.webp';
+const HERO_IMAGE = process.env.HERO_IMAGE_URL || 'https://suvidhasetu.netraa.co.in/uploads/hero.webp';
 
 const HOME = {
   path: '/',
@@ -530,5 +543,5 @@ module.exports = {
   clean, truncate, leadingSentences, inr, round2, unique, toSlug,
   absUrl, absMedia, productPath, collectionPath,
   getColours, getImages, getVariants, imageAlt, genderLabel, isApparel, collectionGroup,
-  buildProductSeo, buildCollectionSeo, breadcrumbJsonLd, productJsonLd,
+  buildProductSeo, buildCollectionSeo, breadcrumbJsonLd, productJsonLd, safeSlice,
 };
