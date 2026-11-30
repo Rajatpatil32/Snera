@@ -1,79 +1,92 @@
-# ── SNERA robots.txt ────────────────────────────────────────────────────────
-# https://snera.in/robots.txt
+# ─────────────────────────────────────────────────────────────────────────────
+# SNERA — Apache / LiteSpeed (Hostinger) rules for the static React build.
+#
+# ⚠ MERGE with any .htaccess already on the server (e.g. hPanel's "Force HTTPS" block) —
+#   don't end up with two HTTPS redirects.
+#
+# What this does
+#   • one canonical host + HTTPS + no trailing slash   (avoids duplicate URLs)
+#   • serves the pre-rendered page for /, /shop, /product/<slug>, /collection/<slug>
+#   • real 301 for renamed products and real 410 for archived ones   (generated at build time)
+#   • real 404 status for unknown /product/*, /collection/* and /custom/* URLs (body = SPA shell, so the
+#     page still renders for visitors and shows the app's own "not found" screen)
+#   • SPA routes (/about, /custom/…, /admin/…) get the app shell with status 200
+#   • compression + long-lived caching for hashed assets
+# ─────────────────────────────────────────────────────────────────────────────
+Options -MultiViews -Indexes
+# Serve text files as UTF-8 (prevents garbled characters such as the box-drawing lines in robots.txt)
+AddDefaultCharset UTF-8
+# Pre-rendered pages sit next to same-named folders (custom.html + custom/). Without this Apache would
+# 301 /custom → /custom/ before our rules run.
+DirectorySlash Off
+DirectoryIndex index.html
+ErrorDocument 404 /_shell.html
 
-# ── All crawlers (Google, Bing, Google Images/Shopping, AI search bots …) ────
-User-agent: *
-Allow: /
+<IfModule mod_rewrite.c>
+RewriteEngine On
 
-# Private / transactional / non-indexable routes
-Disallow: /admin
-Disallow: /checkout
-Disallow: /order-success
-Disallow: /track-order
+# HTTPS + bare domain (snera.in is the canonical host)
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://snera.in%{REQUEST_URI} [L,R=301]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://snera.in%{REQUEST_URI} [L,R=301]
 
-# The API is not for crawling — but the sitemaps and the Shopping feed live under it
-Disallow: /api/
-Allow: /api/sitemap
-Allow: /api/feed/google.xml
+# No trailing slash
+RewriteRule ^(.+)/$ /$1 [L,R=301]
 
-# Duplicate filter / tracking-parameter URLs (canonical = /shop, /product/<slug>)
-# Note: product images (/uploads/, CDN) are deliberately NOT blocked.
-Disallow: /*?category=
-Disallow: /*?gender=
-Disallow: /*?colour=
-Disallow: /*?color=
-Disallow: /*?size=
+# Build-time generated: 301 for renamed products, 410 for archived products
+# @@PRERENDER_RULES@@
 
-# ── AI crawlers — explicitly allowed for AI search / answer engines ──────────
-User-agent: GPTBot
-Allow: /
+# Never expose the physical .html file of a pre-rendered product/collection (duplicate URL)
+RewriteCond %{THE_REQUEST} \s/+(product|collection)/([^\s?]+)\.html[\s?]
+RewriteRule ^ /%1/%2 [R=301,L]
 
-User-agent: ChatGPT-User
-Allow: /
+# Pre-rendered page: /shop → /shop.html, /product/x → /product/x.html
+# (checked against DOCUMENT_ROOT + URI and never re-applied to a .html URL — avoids a rewrite loop
+#  on paths such as /about/anything)
+RewriteCond %{REQUEST_URI} !\.html$
+RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.html -f
+RewriteRule ^ %{REQUEST_URI}.html [L]
 
-User-agent: OAI-SearchBot
-Allow: /
+# Real files (JS/CSS/images/…) are served as-is
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
 
-User-agent: ClaudeBot
-Allow: /
+# Product / collection / /custom landing page that has no pre-rendered file → real 404 (see ErrorDocument above).
+# (If pre-rendering fails during a build, scripts/prerender.js relaxes this rule to serve the app instead.)
+# To be lenient until the next rebuild instead, replace this rule with:  RewriteRule ^ /_shell.html [L]
+RewriteRule ^(product|collection|custom)/ - [R=404,L]
 
-User-agent: Claude-Web
-Allow: /
+# Known SPA routes → app shell, status 200
+RewriteRule ^(shop|about|size-guide|care-guide|contact|track-order|checkout|order-success|privacy-policy|refund-policy|terms|shipping-policy|custom|blog|blog/.*|admin|admin/.*)$ /_shell.html [L]
+</IfModule>
 
-User-agent: anthropic-ai
-Allow: /
+# ── Compression ──────────────────────────────────────────────────────────────
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/xml application/javascript text/javascript application/json image/svg+xml
+</IfModule>
 
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-User-agent: CCBot
-Allow: /
-
-User-agent: Bytespider
-Allow: /
-
-# ── Crawl-delay for aggressive SEO-tool bots ─────────────────────────────────
-User-agent: SemrushBot
-Crawl-delay: 10
-
-User-agent: AhrefsBot
-Crawl-delay: 10
-
-User-agent: MJ12bot
-Crawl-delay: 10
-
-# ── Block known bad bots ─────────────────────────────────────────────────────
-User-agent: DotBot
-Disallow: /
-
-User-agent: BLEXBot
-Disallow: /
-
-# ── Sitemap ───────────────────────────────────────────────────────────────────
-# Served live by the API (always current). A sitemap on another host is valid when it is
-# referenced from this robots.txt. If /api on snera.in is proxied to the backend, you may
-# switch this to https://snera.in/api/sitemap.xml.
-Sitemap: https://snera-1.onrender.com/sitemap.xml
+# ── Caching ──────────────────────────────────────────────────────────────────
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 0 seconds"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+  ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+  ExpiresByType image/gif "access plus 30 days"
+  ExpiresByType image/x-icon "access plus 30 days"
+</IfModule>
+<IfModule mod_headers.c>
+  # Hashed build files never change → immutable. HTML must always revalidate (it carries the SEO tags).
+  <FilesMatch "^(main|[0-9]+)\.[0-9a-f]{8}.*\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

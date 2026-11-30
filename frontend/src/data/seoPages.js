@@ -1,5 +1,5 @@
 // Auto-generated SEO landing-page content. Edit copy here; slugs are mirrored in backend/data/seoSlugs.json.
-export const SEO_GROUPS = [["product", "Products & Services"], ["use", "By Occasion & Use"], ["method", "Printing Methods"], ["city", "Delivery Cities"]];
+export const SEO_GROUPS = [["product", "Products & Services"], ["gift", "Personalised Gift Ideas"], ["wear", "Customised Clothing"], ["use", "By Occasion & Use"], ["method", "Printing Methods"], ["city", "Delivery Cities"]];
 
 export const SEO_PAGES = [
  {
@@ -1620,6 +1620,539 @@ export const SEO_PAGES = [
    "custom t shirts bhopal",
    "online t-shirt printing bhopal",
    "bulk t-shirt printing bhopal"
+  ]
+ },
+ {
+  "group": "gift",
+  "slug": "personalised-gifts-for-men",
+  "h1": "Personalised Gift Ideas for Men in India",
+  "title": "Personalised Gifts for Men",
+  "desc": "Customised gift ideas for men in India: custom t-shirts, hoodies, mugs, keychains and tote bags with his name, photo or design. No minimum order.",
+  "intro": "Skip the generic gift. SNERA prints your idea — his name, a photo, an inside joke or a design you create — on a t-shirt, hoodie, mug, keychain or tote bag, so the gift is made for him and nobody else has it.",
+  "points": [
+   "Custom t-shirts and hoodies with his name, photo or artwork",
+   "Mugs, keychains and tote bags for smaller gifts",
+   "Order a single piece — no minimum quantity",
+   "Preview approved on WhatsApp before anything is printed"
+  ],
+  "faqs": [
+   [
+    "What are good personalised gifts for men?",
+    "Popular choices are a custom t-shirt or hoodie with his name, a photo or a favourite line, a printed mug for his desk, or a keychain and tote bag he will use every day."
+   ],
+   [
+    "Can I gift something for a specific occasion?",
+    "Yes. Share the occasion and your idea on WhatsApp — a birthday, a nickname, a team number — and we turn it into a print-ready design for you to approve."
+   ],
+   [
+    "Can I order just one gift?",
+    "Yes. SNERA prints on demand with no minimum order, so a single personalised gift is fine."
+   ]
+  ],
+  "related": [
+   "custom-tshirt-printing",
+   "custom-hoodie-printing",
+   "custom-mug-printing",
+   "birthday-gift-ideas-personalised"
+  ],
+  "keywords": [
+   "personalised gifts for men",
+   "customised gifts for men india",
+   "gift ideas for men",
+   "custom gifts for him",
+   "personalised gift for men online india"
+  ]
+ },
+ {
+  "group": "gift",
+  "slug": "personalised-gifts-for-women",
+  "h1": "Personalised Gift Ideas for Women in India",
+  "title": "Personalised Gifts for Women",
+  "desc": "Customised gift ideas for women in India: custom t-shirts, tote bags, phone cases, mugs and keychains with her name, photo or design. No minimum order.",
+  "intro": "A gift feels special when it carries something personal. Put her name, a photo, a favourite quote or a design you make together on a t-shirt, tote bag, phone case, mug or keychain — printed to order by SNERA and delivered across India.",
+  "points": [
+   "Oversized and classic t-shirts with her name, photo or artwork",
+   "Tote bags, phone cases, mugs and keychains for everyday use",
+   "One piece or a set — no minimum quantity",
+   "Digital preview on WhatsApp before printing"
+  ],
+  "faqs": [
+   [
+    "What are good personalised gifts for women?",
+    "A custom t-shirt with her name or a photo, a tote bag with a quote she loves, a phone case with a design, or a printed mug are all popular, easy-to-use gifts."
+   ],
+   [
+    "Can I make a gift from a photo?",
+    "Yes. Send the photo on WhatsApp and we prepare a print-ready design on a t-shirt or other product for you to approve before printing."
+   ],
+   [
+    "Can I order several different gifts together?",
+    "Yes. Tell us what you want on WhatsApp — for example a tee and a mug with the same design — and we put the order together."
+   ]
+  ],
+  "related": [
+   "oversized-tshirt-printing",
+   "custom-tote-bag-printing",
+   "custom-phone-case-printing",
+   "custom-mug-printing"
+  ],
+  "keywords": [
+   "personalised gifts for women",
+   "customised gifts for women india",
+   "gift ideas for women",
+   "custom gifts for her",
+   "personalised gift for her online india"
+  ]
+ },
+ {
+  "group": "gift",
+  "slug": "gift-ideas-for-boyfriend",
+  "h1": "Customised Gift Ideas for Your Boyfriend",
+  "title": "Customised Gifts for Boyfriend",
+  "desc": "Gift ideas for boyfriend in India: custom t-shirts, hoodies, mugs and keychains with your photo, names or an inside joke. Printed on demand, no minimum.",
+  "intro": "The best gift for a boyfriend is one only you could give. Print a photo of the two of you, a date that matters or an inside joke on a t-shirt, hoodie, mug or keychain — we design it with you and print it after you approve the preview.",
+  "points": [
+   "A t-shirt or hoodie with your photo, initials or a special date",
+   "A mug or keychain he will see every day",
+   "Matching designs if you want a his-and-hers set",
+   "Single pieces welcome — no minimum order"
+  ],
+  "faqs": [
+   [
+    "What should I gift my boyfriend that is personal?",
+    "A custom t-shirt or hoodie with a photo, your names or an inside joke, plus a printed mug or keychain, makes a gift that is clearly made for him."
+   ],
+   [
+    "Can we get matching items?",
+    "Yes. Ask for matching designs on two t-shirts, or a t-shirt and a mug, and we prepare them together."
+   ],
+   [
+    "What do I need to send?",
+    "Share your idea, any photo or text, and the product you want on WhatsApp. We send a preview and print only after you approve."
+   ]
+  ],
+  "related": [
+   "couple-tshirt-printing",
+   "photo-tshirt-printing",
+   "custom-keychain-printing",
+   "gift-ideas-for-couples"
+  ],
+  "keywords": [
+   "gift ideas for boyfriend",
+   "customised gift for boyfriend india",
+   "personalised gift for boyfriend",
+   "custom t-shirt gift for boyfriend",
+   "photo gift for boyfriend"
+  ]
+ },
+ {
+  "group": "gift",
+  "slug": "gift-ideas-for-girlfriend",
+  "h1": "Customised Gift Ideas for Your Girlfriend",
+  "title": "Customised Gifts for Girlfriend",
+  "desc": "Gift ideas for girlfriend in India: custom t-shirts, tote bags, phone cases and mugs with your photo, names or a message. Printed on demand, no minimum.",
+  "intro": "Make it personal. A t-shirt with a photo of you both, a tote bag with her favourite line, a phone case with a design she likes or a mug with a message — SNERA prints it to order and you approve the preview first.",
+  "points": [
+   "T-shirts, tote bags, phone cases and mugs with your design",
+   "Photo and text prints from your own pictures",
+   "Matching pieces for the two of you on request",
+   "No minimum order — one gift is fine"
+  ],
+  "faqs": [
+   [
+    "What is a good personalised gift for a girlfriend?",
+    "A custom t-shirt with a photo or a line that means something to you, a tote bag, a phone case or a printed mug are practical gifts she can use every day."
+   ],
+   [
+    "Can I add a message or a date?",
+    "Yes. Names, dates and short messages can be printed. Send the text on WhatsApp and check it in the preview before printing."
+   ],
+   [
+    "Can I gift her something that matches mine?",
+    "Yes. We can print matching designs on two products, such as a pair of t-shirts or a t-shirt and a mug."
+   ]
+  ],
+  "related": [
+   "couple-tshirt-printing",
+   "custom-tote-bag-printing",
+   "custom-phone-case-printing",
+   "gift-ideas-for-couples"
+  ],
+  "keywords": [
+   "gift ideas for girlfriend",
+   "customised gift for girlfriend india",
+   "personalised gift for girlfriend",
+   "custom t-shirt gift for girlfriend",
+   "photo gift for girlfriend"
+  ]
+ },
+ {
+  "group": "gift",
+  "slug": "gift-ideas-for-couples",
+  "h1": "Couple Gift Ideas: Matching Tees, Mugs and More",
+  "title": "Couple Gift Ideas, Personalised",
+  "desc": "Personalised couple gift ideas in India: matching t-shirts, mugs and keychains with your names, photo or a shared design. Printed on demand, no minimum.",
+  "intro": "Gifts for couples work best when they match. SNERA prints a shared design — your names, a photo, an anniversary date or a joke only you two get — on two t-shirts, a pair of mugs or a set of keychains.",
+  "points": [
+   "Matching t-shirts for two with the same or complementary designs",
+   "Mugs and keychains as small matching gifts",
+   "Names, dates and photos printed as you approve them",
+   "Order one set or many — no minimum"
+  ],
+  "faqs": [
+   [
+    "What are good gift ideas for couples?",
+    "Matching custom t-shirts, a pair of printed mugs and matching keychains are popular because both people use them and the design is yours alone."
+   ],
+   [
+    "Can we print different designs that work together?",
+    "Yes. Share both ideas on WhatsApp — for example two halves of a design or his-and-hers text — and we prepare them as a set."
+   ],
+   [
+    "Is this suitable for an anniversary or a wedding?",
+    "Yes. Many couples use matching prints for anniversaries, weddings and trips; see the related pages for those occasions."
+   ]
+  ],
+  "related": [
+   "couple-tshirt-printing",
+   "anniversary-gift-ideas-personalised",
+   "wedding-and-bachelor-tshirts",
+   "custom-mug-printing"
+  ],
+  "keywords": [
+   "gift ideas for couples",
+   "personalised couple gifts india",
+   "matching couple t-shirts gift",
+   "customised gifts for couples",
+   "couple gift mug and t-shirt"
+  ]
+ },
+ {
+  "group": "gift",
+  "slug": "birthday-gift-ideas-personalised",
+  "h1": "Personalised Birthday Gift Ideas in India",
+  "title": "Personalised Birthday Gifts",
+  "desc": "Personalised birthday gift ideas in India: custom t-shirts, mugs, keychains and tote bags with a name, age, photo or message. Printed on demand.",
+  "intro": "A birthday gift with their name, age or favourite photo stands out from anything off the shelf. Pick a t-shirt, hoodie, mug, keychain or tote bag, tell us your idea and approve the preview — SNERA prints it to order.",
+  "points": [
+   "Name, age, photo or a short message printed as you want",
+   "Choose from t-shirts, hoodies, mugs, keychains and tote bags",
+   "Single gifts or matching sets for a group celebration",
+   "Preview on WhatsApp before printing"
+  ],
+  "faqs": [
+   [
+    "What are good personalised birthday gifts?",
+    "A custom t-shirt with their name or a photo, a printed mug, a keychain or a tote bag are simple, useful gifts that feel personal."
+   ],
+   [
+    "Can I print a photo on a birthday gift?",
+    "Yes. Send the photo on WhatsApp and we prepare it for printing on a t-shirt or another product, and you approve the preview first."
+   ],
+   [
+    "Can I order matching birthday t-shirts for a group?",
+    "Yes. Birthday group tees are a popular order; see the birthday t-shirt printing page for details."
+   ]
+  ],
+  "related": [
+   "birthday-tshirt-printing",
+   "personalised-gifts-for-men",
+   "personalised-gifts-for-women",
+   "custom-mug-printing"
+  ],
+  "keywords": [
+   "personalised birthday gifts india",
+   "birthday gift ideas personalised",
+   "customised birthday gift",
+   "birthday gift with name printed",
+   "custom birthday t-shirt gift"
+  ]
+ },
+ {
+  "group": "gift",
+  "slug": "anniversary-gift-ideas-personalised",
+  "h1": "Personalised Anniversary Gift Ideas in India",
+  "title": "Personalised Anniversary Gifts",
+  "desc": "Personalised anniversary gift ideas in India: matching t-shirts, mugs and keychains with your names, date or photo. Printed on demand, no minimum order.",
+  "intro": "Mark the date with something you can wear or use. SNERA prints your names, the day you met or a favourite photo on matching t-shirts, mugs or keychains, designed with you and printed only after you approve.",
+  "points": [
+   "Names, dates and photos printed on matching pieces",
+   "T-shirts, mugs and keychains to choose from",
+   "Designed with you and previewed on WhatsApp",
+   "One set or several — no minimum order"
+  ],
+  "faqs": [
+   [
+    "What is a good personalised anniversary gift?",
+    "Matching t-shirts with your names or date, a pair of printed mugs, or matching keychains are simple gifts that feel personal."
+   ],
+   [
+    "Can you print a photo of us?",
+    "Yes. Send the photo and your preferred text on WhatsApp and we prepare a design for you to approve before printing."
+   ],
+   [
+    "How early should I order?",
+    "Order as early as you can. Items are printed to order and dispatched within 24–48 hours of confirmation, then delivery takes 5–7 business days."
+   ]
+  ],
+  "related": [
+   "gift-ideas-for-couples",
+   "couple-tshirt-printing",
+   "photo-tshirt-printing",
+   "custom-keychain-printing"
+  ],
+  "keywords": [
+   "anniversary gift ideas personalised",
+   "customised anniversary gift india",
+   "anniversary gift for husband wife",
+   "couple anniversary t-shirt",
+   "personalised anniversary mug"
+  ]
+ },
+ {
+  "group": "gift",
+  "slug": "personalised-gifts-for-friends",
+  "h1": "Personalised Gifts for Friends in India",
+  "title": "Personalised Gifts for Friends",
+  "desc": "Personalised gifts for friends in India: custom t-shirts, mugs and keychains with names, photos or inside jokes. Single pieces or matching sets for the group.",
+  "intro": "Friendship gifts are best when they carry a shared memory. Print an inside joke, a photo from a trip or everyone’s names on a t-shirt, mug or keychain — one for a friend or matching sets for the whole group.",
+  "points": [
+   "Inside jokes, photos and names printed your way",
+   "Matching t-shirts for friend groups and trips",
+   "Mugs and keychains as small gifts",
+   "No minimum order"
+  ],
+  "faqs": [
+   [
+    "What can I gift a friend that is personal?",
+    "A custom t-shirt with a shared joke or photo, a printed mug or a keychain with their name are easy, memorable gifts."
+   ],
+   [
+    "Can we get matching t-shirts for the whole group?",
+    "Yes. Group orders are common — see the group t-shirt printing page. Each person can have their own name or number."
+   ],
+   [
+    "Can I order for a friend who lives in another city?",
+    "Yes. SNERA delivers across India; add the friend’s address at checkout or tell us on WhatsApp."
+   ]
+  ],
+  "related": [
+   "group-tshirt-printing",
+   "trip-and-travel-group-tshirts",
+   "custom-keychain-printing",
+   "custom-mug-printing"
+  ],
+  "keywords": [
+   "personalised gifts for friends",
+   "customised gifts for friends india",
+   "friendship gift custom t-shirt",
+   "best friend gift personalised",
+   "group gift custom printed"
+  ]
+ },
+ {
+  "group": "gift",
+  "slug": "personalised-gifts-for-mom",
+  "h1": "Personalised Gift Ideas for Mom in India",
+  "title": "Personalised Gifts for Mom",
+  "desc": "Personalised gift ideas for mom in India: printed mugs, tote bags, phone cases and photo t-shirts with her name, a family photo or a message.",
+  "intro": "A gift for mom works when it is something she will actually use. Print her name, a family photo or a short message on a mug, tote bag, phone case or t-shirt — SNERA makes it to order and you approve the preview first.",
+  "points": [
+   "Mugs, tote bags and phone cases she can use every day",
+   "Photo t-shirts with a family picture",
+   "Names and short messages printed as approved",
+   "No minimum order — one gift is fine"
+  ],
+  "faqs": [
+   [
+    "What is a good personalised gift for mom?",
+    "A printed mug, a tote bag, a phone case or a t-shirt with her name, a family photo or a message are practical gifts that feel personal."
+   ],
+   [
+    "Can I print a family photo?",
+    "Yes. Send the photo on WhatsApp and we prepare it for printing on a t-shirt or other product; you approve the preview before we print."
+   ],
+   [
+    "Can I send it directly to her?",
+    "Yes. Enter her address at checkout, or tell us on WhatsApp, and it is delivered across India."
+   ]
+  ],
+  "related": [
+   "custom-mug-printing",
+   "custom-tote-bag-printing",
+   "photo-tshirt-printing",
+   "family-matching-tshirts"
+  ],
+  "keywords": [
+   "personalised gifts for mom",
+   "customised gift for mother india",
+   "gift ideas for mom",
+   "photo gift for mom",
+   "custom mug for mom"
+  ]
+ },
+ {
+  "group": "gift",
+  "slug": "personalised-gifts-for-dad",
+  "h1": "Personalised Gift Ideas for Dad in India",
+  "title": "Personalised Gifts for Dad",
+  "desc": "Personalised gift ideas for dad in India: printed t-shirts, mugs, keychains and tote bags with his name, a family photo or a message. Made to order.",
+  "intro": "Dads rarely ask for anything, so make it count. A mug for his desk, a t-shirt with a family photo or a keychain with a message — SNERA prints it to order after you approve the preview.",
+  "points": [
+   "T-shirts, mugs, keychains and tote bags to choose from",
+   "Names, family photos and short messages printed as approved",
+   "Matching family t-shirts if you want a set",
+   "No minimum order"
+  ],
+  "faqs": [
+   [
+    "What is a good personalised gift for dad?",
+    "A printed mug, a t-shirt with a family photo or a message, or a keychain with his name are useful gifts he will keep using."
+   ],
+   [
+    "Can the whole family get matching t-shirts?",
+    "Yes. Family matching t-shirts are a popular order; see the family matching t-shirts page."
+   ],
+   [
+    "Can I add a message he will like?",
+    "Yes. Short messages can be printed. Send the text on WhatsApp and check it in the preview."
+   ]
+  ],
+  "related": [
+   "custom-mug-printing",
+   "family-matching-tshirts",
+   "custom-keychain-printing",
+   "personalised-gifts-for-men"
+  ],
+  "keywords": [
+   "personalised gifts for dad",
+   "customised gift for father india",
+   "gift ideas for dad",
+   "custom mug for dad",
+   "father gift custom t-shirt"
+  ]
+ },
+ {
+  "group": "wear",
+  "slug": "customised-clothing-online-india",
+  "h1": "Customised Clothing Online in India",
+  "title": "Customised Clothing Online India",
+  "desc": "Customised clothing online in India: design your own t-shirts, hoodies, polos and tank tops. Printed on demand with no minimum order, delivered across India.",
+  "intro": "Customised clothing means you decide what is on it. Upload your artwork, describe an idea or share a photo, pick a t-shirt, hoodie, polo or tank top, and SNERA prints it after you approve the preview — one piece or a full batch.",
+  "points": [
+   "T-shirts, oversized and drop-shoulder tees, hoodies, polos and tank tops",
+   "Your design, photo, name or text — front, back or sleeve",
+   "One piece or bulk, no minimum order",
+   "Free shipping on orders above ₹999"
+  ],
+  "faqs": [
+   [
+    "What is customised clothing?",
+    "It is clothing printed with your own design, text or photo instead of a ready-made print. At SNERA you choose the item, colour and size, and we print it to order."
+   ],
+   [
+    "Which clothes can I customise?",
+    "You can customise t-shirts, oversized and drop-shoulder tees, hoodies, polo t-shirts and tank tops. See the related pages for each."
+   ],
+   [
+    "Do I need a finished design?",
+    "No. Describe your idea or send a photo on WhatsApp and we help turn it into a print-ready design for you to approve."
+   ]
+  ],
+  "related": [
+   "custom-tshirt-printing",
+   "custom-hoodie-printing",
+   "oversized-tshirt-printing",
+   "polo-tshirt-printing"
+  ],
+  "keywords": [
+   "customised clothing online india",
+   "personalised clothing india",
+   "custom clothes online",
+   "design your own clothes india",
+   "custom printed clothing"
+  ]
+ },
+ {
+  "group": "wear",
+  "slug": "personalised-clothing-for-men",
+  "h1": "Personalised Clothing for Men in India",
+  "title": "Personalised Clothing for Men",
+  "desc": "Personalised clothing for men in India: custom t-shirts, oversized tees, hoodies and polos with your own design, name or photo. Printed on demand.",
+  "intro": "Wear your own design. SNERA prints men’s t-shirts, oversized tees, hoodies and polos with your artwork, name or photo, to order and in your size — check our size guide for men’s measurements before you pick.",
+  "points": [
+   "T-shirts, oversized tees, hoodies and polos",
+   "Your artwork, name, number or photo",
+   "Men’s sizing covered in our size guide",
+   "No minimum order, delivery across India"
+  ],
+  "faqs": [
+   [
+    "What can I customise for men?",
+    "T-shirts, oversized and drop-shoulder tees, hoodies and polo t-shirts can be printed with your own design, name, number or photo."
+   ],
+   [
+    "How do I choose the right size?",
+    "Use the SNERA size guide for men’s chest and length measurements and pick the size that matches your body or an existing shirt that fits well."
+   ],
+   [
+    "Can I order for a team or group?",
+    "Yes. Team and group orders are supported; see the group and team t-shirt printing pages."
+   ]
+  ],
+  "related": [
+   "custom-tshirt-printing",
+   "custom-hoodie-printing",
+   "polo-tshirt-printing",
+   "customised-clothing-online-india"
+  ],
+  "keywords": [
+   "personalised clothing for men",
+   "custom t-shirts for men india",
+   "customised hoodies for men",
+   "custom clothes for men online",
+   "design your own t-shirt men"
+  ]
+ },
+ {
+  "group": "wear",
+  "slug": "personalised-clothing-for-women",
+  "h1": "Personalised Clothing for Women in India",
+  "title": "Personalised Clothing for Women",
+  "desc": "Personalised clothing for women in India: custom t-shirts, oversized tees, tank tops and hoodies with your own design, name or photo. Printed on demand.",
+  "intro": "Make clothing that is yours. SNERA prints women’s t-shirts, oversized tees, tank tops and hoodies with your artwork, name, quote or photo, to order and in your size — check our size guide for women’s measurements before you pick.",
+  "points": [
+   "T-shirts, oversized tees, tank tops and hoodies",
+   "Your artwork, name, quote or photo",
+   "Women’s sizing covered in our size guide",
+   "No minimum order, delivery across India"
+  ],
+  "faqs": [
+   [
+    "What can I customise for women?",
+    "T-shirts, oversized and drop-shoulder tees, tank tops and hoodies can be printed with your own design, quote, name or photo."
+   ],
+   [
+    "How do I choose the right size?",
+    "Use the SNERA size guide for women’s measurements, or pick the size of an existing top that fits you well."
+   ],
+   [
+    "Can I make something for a bride squad or a trip?",
+    "Yes. Group designs for weddings, trips and events are a popular order; see the related pages."
+   ]
+  ],
+  "related": [
+   "custom-tshirt-printing",
+   "oversized-tshirt-printing",
+   "custom-tank-top-printing",
+   "wedding-and-bachelor-tshirts"
+  ],
+  "keywords": [
+   "personalised clothing for women",
+   "custom t-shirts for women india",
+   "customised tops for women",
+   "custom clothes for women online",
+   "design your own t-shirt women"
   ]
  }
 ];

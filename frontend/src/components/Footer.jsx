@@ -58,7 +58,7 @@ export default function Footer() {
       <div className="container" style={{padding:'clamp(2rem,4vw,3.5rem) clamp(1.25rem,4vw,3rem)'}}>
         <div style={{
           display:'grid',
-          gridTemplateColumns:'2fr 1fr 1fr 1fr',
+          gridTemplateColumns:'1.6fr 1fr 1fr 1fr 1fr',
           gap:'2.5rem',
           marginBottom:'2.5rem'
         }}>
@@ -87,6 +87,7 @@ export default function Footer() {
           </div>
           {[
             {head:'Shop Apparel', links:[['New Arrivals','/shop'],['Men\'s Tees','/shop?gender=Men'],['Women\'s Tees','/shop?gender=Women'],['Unisex Collection','/shop?gender=Unisex'],['Custom Printing','/custom']]},
+            {head:'Gift Ideas', links:[['Gifts for Men','/custom/personalised-gifts-for-men'],['Gifts for Women','/custom/personalised-gifts-for-women'],['Gifts for Couples','/custom/gift-ideas-for-couples'],['Birthday Gifts','/custom/birthday-gift-ideas-personalised'],['Customised Clothing','/custom/customised-clothing-online-india'],['All Gift Ideas','/custom']]},
             {head:'Customer Care', links:[['Track Order','/track-order'],['Returns & Refunds','/refund-policy'],['Contact Us','/contact'],['Size Guide','/size-guide'],['Care Guide','/care-guide']]},
             {head:'Legal & Policy', links:[['Privacy Policy','/privacy-policy'],['Terms & Conditions','/terms'],['Shipping Policy','/shipping-policy']]},
           ].map(col => (

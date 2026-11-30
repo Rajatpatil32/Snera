@@ -8,12 +8,17 @@
 #   • one canonical host + HTTPS + no trailing slash   (avoids duplicate URLs)
 #   • serves the pre-rendered page for /, /shop, /product/<slug>, /collection/<slug>
 #   • real 301 for renamed products and real 410 for archived ones   (generated at build time)
-#   • real 404 status for unknown /product/* and /collection/* URLs (body = SPA shell, so the
+#   • real 404 status for unknown /product/*, /collection/* and /custom/* URLs (body = SPA shell, so the
 #     page still renders for visitors and shows the app's own "not found" screen)
 #   • SPA routes (/about, /custom/…, /admin/…) get the app shell with status 200
 #   • compression + long-lived caching for hashed assets
 # ─────────────────────────────────────────────────────────────────────────────
 Options -MultiViews -Indexes
+# Serve text files as UTF-8 (prevents garbled characters such as the box-drawing lines in robots.txt)
+AddDefaultCharset UTF-8
+# Pre-rendered pages sit next to same-named folders (custom.html + custom/). Without this Apache would
+# 301 /custom → /custom/ before our rules run.
+DirectorySlash Off
 DirectoryIndex index.html
 ErrorDocument 404 /_shell.html
 
@@ -26,8 +31,7 @@ RewriteRule ^ https://snera.in%{REQUEST_URI} [L,R=301]
 RewriteCond %{HTTP_HOST} ^www\. [NC]
 RewriteRule ^ https://snera.in%{REQUEST_URI} [L,R=301]
 
-# No trailing slash (except real directories)
-RewriteCond %{REQUEST_FILENAME} !-d
+# No trailing slash
 RewriteRule ^(.+)/$ /$1 [L,R=301]
 
 # Build-time generated: 301 for renamed products, 410 for archived products
@@ -49,12 +53,13 @@ RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
-# Product / collection that has no pre-rendered page → real 404 (see ErrorDocument above).
+# Product / collection / /custom landing page that has no pre-rendered file → real 404 (see ErrorDocument above).
+# (If pre-rendering fails during a build, scripts/prerender.js relaxes this rule to serve the app instead.)
 # To be lenient until the next rebuild instead, replace this rule with:  RewriteRule ^ /_shell.html [L]
-RewriteRule ^(product|collection)/ - [R=404,L]
+RewriteRule ^(product|collection|custom)/ - [R=404,L]
 
 # Known SPA routes → app shell, status 200
-RewriteRule ^(shop|about|size-guide|care-guide|contact|track-order|checkout|order-success|privacy-policy|refund-policy|terms|shipping-policy|custom|custom/.*|blog|blog/.*|admin|admin/.*)$ /_shell.html [L]
+RewriteRule ^(shop|about|size-guide|care-guide|contact|track-order|checkout|order-success|privacy-policy|refund-policy|terms|shipping-policy|custom|blog|blog/.*|admin|admin/.*)$ /_shell.html [L]
 </IfModule>
 
 # ── Compression ──────────────────────────────────────────────────────────────

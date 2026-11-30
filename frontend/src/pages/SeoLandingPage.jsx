@@ -21,8 +21,8 @@ export default function SeoLandingPage() {
   useEffect(() => { window.scrollTo(0, 0); }, [slug]);
 
   const url = slug ? `/custom/${slug}` : '/custom';
-  const hubTitle = 'Custom T-Shirt Printing in India — On Demand | SNERA';
-  const hubDesc = 'Custom and on-demand t-shirt printing in India: t-shirts, hoodies, mugs and more for groups, events, brands and gifts. No minimum order. Free shipping above ₹999.';
+  const hubTitle = 'Custom Printing & Personalised Gift Ideas in India | SNERA';
+  const hubDesc = 'Custom t-shirts, hoodies, mugs and personalised gift ideas for men, women, couples and groups in India. Made on demand, no minimum order.';
   const name = page ? page.title : hubTitle;
   const desc = page ? page.desc : hubDesc;
 
@@ -48,7 +48,7 @@ export default function SeoLandingPage() {
     });
     schemas.push({
       '@context': 'https://schema.org', '@type': 'Service',
-      name: page.h1, description: page.desc, serviceType: 'Custom t-shirt printing',
+      name: page.h1, description: page.desc, serviceType: page.group === 'gift' ? 'Personalised gift printing' : page.group === 'wear' ? 'Custom clothing printing' : 'Custom t-shirt printing',
       provider: { '@id': `${SITE}/#organization` }, areaServed: { '@type': 'Country', name: 'India' },
       url: `${SITE}${url}`,
     });
@@ -69,7 +69,7 @@ export default function SeoLandingPage() {
               <Link to="/">Home</Link> / <Link to="/custom">Custom Printing</Link>{page && <> / <span>{page.h1}</span></>}
             </nav>
             <h1 style={{ fontFamily: 'var(--sans)', fontWeight: 700, fontSize: 'clamp(1.8rem,4.2vw,3rem)', lineHeight: 1.12, marginBottom: '1rem' }}>
-              {page ? page.h1 : 'Custom & On-Demand T-Shirt Printing in India'}
+              {page ? page.h1 : 'Custom Printing & Personalised Gift Ideas in India'}
             </h1>
             <p className="speakable" style={{ fontSize: '1rem', color: 'var(--stone2)', lineHeight: 1.8, maxWidth: 720 }}>
               {page ? page.intro : 'SNERA prints t-shirts, hoodies and gifts only after you order them. Pick a use below, or describe your idea and we will turn it into a print-ready design. No minimum order, 220 GSM cotton, delivered across India in 5–7 business days.'}
@@ -93,7 +93,7 @@ export default function SeoLandingPage() {
 
               <h2 style={{ fontFamily: 'var(--sans)', fontWeight: 700, fontSize: '1.3rem', marginBottom: '1rem' }}>How it works</h2>
               <ol style={{ display: 'grid', gap: '.7rem', marginBottom: '3rem', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', counterReset: 'step' }}>
-                {['Share your idea, text or artwork', 'Approve the digital preview on WhatsApp', 'We print on 220 GSM cotton and dispatch in 24–48 hours', 'Delivered across India in 5–7 business days'].map((t, i) => (
+                {['Share your idea, text or artwork', 'Approve the digital preview on WhatsApp', page.group === 'gift' ? 'We print your design and dispatch in 24–48 hours' : 'We print on 220 GSM cotton and dispatch in 24–48 hours', 'Delivered across India in 5–7 business days'].map((t, i) => (
                   <li key={t} style={card}><strong style={{ color: 'var(--accent)' }}>{i + 1}.</strong> {t}</li>
                 ))}
               </ol>

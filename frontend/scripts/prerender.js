@@ -32,6 +32,7 @@ function bail(msg) {
   console.warn(`[prerender] ⚠ ${msg}`);
   if (STRICT) process.exit(1);
   console.warn('[prerender] Continuing with the plain SPA build (no pre-rendered pages).');
+  relaxHtaccess();
   process.exit(0);
 }
 
@@ -100,6 +101,35 @@ function outFile(pagePath) {
   return path.join(BUILD, `${pagePath.replace(/^\/+/, '')}.html`);
 }
 
+/**
+ * /custom hub + every /custom/<slug> landing page. Their content lives in src/data/seoPages.js (frontend),
+ * so no API call is needed. Rendering reuses backend/services/seoRender.js (monorepo sibling).
+ */
+function customPages() {
+  let renderer;
+  try { renderer = require(path.resolve(ROOT, '../backend/services/seoRender.js')); } catch (err) {
+    log(`⚠ /custom pages skipped — backend/services/seoRender.js could not be loaded (${err.message.split('\n')[0]})`);
+    return [];
+  }
+  const src = fs.readFileSync(path.join(ROOT, 'src/data/seoPages.js'), 'utf8').replace(/export const/g, 'const') + '\nmodule.exports = { SEO_PAGES, SEO_GROUPS };';
+  const mod = { exports: {} };
+  new Function('module', src)(mod);
+  const { SEO_PAGES, SEO_GROUPS } = mod.exports;
+  return [renderer.buildHubPage(SEO_PAGES, SEO_GROUPS), ...SEO_PAGES.map((p) => renderer.buildLandingPage(p, SEO_PAGES))];
+}
+
+/** If pre-rendering could not run, make sure the site is still fully served (never 404 real pages). */
+function relaxHtaccess() {
+  try {
+    const file = path.join(BUILD, '.htaccess');
+    if (!fs.existsSync(file) || !fs.existsSync(path.join(BUILD, 'index.html'))) return;
+    if (!fs.existsSync(path.join(BUILD, '_shell.html'))) fs.copyFileSync(path.join(BUILD, 'index.html'), path.join(BUILD, '_shell.html'));
+    const s = fs.readFileSync(file, 'utf8');
+    fs.writeFileSync(file, s.replace('RewriteRule ^(product|collection|custom)/ - [R=404,L]', 'RewriteRule ^(product|collection|custom)/ /_shell.html [L]'));
+    console.warn('[prerender] .htaccess relaxed: product/collection/custom URLs are served by the app (200) until pre-rendering succeeds.');
+  } catch (_) { /* best effort */ }
+}
+
 const BEGIN = '# BEGIN SNERA PRERENDER (generated — do not edit)';
 const END = '# END SNERA PRERENDER';
 
@@ -133,6 +163,11 @@ function writeHtaccess(manifest) {
   const shellPath = path.join(BUILD, '_shell.html');
   if (!fs.existsSync(shellPath)) fs.copyFileSync(path.join(BUILD, 'index.html'), shellPath);
   const shell = fs.readFileSync(shellPath, 'utf8');
+
+  // /custom landing pages replace any generic entry of the same path
+  const custom = customPages();
+  const customPaths = new Set(custom.map((c) => c.path));
+  manifest.pages = [...manifest.pages.filter((p) => !customPaths.has(p.path)), ...custom];
 
   let n = 0;
   for (const page of manifest.pages) {

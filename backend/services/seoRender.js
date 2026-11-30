@@ -129,6 +129,118 @@ function renderShopBody(collections, products) {
   return wrap(parts.join(''));
 }
 
+// ─── /custom landing pages (data lives in frontend/src/data/seoPages.js) ─────
+// Mirrors frontend/src/pages/SeoLandingPage.jsx: same title/description, FAQ + Service JSON-LD,
+// same headings and the same "How it works" steps.
+const SHARED_FAQS = [
+  ['How long does delivery take?', 'Your order is printed and dispatched within 24–48 hours and reaches you in 5–7 business days anywhere in India.'],
+  ['Can I see a preview before you print?', 'Yes. We share a digital preview on WhatsApp and print only after you approve it.'],
+];
+const HUB = {
+  path: '/custom',
+  title: 'Custom Printing & Personalised Gift Ideas in India | SNERA',
+  description: 'Custom t-shirts, hoodies, mugs and personalised gift ideas for men, women, couples and groups in India. Made on demand, no minimum order.',
+  h1: 'Custom Printing & Personalised Gift Ideas in India',
+  intro: 'SNERA prints t-shirts, hoodies and gifts only after you order them. Pick a use below, or describe your idea and we will turn it into a print-ready design.',
+};
+const withBrand = (t) => (t.includes('SNERA') ? t : `${t} — SNERA`);
+const steps = (page) => [
+  'Share your idea, text or artwork',
+  'Approve the digital preview on WhatsApp',
+  page.group === 'gift' ? 'We print your design and dispatch in 24–48 hours' : 'We print on 220 GSM cotton and dispatch in 24–48 hours',
+  'Delivered across India in 5–7 business days',
+];
+
+function buildLandingPage(page, allPages) {
+  const p = `/custom/${page.slug}`;
+  const url = seo.absUrl(p);
+  const crumbs = [{ name: 'Home', url: '/' }, { name: 'Custom Printing', url: '/custom' }, { name: page.h1, url: p }];
+  const faqs = [...page.faqs, ...SHARED_FAQS];
+  const head = renderHead({
+    title: withBrand(page.title), description: page.desc, canonical: url, keywords: page.keywords || [],
+    jsonLd: [
+      seo.breadcrumbJsonLd(crumbs),
+      { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+      {
+        '@context': 'https://schema.org', '@type': 'Service', name: page.h1, description: page.desc,
+        serviceType: page.group === 'gift' ? 'Personalised gift printing' : page.group === 'wear' ? 'Custom clothing printing' : 'Custom t-shirt printing',
+        provider: { '@id': seo.ORG_ID }, areaServed: { '@type': 'Country', name: 'India' }, url,
+      },
+    ],
+  });
+  const related = (page.related || []).map((r) => allPages.find((x) => x.slug === r)).filter(Boolean);
+  const body = wrap(
+    `${breadcrumbNav(crumbs)}<main><h1>${esc(page.h1)}</h1><p>${esc(page.intro)}</p>` +
+    `<h2>What you get</h2><ul>${page.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` +
+    `<h2>How it works</h2><ol>${steps(page).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` +
+    `<h2>Frequently asked questions</h2>${faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}` +
+    `<h2>Related</h2><ul>${related.map((r) => `<li><a href="/custom/${esc(r.slug)}">${esc(r.h1)}</a></li>`).join('')}<li><a href="/custom">All custom printing</a></li><li><a href="/shop">Shop</a></li></ul></main>`,
+  );
+  return { path: p, indexable: true, head, body };
+}
+
+function buildHubPage(allPages, groups) {
+  const crumbs = [{ name: 'Home', url: '/' }, { name: 'Custom Printing', url: '/custom' }];
+  const head = renderHead({
+    title: HUB.title, description: HUB.description, canonical: seo.absUrl('/custom'), jsonLd: [seo.breadcrumbJsonLd(crumbs)],
+  });
+  const sections = groups.map(([g, label]) => {
+    const list = allPages.filter((x) => x.group === g);
+    return list.length ? `<section><h2>${esc(label)}</h2><ul>${list.map((x) => `<li><a href="/custom/${esc(x.slug)}">${esc(x.h1)}</a></li>`).join('')}</ul></section>` : '';
+  }).join('');
+  return { path: '/custom', indexable: true, head, body: wrap(`${breadcrumbNav(crumbs)}<main><h1>${esc(HUB.h1)}</h1><p>${esc(HUB.intro)}</p>${sections}</main>`) };
+}
+
+// ─── Blog posts ─────────────────────────────────────────────────────────────
+// Blog content is admin-authored HTML. It is trusted, but scripts / iframes / inline handlers are
+// stripped anyway before it is baked into a static page.
+function sanitizeHtml(html) {
+  return String(html || '')
+    .replace(/<(script|style|iframe|object|embed)\b[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<(script|style|iframe|object|embed)\b[^>]*>/gi, '')
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|src)\s*=\s*("|')\s*javascript:[^"']*\2/gi, '$1=$2#$2');
+}
+
+function blogImage(src) {
+  if (!src) return `${seo.SITE_URL}/images/og-image.webp`;
+  return String(src).startsWith('/images/') ? `${seo.SITE_URL}${src}` : seo.absMedia(src);
+}
+
+function buildBlogPage(blog) {
+  const s = blog.seo || {};
+  const p = `/blog/${blog.slug}`;
+  const self = seo.absUrl(p);
+  const canonical = s.canonicalUrl && String(s.canonicalUrl).startsWith(`${seo.SITE_URL}/`) ? s.canonicalUrl : self;
+  const title = `${seo.clean(s.metaTitle) || seo.clean(blog.title)} | SNERA`;
+  const description = seo.clean(s.metaDescription) || seo.clean(blog.excerpt);
+  const image = blogImage(s.ogImage || blog.featuredImage);
+  const iso = (d) => (d ? new Date(d).toISOString() : undefined);
+  const crumbs = [{ name: 'Home', url: '/' }, { name: 'Blog', url: '/blog' }, { name: seo.clean(blog.title), url: p }];
+  const head = renderHead({
+    title, description, canonical, keywords: (s.keywords || []).map(seo.clean),
+    robots: s.noIndex ? seo.ROBOTS_NOINDEX : seo.ROBOTS_INDEX,
+    og: { type: 'article', title: seo.clean(s.ogTitle) || seo.clean(blog.title), description: seo.clean(s.ogDescription) || description, image, imageAlt: seo.clean(blog.title) },
+    jsonLd: [
+      seo.breadcrumbJsonLd(crumbs),
+      {
+        '@context': 'https://schema.org', '@type': 'Article', headline: seo.clean(blog.title), description, image: [image],
+        author: { '@type': 'Organization', name: seo.clean(blog.author) || 'SNERA' },
+        datePublished: iso(blog.publishedAt || blog.createdAt), dateModified: iso(blog.updatedAt || blog.publishedAt),
+        mainEntityOfPage: self,
+        publisher: { '@type': 'Organization', name: 'SNERA', logo: { '@type': 'ImageObject', url: `${seo.SITE_URL}/logo512.png` } },
+      },
+    ],
+  });
+  const body = wrap(
+    `${breadcrumbNav(crumbs)}<main><article><h1>${esc(blog.title)}</h1>` +
+    `<p>${esc([blog.category, blog.readTime ? `${blog.readTime} min read` : ''].filter(Boolean).join(' · '))}</p>` +
+    `<img src="${esc(image)}" alt="${esc(blog.title)}" loading="lazy" decoding="async" fetchpriority="low" />` +
+    `${sanitizeHtml(blog.content)}<p><a href="/blog">More from the SNERA blog</a></p></article></main>`,
+  );
+  return { path: p, indexable: !s.noIndex, head, body };
+}
+
 // ─── Static pages ───────────────────────────────────────────────────────────
 // Titles/descriptions mirror the <SEOHead> of each page component. Without these, crawlers that
 // don't run JavaScript would see the generic homepage title on every static page.
@@ -142,11 +254,10 @@ const STATIC_PAGES = [
   { path: '/privacy-policy', h1: 'Privacy Policy', title: 'Privacy Policy | SNERA', description: "Read SNERA's Privacy Policy — how we collect, use, and protect your personal information." },
   { path: '/terms', h1: 'Terms & Conditions', title: 'Terms & Conditions | SNERA', description: "Read SNERA's Terms & Conditions governing your use of our website and purchase of products." },
   { path: '/blog', h1: 'Fashion & Style Blog', title: 'Fashion & Style Blog | SNERA', description: 'Discover fashion tips, care guides, style inspiration and behind-the-scenes stories from SNERA.' },
-  { path: '/custom', h1: 'Custom T-Shirt Printing in India', title: 'Custom T-Shirt Printing in India — On Demand | SNERA', description: 'Custom and on-demand t-shirt printing in India: t-shirts, hoodies, mugs and more for groups, events, brands and gifts. No minimum order. Free shipping above ₹999.' },
 ];
 
-function renderStaticBody(pg) {
-  return wrap(`${breadcrumbNav([{ name: 'Home', url: '/' }, { name: pg.h1, url: pg.path }])}<main><h1>${esc(pg.h1)}</h1><p>${esc(pg.description)}</p>` +
+function renderStaticBody(pg, extra = '') {
+  return wrap(`${breadcrumbNav([{ name: 'Home', url: '/' }, { name: pg.h1, url: pg.path }])}<main><h1>${esc(pg.h1)}</h1><p>${esc(pg.description)}</p>${extra}` +
     '<p><a href="/shop">Shop</a> · <a href="/custom">Custom printing</a> · <a href="/size-guide">Size guide</a> · <a href="/shipping-policy">Shipping</a> · <a href="/refund-policy">Returns</a> · <a href="/contact">Contact</a></p></main>');
 }
 
@@ -155,7 +266,7 @@ function renderStaticBody(pg) {
  * @param {object[]} products     ALL products (active and inactive) — lean objects
  * @param {object[]} collections  ALL active collections — lean objects (products = ObjectId[])
  */
-function buildManifest(products, collections) {
+function buildManifest(products, collections, blogs = []) {
   const active = products.filter((p) => p.isActive !== false && p.slug && Number(p.price) > 0);
   const activeSlugs = new Set(active.map((p) => p.slug));
   const byId = new Map(active.map((p) => [String(p._id), p]));
@@ -228,6 +339,10 @@ function buildManifest(products, collections) {
     body: renderShopBody(live, active.slice(0, 60)),
   });
 
+  // Blog posts (published only)
+  const posts = blogs.filter((b) => b.slug && b.isPublished !== false);
+  for (const b of posts) pages.push(buildBlogPage(b));
+
   // Static pages
   for (const pg of STATIC_PAGES) {
     pages.push({
@@ -237,7 +352,9 @@ function buildManifest(products, collections) {
         title: pg.title, description: pg.description, canonical: seo.absUrl(pg.path),
         jsonLd: [seo.breadcrumbJsonLd([{ name: 'Home', url: '/' }, { name: pg.h1, url: pg.path }])],
       }),
-      body: renderStaticBody(pg),
+      body: renderStaticBody(pg, pg.path === '/blog' && posts.length
+        ? `<h2>Latest posts</h2><ul>${posts.slice(0, 30).map((b) => `<li><a href="/blog/${esc(b.slug)}">${esc(seo.clean(b.title))}</a> — ${esc(seo.clean(b.excerpt))}</li>`).join('')}</ul>`
+        : ''),
     });
   }
 
@@ -259,5 +376,5 @@ function buildManifest(products, collections) {
 }
 
 module.exports = {
-  esc, jsonLdScript, renderHead, renderProductBody, renderCollectionBody, renderHomeBody, renderShopBody, buildManifest,
+  esc, jsonLdScript, renderHead, buildLandingPage, buildHubPage, buildBlogPage, sanitizeHtml, renderProductBody, renderCollectionBody, renderHomeBody, renderShopBody, buildManifest,
 };
