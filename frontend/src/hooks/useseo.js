@@ -19,7 +19,7 @@ const IG = 'https://www.instagram.com/snera.store/';
 
 // ─── Image URL helper ─────────────────────────────────────────────────────────
 function absImg(path) {
-  if (!path) return `${SITE}/images/og-image.webp`;
+  if (!path) return `${SITE}/images/og-share.jpg`;
   if (path.startsWith('http')) return path;
   return `${SITE}${path}`;
 }
@@ -52,7 +52,7 @@ export function orgSchema() {
     },
     image: {
       '@type': 'ImageObject',
-      url: `${SITE}/images/og-image.webp`,
+      url: `${SITE}/images/og-share.jpg`,
       width: 1200,
       height: 630,
     },
@@ -124,7 +124,7 @@ export function clothingStoreSchema() {
     name: BRAND,
     url: SITE,
     logo: LOGO_PNG,
-    image: `${SITE}/images/og-image.webp`,
+    image: `${SITE}/images/og-share.jpg`,
     description:
       'SNERA — order customizable t-shirts, apparel, and personalised gifts online in India. Design your own t-shirt or gift item, or shop essentials for men and women. Free shipping above ₹999.',
     priceRange: '₹₹',
@@ -220,7 +220,7 @@ export function productSchema(product) {
       name: BRAND,
       '@id': `${SITE}/#organization`,
     },
-    image: allImages.length ? allImages.map(absImg) : [`${SITE}/images/og-image.webp`],
+    image: allImages.length ? allImages.map(absImg) : [`${SITE}/images/og-share.jpg`],
     // ── aggregateRating: shows star ratings in Google search results ───────────
     // Requires avgRating (Number 1–5) and reviewCount (Number) on the product.
     // Add these fields to the Product model and populate them from user reviews.

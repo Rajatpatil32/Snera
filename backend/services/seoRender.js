@@ -26,7 +26,7 @@ function jsonLdScript(obj) {
 
 // ─── <head> ─────────────────────────────────────────────────────────────────
 function renderHead({ title, description, canonical, robots, keywords = [], og = {}, jsonLd = [], extraMeta = [] }) {
-  const ogImage = og.image || `${seo.SITE_URL}/images/og-image.webp`;
+  const ogImage = og.image || `${seo.SITE_URL}/images/og-share.jpg`;
   const lines = [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}" />`,
@@ -203,7 +203,7 @@ function sanitizeHtml(html) {
 }
 
 function blogImage(src) {
-  if (!src) return `${seo.SITE_URL}/images/og-image.webp`;
+  if (!src) return `${seo.SITE_URL}/images/og-share.jpg`;
   return String(src).startsWith('/images/') ? `${seo.SITE_URL}${src}` : seo.absMedia(src);
 }
 

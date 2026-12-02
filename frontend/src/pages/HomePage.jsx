@@ -93,7 +93,7 @@ function ScrollProgress() {
   return <div id="scroll-progress" aria-hidden="true" />;
 }
 
-// Counts "220 GSM" / "12+" / "4.9★" up from 0 when it scrolls into view
+// Counts "220 GSM" / "12+" up from 0 (values that do not start with a number are shown as-is) when it scrolls into view
 function AnimatedStat({ value }) {
   const ref = useRef(null);
   const m = String(value).match(/^(\d+(?:\.\d+)?)(.*)$/);
@@ -651,7 +651,7 @@ export default function HomePage() {
               ['220 GSM', 'Heavy Cotton'],
               ['12+', 'Colorways'],
               ['5–7 Day', 'Fast Delivery'],
-              ['4.9★', 'Customer Rating']
+              ['₹999+', 'Free Shipping']
             ].map(([n, l], i) => (
               <React.Fragment key={l}>
                 {i > 0 && <div style={{ width: 1, height: 28, background: 'var(--sand)', flexShrink: 0 }} />}

@@ -14,7 +14,7 @@ import { Helmet } from 'react-helmet-async';
 export default function SEOHead({
   title = 'SNERA — Premium Essentials',
   description = 'Premium essentials crafted for those who believe the quietest statement is often the loudest. Shop SNERA — minimal, timeless fashion.',
-  image = 'https://snera.in/images/og-image.webp',
+  image = 'https://snera.in/images/og-share.jpg',
   url = 'https://snera.in',
   noindex = false,                       // used by Checkout / Order success / Track order
   canonical: canonicalOverride = null,
@@ -70,8 +70,6 @@ export default function SEOHead({
 
       {/* Twitter Card */}
       <meta name="twitter:card"        content="summary_large_image" />
-      <meta name="twitter:site"        content="@snera_official" />
-      <meta name="twitter:creator"     content="@snera_official" />
       <meta name="twitter:title"       content={ogTitle} />
       <meta name="twitter:description" content={ogDescription} />
       <meta name="twitter:image"       content={image} />

@@ -147,7 +147,7 @@ export default function ProductDetailPage() {
 
   const ogImg = sm?.og?.image || (() => {
     const imgs = (product.colorGroups?.find(g => g.isDefault) || product.colorGroups?.[0])?.images || product.images || [];
-    return imgs[0] ? (imgs[0].startsWith('http') ? imgs[0] : `https://snera.in${imgs[0]}`) : 'https://snera.in/images/og-image.webp';
+    return imgs[0] ? (imgs[0].startsWith('http') ? imgs[0] : `https://snera.in${imgs[0]}`) : 'https://snera.in/images/og-share.jpg';
   })();
 
   // Alt text: admin override / generated text from the server, with the old text as fallback.

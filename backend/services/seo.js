@@ -467,7 +467,7 @@ function buildProductSeo(product, ctx = {}) {
       type: 'product',
       title: clean(seoFields.ogTitle) || title,
       description: clean(seoFields.ogDescription) || description,
-      image: images[0] ? images[0].url : `${SITE_URL}/images/og-image.webp`,
+      image: images[0] ? images[0].url : `${SITE_URL}/images/og-share.jpg`,
       imageAlt: images[0] ? images[0].alt : name,
     },
   };
@@ -493,7 +493,7 @@ function buildCollectionSeo(collection, products = []) {
     : `The ${BRAND} ${name} collection.`;
   const description = clean(s.metaDescription) || (clean(collection.description) ? truncate(collection.description, 158) : truncate(generated, 158));
   const intro = clean(collection.description) || generated;
-  const image = absMedia(s.ogImage || collection.image) || `${SITE_URL}/images/og-image.webp`;
+  const image = absMedia(s.ogImage || collection.image) || `${SITE_URL}/images/og-share.jpg`;
   const indexable = count > 0 && !s.noIndex; // thin/empty collections stay out of the index
   const crumbs = [{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }, { name, url: path }];
 
@@ -525,7 +525,7 @@ function buildCollectionSeo(collection, products = []) {
 }
 
 // The homepage hero image (LCP). KEEP IN SYNC with the hero <img src> in frontend/src/pages/HomePage.jsx.
-const HERO_IMAGE = process.env.HERO_IMAGE_URL || 'https://suvidhasetu.netraa.co.in/uploads/hero.webp';
+const HERO_IMAGE = process.env.HERO_IMAGE_URL || 'https://suvidhasetu.netraa.co.in/uploads/landing_page_section.webp';
 
 const HOME = {
   path: '/',
