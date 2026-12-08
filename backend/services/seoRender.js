@@ -77,12 +77,8 @@ function renderProductBody(p, s, related = []) {
     `<p><strong>${esc(seo.inr(s.price))}</strong>${s.comparePrice ? ` <s>${esc(seo.inr(s.comparePrice))}</s>` : ''} · ${s.inStock ? 'In stock' : 'Out of stock'}</p>`,
   );
   parts.push(`<p>${esc(s.longDescription)}</p>`);
-  if (s.colours.length) parts.push(`<h2>Colours</h2><ul>${s.colours.map((c) => `<li>${esc(c.name)}</li>`).join('')}</ul>`);
-  if (s.sizes.length) parts.push(`<h2>Sizes</h2><ul>${s.sizes.map((z) => `<li>${esc(z)}</li>`).join('')}</ul>`);
-  const details = [];
-  if (p.fabric) details.push(`<dt>Fabric</dt><dd>${esc(seo.clean(p.fabric))}</dd>`);
-  if (p.careInstructions) details.push(`<dt>Care</dt><dd>${esc(seo.clean(p.careInstructions))}</dd>`);
-  if (details.length) parts.push(`<h2>Details</h2><dl>${details.join('')}</dl>`);
+  // Same details and FAQ as the live product page (both come from seo.js), so crawlers and visitors read identical content
+  parts.push(`<h2>About this product</h2><dl>${s.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl>`);
   if (s.images.length) {
     parts.push(
       '<div>' +
@@ -90,6 +86,7 @@ function renderProductBody(p, s, related = []) {
         '</div>',
     );
   }
+  parts.push(`<h2>Frequently asked questions</h2>${s.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}`);
   parts.push(
     `<h2>Shipping and returns</h2><p>Delivery across India in ${seo.POLICY.transitDays.min}–${seo.POLICY.transitDays.max} business days. ` +
       `Free shipping above ${esc(seo.inr(seo.POLICY.freeShippingThreshold))}. ` +
@@ -291,7 +288,7 @@ function buildManifest(products, collections, blogs = []) {
           `<meta property="product:price:amount" content="${esc(s.price)}" />`,
           `<meta property="product:price:currency" content="${seo.CURRENCY}" />`,
         ],
-        jsonLd: [s.jsonLd.product, s.jsonLd.breadcrumb],
+        jsonLd: [s.jsonLd.product, s.jsonLd.breadcrumb, s.jsonLd.faq],
       }),
       body: renderProductBody(p, s, related),
     });

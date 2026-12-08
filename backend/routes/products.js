@@ -79,7 +79,7 @@ async function activeSlugSet(product) {
 // Additive: existing consumers of this endpoint simply ignore `seoMeta`.
 async function withSeoMeta(product) {
   const [collection, activeSlugs] = await Promise.all([
-    Collection.findOne({ name: product.category, isActive: true }).select('name slug').lean(),
+    Collection.findOne({ name: product.category, isActive: true }).select('name slug group').lean(),
     activeSlugSet(product),
   ]);
   const obj = product.toObject();

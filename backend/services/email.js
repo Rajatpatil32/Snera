@@ -76,11 +76,15 @@ function buildOrderConfirmationHTML(order) {
   const siteUrl = process.env.FRONTEND_URL || 'https://snera.in';
   const trackUrl = `${siteUrl}/track-order?order=${order.orderNumber}`;
 
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const itemRows = order.items.map(item => `
     <tr>
       <td style="padding:12px 16px;border-bottom:1px solid #F2F0EB;font-size:13px;color:#2E2D29;">
-        ${item.name}
-        ${item.size ? `<div style="font-size:11px;color:#A09D96;margin-top:2px;">Size: ${item.size}</div>` : ''}
+        ${esc(item.name)}
+        ${item.size ? `<div style="font-size:11px;color:#A09D96;margin-top:2px;">Size: ${esc(item.size)}</div>` : ''}
+        ${item.colour ? `<div style="font-size:11px;color:#A09D96;margin-top:2px;">Colour: ${esc(item.colour)}</div>` : ''}
+        ${item.customisation ? `<div style="font-size:11px;color:#6B685F;margin-top:4px;white-space:pre-line;"><b>Your customisation:</b> ${esc(item.customisation)}</div>` : ''}
+        ${item.customisationLater ? `<div style="font-size:11px;color:#6B685F;margin-top:4px;"><b>Design / photo:</b> you will send it on WhatsApp</div>` : ''}
       </td>
       <td style="padding:12px 16px;border-bottom:1px solid #F2F0EB;font-size:13px;color:#2E2D29;text-align:center;">${item.qty}</td>
       <td style="padding:12px 16px;border-bottom:1px solid #F2F0EB;font-size:13px;color:#2E2D29;text-align:right;font-weight:500;">${fmtINR(item.price * item.qty)}</td>

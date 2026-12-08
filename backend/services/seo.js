@@ -246,26 +246,74 @@ function buildTitle(product, name, category) {
   return candidates.find((c) => c.length <= 60) || `${truncate(name, 60 - BRAND.length - 3)} | ${BRAND}`;
 }
 
-function buildDescription(product, name, category, colours, sizes) {
+function buildDescription(product, name, category, colours, sizes, customisable) {
   const override = clean(product.seo && product.seo.metaDescription);
   if (override) return override;
 
-  const facts = [];
+  // The price is always included (a commercial cue searchers respond to), so the product's own lead
+  // sentence is trimmed to leave room for it rather than the other way round.
+  const priceFact = `${inr(product.price)} at ${BRAND}.`;
+  const leadMax = Math.min(90, 156 - (name.length + 3) - priceFact.length - 1);
+  const lead = leadMax >= 25 ? leadingSentences(product.description, leadMax) : '';
+  const intro = lead ? `${name} — ${lead}` : `${name}${category ? ` — ${category}` : ''} from ${BRAND}.`;
+
+  const facts = [priceFact];
+  if (customisable) facts.push('Personalised to order.');
   if (colours.length) facts.push(`Colours: ${colours.map((c) => c.name).join(', ')}.`);
   if (sizes.length) facts.push(`Sizes: ${sizes.join(', ')}.`);
   if (product.fabric) facts.push(`Fabric: ${clean(product.fabric)}.`);
-  facts.push(`${inr(product.price)} at ${BRAND}.`);
+  facts.push(`Free shipping above ${inr(POLICY.freeShippingThreshold)}.`, 'Delivered across India.');
 
-  const lead = leadingSentences(product.description, 90);
-  const intro = lead ? `${name} — ${lead}` : `${name}${category ? ` — ${category}` : ''} from ${BRAND}.`;
-  const out = [intro, ...facts];
-  // Add facts only while they fit in ~155 chars.
-  let text = out[0];
-  for (const fact of out.slice(1)) {
-    if (`${text} ${fact}`.length > 155) break;
-    text = `${text} ${fact}`;
-  }
+  let text = intro;
+  for (const fact of facts) if (`${text} ${fact}`.length <= 156) text = `${text} ${fact}`;   // skip what does not fit, keep trying shorter ones
   return truncate(text, 160);
+}
+
+/**
+ * Product details and FAQ, written from the product's real data and the policy pages — shown identically on the
+ * product page, in the pre-rendered HTML and in the FAQPage structured data (markup must match what people see).
+ */
+function buildFacts(product, category, colours, sizes, customisable, onSale) {
+  const facts = [];
+  if (category) facts.push({ label: 'Category', value: category });
+  if (product.gender === 'Men' || product.gender === 'Women') facts.push({ label: 'For', value: product.gender });
+  if (colours.length) facts.push({ label: 'Colours', value: colours.map((c) => c.name).join(', ') });
+  if (sizes.length) {
+    const extras = Array.from(product.sizePricing || []).filter((r) => Number(r.extraPrice) > 0).map((r) => `${r.size} +${inr(r.extraPrice)}`);
+    facts.push({ label: 'Sizes', value: sizes.join(', ') + (extras.length ? ` (${extras.join(', ')})` : '') });
+  }
+  if (product.fabric) facts.push({ label: 'Fabric', value: clean(product.fabric) });
+  if (product.careInstructions) facts.push({ label: 'Care', value: clean(product.careInstructions) });
+  facts.push({ label: 'Price', value: onSale ? `${inr(product.price)} (was ${inr(product.comparePrice)})` : inr(product.price) });
+  if (customisable) facts.push({ label: 'Personalisation', value: 'Add your name, text or photo details at checkout. A preview is shared on WhatsApp before printing.' });
+  facts.push({ label: 'Delivery', value: `Dispatched in ${POLICY.handlingDays.min}–${POLICY.handlingDays.max} business days, delivered in ${POLICY.transitDays.min}–${POLICY.transitDays.max} business days across India. Free shipping above ${inr(POLICY.freeShippingThreshold)}.` });
+  facts.push({ label: 'Returns', value: onSale || customisable ? 'Sale items and customised products are not eligible for returns.' : `Returns accepted within ${POLICY.returnDays} days of delivery for unused items in original packaging.` });
+  return facts;
+}
+
+function buildFaq(product, name, colours, sizes, customisable, onSale) {
+  const faq = [];
+  faq.push({ q: 'How long does delivery take?', a: `Orders are dispatched within ${POLICY.handlingDays.min}–${POLICY.handlingDays.max} business days. Standard delivery takes ${POLICY.transitDays.min}–${POLICY.transitDays.max} business days across India (${inr(POLICY.standardShippingFee)}, free above ${inr(POLICY.freeShippingThreshold)}). Express delivery (2–3 business days) is available at checkout.` });
+  faq.push({
+    q: 'Can I return it?',
+    a: onSale || customisable
+      ? 'Sale items and customised products are not eligible for returns. Please check your order carefully before you confirm it.'
+      : `Yes. Returns are accepted within ${POLICY.returnDays} days of delivery for unused items in their original packaging. Refunds are processed within 5–7 business days to your original payment method.`,
+  });
+  if (customisable) faq.push({ q: `How do I personalise ${name}?`, a: 'Add it to your cart, then at checkout enter the name, text or photo details you want. We share a preview on WhatsApp before anything is printed.' });
+  if (sizes.length) faq.push({ q: `Which sizes does ${name} come in?`, a: `${name} comes in ${sizes.join(', ')}. Our size guide lists measurements to help you choose.` });
+  if (colours.length > 1) faq.push({ q: 'Which colours are available?', a: `${name} is available in ${colours.map((c) => c.name).join(', ')}.` });
+  if (product.fabric) faq.push({ q: `What is ${name} made of?`, a: `${name} is made from ${clean(product.fabric)}.` });
+  faq.push({ q: 'What payment methods are accepted?', a: `Cards, UPI, net banking and wallets are accepted through our secure Razorpay checkout${process.env.COD_ENABLED === 'true' ? ', and Cash on Delivery is available on eligible orders' : ''}.` });
+  return faq;
+}
+
+function faqJsonLd(faq) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+  };
 }
 
 function buildKeywords(product, name, category, colours) {
@@ -321,10 +369,10 @@ function shippingDetails(price) {
   };
 }
 
-function returnPolicy(onSale) {
+function returnPolicy(noReturns) {
   const base = { '@type': 'MerchantReturnPolicy', applicableCountry: 'IN', merchantReturnLink: absUrl('/refund-policy') };
-  // RefundPolicyPage: "Sale items … are not eligible for returns."
-  if (onSale) return { ...base, returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' };
+  // RefundPolicyPage: "Sale items and customized products are not eligible for returns."
+  if (noReturns) return { ...base, returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' };
   return {
     ...base,
     returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
@@ -335,7 +383,7 @@ function returnPolicy(onSale) {
   };
 }
 
-function offerFor(url, price, inStock, onSale) {
+function offerFor(url, price, inStock, noReturns) {
   return {
     '@type': 'Offer',
     url,
@@ -345,14 +393,15 @@ function offerFor(url, price, inStock, onSale) {
     availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     seller: { '@id': ORG_ID },
     shippingDetails: shippingDetails(price),
-    hasMerchantReturnPolicy: returnPolicy(onSale),
+    hasMerchantReturnPolicy: returnPolicy(noReturns),
   };
 }
 
 function productJsonLd(product, seo) {
   const id = String(product._id || product.slug);
   const variants = getVariants(product);
-  const onSale = !!(product.comparePrice && product.comparePrice > product.price);
+  // Customised products are not returnable either (RefundPolicyPage), so the markup says so.
+  const noReturns = !!(product.comparePrice && product.comparePrice > product.price) || !!seo.customisable;
   const hasChoices = getColours(product).length > 0 || (product.sizes || []).filter(Boolean).length > 0;
   const gender = product.gender === 'Men' ? 'male' : product.gender === 'Women' ? 'female' : 'unisex';
 
@@ -379,7 +428,7 @@ function productJsonLd(product, seo) {
       '@type': 'Product',
       '@id': `${seo.url}#product`,
       sku: id,
-      offers: offerFor(seo.url, v.price, v.inStock, onSale),
+      offers: offerFor(seo.url, v.price, v.inStock, noReturns),
     };
   }
 
@@ -400,7 +449,7 @@ function productJsonLd(product, seo) {
       ...(v.colour ? { color: v.colour } : {}),
       ...(v.size ? { size: v.size } : {}),
       ...((v.image || fallbackImage) ? { image: v.image || fallbackImage } : {}),
-      offers: offerFor(seo.url, v.price, v.inStock, onSale),
+      offers: offerFor(seo.url, v.price, v.inStock, noReturns),
     })),
   };
 }
@@ -433,7 +482,12 @@ function buildProductSeo(product, ctx = {}) {
   const indexable = !seoFields.noIndex;
 
   const title = buildTitle(product, name, category);
-  const description = buildDescription(product, name, category, colours, sizes);
+  const onSaleNow = !!(product.comparePrice && product.comparePrice > product.price);
+  // Customised gifts ask the customer for instructions at checkout (see services/orderPricing.js)
+  const customisable = collectionGroup(ctx.collection || { name: category || name }) === 'gifts';
+  const description = buildDescription(product, name, category, colours, sizes, customisable);
+  const facts = buildFacts(product, category, colours, sizes, customisable, onSaleNow);
+  const faq = buildFaq(product, name, colours, sizes, customisable, onSaleNow);
   const longDescription = clean(product.description) || description;
 
   const crumbs = [{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }];
@@ -441,6 +495,7 @@ function buildProductSeo(product, ctx = {}) {
   crumbs.push({ name, url: productPath(product.slug) });
 
   const seo = {
+    customisable, facts, faq,
     slug: product.slug,
     path: productPath(product.slug),
     url,
@@ -471,7 +526,7 @@ function buildProductSeo(product, ctx = {}) {
       imageAlt: images[0] ? images[0].alt : name,
     },
   };
-  seo.jsonLd = { product: productJsonLd(product, seo), breadcrumb: breadcrumbJsonLd(crumbs) };
+  seo.jsonLd = { product: productJsonLd(product, seo), breadcrumb: breadcrumbJsonLd(crumbs), faq: faqJsonLd(faq) };
   return seo;
 }
 

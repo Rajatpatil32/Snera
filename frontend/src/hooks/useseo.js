@@ -446,6 +446,7 @@ export default function useSEO({
   type = 'webpage',
   product = null,
   productJsonLd = null,   // server-generated Product/ProductGroup JSON-LD (preferred when the API provides it)
+  faqJsonLd = null,       // server-generated FAQPage JSON-LD — matches the FAQ shown on the page
   products = [],
   breadcrumbs = [],
   pageUrl = '/',
@@ -488,7 +489,7 @@ export default function useSEO({
 
   if (type === 'product' && product) {
     schemas.push(productJsonLd || productSchema(product));
-    schemas.push(faqSchema(product));
+    schemas.push(faqJsonLd || faqSchema(product));
     schemas.push(speakableSchema(`/product/${product.slug}`, ['h1', '.product-desc', '.speakable']));
   }
 

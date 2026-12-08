@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
 import SEOHead from '../components/SEOHead';
+import { isGiftItem } from '../utils/giftItems';
 import useSEO from '../hooks/useseo';
 import { useCart } from '../context/CartContext';
 
@@ -117,6 +118,8 @@ export default function ProductDetailPage() {
         size: requiresSize ? selSize : null,
         qty,
         price: finalPrice, // size-adjusted unit price
+        // The chosen colour was never passed here, so colour variants merged and the order lost the colour.
+        colour: activeGroup ? { name: activeGroup.name, hex: activeGroup.hex, image: images[0] } : undefined,
       },
     });
     dispatch({ type: 'OPEN' });
@@ -163,6 +166,7 @@ export default function ProductDetailPage() {
     type: 'product',
     product,
     productJsonLd: sm?.jsonLd?.product,
+    faqJsonLd: sm?.jsonLd?.faq,
     breadcrumbs: crumbs,
     pageUrl: `/product/${product.slug}`,
     pageName: seoTitle,
@@ -286,6 +290,18 @@ export default function ProductDetailPage() {
 
               <p style={{ fontSize:'.85rem', color:'var(--stone2)', lineHeight:1.8 }}>{product.description}</p>
 
+              {/* Product details — generated from the product's data and the policy pages (same text as the pre-rendered HTML) */}
+              {sm?.facts?.length > 0 && (
+                <dl style={{ margin:'1.25rem 0 0', display:'grid', gridTemplateColumns:'max-content 1fr', gap:'.45rem 1.1rem', fontSize:'.78rem', lineHeight:1.6 }}>
+                  {sm.facts.map(f => (
+                    <React.Fragment key={f.label}>
+                      <dt style={{ color:'var(--stone)', textTransform:'uppercase', letterSpacing:'.1em', fontSize:'.62rem', paddingTop:'.15rem' }}>{f.label}</dt>
+                      <dd style={{ margin:0, color:'var(--stone2)' }}>{f.value}</dd>
+                    </React.Fragment>
+                  ))}
+                </dl>
+              )}
+
               {/* ── Colour picker ── */}
               {hasGroups && product.colorGroups.length > 0 && (
                 <div>
@@ -368,6 +384,13 @@ export default function ProductDetailPage() {
               </div>
               )}
 
+              {/* Customised gifts: set expectations before the buyer reaches checkout */}
+              {(sm ? sm.customisable : isGiftItem(product)) && (
+                <p style={{ fontSize:'.78rem', color:'var(--stone2)', background:'var(--off)', border:'1px solid var(--sand)', padding:'.75rem 1rem', marginBottom:'1rem', lineHeight:1.6 }}>
+                  ✏️ <strong>Made just for you.</strong> At checkout you’ll tell us the name, text or photo you want on it, and we’ll confirm a preview before printing.
+                </p>
+              )}
+
               {/* ── Qty + Add to cart ── */}
               <div style={{ display:'flex', alignItems:'center', gap:'1rem' }}>
                 <div style={{ display:'flex', alignItems:'center', border:'1px solid var(--sand)' }}>
@@ -431,7 +454,7 @@ export default function ProductDetailPage() {
             Common questions
           </h2>
 
-          {[
+          {(sm?.faq || [
             {
               q: `What sizes are available for ${product.name}?`,
               a: product.sizes?.length
@@ -464,7 +487,7 @@ export default function ProductDetailPage() {
               q: 'Can I exchange for a different size?',
               a: 'Yes — exchanges for a different size are accepted within 7 days of delivery. Contact us at contact@snera.in to initiate.',
             },
-          ].map(({ q, a }, i) => (
+          ]).map(({ q, a }, i) => (
             <div
               key={i}
               itemScope

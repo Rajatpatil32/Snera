@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
 import SEOHead from '../components/SEOHead';
 import { useCart } from '../context/CartContext';
+import { isGiftItem, hasInstructions, instructionLine } from '../utils/giftItems';
 
 const FREE_THRESHOLD = 999;
 const SHIPPING_FEE   = 99;
@@ -205,6 +206,46 @@ function Field({ label, name, value, onChange, type = 'text', required, placehol
   );
 }
 
+// ─── Customised gifts: instructions per item ──────────────────────────────────
+function CustomisationRow({ item, error, onChange }) {
+  const text = item.customisation || '';
+  const later = !!item.customisationLater;
+  return (
+    <div style={{ padding: '1rem', background: 'var(--off)', border: `1px solid ${error ? '#b3261e' : 'var(--sand)'}`, marginBottom: '.85rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', marginBottom: '.85rem' }}>
+        <div style={{ width: 44, height: 58, background: 'var(--sand)', flexShrink: 0, overflow: 'hidden' }}>
+          {item.image && <img src={getImageUrl(item.image)} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }}/>}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: '.8rem', fontWeight: 500 }}>{item.name}</div>
+          <div style={{ fontSize: '.68rem', color: 'var(--stone)', marginTop: '.18rem' }}>
+            {[item.colour, item.size, item.qty > 1 ? `Qty: ${item.qty}` : ''].filter(Boolean).join(' · ')}
+          </div>
+        </div>
+        <div style={{ fontSize: '.82rem', fontWeight: 600, flexShrink: 0 }}>{fmt(item.price * item.qty)}</div>
+      </div>
+
+      <label htmlFor={`cust-${item.key}`} style={{ fontSize: '.6rem', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--stone)', display: 'block', marginBottom: '.3rem' }}>
+        How should we customise this? *
+      </label>
+      <textarea
+        id={`cust-${item.key}`}
+        rows={3}
+        maxLength={1000}
+        value={text}
+        onChange={e => onChange(item.key, e.target.value, later)}
+        placeholder="e.g. Name: Asha · Text: “Best Mom” · Colours: pink & gold · Occasion: birthday on 12 Dec"
+        style={{ width: '100%', border: '1px solid var(--sand)', padding: '.6rem .7rem', fontFamily: 'var(--sans)', fontSize: '.78rem', color: 'var(--ink)', background: 'var(--white)', outline: 'none', resize: 'vertical' }}
+      />
+      <label style={{ display: 'flex', gap: '.5rem', alignItems: 'flex-start', marginTop: '.6rem', fontSize: '.72rem', color: 'var(--stone2)', cursor: 'pointer' }}>
+        <input type="checkbox" checked={later} onChange={e => onChange(item.key, text, e.target.checked)} style={{ marginTop: 2 }}/>
+        I’ll send my design or photo on WhatsApp after placing the order
+      </label>
+      {error && <p role="alert" style={{ color: '#b3261e', fontSize: '.72rem', margin: '.5rem 0 0' }}>{error}</p>}
+    </div>
+  );
+}
+
 // ─── Main checkout ─────────────────────────────────────────────────────────────
 export default function CheckoutPage() {
   const { items, total, dispatch, toast } = useCart();
@@ -224,6 +265,7 @@ export default function CheckoutPage() {
   const [showWaConfirm, setShowWaConfirm] = useState(false); // WhatsApp confirm modal
   const [showDiscountOffer, setShowDiscountOffer] = useState(false); // pre-Razorpay discount nudge
   const [codEnabled, setCodEnabled] = useState(false); // toggled via backend/.env COD_ENABLED
+  const [collections, setCollections] = useState([]);   // used to recognise customised gifts (admin "Homepage Tab")
 
   useEffect(() => {
     API.get('/config')
@@ -232,6 +274,17 @@ export default function CheckoutPage() {
   }, []);
 
   useEffect(() => { loadRazorpay().then(setRzpLoaded); }, []);
+
+  useEffect(() => {
+    API.get('/collections')
+      .then(r => setCollections(r.data?.collections || []))
+      .catch(() => setCollections([]));
+  }, []);
+
+  const giftItems    = items.filter(i => isGiftItem(i, collections));
+  const apparelItems = items.filter(i => !isGiftItem(i, collections));
+  const setCustomisation = (key, customisation, customisationLater) =>
+    dispatch({ type: 'SET_CUSTOMISATION', payload: { key, customisation, customisationLater } });
 
   const setField = (name, val) => {
     setForm(f => ({ ...f, [name]: val }));
@@ -252,6 +305,8 @@ export default function CheckoutPage() {
     if (!form.city.trim())  e.city    = 'City is required';
     if (!form.state.trim()) e.state   = 'State is required';
     if (!/^\d{6}$/.test(form.pincode.trim())) e.pincode = 'Enter a valid 6-digit pincode';
+    // Customised gifts need instructions (or the customer's promise to send them on WhatsApp)
+    giftItems.forEach(i => { if (!hasInstructions(i)) e[`custom_${i.key}`] = 'Please tell us what to put on it — or tick the WhatsApp option below.'; });
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -260,6 +315,7 @@ export default function CheckoutPage() {
     customer: { name: form.name, email: form.email, phone: form.phone },
     address:  { line1: form.line1, line2: form.line2, city: form.city, state: form.state, pincode: form.pincode },
     items:    items.map(i => ({
+      productId:    i.id,                       // the server prices the order from this (browser prices are ignored)
       name:         i.name,
       size:         i.size,
       price:        i.price,
@@ -267,7 +323,9 @@ export default function CheckoutPage() {
       image:        i.image,
       colour:       i.colour  || null,
       colourHex:    i.colourHex || null,
-      measurements: i.measurements || null,
+      measurements: isGiftItem(i, collections) ? null : (i.measurements || null),
+      customisation:      isGiftItem(i, collections) ? (i.customisation || '') : '',
+      customisationLater: isGiftItem(i, collections) ? !!i.customisationLater : false,
     })),
     subtotal:    total,
     shippingFee: shipping,
@@ -296,7 +354,9 @@ export default function CheckoutPage() {
     try {
       const orderRes  = await API.post('/orders', buildOrderPayload('razorpay'));
       createdOrder    = orderRes.data.order;
-      const rzpRes    = await API.post('/orders/payment/create', { amount: grandTotal, receipt: createdOrder.orderNumber });
+      if (orderRes.data.priceAdjusted) toast(`Prices were updated — your total is ${fmt(createdOrder.total)}.`);
+      // The amount charged is the total stored on the order; the browser never sends it.
+      const rzpRes    = await API.post('/orders/payment/create', { orderId: createdOrder._id, receipt: createdOrder.orderNumber });
 
       const options = {
         key:         rzpRes.data.key,
@@ -358,7 +418,7 @@ export default function CheckoutPage() {
       const orderNum = r.data.order.orderNumber;
 
       const itemLines = items
-        .map(i => `• ${i.name}${[i.size, i.colour].filter(Boolean).length ? ` (${[i.size, i.colour].filter(Boolean).join(', ')})` : ''} × ${i.qty} — ${fmt(i.price * i.qty)}`)
+        .map(i => `• ${i.name}${[i.size, i.colour].filter(Boolean).length ? ` (${[i.size, i.colour].filter(Boolean).join(', ')})` : ''} × ${i.qty} — ${fmt(i.price * i.qty)}${instructionLine(i) ? '\n' + instructionLine(i) : ''}`)
         .join('\n');
 
       const msg = [
@@ -399,7 +459,7 @@ export default function CheckoutPage() {
   // opens WhatsApp with the cart pre-filled so the team can quote a deal.
   const handleDiscountWhatsApp = () => {
     const itemLines = items
-      .map(i => `• ${i.name}${[i.size, i.colour].filter(Boolean).length ? ` (${[i.size, i.colour].filter(Boolean).join(', ')})` : ''} × ${i.qty} — ${fmt(i.price * i.qty)}`)
+      .map(i => `• ${i.name}${[i.size, i.colour].filter(Boolean).length ? ` (${[i.size, i.colour].filter(Boolean).join(', ')})` : ''} × ${i.qty} — ${fmt(i.price * i.qty)}${instructionLine(i) ? '\n' + instructionLine(i) : ''}`)
       .join('\n');
 
     const msg = [
@@ -484,7 +544,24 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* ── Measurements ── */}
+                {/* ── Customised gifts: instructions ── */}
+                {giftItems.length > 0 && (
+                  <div>
+                    <div style={{ paddingBottom: '.75rem', borderBottom: '1px solid var(--sand)', marginBottom: '1.1rem' }}>
+                      <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: '1.4rem' }}>Customise your gift{giftItems.length > 1 ? 's' : ''}</h2>
+                      <p style={{ fontSize: '.7rem', color: 'var(--stone2)', marginTop: '.25rem' }}>
+                        Tell us the name, text, photo or design you want. We’ll share a preview on WhatsApp before printing.
+                      </p>
+                    </div>
+                    {giftItems.map(item => (
+                      <CustomisationRow key={item.key} item={item} error={errors[`custom_${item.key}`]}
+                        onChange={(key, text, later) => { setCustomisation(key, text, later); if (errors[`custom_${key}`]) setErrors(e => ({ ...e, [`custom_${key}`]: '' })); }}/>
+                    ))}
+                  </div>
+                )}
+
+                {/* ── Measurements (clothing only) ── */}
+                {apparelItems.length > 0 && (
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '.75rem', borderBottom: '1px solid var(--sand)', marginBottom: '1.1rem' }}>
                     <div>
@@ -500,10 +577,11 @@ export default function CheckoutPage() {
 
                   <MeasurementGuide/>
 
-                  {items.map(item => (
+                  {apparelItems.map(item => (
                     <MeasurementRow key={item.key} item={item} onChange={setMeasurements}/>
                   ))}
                 </div>
+                )}
 
                 {/* Payment */}
                 <div>

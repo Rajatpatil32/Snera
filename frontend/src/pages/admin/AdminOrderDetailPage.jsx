@@ -97,7 +97,23 @@ export default function AdminOrderDetailPage() {
               <tbody>
                 {order.items.map((item, i) => (
                   <tr key={i}>
-                    <td style={{fontWeight:500}}>{item.name}</td>
+                    <td style={{fontWeight:500}}>
+                      {item.name}
+                      {item.colour && <div style={{fontWeight:400,fontSize:'.7rem',color:'var(--stone)'}}>Colour: {item.colour}</div>}
+                      {item.customisation && (
+                        <div style={{fontWeight:400,fontSize:'.74rem',marginTop:'.35rem',padding:'.5rem .65rem',background:'var(--off)',border:'1px solid var(--sand)',whiteSpace:'pre-line'}}>
+                          ✏️ <strong>Customisation:</strong> {item.customisation}
+                        </div>
+                      )}
+                      {item.customisationLater && (
+                        <div style={{fontWeight:400,fontSize:'.74rem',marginTop:'.35rem',color:'#b3261e'}}>✏️ Customer will send the design / photo on WhatsApp</div>
+                      )}
+                      {item.measurements && Object.keys(item.measurements).length > 0 && (
+                        <div style={{fontWeight:400,fontSize:'.68rem',color:'var(--stone)',marginTop:'.25rem'}}>
+                          Measurements (cm): {Object.entries(item.measurements).map(([k,v]) => `${k} ${v}`).join(', ')}
+                        </div>
+                      )}
+                    </td>
                     <td>{item.size || '—'}</td>
                     <td>{item.qty}</td>
                     <td>{fmt(item.price)}</td>

@@ -31,6 +31,7 @@ function cartReducer(state, action) {
           key,
           id:         product._id,
           name:       product.name,
+          category:   product.category || '',     // lets checkout recognise customised gifts
           price:      unitPrice,
           size,
           qty,
@@ -42,6 +43,9 @@ function cartReducer(state, action) {
           glyph:      product.glyph || '◈',
           // Measurements entered at checkout (filled later, stored here for order payload)
           measurements: null,
+          // Customised gifts: instructions typed at checkout
+          customisation: '',
+          customisationLater: false,
         }],
       };
     }
@@ -64,6 +68,14 @@ function cartReducer(state, action) {
       return {
         ...state,
         items: state.items.map(i => i.key === key ? { ...i, measurements } : i),
+      };
+    }
+
+    case 'SET_CUSTOMISATION': {
+      const { key, customisation, customisationLater } = action.payload;
+      return {
+        ...state,
+        items: state.items.map(i => i.key === key ? { ...i, customisation, customisationLater } : i),
       };
     }
 

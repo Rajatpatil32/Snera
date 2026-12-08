@@ -3,10 +3,20 @@ const mongoose = require('mongoose');
 const orderItemSchema = new mongoose.Schema({
   productId:   { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
   name:        { type: String, required: true },
-  size:        { type: String, required: true },
+  // Products without sizes (mugs, keychains …) have no size — it used to be `required`, which made every
+  // such gift fail at checkout.
+  size:        { type: String, default: '' },
+  // These were sent by the checkout but silently dropped because the schema did not define them.
+  colour:      { type: String },
+  colourHex:   { type: String },
+  measurements:{ type: mongoose.Schema.Types.Mixed },
   price:       { type: Number, required: true },
   qty:         { type: Number, required: true, min: 1 },
-  image:       { type: String }
+  image:       { type: String },
+  // Customised gifts: the customer's instructions (text / photo notes), entered at checkout
+  isCustomised:       { type: Boolean, default: false },
+  customisation:      { type: String, maxlength: 1000 },
+  customisationLater: { type: Boolean, default: false }   // "I'll send my design / photo on WhatsApp"
 }, { _id: false });
 
 const orderSchema = new mongoose.Schema({

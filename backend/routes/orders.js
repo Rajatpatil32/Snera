@@ -1,5 +1,8 @@
 const router  = require('express').Router();
 const Order   = require('../models/Order');
+const Product = require('../models/Product');
+const Collection = require('../models/Collection');
+const { priceOrder } = require('../services/orderPricing');
 const auth    = require('../middleware/auth');
 const { sendOrderConfirmation, sendShippingNotification } = require('../services/email');
 const { createRazorpayOrder, verifyPaymentSignature }     = require('../services/payment');
@@ -11,14 +14,21 @@ const { createRazorpayOrder, verifyPaymentSignature }     = require('../services
 // POST /api/orders/payment/create
 router.post('/payment/create', async (req, res) => {
   try {
-    const { amount, receipt } = req.body;
-    if (!amount || isNaN(amount))
-      return res.status(400).json({ error: 'Valid amount required' });
+    // The amount is NEVER taken from the browser: it is the total stored on the order (which the server
+    // priced itself). The order is found by orderId, or by receipt (= order number) for older clients.
+    const { orderId, receipt } = req.body;
+    let order = null;
+    if (orderId && /^[a-f\d]{24}$/i.test(String(orderId))) order = await Order.findById(orderId);
+    else if (receipt) order = await Order.findOne({ orderNumber: String(receipt).trim().toUpperCase() });
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+    if (order.payment?.status === 'paid') return res.status(400).json({ error: 'This order is already paid' });
+    if (!(order.total > 0)) return res.status(400).json({ error: 'Order total is invalid' });
 
-    const rzpOrder = await createRazorpayOrder(
-      Number(amount),
-      receipt || `snera_${Date.now()}`
-    );
+    const rzpOrder = await createRazorpayOrder(Number(order.total), order.orderNumber);
+    // Remember which Razorpay order belongs to which SNERA order, so a payment for one order can never
+    // be used to mark a different (more expensive) order as paid.
+    order.payment.razorpayOrderId = rzpOrder.id;
+    await order.save();
     res.json({
       id:       rzpOrder.id,
       amount:   rzpOrder.amount,
@@ -39,6 +49,14 @@ router.post('/payment/verify', async (req, res) => {
     if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature || !orderId)
       return res.status(400).json({ error: 'All payment verification fields required' });
 
+    if (!/^[a-f\d]{24}$/i.test(String(orderId))) return res.status(400).json({ error: 'Invalid order' });
+    const existing = await Order.findById(orderId);
+    if (!existing) return res.status(404).json({ error: 'Order not found' });
+    if (existing.payment?.status === 'paid') return res.json({ success: true, order: existing });   // repeat call
+    // The Razorpay order being confirmed must be the one created for THIS order.
+    if (!existing.payment?.razorpayOrderId || existing.payment.razorpayOrderId !== razorpayOrderId)
+      return res.status(400).json({ error: 'Payment does not match this order' });
+
     const isValid = verifyPaymentSignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature });
 
     if (!isValid) {
@@ -56,8 +74,6 @@ router.post('/payment/verify', async (req, res) => {
       },
       { new: true }
     );
-
-    if (!order) return res.status(404).json({ error: 'Order not found' });
 
     sendOrderConfirmation(order).catch(console.error);
     res.json({ success: true, order });
@@ -112,7 +128,7 @@ router.get('/stats/summary', auth, async (req, res) => {
 // POST /api/orders  — guest checkout
 router.post('/', async (req, res) => {
   try {
-    const { customer, address, items, subtotal, shippingFee, total, payment } = req.body;
+    const { customer, address, items, total: clientTotal, payment } = req.body;
 
     if (!customer?.name || !customer?.email || !customer?.phone)
       return res.status(400).json({ error: 'Customer name, email and phone are required' });
@@ -120,6 +136,15 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Full shipping address is required' });
     if (!items?.length)
       return res.status(400).json({ error: 'Order must have at least one item' });
+
+    // Prices, shipping and the total are computed HERE from the database — whatever the browser sent is ignored.
+    const rawItems = Array.isArray(items) ? items.slice(0, 100) : [];
+    const ids = [...new Set(rawItems.map(i => String(i?.productId || '')).filter(id => /^[a-f\d]{24}$/i.test(id)))];
+    const products = ids.length ? await Product.find({ _id: { $in: ids } }).lean() : [];
+    const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
+    const collections = categories.length ? await Collection.find({ name: { $in: categories }, isActive: true }).select('name group').lean() : [];
+    const priced = priceOrder({ items: rawItems, products, collections, clientTotal });
+    if (!priced.ok) return res.status(400).json({ error: priced.errors[0], errors: priced.errors });
 
     const method = payment?.method || 'razorpay';
 
@@ -129,10 +154,11 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Cash on Delivery is currently unavailable. Please choose another payment method.' });
 
     const order  = await Order.create({
-      customer, address, items,
-      subtotal:    subtotal    || 0,
-      shippingFee: shippingFee || 0,
-      total:       total       || 0,
+      customer, address,
+      items:       priced.items,
+      subtotal:    priced.subtotal,
+      shippingFee: priced.shippingFee,
+      total:       priced.total,
       payment:     { method, status: 'pending' },
       // cod = confirmed immediately (pay on delivery)
       // whatsapp = pending until admin confirms payment received on WhatsApp
@@ -148,7 +174,7 @@ router.post('/', async (req, res) => {
       await sendOrderConfirmation(order);
     }
 
-    res.status(201).json({ success: true, order });
+    res.status(201).json({ success: true, order, priceAdjusted: priced.priceAdjusted });
   } catch (err) {
     res.status(400).json({ error: err.message }); 
     

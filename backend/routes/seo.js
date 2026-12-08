@@ -11,6 +11,8 @@ const Product    = require('../models/Product');
 const Collection = require('../models/Collection');
 const Blog       = require('../models/Blog');
 const { buildManifest } = require('../services/seoRender');
+const { auditCatalogue } = require('../services/seoAudit');
+const auth       = require('../middleware/auth');
 
 const PRODUCT_FIELDS = 'name slug slugHistory category gender price comparePrice description fabric careInstructions sizes sizePricing soldSizes colorGroups images designMode designColors isActive isFeatured tags seo';
 
@@ -25,6 +27,16 @@ router.get('/manifest', async (req, res) => {
     res.json(buildManifest(products, collections, blogs));
   } catch (err) {
     console.error('[seo/manifest]', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/seo/audit — admin only: on-page score of every active product, weakest first, with what to fix
+router.get('/audit', auth, async (req, res) => {
+  try {
+    const [products, collections] = await Promise.all([Product.find({}).lean(), Collection.find({ isActive: true }).lean()]);
+    res.json(auditCatalogue(products, collections));
+  } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
