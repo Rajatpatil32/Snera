@@ -10,7 +10,9 @@
  *   2. Writes one static HTML file per URL into build/  (e.g. build/product/<slug>.html).
  *      React is unchanged: it replaces the snapshot as soon as it mounts.
  *   3. Saves the pristine, un-prerendered shell as build/_shell.html (fallback for SPA routes).
- *   4. Writes the 301 (renamed slug) and 410 (archived product) rules into build/.htaccess.
+ *   4. Writes build/sitemap.xml from every indexable pre-rendered page (products, collections,
+ *      blog posts, /custom landing pages and static pages).
+ *   5. Writes the 301 (renamed slug) and 410 (archived product) rules into build/.htaccess.
  *
  * Config (env):
  *   PRERENDER_API_URL   Backend API base, e.g. https://snera-1.onrender.com/api
@@ -133,6 +135,29 @@ function relaxHtaccess() {
 const BEGIN = '# BEGIN SNERA PRERENDER (generated — do not edit)';
 const END = '# END SNERA PRERENDER';
 
+const xmlEscape = (s) =>
+  String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+
+function writeSitemap(siteUrl, pages) {
+  const base = (siteUrl || 'https://snera.in').replace(/\/+$/, '');
+  const seen = new Set();
+  const urls = [];
+  for (const page of pages) {
+    if (page.indexable === false || !page.path || seen.has(page.path)) continue;
+    seen.add(page.path);
+    const loc = page.path === '/' ? base : `${base}${page.path}`;
+    urls.push(`  <url><loc>${xmlEscape(loc)}</loc></url>`);
+  }
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+  fs.writeFileSync(path.join(BUILD, 'sitemap.xml'), xml);
+  log(`sitemap.xml: ${urls.length} URLs`);
+}
+
 function writeHtaccess(manifest) {
   const file = path.join(BUILD, '.htaccess');
   if (!fs.existsSync(file)) { log('no build/.htaccess found (public/.htaccess missing?) — 301/410 rules skipped'); return; }
@@ -177,5 +202,6 @@ function writeHtaccess(manifest) {
     n += 1;
   }
   writeHtaccess(manifest);
+  writeSitemap(manifest.siteUrl, manifest.pages);
   log(`✓ wrote ${n} pre-rendered pages (${manifest.pages.filter((p) => p.path.startsWith('/product/')).length} products)`);
 })().catch((err) => bail(err.stack || err.message));
