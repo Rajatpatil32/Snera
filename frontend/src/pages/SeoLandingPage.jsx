@@ -40,8 +40,8 @@ export default function SeoLandingPage() {
 
   if (slug && !page) return <NotFoundPage />;
 
+  const faqs = page ? [...(page.faqs || []), ...SHARED_FAQS] : [];
   if (page) {
-    const faqs = [...page.faqs, ...SHARED_FAQS];
     schemas.push({
       '@context': 'https://schema.org', '@type': 'FAQPage',
       mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
