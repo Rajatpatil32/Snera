@@ -1,3 +1,4 @@
+import SneraLoader from "../../components/SneraLoader";
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../../utils/api';
@@ -53,7 +54,7 @@ export default function AdminCollectionsPage() {
         />
       </div>
 
-      {loading ? <p style={{ color: 'var(--stone2,#999)' }}>Loading…</p> : filtered.length === 0 ? (
+      {loading ? <SneraLoader label="Loading…" compact/> : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--stone2,#999)' }}>
           <p>No collections yet.</p>
           <Link to="/admin/collections/new" style={{ display: 'inline-block', marginTop: '1rem', fontSize: '.66rem', letterSpacing: '.14em', textTransform: 'uppercase', borderBottom: '1px solid var(--ink)', color: 'var(--ink)' }}>Create your first</Link>

@@ -1,3 +1,4 @@
+import SneraLoader from "../../components/SneraLoader";
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import API, { fmt } from '../../utils/api';
@@ -58,7 +59,7 @@ export default function AdminDashboard() {
 
   if (loading) return (
     <div className="page-loader" style={{ minHeight: 300 }}>
-      <div className="loader-ring" />
+      <SneraLoader label="Loading…" compact/>
     </div>
   );
 

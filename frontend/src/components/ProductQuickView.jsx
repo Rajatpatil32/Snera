@@ -133,7 +133,7 @@ export default function ProductQuickView({ product, initialColour = 0, onClose }
 
           {requiresSize && (
             <div style={{ marginBottom: '1.2rem' }}>
-              <div style={{ ...label, marginBottom: '.55rem' }}>Size</div>
+              <div style={{ ...label, marginBottom: '.55rem' }}>{["Phone Cases & Accessories", "3D Car Frames"].includes(product.category) ? "Choose option" : "Size"}</div>
               <div style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap' }}>
                 {product.sizes.map(sz => (
                   <button key={sz} type="button" disabled={isSold(sz)} onClick={() => setSelSize(sz)} style={{

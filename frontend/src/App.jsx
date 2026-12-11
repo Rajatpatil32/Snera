@@ -1,3 +1,5 @@
+import SneraLoader from './components/SneraLoader';
+import './styles/approved-store.css';
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
@@ -36,6 +38,7 @@ import BlogDetailPage        from './pages/Blogdetailpage';
 import CollectionDetailPage  from './pages/Collectiondetailpage';
 
 // Admin screens are code-split: shoppers and crawlers never download the admin bundle.
+const AdminHomepage = lazy(() => import('./pages/admin/AdminHomepage'));
 const AdminCollectionsPage = lazy(() => import('./pages/admin/AdminCollectionsPage'));
 const AdminSeoPage = lazy(() => import('./pages/admin/AdminSeoPage'));
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
@@ -54,14 +57,14 @@ const AdminProductImportPage = lazy(() => import('./pages/admin/Adminproductimpo
 // Storefront wrapper — includes Navbar, Footer, Cart
 function StoreLayout({ children }) {
   return (
-    <>
+    <div className="approved-store">
       <Navbar />
       <main>{children}</main>
       <Footer />
       <CartDrawer />
       <EnquiryChat />   {/* guided "Tell us what you need" chat → WhatsApp, on every storefront page */}
       <Toast />
-    </>
+    </div>
   );
 }
 
@@ -70,7 +73,7 @@ export default function App() {
     <HelmetProvider>
       <CartProvider>
         <BrowserRouter>
-          <Suspense fallback={<div className="page-loader"><div className="loader-ring"/></div>}>
+          <Suspense fallback={<SneraLoader label="Loading page…"/>}>
           <Routes>
 
             {/* ── Public / Storefront ── */}
@@ -129,6 +132,7 @@ export default function App() {
             {/* Admin layout with nested routes */}
             <Route path="/admin" element={<AdminLayout/>}>
               <Route index element={<Navigate to="dashboard" replace/>}/>
+              <Route path="homepage" element={<AdminHomepage/>}/>
               <Route path="dashboard"              element={<AdminDashboard/>}/>
               <Route path="orders"                 element={<AdminOrdersPage/>}/>
               <Route path="orders/:id"             element={<AdminOrderDetailPage/>}/>

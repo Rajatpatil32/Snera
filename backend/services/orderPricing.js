@@ -48,6 +48,7 @@ const truthy = (v) => v === true || v === 'true' || v === 1 || v === '1';
 /** Is this product a customised gift? Uses the collection's group (admin override) or the name rule. */
 function isCustomisedGift(product, collectionsByName) {
   const category = clean(product.category);
+  if (["Phone Cases & Accessories", "3D Car Frames"].includes(category)) return false;
   const collection = category ? collectionsByName.get(category.toLowerCase()) : null;
   return collectionGroup(collection || { name: category || clean(product.name) }) === 'gifts';
 }

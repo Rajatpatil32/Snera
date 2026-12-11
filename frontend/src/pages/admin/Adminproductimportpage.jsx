@@ -1,3 +1,4 @@
+import SneraLoader from "../../components/SneraLoader";
 import React, { useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API, { getImageUrl } from '../../utils/api';
@@ -659,7 +660,7 @@ export default function AdminProductImportPage() {
       {/* ── STEP: Importing ── */}
       {step === 'importing' && (
         <div style={{ textAlign: 'center', padding: '5rem 2rem' }}>
-          <div className="loader-ring" style={{ margin: '0 auto 1.5rem' }} />
+          <SneraLoader label="Loading…" compact/>
           <p style={{ fontFamily: 'var(--serif)', fontSize: '1.2rem', fontWeight: 300 }}>Creating {rows.length} products…</p>
           <p style={{ color: 'var(--stone2)', fontSize: '.8rem', marginTop: '.5rem' }}>This may take a moment</p>
         </div>

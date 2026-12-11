@@ -41,4 +41,11 @@ router.get('/audit', auth, async (req, res) => {
   }
 });
 
+router.get('/health', auth, async (req,res)=>{
+  try {
+    const [products,collections]=await Promise.all([Product.find({}).lean(),Collection.find({}).lean()]);
+    res.set('Cache-Control','no-store');
+    res.json(require('../services/seoHealth').auditHealth(products,collections));
+  } catch(err){console.error('[seo/health]',err.message);res.status(500).json({error:'SEO audit failed'});}
+});
 module.exports = router;

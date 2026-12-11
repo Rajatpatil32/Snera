@@ -1,3 +1,4 @@
+import SneraLoader from '../components/SneraLoader';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
@@ -15,6 +16,7 @@ export default function ProductDetailPage() {
 
   const [product,   setProduct]   = useState(null);
   const [loading,   setLoading]   = useState(true);
+  const [loadError,setLoadError]=useState(false);
   const [notFound,  setNotFound]  = useState(false);
 
   // Colour + image state
@@ -30,9 +32,11 @@ export default function ProductDetailPage() {
   const [openFaq, setOpenFaq] = useState(null);
 
   useEffect(() => {
-    setLoading(true); setNotFound(false); setAdded(false);
+    let live=true;
+    setLoading(true); setNotFound(false); setLoadError(false); setProduct(null); setAdded(false);
     API.get(`/products/${slug}`)
       .then(r => {
+        if(!live)return;
         const p = r.data;
         // Old URL (slug renamed in Admin): API still returns the product — move to the current URL.
         if (p.slug && p.slug !== slug) {
@@ -66,8 +70,9 @@ export default function ProductDetailPage() {
         const wanted    = sizeParam && (p.sizes || []).includes(sizeParam) && !soldSizes.includes(sizeParam) ? sizeParam : null;
         setSelSize(wanted || first || '');
       })
-      .catch(err => { if (err.response?.status === 404) setNotFound(true); })
-      .finally(() => setLoading(false));
+      .catch(err => { if(!live)return; if (err.response?.status === 404) setNotFound(true); else setLoadError(true); })
+      .finally(() => {if(live)setLoading(false);});
+    return ()=>{live=false};
   }, [slug, searchParams]);
 
   // When colour changes → reset image + recompute first available size
@@ -81,7 +86,8 @@ export default function ProductDetailPage() {
     setSelSize(first || '');
   };
 
-  if (loading) return <div style={{ paddingTop:'var(--nav-h)' }}><div className="page-loader"><div className="loader-ring"/></div></div>;
+  if (loading) return <div style={{ paddingTop:'var(--nav-h)' }}><SneraLoader label="Loading product…"/></div>;
+  if(loadError)return <div role="alert" style={{padding:"5rem 1rem",textAlign:"center"}}>Unable to load this product. <button className="ap-btn" onClick={()=>window.location.reload()}>Try again</button></div>;
   if (notFound || !product) return (
     <div style={{ paddingTop:'var(--nav-h)', textAlign:'center', padding:'8rem 2rem' }}>
       {/* Never let a missing/archived product be indexed (the host answers 404/410 where it can) */}
@@ -346,7 +352,7 @@ export default function ProductDetailPage() {
               {/* ── Size picker (only for products that actually have sizes/variants) ── */}
               {requiresSize && (
               <div>
-                <div style={{ fontSize:'.6rem', letterSpacing:'.18em', textTransform:'uppercase', color:'var(--stone)', marginBottom:'.6rem' }}>Size</div>
+                <div style={{ fontSize:'.6rem', letterSpacing:'.18em', textTransform:'uppercase', color:'var(--stone)', marginBottom:'.6rem' }}>{["Phone Cases & Accessories", "3D Car Frames"].includes(product.category) ? "Choose option" : "Size"}</div>
                 <div style={{ display:'flex', gap:'.45rem', flexWrap:'wrap' }}>
                   {(product.sizes || []).map(sz => {
                     const extra = sizeExtra(sz);

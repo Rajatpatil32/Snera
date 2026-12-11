@@ -1,9 +1,10 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import SneraLoader from '../components/SneraLoader';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import API from '../utils/api';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
-import ProductCard from '../components/ProductCard';
+import {Card} from '../components/ApprovedCatalogue';
 import { useReveal } from '../hooks/useReveal';
 
 const GENDERS = ['All', 'Men', 'Women', 'Unisex'];
@@ -11,6 +12,8 @@ const SITE = 'https://snera.in';
 
 export default function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const requestId = useRef(0);
+  const [error,setError]=useState(false);
   const [products, setProducts] = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [total,    setTotal]    = useState(0);
@@ -23,29 +26,32 @@ export default function ShopPage() {
   }, []);
   
   const catParam    = searchParams.get('category') || 'All';
+  const query = searchParams.get('q') || '';
   const genderParam = searchParams.get('gender')   || 'All';
   useReveal();
 
   const fetchProducts = useCallback(async (p = 1) => {
-    setLoading(true);
+    const id=++requestId.current;
+    setLoading(true); setError(false);
     try {
-      const params = { page: p, limit: 12 };
+      const params = { page: p, limit: 24, q: query };
       if (catParam !== 'All')    params.category = catParam;
       if (genderParam !== 'All') params.gender   = genderParam;
 
       const r = await API.get('/products', { params });
+      if(id!==requestId.current)return;
       setProducts(r.data.products || []);
       setTotal(r.data.total || 0);
       setPages(r.data.pages || 1);
       setPage(p);
     } catch {
-      setProducts([]);
+      if(id===requestId.current){setProducts([]);setError(true);}
     } finally {
-      setLoading(false);
+      if(id===requestId.current)setLoading(false);
     }
-  }, [catParam, genderParam]);
+  }, [catParam, genderParam, query]);
 
-  useEffect(() => { fetchProducts(1); }, [fetchProducts]);
+  useEffect(() => { fetchProducts(1); return ()=>{requestId.current++;}; }, [fetchProducts]);
 
   const setFilter = (key, val) => {
     const next = new URLSearchParams(searchParams);
@@ -57,8 +63,8 @@ export default function ShopPage() {
   const canonicalUrl = `${SITE}/shop`;
   const categoryLabel = catParam !== 'All' ? catParam : 'All Products';
   const genderLabel   = genderParam !== 'All' ? ` for ${genderParam}` : '';
-  const shopTitle     = `${categoryLabel}${genderLabel} | Custom T-Shirts & Personalised Gifts | SNERA`;
-  const shopDesc      = 'Browse SNERA\'s custom t-shirts and personalised gifts. Design your own and get it delivered across India. Free shipping above ₹999.';
+  const shopTitle     = `${categoryLabel}${genderLabel} | Shop Online | SNERA`;
+  const shopDesc      = 'Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA. Explore designs and gifts across India.';
 
   const shopCrumbs = [
     { name: 'Home', url: '/' },
@@ -156,16 +162,16 @@ export default function ShopPage() {
         {/* Products grid */}
         <div className="container sect">
           {loading ? (
-            <div className="page-loader"><div className="loader-ring"/></div>
-          ) : products.length === 0 ? (
+            <SneraLoader skeleton/>
+          ) : error ? (<div role="alert" style={{textAlign:"center",padding:32}}>Unable to load products. <button className="ap-btn" onClick={()=>fetchProducts(page)}>Try again</button></div>) : products.length === 0 ? (
             <div style={{textAlign:'center',padding:'5rem 0',color:'var(--stone)'}}>
               <p style={{fontFamily:'var(--sans)',fontSize:'1.5rem',fontWeight:600,marginBottom:'1rem'}}>No products found in this category.</p>
               <p style={{fontSize:'.88rem'}}>Try adjusting your filters or browse all apparel.</p>
             </div>
           ) : (
             <>
-              <div className="prod-grid">
-                {products.map((p, i) => <ProductCard key={p._id} product={p} index={i} showFlip />)}
+              <div className="ap-grid">
+                {products.map((p, i) => <Card key={p._id} p={p} />)}
               </div>
 
               {/* Pagination */}

@@ -1,3 +1,4 @@
+import SneraLoader from "../components/SneraLoader";
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -25,7 +26,7 @@ export default function BlogDetailPage() {
 
   if (loading) return (
     <div style={{ paddingTop: 'var(--nav-h)', minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div className="loader-ring"/>
+      <SneraLoader label="Loading…" compact/>
     </div>
   );
   if (!blog) return (

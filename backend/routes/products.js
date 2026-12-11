@@ -45,6 +45,17 @@ router.get('/admin/all', auth, async (req, res) => {
   }
 });
 
+// Separate paginated endpoint; legacy admin/all remains unchanged for other screens.
+router.get('/admin/list', auth, async (req,res) => {
+  try {
+    const {filter,sort,limit,page} = require('../services/adminProductQuery').build(req.query);
+    const [total,categories] = await Promise.all([Product.countDocuments(filter),Product.distinct('category')]);
+    const pages=Math.max(1,Math.ceil(total/limit)), current=Math.min(page,pages);
+    const products=await Product.find(filter).select('name slug category price comparePrice sizes soldSizes sizePricing colorGroups images designMode designColors isActive isFeatured seo createdAt updatedAt tags').sort(sort).skip((current-1)*limit).limit(limit).lean();
+    res.json({products,total,categories:categories.sort(),page:current,pages});
+  } catch(err){res.status(500).json({error:'Unable to load products'});}
+});
+
 // ─── PUBLIC ───────────────────────────────────────────────────────────────────
 
 // GET /api/products — list with filters
@@ -55,13 +66,19 @@ router.get('/', async (req, res) => {
     if (category) filter.category   = category;
     if (gender)   filter.gender     = gender;
     if (featured) filter.isFeatured = true;
+    if (typeof req.query.q === 'string' && req.query.q.trim()) {
+      const term = req.query.q.trim().slice(0,100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.$or = ['name','category','sizes'].map(field => ({[field]: {$regex: term, $options:'i'}}));
+    }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const pageSize = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
+    const skip = (pageNum - 1) * pageSize;
     const [products, total] = await Promise.all([
-      Product.find(filter).sort({ createdAt: -1 }).skip(skip).limit(parseInt(limit)),
+      Product.find(filter).sort({ createdAt: -1 }).skip(skip).limit(pageSize),
       Product.countDocuments(filter),
     ]);
-    res.json({ products, total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) });
+    res.json({ products, total, page: pageNum, pages: Math.ceil(total / pageSize) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -253,10 +270,10 @@ router.post('/admin/bulk-import', auth, async (req, res) => {
 // body: { amount: Number, direction: 'increase' | 'decrease', mode: 'flat' | 'percent', includeComparePrice?: Boolean }
 router.post('/admin/bulk-price-update', auth, async (req, res) => {
   try {
-    const { amount, direction = 'increase', mode = 'flat', includeComparePrice = false } = req.body;
+    const { amount, direction = 'increase', mode = 'flat', includeComparePrice = false, ids } = req.body;
 
     const amt = Number(amount);
-    if (!amt || isNaN(amt) || amt <= 0)
+    if (!Number.isFinite(amt) || amt <= 0)
       return res.status(400).json({ error: 'A positive amount is required' });
     if (!['increase', 'decrease'].includes(direction))
       return res.status(400).json({ error: "direction must be 'increase' or 'decrease'" });
@@ -271,7 +288,8 @@ router.post('/admin/bulk-price-update', auth, async (req, res) => {
       return Math.max(0, Math.round(next * 100) / 100); // never go below 0, round to paise
     };
 
-    const products = await Product.find({}, '_id price comparePrice');
+    if (ids !== undefined && (!Array.isArray(ids) || !ids.length || ids.length > 100 || ids.some(id => typeof id !== 'string' || !/^[a-f0-9]{24}$/i.test(id)))) return res.status(400).json({error:'Invalid selection'});
+    const products = await Product.find(ids ? {_id:{$in:ids}} : {}, '_id price comparePrice');
     if (!products.length) return res.json({ success: true, updated: 0 });
 
     const ops = products.map(p => {

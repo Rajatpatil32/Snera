@@ -61,7 +61,7 @@ function buildItems(product) {
     const link = `${base.url}${qs.length ? `?${qs.join('&')}` : ''}`;
 
     const name = seo.clean(product.name);
-    const title = seo.safeSlice(v.colour && !name.toLowerCase().includes(v.colour.toLowerCase()) ? `${name} – ${v.colour}` : name, 150);
+    const title = seo.safeSlice([name, v.colour, v.size === 'Standard' ? null : v.size].filter(Boolean).join(' – '), 150);
 
     const onSale = v.comparePrice && v.comparePrice > v.price;
     items.push(`
@@ -78,9 +78,9 @@ function buildItems(product) {
       ${tag('brand', seo.BRAND)}
       ${tag('condition', 'new')}
       ${tag('identifier_exists', 'no')}
-      ${tag('item_group_id', variants.length > 1 ? id : '')}
-      ${tag('color', v.colour)}
-      ${tag('size', v.size)}
+      ${tag('item_group_id', apparel && variants.length > 1 ? id : '')}
+      ${apparel ? tag('color', v.colour) : ''}
+      ${apparel ? tag('size', v.size) : ''}
       ${apparel ? tag('gender', gender) : ''}
       ${apparel ? tag('age_group', 'adult') : ''}
       ${tag('material', seo.clean(product.fabric))}
@@ -96,7 +96,7 @@ function buildGoogleFeed(products) {
   const all = [];
   const skipped = [];
   for (const p of products) {
-    if (!p.slug || !(Number(p.price) > 0)) { skipped.push({ id: String(p._id), reason: 'missing slug or price' }); continue; }
+    if (p.isActive === false || p.seo?.noIndex || !p.slug || !Number.isFinite(Number(p.price)) || !(Number(p.price) > 0)) { skipped.push({ id: String(p._id), reason: 'missing slug or price' }); continue; }
     const { items, problems } = buildItems(p);
     all.push(...items);
     problems.forEach((reason) => skipped.push({ id: String(p._id), reason }));

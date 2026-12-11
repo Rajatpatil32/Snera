@@ -1,3 +1,4 @@
+import SneraLoader from "../../components/SneraLoader";
 import React, { useEffect, useState, useCallback } from 'react';
 import API, { getImageUrl } from '../../utils/api';
 
@@ -121,7 +122,7 @@ export default function AdminMockupsPage() {
       </div>
 
       {loading ? (
-        <p style={{ color: 'var(--stone)', fontSize: '.85rem' }}>Loading…</p>
+        <SneraLoader label="Loading…" compact/>
       ) : mockups.length === 0 ? (
         <p style={{ color: 'var(--stone)', fontSize: '.85rem' }}>No mockups yet — add your first T-shirt colour above.</p>
       ) : (

@@ -1,3 +1,4 @@
+import SneraLoader from "../../components/SneraLoader";
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../../utils/api';
@@ -71,7 +72,7 @@ export default function AdminBlogPage() {
         </select>
       </div>
 
-      {loading ? <p style={{ color: 'var(--stone2,#999)' }}>Loading…</p> : (
+      {loading ? <SneraLoader label="Loading…" compact/> : (
         <>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>

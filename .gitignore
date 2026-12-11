@@ -83,3 +83,8 @@ pids/
 
 # backend/.gitignore
 config/google-service-account.json
+
+# SNERA image migration
+backend/uploads/
+backend/migration-reports/
+backend/migration.log

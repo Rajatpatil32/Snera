@@ -105,8 +105,8 @@ function renderCollectionBody(c, products) {
 }
 
 function renderHomeBody(collections, products) {
-  const parts = ['<main>', '<h1>PERSONALISE ANYTHING. WEAR IT. GIFT IT.</h1>'];
-  parts.push('<p>Custom t-shirts and personalised gifts, printed on demand — design your own, no minimum order, delivered across India in 5–7 days.</p>');
+  const parts = ['<main>', '<h1>Make it yours with SNERA</h1>'];
+  parts.push('<p>Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA. Explore designs and gifts across India.</p>');
   parts.push('<p><a href="/shop">Browse the collection</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
   const groups = [['apparel', 'Custom T-Shirts & Apparel'], ['gifts', 'Personalised Gifts']];
   for (const [key, label] of groups) {
@@ -119,7 +119,7 @@ function renderHomeBody(collections, products) {
 }
 
 function renderShopBody(collections, products) {
-  const parts = [breadcrumbNav([{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }]), '<main>', '<h1>All Apparel &amp; Tees</h1>'];
+  const parts = [breadcrumbNav([{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }]), '<main>', '<h1>All Products</h1>'];
   if (collections.length) parts.push(`<h2>Collections</h2><ul>${collections.map((c) => `<li><a href="${esc(seo.collectionPath(c.slug))}">${esc(seo.clean(c.name))}</a></li>`).join('')}</ul>`);
   if (products.length) parts.push(`<h2>Products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
   parts.push('</main>');
@@ -264,7 +264,7 @@ function renderStaticBody(pg, extra = '') {
  * @param {object[]} collections  ALL active collections — lean objects (products = ObjectId[])
  */
 function buildManifest(products, collections, blogs = []) {
-  const active = products.filter((p) => p.isActive !== false && p.slug && Number(p.price) > 0);
+  const active = products.filter((p) => p.isActive !== false && p.slug && Number.isFinite(Number(p.price)) && Number(p.price) > 0);
   const activeSlugs = new Set(active.map((p) => p.slug));
   const byId = new Map(active.map((p) => [String(p._id), p]));
   const collByName = new Map(collections.map((c) => [seo.clean(c.name).toLowerCase(), c]));
@@ -280,7 +280,7 @@ function buildManifest(products, collections, blogs = []) {
     const related = active.filter((o) => o.slug !== p.slug && o.category === p.category).slice(0, 6);
     pages.push({
       path: s.path,
-      indexable: s.indexable,
+      indexable: s.indexable && s.canonical === s.url,
       head: renderHead({
         title: s.title, description: s.description, canonical: s.canonical, robots: s.robots, keywords: s.keywords,
         og: s.og,
@@ -288,7 +288,7 @@ function buildManifest(products, collections, blogs = []) {
           `<meta property="product:price:amount" content="${esc(s.price)}" />`,
           `<meta property="product:price:currency" content="${seo.CURRENCY}" />`,
         ],
-        jsonLd: [s.jsonLd.product, s.jsonLd.breadcrumb, s.jsonLd.faq],
+        jsonLd: [s.jsonLd.product, s.jsonLd.breadcrumb],
       }),
       body: renderProductBody(p, s, related),
     });
@@ -333,7 +333,7 @@ function buildManifest(products, collections, blogs = []) {
         itemListElement: active.slice(0, 50).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: seo.absUrl(seo.productPath(p.slug)), name: seo.clean(p.name) })),
       }],
     }),
-    body: renderShopBody(live, active.slice(0, 60)),
+    body: renderShopBody(live, active),
   });
 
   // Blog posts (published only)

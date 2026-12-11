@@ -1,3 +1,4 @@
+import SneraLoader from "../../components/SneraLoader";
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import API, { fmt } from '../../utils/api';
@@ -41,7 +42,7 @@ export default function AdminOrderDetailPage() {
     }
   };
 
-  if (loading) return <div className="page-loader"><div className="loader-ring"/></div>;
+  if (loading) return <div className="page-loader"><SneraLoader label="Loading…" compact/></div>;
   if (!order)  return <div style={{color:'var(--stone)'}}>Order not found</div>;
 
   return (

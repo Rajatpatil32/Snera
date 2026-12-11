@@ -19,11 +19,11 @@
          The values below only apply to routes that have neither. They mirror the homepage.
          NOTE: canonical, hreflang and og:url are deliberately NOT set here — a fixed homepage
          canonical in this shared file would mark EVERY page as a duplicate of the homepage. -->
-    <title>Custom T-Shirts &amp; Personalised Gifts in India | SNERA</title>
-    <meta name="description" content="Design your own custom t-shirts and personalised gifts with SNERA. Printed on demand, no minimum order, delivered across India. Free shipping above ₹999." />
-    <meta name="keywords" content="custom t-shirt India, personalised gifts India, design your own t-shirt, custom printed gifts, personalised mugs, SNERA" />
+    <title>Graphic T-Shirts, Phone Cases & Gifts India | SNERA</title>
+    <meta name="description" content="Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA. Explore designs and gifts across India." />
+    <meta name="keywords" content="graphic t-shirts, phone cases, personalised gifts, 3D car frames, SNERA" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="googlebot" content="index, follow" />
+    
 
     <!-- ── Language / region ─────────────────────────────────────────────── -->
     <meta name="geo.region" content="IN" />
@@ -31,8 +31,8 @@
 
     <!-- ── Open Graph ────────────────────────────────────────────────────── -->
     <meta property="og:type"         content="website" />
-    <meta property="og:title"        content="Custom T-Shirts &amp; Personalised Gifts in India | SNERA" />
-    <meta property="og:description"  content="Design your own custom t-shirts and personalised gifts. Printed on demand, no minimum order, delivered across India." />
+    <meta property="og:title"        content="Graphic T-Shirts, Phone Cases & Gifts India | SNERA" />
+    <meta property="og:description"  content="Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA. Explore designs and gifts across India." />
     <meta property="og:image"        content="https://snera.in/images/og-share.jpg" />
     <meta property="og:image:width"  content="1200" />
     <meta property="og:image:height" content="630" />
@@ -42,8 +42,8 @@
 
     <!-- ── Twitter / X Card ──────────────────────────────────────────────── -->
     <meta name="twitter:card"        content="summary_large_image" />
-    <meta name="twitter:title"       content="Custom T-Shirts &amp; Personalised Gifts in India | SNERA" />
-    <meta name="twitter:description" content="Design your own custom t-shirts and personalised gifts. Printed on demand, no minimum order, delivered across India." />
+    <meta name="twitter:title"       content="Graphic T-Shirts, Phone Cases & Gifts India | SNERA" />
+    <meta name="twitter:description" content="Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA. Explore designs and gifts across India." />
     <meta name="twitter:image"       content="https://snera.in/images/og-share.jpg" />
 
     <!-- ── Performance: early connections ─────────────────────────────────── -->
@@ -53,7 +53,6 @@
     <!-- Fonts: starting the CSS request here (index.css also @imports it, which is only discovered later) -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" />
     <!-- The loading animation is shown on every first paint -->
-    <link rel="preload" href="/snera-loader.gif" as="image" />
     <!-- The homepage hero image is preloaded only in the home page's own HTML (scripts/prerender.js),
          so other pages don't download an image they never show. -->
 
@@ -66,7 +65,7 @@
 
     <!-- ── Google Search Console verification ─────────────────────────────── -->
     <!-- Add your token from Search Console → Settings → Ownership verification → HTML tag, then uncomment:
-    <meta name="google-site-verification" content="YOUR_GSC_TOKEN_HERE" />
+    
     -->
 
     <!-- ── Organisation (global baseline; removed on boot, react-helmet-async re-adds it per page) ── -->
@@ -142,10 +141,9 @@
     </script>
 
     <style>
-      :root { --loader-gif: url('/snera-loader.gif'); }
-      #boot-loader { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #fff; }
-      #boot-loader img { width: clamp(140px, 34vmin, 300px); height: clamp(140px, 34vmin, 300px); }
-    </style>
+.snera-loading{padding:32px 16px;color:#2f4a3a;text-align:center;min-height:180px;box-sizing:border-box}.snera-loading-brand{display:flex;flex-direction:column;align-items:center;gap:12px;margin:12px auto 24px}.snera-loading-brand>span{font:700 34px/1.2 "Cormorant Garamond",Georgia,serif;letter-spacing:.18em}.snera-loading-brand small{font:400 13px/1.5 Jost,system-ui,sans-serif;color:#5e5b52}.snera-loading-line{width:96px;height:3px;background:#e6dfd2;overflow:hidden;border-radius:8px}.snera-loading-line:after{content:"";display:block;width:40%;height:100%;background:#2f4a3a;border-radius:8px;animation:snera-progress 1.3s ease-in-out infinite alternate}.snera-loading-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;max-width:1200px;margin:auto}.snera-loading-photo,.snera-loading-text{background:#e6dfd2;border-radius:8px;animation:snera-pulse 1.5s ease-in-out infinite alternate}.snera-loading-photo{aspect-ratio:1}.snera-loading-text{height:12px;margin-top:12px;width:85%}.snera-loading-text.short{width:45%}@keyframes snera-progress{from{transform:translateX(0)}to{transform:translateX(150%)}}@keyframes snera-pulse{from{opacity:.5}to{opacity:1}}@media(max-width:600px){.snera-loading-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.snera-loading-brand>span{font-size:28px}}@media(prefers-reduced-motion:reduce){.snera-loading-line:after,.snera-loading-photo,.snera-loading-text{animation:none}}
+#boot-loader{position:fixed;inset:0;display:grid;place-items:center;background:#f6f2ea;z-index:9999} #boot-loader .snera-loading-brand{margin:0}
+</style>
   </head>
   <body>
     <!--
@@ -160,6 +158,6 @@
         <p><a href="mailto:contact@snera.in">contact@snera.in</a></p>
       </div>
     </noscript>
-    <div id="root"><div id="boot-loader"><img src="/snera-loader.gif" width="300" height="300" alt="Loading SNERA" /></div></div>
+    <div id="root"><div id="boot-loader"><section class="snera-loading-brand" role="status" aria-live="polite"><span aria-hidden="true">SNERA</span><i class="snera-loading-line" aria-hidden="true"></i><small>Loading website…</small></section></div></div>
   </body>
 </html>

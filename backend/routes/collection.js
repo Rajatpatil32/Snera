@@ -43,6 +43,8 @@ router.get('/slug/:slug', async (req, res) => {
       });
     if (!collection) return res.status(404).json({ error: 'Not found' });
     const obj = collection.toObject();
+    const categoryProducts = await Product.find({category: obj.name, isActive:true}).select('name slug price comparePrice images colorGroups designMode designColors category sizes soldSizes').lean();
+    obj.products = [...new Map([...obj.products, ...categoryProducts].map(p => [String(p._id), p])).values()];
     obj.seoMeta = buildCollectionSeo(obj, obj.products || []);
     res.json(obj);
   } catch (err) {

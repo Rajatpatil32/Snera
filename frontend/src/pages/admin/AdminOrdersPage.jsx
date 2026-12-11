@@ -1,3 +1,4 @@
+import SneraLoader from "../../components/SneraLoader";
 import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import API, { fmt } from '../../utils/api';
@@ -51,7 +52,7 @@ export default function AdminOrdersPage() {
 
       <div className="admin-card" style={{padding:0}}>
         {loading ? (
-          <div className="page-loader" style={{minHeight:200}}><div className="loader-ring"/></div>
+          <div className="page-loader" style={{minHeight:200}}><SneraLoader label="Loading…" compact/></div>
         ) : (
           <div style={{overflowX:'auto'}}>
             <table className="admin-table">

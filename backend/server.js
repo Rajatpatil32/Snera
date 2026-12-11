@@ -42,6 +42,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
+app.use('/api/homepage', require('./routes/homepage'));
 app.use('/api/auth',     require('./routes/auth'));
 app.use('/api/products', require('./routes/products'));
 app.use('/api/orders',   require('./routes/orders'));
@@ -167,7 +168,8 @@ async function seedAdmin() {
   const bcrypt = require('bcryptjs');
   const exists = await Admin.findOne({ adminId: process.env.ADMIN_ID || 'admin' });
   if (!exists) {
-    const hash = await bcrypt.hash(process.env.ADMIN_PASSWORD || 'snera@admin123', 10);
+    if (!process.env.ADMIN_PASSWORD) throw new Error('ADMIN_PASSWORD is required to create the initial admin');
+    const hash = await bcrypt.hash(process.env.ADMIN_PASSWORD, 10);
     await Admin.create({ adminId: process.env.ADMIN_ID || 'admin', password: hash });
     console.log('✓ Default admin seeded');
   }

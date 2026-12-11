@@ -1,3 +1,4 @@
+import SneraLoader from "../../components/SneraLoader";
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import API from '../../utils/api';
@@ -139,7 +140,7 @@ export default function AdminCollectionFormPage() {
 
   if (loading) return (
     <div style={{ padding: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-      <div className="loader-ring" />
+      <SneraLoader label="Loading…" compact/>
     </div>
   );
 

@@ -1,3 +1,4 @@
+import SneraLoader from "../components/SneraLoader";
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -103,7 +104,7 @@ export default function BlogListPage() {
           {/* Main */}
           <main style={{ flex: 1 }}>
             {loading ? (
-              <div className="page-loader"><div className="loader-ring"/></div>
+              <div className="page-loader"><SneraLoader label="Loading…" compact/></div>
             ) : blogs.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '4rem' }}>
                 <p style={{ color: 'var(--stone2,#999)', marginBottom: '1rem' }}>No posts found.</p>

@@ -51,7 +51,7 @@ function xmlEscape(str) {
     .replace(/'/g, '&apos;');
 }
 
-const day = (d) => (d ? new Date(d).toISOString().split('T')[0] : null);
+const day = (d) => d && Number.isFinite(new Date(d).getTime()) ? new Date(d).toISOString().split('T')[0] : null;
 
 function send(res, xml, maxAge = 900) {
   res.set('Content-Type', 'application/xml; charset=utf-8');
@@ -138,8 +138,10 @@ router.get('/products.xml', async (req, res) => {
       .sort({ updatedAt: -1 })
       .lean();
 
+    const activeSlugs = new Set(products.map(p => p.slug));
     const entries = products
-      .filter((p) => p.slug && Number(p.price) > 0)
+      .filter((p) => p.slug && Number.isFinite(Number(p.price)) && Number(p.price) > 0)
+      .filter(p => { return seo.resolveCanonical(p, { activeSlugs }) === seo.absUrl(seo.productPath(p.slug)); })
       .map((p) => urlEntry({
         loc: seo.absUrl(seo.productPath(p.slug)),
         lastmod: day(p.updatedAt),

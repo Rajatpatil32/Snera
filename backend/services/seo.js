@@ -1,3 +1,4 @@
+const slugify = require('slugify');
 /**
  * seo.js — single source of truth for SNERA SEO data.
  *
@@ -11,7 +12,7 @@
  * (frontend/src/pages/ShippingPolicyPage.jsx and RefundPolicyPage.jsx),
  * because structured data has to match what customers can actually see.
  */
-const slugify = require('slugify');
+
 
 const BRAND = 'SNERA';
 const CURRENCY = 'INR';
@@ -109,7 +110,8 @@ function absMedia(src) {
   if (!src) return null;
   const s = String(src).trim().replace(/\s/g, '%20');   // raw spaces are invalid in sitemap / feed URLs
   if (!s) return null;
-  if (/^https?:\/\//i.test(s)) return s;
+  if (/^https?:\/\//i.test(s)) { try { return new URL(s).href; } catch (_) { return null; } }
+  if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(s)) return null;
   return `${mediaBase()}${s.startsWith('/') ? s : `/${s}`}`;
 }
 
@@ -216,7 +218,8 @@ function getVariants(product) {
  * a product counts as apparel when it has sizes, or is explicitly Men/Women, or looks like a garment.
  */
 function isApparel(product) {
-  if (Array.from(product.sizes || []).filter(Boolean).length) return true;
+  if (/phone cases|car frames|3d print|gift|accessor/i.test(product.category || '')) return false;
+  if (Array.from(product.sizes || []).some(s => /^(XS|S|M|L|XL|XXL|XXXL|[2-6]XL)$/i.test(s))) return true;
   if (product.gender === 'Men' || product.gender === 'Women') return true;
   return /\b(t-?shirts?|tees?|hoodies?|sweatshirts?|jackets?|shirts?|tops?|joggers?|pants|trousers|shorts|dress(es)?|kurtas?|apparel|clothing)\b/i
     .test(`${product.name} ${product.category}`);
@@ -235,37 +238,39 @@ function genderLabel(gender) {
 }
 
 // ─── Product SEO text (auto-generated unless overridden in admin) ────────────
+// Search terms must describe actual catalogue attributes, never inferred compatibility.
+function productSearchName(product, name = clean(product.name)) {
+  const category = clean(product.category);
+  let subject = name.replace(/^SNERA\s+/i, '').replace(/\s*\|\s*SNERA$/i, '').trim() || name;
+  if (/phone cases/i.test(category) && !/\b(case|cover|holder|strap|charm|protector|accessor\w*)\b/i.test(subject)) return subject;
+  if (/3d car frames/i.test(category) && !/\bframe\b/i.test(subject)) subject += ' 3D Car Frame';
+  return subject;
+}
+
 function buildTitle(product, name, category) {
   const override = clean(product.seo && product.seo.metaTitle);
   if (override) return override;
-  const candidates = [
-    category ? `${name} – ${category} | Buy Online | ${BRAND}` : null,
-    `${name} | Buy Online | ${BRAND}`,
-    `${name} | ${BRAND}`,
-  ].filter(Boolean);
-  return candidates.find((c) => c.length <= 60) || `${truncate(name, 60 - BRAND.length - 3)} | ${BRAND}`;
+  const subject = productSearchName(product, name);
+  const candidates = [`${subject} | Buy Online India`, `${subject} | ${BRAND}`, subject];
+  return candidates.find(c => c.length <= 65) || truncate(subject, 65);
 }
 
 function buildDescription(product, name, category, colours, sizes, customisable) {
   const override = clean(product.seo && product.seo.metaDescription);
   if (override) return override;
 
-  // The price is always included (a commercial cue searchers respond to), so the product's own lead
-  // sentence is trimmed to leave room for it rather than the other way round.
-  const priceFact = `${inr(product.price)} at ${BRAND}.`;
-  const leadMax = Math.min(90, 156 - (name.length + 3) - priceFact.length - 1);
-  const lead = leadMax >= 25 ? leadingSentences(product.description, leadMax) : '';
-  const intro = lead ? `${name} — ${lead}` : `${name}${category ? ` — ${category}` : ''} from ${BRAND}.`;
-
-  const facts = [priceFact];
-  if (customisable) facts.push('Personalised to order.');
-  if (colours.length) facts.push(`Colours: ${colours.map((c) => c.name).join(', ')}.`);
-  if (sizes.length) facts.push(`Sizes: ${sizes.join(', ')}.`);
-  if (product.fabric) facts.push(`Fabric: ${clean(product.fabric)}.`);
-  facts.push(`Free shipping above ${inr(POLICY.freeShippingThreshold)}.`, 'Delivered across India.');
-
-  let text = intro;
-  for (const fact of facts) if (`${text} ${fact}`.length <= 156) text = `${text} ${fact}`;   // skip what does not fit, keep trying shorter ones
+  const subject = productSearchName(product, name);
+  const options = sizes.filter(s => !/^(standard|default title)$/i.test(s));
+  const details = [];
+  if (options.length) details.push(`${/phone cases/i.test(category) ? 'Options' : isApparel(product) ? 'Sizes' : 'Options'}: ${options.slice(0, 4).join(', ')}.`);
+  if (product.fabric) details.push(`Material: ${clean(product.fabric)}.`);
+  if (colours.length) details.push(`Colours: ${colours.slice(0, 3).map(c => c.name).join(', ')}.`);
+  const price = Number(product.price);
+  const intro = `Shop ${subject} online in India${Number.isFinite(price) && price > 0 ? ` from ${inr(price)}` : ''}.`;
+  let text = truncate(intro, 160);
+  for (const fact of details) if (`${text} ${fact}`.length <= 160) text += ` ${fact}`;
+  const lead = leadingSentences(product.description, 160 - text.length - 1);
+  if (160 - text.length >= 35 && lead && !/^[…]$/.test(lead)) text += ` ${lead}`;
   return truncate(text, 160);
 }
 
@@ -280,7 +285,7 @@ function buildFacts(product, category, colours, sizes, customisable, onSale) {
   if (colours.length) facts.push({ label: 'Colours', value: colours.map((c) => c.name).join(', ') });
   if (sizes.length) {
     const extras = Array.from(product.sizePricing || []).filter((r) => Number(r.extraPrice) > 0).map((r) => `${r.size} +${inr(r.extraPrice)}`);
-    facts.push({ label: 'Sizes', value: sizes.join(', ') + (extras.length ? ` (${extras.join(', ')})` : '') });
+    facts.push({ label: isApparel(product) ? 'Sizes' : 'Options', value: sizes.join(', ') + (extras.length ? ` (${extras.join(', ')})` : '') });
   }
   if (product.fabric) facts.push({ label: 'Fabric', value: clean(product.fabric) });
   if (product.careInstructions) facts.push({ label: 'Care', value: clean(product.careInstructions) });
@@ -301,7 +306,7 @@ function buildFaq(product, name, colours, sizes, customisable, onSale) {
       : `Yes. Returns are accepted within ${POLICY.returnDays} days of delivery for unused items in their original packaging. Refunds are processed within 5–7 business days to your original payment method.`,
   });
   if (customisable) faq.push({ q: `How do I personalise ${name}?`, a: 'Add it to your cart, then at checkout enter the name, text or photo details you want. We share a preview on WhatsApp before anything is printed.' });
-  if (sizes.length) faq.push({ q: `Which sizes does ${name} come in?`, a: `${name} comes in ${sizes.join(', ')}. Our size guide lists measurements to help you choose.` });
+  if (sizes.length && isApparel(product)) faq.push({ q: `Which sizes does ${name} come in?`, a: `${name} comes in ${sizes.join(', ')}. Our size guide lists measurements to help you choose.` });
   if (colours.length > 1) faq.push({ q: 'Which colours are available?', a: `${name} is available in ${colours.map((c) => c.name).join(', ')}.` });
   if (product.fabric) faq.push({ q: `What is ${name} made of?`, a: `${name} is made from ${clean(product.fabric)}.` });
   faq.push({ q: 'What payment methods are accepted?', a: `Cards, UPI, net banking and wallets are accepted through our secure Razorpay checkout${process.env.COD_ENABLED === 'true' ? ', and Cash on Delivery is available on eligible orders' : ''}.` });
@@ -346,7 +351,7 @@ function resolveCanonical(product, ctx) {
     const u = new URL(override);
     const site = new URL(SITE_URL);
     const m = u.pathname.replace(/\/+$/, '').match(/^\/product\/([^/]+)$/);
-    if (u.host === site.host && m && ctx.activeSlugs.has(m[1])) return absUrl(productPath(m[1]));
+    if (u.origin === site.origin && m && ctx.activeSlugs.has(m[1])) return absUrl(productPath(m[1]));
   } catch (_) { /* fall through */ }
   return self;
 }
@@ -402,7 +407,7 @@ function productJsonLd(product, seo) {
   const variants = getVariants(product);
   // Customised products are not returnable either (RefundPolicyPage), so the markup says so.
   const noReturns = !!(product.comparePrice && product.comparePrice > product.price) || !!seo.customisable;
-  const hasChoices = getColours(product).length > 0 || (product.sizes || []).filter(Boolean).length > 0;
+  const hasChoices = variants.length > 1 && isApparel(product);
   const gender = product.gender === 'Men' ? 'male' : product.gender === 'Women' ? 'female' : 'unisex';
 
   const common = {
@@ -422,13 +427,13 @@ function productJsonLd(product, seo) {
   };
 
   if (!hasChoices) {
-    const v = variants[0];
+    const v = variants.find(v => v.inStock && v.price === Number(product.price)) || variants.find(v => v.price === Number(product.price)) || variants[0];
     return {
       ...common,
       '@type': 'Product',
       '@id': `${seo.url}#product`,
       sku: id,
-      offers: offerFor(seo.url, v.price, v.inStock, noReturns),
+      offers: variants.length > 1 ? { '@type': 'AggregateOffer', priceCurrency: CURRENCY, lowPrice: Math.min(...variants.map(x => x.price)), highPrice: Math.max(...variants.map(x => x.price)), offerCount: variants.length } : offerFor(seo.url, v.price, v.inStock, noReturns),
     };
   }
 
@@ -479,12 +484,12 @@ function buildProductSeo(product, ctx = {}) {
   const variants = getVariants(product);
   const url = absUrl(productPath(product.slug));
   const canonical = resolveCanonical(product, ctx);
-  const indexable = !seoFields.noIndex;
+  const indexable = !seoFields.noIndex && product.isActive !== false && Number.isFinite(Number(product.price)) && Number(product.price) > 0;
 
   const title = buildTitle(product, name, category);
   const onSaleNow = !!(product.comparePrice && product.comparePrice > product.price);
   // Customised gifts ask the customer for instructions at checkout (see services/orderPricing.js)
-  const customisable = collectionGroup(ctx.collection || { name: category || name }) === 'gifts';
+  const customisable = !['Phone Cases & Accessories', '3D Car Frames'].includes(category) && collectionGroup(ctx.collection || { name: category || name }) === 'gifts';
   const description = buildDescription(product, name, category, colours, sizes, customisable);
   const facts = buildFacts(product, category, colours, sizes, customisable, onSaleNow);
   const faq = buildFaq(product, name, colours, sizes, customisable, onSaleNow);
@@ -506,7 +511,7 @@ function buildProductSeo(product, ctx = {}) {
     description,
     longDescription,
     h1: name,
-    focusKeyword: clean(seoFields.focusKeyword) || name.toLowerCase(),
+    focusKeyword: clean(seoFields.focusKeyword) || productSearchName(product, name).toLowerCase(),
     keywords: buildKeywords(product, name, category, colours),
     images,
     image: images[0] ? images[0].url : null,
@@ -580,17 +585,17 @@ function buildCollectionSeo(collection, products = []) {
 }
 
 // The homepage hero image (LCP). KEEP IN SYNC with the hero <img src> in frontend/src/pages/HomePage.jsx.
-const HERO_IMAGE = process.env.HERO_IMAGE_URL || 'https://suvidhasetu.netraa.co.in/uploads/landing_page_section.webp';
+const HERO_IMAGE = process.env.HERO_IMAGE_URL || `${SITE_URL}/snera-banner.webp`;
 
 const HOME = {
   path: '/',
-  title: 'Custom T-Shirts & Personalised Gifts in India | SNERA',
-  description: 'Design your own custom t-shirts and personalised gifts with SNERA. Printed on demand, no minimum order, delivered across India. Free shipping above ₹999.',
+  title: 'Graphic T-Shirts, Phone Cases & Gifts India | SNERA',
+  description: 'Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA. Explore designs and gifts across India.',
 };
 const SHOP = {
   path: '/shop',
-  title: 'All Products | Custom T-Shirts & Personalised Gifts | SNERA',
-  description: "Browse SNERA's custom t-shirts and personalised gifts. Design your own and get it delivered across India. Free shipping above ₹999.",
+  title: 'Shop All Products | SNERA',
+  description: "Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA. Explore designs and gifts across India.",
 };
 
 module.exports = {
@@ -598,5 +603,5 @@ module.exports = {
   clean, truncate, leadingSentences, inr, round2, unique, toSlug,
   absUrl, absMedia, productPath, collectionPath,
   getColours, getImages, getVariants, imageAlt, genderLabel, isApparel, collectionGroup,
-  buildProductSeo, buildCollectionSeo, breadcrumbJsonLd, productJsonLd, safeSlice,
+  productSearchName, buildProductSeo, buildCollectionSeo, breadcrumbJsonLd, productJsonLd, safeSlice, resolveCanonical,
 };

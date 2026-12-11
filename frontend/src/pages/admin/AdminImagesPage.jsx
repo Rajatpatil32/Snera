@@ -1,3 +1,4 @@
+import SneraLoader from "../../components/SneraLoader";
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import API, { getImageUrl } from '../../utils/api';
 
@@ -302,7 +303,7 @@ export default function AdminImagesPage() {
 
       {/* Image grid */}
       {loading ? (
-        <div className="page-loader" style={{ minHeight: 200 }}><div className="loader-ring" /></div>
+        <div className="page-loader" style={{ minHeight: 200 }}><SneraLoader label="Loading…" compact/></div>
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--stone)' }}>
           <svg viewBox="0 0 24 24" style={{ width: 40, height: 40, stroke: 'var(--sand2)', fill: 'none', strokeWidth: 1, margin: '0 auto 1rem' }}>

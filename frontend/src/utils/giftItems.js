@@ -7,6 +7,7 @@ import { groupOf } from './collectionGroup';
  */
 export function isGiftItem(item, collections = []) {
   const category = String(item.category || '').trim();
+  if (["Phone Cases & Accessories", "3D Car Frames"].includes(category)) return false;
   const collection = category
     ? collections.find((c) => String(c.name || '').trim().toLowerCase() === category.toLowerCase())
     : null;

@@ -1,0 +1,8 @@
+import React,{useEffect,useState,useRef} from 'react';
+import {Link} from 'react-router-dom';
+import API,{fmt,getImageUrl} from '../utils/api';
+export const thumb=p=>getImageUrl(p?.homepageImage||p?.images?.[0]||p?.colorGroups?.[0]?.images?.[0]||p?.designColors?.[0]?.image);
+export const collectionUrl=c=>`/collection/${c.slug}`;
+export function useCollections(){const [cols,setCols]=useState([]);useEffect(()=>{let live=true;API.get('/collections').then(r=>{if(live)setCols(r.data.collections||r.data||[])}).catch(()=>{});return()=>{live=false}},[]);return cols;}
+export function Card({p}){const url=`/product/${p.slug}`;return <article className="ap-card"><Link className="ap-photo" to={url}>{thumb(p)?<img src={thumb(p)} alt={p.name} loading="lazy" width="250" height="250"/>:<span>Image unavailable</span>}</Link><div className="ap-in"><h3><Link to={url}>{p.name}</Link></h3><div className="ap-price"><b>{fmt(p.price)}</b>{p.comparePrice>p.price&&<s>{fmt(p.comparePrice)}</s>}</div><Link className="ap-add" to={url}>View &amp; order</Link></div></article>}
+export function Rail({c,products}){const ref=useRef(null);return <section className="ap-section"><div className="ap-sh"><div><h2>{c.name}</h2><p>{c.description||`Explore our ${c.name.toLowerCase()} collection.`}</p></div><Link to={c.url||collectionUrl(c)}>View all →</Link><div className="ap-arrows">{[-1,1].map(n=><button key={n} aria-label={n<0?'Previous products':'Next products'} onClick={()=>ref.current?.scrollBy({left:n*ref.current.clientWidth,behavior:'smooth'})}>{n<0?'‹':'›'}</button>)}</div></div><div className="ap-track" ref={ref} tabIndex={0}>{products.map(p=><Card key={p._id||p.slug} p={p}/>)}<Link className="ap-more" to={c.url||collectionUrl(c)}>View more →</Link></div></section>}

@@ -282,7 +282,7 @@ export default function CheckoutPage() {
   }, []);
 
   const giftItems    = items.filter(i => isGiftItem(i, collections));
-  const apparelItems = items.filter(i => !isGiftItem(i, collections));
+  const apparelItems = items.filter(i => !isGiftItem(i, collections) && !["Phone Cases & Accessories", "3D Car Frames"].includes(i.category));
   const setCustomisation = (key, customisation, customisationLater) =>
     dispatch({ type: 'SET_CUSTOMISATION', payload: { key, customisation, customisationLater } });
 

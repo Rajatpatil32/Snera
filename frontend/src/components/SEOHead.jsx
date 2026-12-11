@@ -31,7 +31,7 @@ export default function SEOHead({
     : null;
   const ogTitle         = product?.seo?.ogTitle         || metaTitle;
   const ogDescription   = product?.seo?.ogDescription   || metaDescription;
-  const canonical       = product?.seo?.canonicalUrl    || canonicalOverride || url;
+  const canonical       = canonicalOverride || url;
   const noIndex         = product?.seo?.noIndex         || noindex;
 
   return (
@@ -57,8 +57,8 @@ export default function SEOHead({
       <meta property="og:title"        content={ogTitle} />
       <meta property="og:description"  content={ogDescription} />
       <meta property="og:image"        content={image} />
-      <meta property="og:image:width"  content="1200" />
-      <meta property="og:image:height" content="630" />
+      
+      
       <meta property="og:image:alt"    content={ogTitle} />
       <meta property="og:url"          content={canonical} />
       <meta property="og:site_name"    content="SNERA" />
@@ -81,7 +81,7 @@ export default function SEOHead({
 
       {/* All structured data comes from the useSEO hook via the schemas prop */}
       {schemas.map((s, i) => (
-        <script key={i} type="application/ld+json">{JSON.stringify(s)}</script>
+        <script key={i} type="application/ld+json">{JSON.stringify(s).replace(/</g, '\\u003c')}</script>
       ))}
     </Helmet>
   );
