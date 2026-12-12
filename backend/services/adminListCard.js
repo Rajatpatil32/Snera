@@ -1,0 +1,3 @@
+const photos = p => [...new Set([...(p.designColors||[]).map(c=>c.image),...(p.colorGroups||[]).flatMap(c=>c.images||[]),...(p.images||[])].filter(x=>typeof x==='string'&&x))];
+function card(p){const images=photos(p),sizes=p.sizes||[],groups=p.designMode?p.designColors:p.colorGroups;const stockLabel=!sizes.length?'Not tracked':sizes.some(s=>!(p.soldSizes||[]).includes(s)&&(!(groups||[]).length||groups.some(c=>!(c.soldSizes||[]).includes(s))))?'Available options':'Sold out';const {_id,name,slug,category,price,comparePrice,isActive,isFeatured}=p;return {_id,name,slug,category,price,comparePrice,isActive,isFeatured,thumbnail:images[0]||null,imageCount:images.length,stockLabel};}
+module.exports={photos,card};

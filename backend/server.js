@@ -176,5 +176,5 @@ async function seedAdmin() {
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5100;
 app.listen(PORT, () => console.log(`✓ SNERA backend running on port ${PORT}`));

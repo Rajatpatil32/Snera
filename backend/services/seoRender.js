@@ -266,6 +266,7 @@ function renderStaticBody(pg, extra = '') {
 function buildManifest(products, collections, blogs = []) {
   const active = products.filter((p) => p.isActive !== false && p.slug && Number.isFinite(Number(p.price)) && Number(p.price) > 0);
   const activeSlugs = new Set(active.map((p) => p.slug));
+  const canonicalSlugs = new Set(active.filter(p=>!p.seo?.noIndex).map(p=>p.slug));
   const byId = new Map(active.map((p) => [String(p._id), p]));
   const collByName = new Map(collections.map((c) => [seo.clean(c.name).toLowerCase(), c]));
 
@@ -276,11 +277,12 @@ function buildManifest(products, collections, blogs = []) {
   // Products
   for (const p of active) {
     const coll = collByName.get(seo.clean(p.category).toLowerCase());
-    const s = seo.buildProductSeo(p, { collection: coll, activeSlugs });
-    const related = active.filter((o) => o.slug !== p.slug && o.category === p.category).slice(0, 6);
+    const s = seo.buildProductSeo(p, { collection: coll, activeSlugs: canonicalSlugs });
+    const related = active.filter((o) => o.slug !== p.slug && o.category === p.category && !o.seo?.noIndex && seo.resolveCanonical(o,{activeSlugs:canonicalSlugs}) === seo.absUrl(seo.productPath(o.slug))).slice(0, 6);
     pages.push({
       path: s.path,
       indexable: s.indexable && s.canonical === s.url,
+      lastmod: p.updatedAt, images: s.images.slice(0,10).map(i=>i.url),
       head: renderHead({
         title: s.title, description: s.description, canonical: s.canonical, robots: s.robots, keywords: s.keywords,
         og: s.og,
@@ -306,12 +308,13 @@ function buildManifest(products, collections, blogs = []) {
   const live = [];
   for (const c of collections) {
     if (!c.slug) continue;
-    const prods = (c.products || []).map((id) => byId.get(String(id && id._id ? id._id : id))).filter(Boolean);
+    const prods = [...new Map([...((c.products || []).map(id => byId.get(String(id && id._id ? id._id : id))).filter(Boolean)), ...active.filter(p => p.category === c.name)].map(p => [String(p._id), p])).values()];
     const cs = seo.buildCollectionSeo(c, prods);
     if (cs.indexable) live.push(c);
     pages.push({
       path: cs.path,
       indexable: cs.indexable,
+      lastmod: c.updatedAt,
       head: renderHead({
         title: cs.title, description: cs.description, canonical: cs.canonical, robots: cs.robots, keywords: cs.keywords,
         og: cs.og, jsonLd: [cs.jsonLd.collection, cs.jsonLd.breadcrumb],

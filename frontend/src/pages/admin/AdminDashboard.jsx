@@ -40,18 +40,18 @@ function StatusPill({ status }) {
 
 export default function AdminDashboard() {
   const [stats,    setStats]    = useState(null);
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState({total:0,active:0,featured:0});
   const [loading,  setLoading]  = useState(true);
   const [error,    setError]    = useState('');
 
   useEffect(() => {
     Promise.all([
       API.get('/orders/stats/summary'),
-      API.get('/products/admin/all'),
+      API.get('/products/admin/counts'),
     ])
       .then(([s, p]) => {
         setStats(s.data);
-        setProducts(p.data.products || []);
+        setProducts(p.data);
       })
       .catch(err => setError(err.response?.data?.error || 'Failed to load dashboard data'))
       .finally(() => setLoading(false));
@@ -69,8 +69,8 @@ export default function AdminDashboard() {
     </div>
   );
 
-  const activeProducts  = products.filter(p => p.isActive).length;
-  const featuredProducts = products.filter(p => p.isFeatured).length;
+  const activeProducts  = products.active;
+  const featuredProducts = products.featured;
   const totalOrders     = stats.totalOrders || 0;
 
   return (
@@ -251,10 +251,10 @@ export default function AdminDashboard() {
         <span style={{ fontSize: '.58rem', letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--stone)' }}>Catalogue</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
-        <StatCard label="Total Products" icon="👕" value={products.length}  sub="In database" />
+        <StatCard label="Total Products" icon="👕" value={products.total}  sub="In database" />
         <StatCard label="Active"         icon="✅" value={activeProducts}   sub="Visible in store" color="var(--success)" />
         <StatCard label="Featured"       icon="⭐" value={featuredProducts} sub="On homepage" color="var(--accent)" />
-        <StatCard label="Hidden"         icon="👁" value={products.length - activeProducts} sub="Archived" color="var(--stone)" />
+        <StatCard label="Hidden"         icon="👁" value={products.total - activeProducts} sub="Archived" color="var(--stone)" />
       </div>
 
       {/* ── Quick actions ── */}

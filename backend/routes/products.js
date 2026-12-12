@@ -1,3 +1,4 @@
+const {CARD_FIELDS,card}=require('../services/catalogueCards');
 const router  = require('express').Router();
 const slugify = require('slugify');
 const Product = require('../models/Product');
@@ -45,15 +46,33 @@ router.get('/admin/all', auth, async (req, res) => {
   }
 });
 
+// Dashboard needs counts only, not the complete catalogue.
+router.get('/admin/counts', auth, async (req,res)=>{
+  try {
+    const [total,active,featured]=await Promise.all([Product.countDocuments({}),Product.countDocuments({isActive:true}),Product.countDocuments({isFeatured:true})]);
+    res.json({total,active,featured});
+  } catch(err){res.status(500).json({error:'Unable to load product counts'});}
+});
+
 // Separate paginated endpoint; legacy admin/all remains unchanged for other screens.
 router.get('/admin/list', auth, async (req,res) => {
   try {
     const {filter,sort,limit,page} = require('../services/adminProductQuery').build(req.query);
     const [total,categories] = await Promise.all([Product.countDocuments(filter),Product.distinct('category')]);
     const pages=Math.max(1,Math.ceil(total/limit)), current=Math.min(page,pages);
-    const products=await Product.find(filter).select('name slug category price comparePrice sizes soldSizes sizePricing colorGroups images designMode designColors isActive isFeatured seo createdAt updatedAt tags').sort(sort).skip((current-1)*limit).limit(limit).lean();
-    res.json({products,total,categories:categories.sort(),page:current,pages});
+    const products=await Product.find(filter).select('name slug category price comparePrice sizes soldSizes colorGroups.images colorGroups.soldSizes images designMode designColors.image designColors.soldSizes isActive isFeatured').sort(sort).skip((current-1)*limit).limit(limit).lean();
+    res.json({products:products.map(require('../services/adminListCard').card),total,categories:categories.sort(),page:current,pages});
   } catch(err){res.status(500).json({error:'Unable to load products'});}
+});
+
+// Fetch full image gallery only on explicit admin request (including inactive products).
+router.get('/admin/gallery/:id', auth, async (req,res)=>{
+  try {
+    if(!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.status(400).json({error:'Invalid product ID'});
+    const p=await Product.findById(req.params.id).select('name images colorGroups.images designColors.image').lean();
+    if(!p) return res.status(404).json({error:'Product not found'});
+    res.json({name:p.name,images:require('../services/adminListCard').photos(p)});
+  } catch(err){res.status(500).json({error:'Unable to load gallery'});}
 });
 
 // ─── PUBLIC ───────────────────────────────────────────────────────────────────
@@ -63,22 +82,22 @@ router.get('/', async (req, res) => {
   try {
     const { category, gender, featured, limit = 20, page = 1 } = req.query;
     const filter = { isActive: true };
-    if (category) filter.category   = category;
-    if (gender)   filter.gender     = gender;
-    if (featured) filter.isFeatured = true;
+    if (typeof category === "string" && category) filter.category   = category;
+    if (typeof gender === "string" && gender)   filter.gender     = gender;
+    if (featured === "true" || featured === "1") filter.isFeatured = true;
     if (typeof req.query.q === 'string' && req.query.q.trim()) {
       const term = req.query.q.trim().slice(0,100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.$or = ['name','category','sizes'].map(field => ({[field]: {$regex: term, $options:'i'}}));
     }
 
-    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const pageNum = Math.min(10000, Math.max(1, parseInt(page, 10) || 1));
     const pageSize = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
     const skip = (pageNum - 1) * pageSize;
     const [products, total] = await Promise.all([
-      Product.find(filter).sort({ createdAt: -1 }).skip(skip).limit(pageSize),
+      Product.find(filter).select(req.query.view === 'card' ? CARD_FIELDS : undefined).sort({ createdAt: -1, _id: 1 }).skip(skip).limit(pageSize).lean(),
       Product.countDocuments(filter),
     ]);
-    res.json({ products, total, page: pageNum, pages: Math.ceil(total / pageSize) });
+    res.json({ products: req.query.view === 'card' ? products.map(card) : products, total, page: pageNum, pages: Math.ceil(total / pageSize) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -88,7 +107,7 @@ router.get('/', async (req, res) => {
 async function activeSlugSet(product) {
   const set = new Set([product.slug]);
   const m = String((product.seo && product.seo.canonicalUrl) || '').match(/\/product\/([^/?#]+)/);
-  if (m && m[1] !== product.slug && await Product.exists({ slug: m[1], isActive: true })) set.add(m[1]);
+  if (m && m[1] !== product.slug && await Product.exists({ slug: m[1], isActive: true, "seo.noIndex": {$ne:true} })) set.add(m[1]);
   return set;
 }
 
@@ -128,7 +147,7 @@ router.post('/', auth, async (req, res) => {
     // Admin may type a custom URL slug; otherwise it is generated from the name.
     const base = toSlug(req.body.slug) || slugify(name, { lower: true, strict: true });
     let slug = base; let n = 1;
-    while (await Product.findOne({ slug })) slug = `${base}-${n++}`;
+    while (await Product.exists({ $or: [{slug}, {slugHistory: slug}] })) slug = `${base}-${n++}`;
     const product = await Product.create({ ...req.body, slug, slugHistory: [] });
     await bakeDesignColors(product);   // 🎨 compose design onto each selected mockup
     onProductCreated(product);   // 🔁 auto-sync to Google Merchant
@@ -152,7 +171,7 @@ router.put('/:id', auth, async (req, res) => {
       if (!next || next === existing.slug) {
         delete update.slug;
       } else {
-        const clash = await Product.exists({ slug: next, _id: { $ne: existing._id } });
+        const clash = await Product.exists({ $or: [{slug: next}, {slugHistory: next}], _id: { $ne: existing._id } });
         if (clash) return res.status(409).json({ error: `The URL slug "${next}" is already used by another product` });
         update.slug = next;
         update.slugHistory = [...new Set([...(existing.slugHistory || []), existing.slug])].filter(s => s !== next);
@@ -216,7 +235,7 @@ router.post('/admin/bulk-import', auth, async (req, res) => {
       try {
         const base = slugify(p.name, { lower: true, strict: true });
         let slug = base; let n = 1;
-        while (await Product.findOne({ slug })) slug = `${base}-${n++}`;
+        while (await Product.exists({ $or: [{slug}, {slugHistory: slug}] })) slug = `${base}-${n++}`;
 
         const created = await Product.create({
           name:             p.name,

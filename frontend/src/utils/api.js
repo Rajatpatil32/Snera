@@ -2,12 +2,12 @@ import axios from 'axios';
 
 const API_BASE =
   process.env.REACT_APP_ENVIRONMENT === "local"
-    ? "http://localhost:5000/api"
+    ? "http://localhost:5100/api"
     : process.env.REACT_APP_API_URL || "/api";
 
 const IMAGE_BASE =
   process.env.REACT_APP_ENVIRONMENT === "local"
-    ? "http://localhost:5000"
+    ? "http://localhost:5100"
     : process.env.REACT_APP_API_URL?.replace('/api', '') || "";
 
 const API = axios.create({

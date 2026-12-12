@@ -138,7 +138,7 @@ router.get('/products.xml', async (req, res) => {
       .sort({ updatedAt: -1 })
       .lean();
 
-    const activeSlugs = new Set(products.map(p => p.slug));
+    const activeSlugs = new Set(products.filter(p => p.slug && Number.isFinite(Number(p.price)) && Number(p.price)>0).map(p => p.slug));
     const entries = products
       .filter((p) => p.slug && Number.isFinite(Number(p.price)) && Number(p.price) > 0)
       .filter(p => { return seo.resolveCanonical(p, { activeSlugs }) === seo.absUrl(seo.productPath(p.slug)); })
@@ -157,11 +157,12 @@ router.get('/products.xml', async (req, res) => {
 router.get('/collections.xml', async (req, res) => {
   try {
     const collections = await Collection.find({ isActive: true, 'seo.noIndex': { $ne: true } })
-      .populate({ path: 'products', match: { isActive: true }, select: '_id' })
+      .populate({ path: 'products', match: { isActive: true, 'seo.noIndex': {$ne:true} }, select: '_id' })
       .lean();
 
+    const categories = new Set(await Product.distinct("category", {isActive:true, "seo.noIndex":{$ne:true}}));
     const entries = collections
-      .filter((c) => c.slug && c.products && c.products.length > 0)
+      .filter((c) => c.slug && ((c.products && c.products.length > 0) || categories.has(c.name)))
       .map((c) => urlEntry({
         loc: seo.absUrl(seo.collectionPath(c.slug)),
         lastmod: day(c.updatedAt),
