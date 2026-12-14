@@ -36,7 +36,7 @@ export default function AdminBlogFormPage() {
   const [search, setSearch]   = useState('');
 
   useEffect(() => {
-    API.get('/products/admin/all').then(r => setAll(r.data.products || [])).catch(() => {});
+    API.get('/products/admin/options').then(r => setAll(r.data.products || [])).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -204,7 +204,7 @@ export default function AdminBlogFormPage() {
                   return (
                     <label key={p._id} style={{ display: 'flex', alignItems: 'center', gap: '.75rem', padding: '.6rem .9rem', cursor: 'pointer', borderBottom: '1px solid var(--sand,#e8e3db)', background: checked ? 'rgba(28,27,24,.03)' : 'transparent' }}>
                       <input type="checkbox" checked={checked} onChange={() => toggleProduct(p._id)} style={{ width: 15, height: 15, cursor: 'pointer', accentColor: '#1a1a1a' }} />
-                      {p.images?.[0] && <img src={p.images[0]} alt="" style={{ width: 36, height: 36, objectFit: 'cover', flexShrink: 0 }} />}
+                      {p.images?.[0] && <img loading="lazy" decoding="async" src={p.images[0]} alt="" style={{ width: 36, height: 36, objectFit: 'cover', flexShrink: 0 }} />}
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <p style={{ fontSize: '.8rem', fontWeight: checked ? 500 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</p>
                       </div>

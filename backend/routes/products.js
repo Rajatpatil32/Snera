@@ -46,6 +46,19 @@ router.get('/admin/all', auth, async (req, res) => {
   }
 });
 
+// Lightweight selectors; full details only when editing.
+router.get('/admin/options', auth, async (req,res)=>{
+ try { const products=await Product.find().select('name slug category price isActive').slice('images',1).sort({name:1}).lean(); res.json({products}); }
+ catch(e){res.status(500).json({error:'Unable to load options'});}
+});
+router.get('/admin/image-usage', auth, async (req,res)=>{
+ try { const products=await Product.find().select('name images').lean(); res.json({products}); }
+ catch(e){res.status(500).json({error:'Unable to load image usage'});}
+});
+router.get('/admin/detail/:id', auth, async (req,res)=>{
+ try { if(!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.status(400).json({error:'Invalid ID'}); const product=await Product.findById(req.params.id).lean(); if(!product)return res.status(404).json({error:'Product not found'}); res.json({product}); }
+ catch(e){res.status(500).json({error:'Unable to load product'});}
+});
 // Dashboard needs counts only, not the complete catalogue.
 router.get('/admin/counts', auth, async (req,res)=>{
   try {

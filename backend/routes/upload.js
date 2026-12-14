@@ -149,6 +149,22 @@ router.delete('/:filename', auth, async (req, res) => {
       return res.status(400).json({ error: 'Invalid filename' });
     }
 
+    // Fail closed if any catalogue/content record references this filename.
+    const mongoose = require('mongoose');
+    const escaped = safe.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(escaped, 'i');
+    const fields = {
+      products: ['images','colorGroups.images','designColors.image','designUrl','description','seo.ogImage'],
+      collections: ['image','description','seo.ogImage'],
+      blogs: ['featuredImage','content','seo.ogImage'],
+      homepagesettings: ['sections']
+    };
+    for (const [collection, keys] of Object.entries(fields)) {
+      const cursor = mongoose.connection.collection(collection).find({}, {projection:Object.fromEntries(keys.map(k=>[k,1]))});
+      for await (const record of cursor) {
+        if (pattern.test(JSON.stringify(record))) return res.status(409).json({error:'Image is referenced by existing content; remove the reference first'});
+      }
+    }
     const localPath = path.join(uploadDir, safe);
     let deletedLocal = false;
     let deletedFTP   = false;

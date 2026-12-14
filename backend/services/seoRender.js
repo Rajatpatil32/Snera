@@ -235,7 +235,7 @@ function buildBlogPage(blog) {
     `<img src="${esc(image)}" alt="${esc(blog.title)}" loading="lazy" decoding="async" fetchpriority="low" />` +
     `${sanitizeHtml(blog.content)}<p><a href="/blog">More from the SNERA blog</a></p></article></main>`,
   );
-  return { path: p, indexable: !s.noIndex, head, body };
+  return { path: p, indexable: !s.noIndex && canonical === self, lastmod: blog.updatedAt, head, body };
 }
 
 // ─── Static pages ───────────────────────────────────────────────────────────
@@ -267,18 +267,28 @@ function buildManifest(products, collections, blogs = []) {
   const active = products.filter((p) => p.isActive !== false && p.slug && Number.isFinite(Number(p.price)) && Number(p.price) > 0);
   const activeSlugs = new Set(active.map((p) => p.slug));
   const canonicalSlugs = new Set(active.filter(p=>!p.seo?.noIndex).map(p=>p.slug));
-  const byId = new Map(active.map((p) => [String(p._id), p]));
+  const discoverable = active.filter(p => !p.seo?.noIndex && seo.resolveCanonical(p, {activeSlugs: canonicalSlugs}) === seo.absUrl(seo.productPath(p.slug)));
+  const byId = new Map(discoverable.map((p) => [String(p._id), p]));
   const collByName = new Map(collections.map((c) => [seo.clean(c.name).toLowerCase(), c]));
 
   const pages = [];
   const redirects = [];
+  const historicalOwners = new Map();
+  for (const p of active) for (const old of new Set(p.slugHistory || [])) {
+    if (!old || old === p.slug || activeSlugs.has(old)) continue;
+    if (historicalOwners.has(old) && historicalOwners.get(old) !== p.slug) throw new Error(`Conflicting historical slug: ${old}`);
+    historicalOwners.set(old, p.slug);
+  }
   const gone = [];
 
   // Products
   for (const p of active) {
     const coll = collByName.get(seo.clean(p.category).toLowerCase());
     const s = seo.buildProductSeo(p, { collection: coll, activeSlugs: canonicalSlugs });
-    const related = active.filter((o) => o.slug !== p.slug && o.category === p.category && !o.seo?.noIndex && seo.resolveCanonical(o,{activeSlugs:canonicalSlugs}) === seo.absUrl(seo.productPath(o.slug))).slice(0, 6);
+    const peers = discoverable.filter(o => o.slug !== p.slug && o.category === p.category);
+    const words = new Set(seo.clean(p.name).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2));
+    const relevance = o => seo.clean(o.name).toLowerCase().split(/[^a-z0-9]+/).filter(w=>words.has(w)).length;
+    const related = peers.sort((a,b)=>relevance(b)-relevance(a)||String(a.slug).localeCompare(String(b.slug))).slice(0,6);
     pages.push({
       path: s.path,
       indexable: s.indexable && s.canonical === s.url,
@@ -295,7 +305,7 @@ function buildManifest(products, collections, blogs = []) {
       body: renderProductBody(p, s, related),
     });
     // 301: previous slugs of an active product
-    for (const old of p.slugHistory || []) {
+    for (const old of new Set(p.slugHistory || [])) {
       if (old && old !== p.slug && !activeSlugs.has(old)) redirects.push({ from: seo.productPath(old), to: seo.productPath(p.slug) });
     }
   }
@@ -308,7 +318,7 @@ function buildManifest(products, collections, blogs = []) {
   const live = [];
   for (const c of collections) {
     if (!c.slug) continue;
-    const prods = [...new Map([...((c.products || []).map(id => byId.get(String(id && id._id ? id._id : id))).filter(Boolean)), ...active.filter(p => p.category === c.name)].map(p => [String(p._id), p])).values()];
+    const prods = [...new Map([...((c.products || []).map(id => byId.get(String(id && id._id ? id._id : id))).filter(Boolean)), ...discoverable.filter(p => p.category === c.name)].map(p => [String(p._id), p])).values()];
     const cs = seo.buildCollectionSeo(c, prods);
     if (cs.indexable) live.push(c);
     pages.push({
@@ -332,11 +342,11 @@ function buildManifest(products, collections, blogs = []) {
       title: seo.SHOP.title, description: seo.SHOP.description, canonical: seo.absUrl('/shop'),
       jsonLd: [seo.breadcrumbJsonLd(shopCrumbs), {
         '@context': 'https://schema.org', '@type': 'ItemList', name: `${seo.BRAND} — All Products`, url: seo.absUrl('/shop'),
-        numberOfItems: active.length,
-        itemListElement: active.slice(0, 50).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: seo.absUrl(seo.productPath(p.slug)), name: seo.clean(p.name) })),
+        numberOfItems: discoverable.length,
+        itemListElement: discoverable.slice(0, 50).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: seo.absUrl(seo.productPath(p.slug)), name: seo.clean(p.name) })),
       }],
     }),
-    body: renderShopBody(live, active),
+    body: renderShopBody(live, discoverable),
   });
 
   // Blog posts (published only)
@@ -359,7 +369,7 @@ function buildManifest(products, collections, blogs = []) {
   }
 
   // Home
-  const featured = active.filter((p) => p.isFeatured);
+  const featured = discoverable.filter((p) => p.isFeatured);
   pages.push({
     path: '/',
     indexable: true,
@@ -369,7 +379,7 @@ function buildManifest(products, collections, blogs = []) {
       extraMeta: [`<link rel="preload" as="image" href="${esc(seo.HERO_IMAGE)}" fetchpriority="high" />`],
       jsonLd: [seo.breadcrumbJsonLd([{ name: 'Home', url: '/' }])],
     }),
-    body: renderHomeBody(live, (featured.length ? featured : active).slice(0, 12)),
+    body: renderHomeBody(live, (featured.length ? featured : discoverable).slice(0, 12)),
   });
 
   return { generatedAt: new Date().toISOString(), siteUrl: seo.SITE_URL, pages, redirects, gone };

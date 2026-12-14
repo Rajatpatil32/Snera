@@ -27,7 +27,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const BUILD = path.join(ROOT, 'build');
-const STRICT = String(process.env.PRERENDER_STRICT).toLowerCase() === 'true';
+const STRICT = String(process.env.PRERENDER_STRICT).toLowerCase() !== 'false';
 
 const log = (m) => console.log(`[prerender] ${m}`);
 function bail(msg) {
@@ -39,7 +39,7 @@ function bail(msg) {
 }
 
 function apiBase() {
-  if (process.env.PRERENDER_API_URL) return process.env.PRERENDER_API_URL.replace(/\/+$/, '');
+  if (process.env.PRERENDER_API_URL || process.env.REACT_APP_API_URL) return (process.env.PRERENDER_API_URL || process.env.REACT_APP_API_URL).replace(/\/+$/, '');
   for (const f of ['.env.production.local', '.env.production', '.env']) {
     const file = path.join(ROOT, f);
     if (!fs.existsSync(file)) continue;
@@ -127,7 +127,7 @@ function relaxHtaccess() {
     if (!fs.existsSync(file) || !fs.existsSync(path.join(BUILD, 'index.html'))) return;
     if (!fs.existsSync(path.join(BUILD, '_shell.html'))) fs.copyFileSync(path.join(BUILD, 'index.html'), path.join(BUILD, '_shell.html'));
     const s = fs.readFileSync(file, 'utf8');
-    fs.writeFileSync(file, s.replace('RewriteRule ^(product|collection|custom)/ - [R=404,L]', 'RewriteRule ^(product|collection|custom)/ /_shell.html [L]'));
+    fs.writeFileSync(file, s.replace('RewriteRule ^(product|collection|custom|blog)/ - [R=404,L]', 'RewriteRule ^(product|collection|custom|blog)/ /_shell.html [L]'));
     console.warn('[prerender] .htaccess relaxed: product/collection/custom URLs are served by the app (200) until pre-rendering succeeds.');
   } catch (_) { /* best effort */ }
 }
@@ -151,11 +151,36 @@ function writeSitemap(siteUrl, pages) {
     if (page.indexable === false || !page.path || seen.has(page.path)) continue;
     seen.add(page.path);
     const loc = page.path === '/' ? base : `${base}${page.path}`;
-    urls.push(`  <url><loc>${xmlEscape(loc)}</loc></url>`);
+    const date = page.lastmod && new Date(page.lastmod);
+    const lastmod = date && Number.isFinite(date.getTime()) ? `<lastmod>${date.toISOString().slice(0,10)}</lastmod>` : "";
+    const images = (page.images || []).filter(u=>typeof u === "string" && /^https:\/\//i.test(u)).map(u=>`<image:image><image:loc>${xmlEscape(u)}</image:loc></image:image>`).join("");
+    urls.push(`  <url><loc>${xmlEscape(loc)}</loc>${lastmod}${images}</url>`);
   }
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>\n`;
   fs.writeFileSync(path.join(BUILD, 'sitemap.xml'), xml);
   log(`sitemap.xml: ${urls.length} URLs`);
+}
+
+// Apache RewriteRule matches the decoded URL path. Accept legacy Unicode
+// slugs (including registered trademarks), but never path separators or
+// configuration metacharacters. Current destination paths stay strict.
+function legacyPath(value) {
+  if (typeof value !== 'string' || !value.startsWith('/product/')) throw Error(`Invalid legacy path: ${value}`);
+  const slug = decodeURIComponent(value.slice('/product/'.length));
+  if (!/^[\p{L}\p{M}\p{N}_®™©-]+$/u.test(slug)) throw Error(`Unsafe legacy path: ${value}`);
+  return '/product/' + slug;
+}
+function validateRedirects(manifest, paths) {
+  const seen = new Map();
+  manifest.redirects = (manifest.redirects || []).map(r => {
+    const from = legacyPath(r.from);
+    if (paths.has(from) || !paths.has(r.to) || !/^\/product\/[a-zA-Z0-9_-]+$/.test(r.to)) throw Error(`Invalid redirect: ${r.from} -> ${r.to}`);
+    if (seen.has(from) && seen.get(from) !== r.to) throw Error(`Conflicting redirect: ${from}`);
+    seen.set(from, r.to);
+    return {from, to:r.to};
+  }).filter((r,i,a) => a.findIndex(x=>x.from===r.from)===i);
+  manifest.gone = [...new Set((manifest.gone || []).map(legacyPath))];
+  for (const p of manifest.gone) if (paths.has(p) || seen.has(p)) throw Error(`Conflicting archived path: ${p}`);
 }
 
 function writeHtaccess(manifest) {
@@ -175,7 +200,7 @@ function writeHtaccess(manifest) {
 }
 
 (async () => {
-  if (String(process.env.PRERENDER_SKIP).toLowerCase() === 'true') return log('skipped (PRERENDER_SKIP=true)');
+  if (String(process.env.PRERENDER_SKIP).toLowerCase() === 'true') return STRICT ? bail('PRERENDER_SKIP conflicts with strict build') : log('skipped (PRERENDER_SKIP=true)');
   if (!fs.existsSync(path.join(BUILD, 'index.html'))) return bail('build/index.html not found — run `npm run build` first');
   const base = apiBase();
   if (!base) return bail('no API URL (set PRERENDER_API_URL or REACT_APP_API_URL)');
@@ -194,6 +219,17 @@ function writeHtaccess(manifest) {
   const customPaths = new Set(custom.map((c) => c.path));
   manifest.pages = [...manifest.pages.filter((p) => !customPaths.has(p.path)), ...custom];
 
+  const paths = new Set();
+  for (const page of manifest.pages) {
+    if (!/^\/(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*)?$/.test(page.path) || paths.has(page.path)) throw Error(`Invalid or duplicate page path: ${page.path}`);
+    paths.add(page.path);
+    if (page.indexable !== false) {
+      const expected = manifest.siteUrl.replace(/\/+$/, '') + (page.path === '/' ? '' : page.path);
+      const canonical = [...page.head.matchAll(/<link rel="canonical" href="([^"]+)"/g)];
+      if (canonical.length !== 1 || canonical[0][1] !== expected || /<meta name="robots" content="[^"]*noindex/i.test(page.head)) throw Error(`Noncanonical or noindex sitemap candidate: ${page.path}`);
+    }
+  }
+  validateRedirects(manifest, paths);
   let n = 0;
   for (const page of manifest.pages) {
     const file = outFile(page.path);

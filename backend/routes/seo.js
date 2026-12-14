@@ -14,13 +14,13 @@ const { buildManifest } = require('../services/seoRender');
 const { auditCatalogue } = require('../services/seoAudit');
 const auth       = require('../middleware/auth');
 
-const PRODUCT_FIELDS = 'name slug slugHistory category gender price comparePrice description fabric careInstructions sizes sizePricing soldSizes colorGroups images designMode designColors isActive isFeatured tags seo';
+const PRODUCT_FIELDS = 'name slug slugHistory category gender price comparePrice description fabric careInstructions sizes sizePricing soldSizes colorGroups images designMode designColors isActive isFeatured tags seo updatedAt';
 
 router.get('/manifest', async (req, res) => {
   try {
     const [products, collections, blogs] = await Promise.all([
       Product.find({}).select(PRODUCT_FIELDS).sort({ createdAt: -1 }).lean(),
-      Collection.find({ isActive: true }).select('name slug description image seo products displayOrder group').sort({ displayOrder: 1, name: 1 }).lean(),
+      Collection.find({ isActive: true }).select('name slug description image seo products displayOrder group updatedAt').sort({ displayOrder: 1, name: 1 }).lean(),
       Blog.find({ isPublished: true }).select('title slug excerpt content featuredImage category author readTime seo publishedAt createdAt updatedAt isPublished').sort({ publishedAt: -1 }).lean(),
     ]);
     res.set('Cache-Control', 'no-store');

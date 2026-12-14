@@ -178,10 +178,10 @@ router.get('/collections.xml', async (req, res) => {
 router.get('/blog.xml', async (req, res) => {
   try {
     const posts = await Blog.find({ isPublished: true, 'seo.noIndex': { $ne: true } })
-      .select('slug updatedAt publishedAt')
+      .select('slug updatedAt publishedAt seo')
       .lean();
     const entries = posts
-      .filter((b) => b.slug)
+      .filter((b) => b.slug && (!b.seo?.canonicalUrl || b.seo.canonicalUrl === `${SITE}/blog/${b.slug}`))
       .map((b) => urlEntry({
         loc: `${SITE}/blog/${b.slug}`,
         lastmod: day(b.updatedAt || b.publishedAt),

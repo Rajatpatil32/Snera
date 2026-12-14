@@ -40,7 +40,7 @@ export default function AdminCollectionFormPage() {
 
   // Load all products for the multi-select
   useEffect(() => {
-    API.get('/products/admin/all')
+    API.get('/products/admin/options')
       .then(r => setAll(r.data.products || []))
       .catch(() => {});
   }, []);
@@ -275,7 +275,7 @@ export default function AdminCollectionFormPage() {
                       <input type="checkbox" checked={checked} onChange={() => toggleProduct(p._id)}
                         style={{ width: 15, height: 15, cursor: 'pointer', accentColor: '#1a1a1a' }} />
                       {p.images?.[0] && (
-                        <img src={p.images[0].startsWith('http') ? p.images[0] : p.images[0]}
+                        <img loading="lazy" decoding="async" src={p.images[0].startsWith('http') ? p.images[0] : p.images[0]}
                           alt="" style={{ width: 36, height: 36, objectFit: 'cover', flexShrink: 0 }} />
                       )}
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -414,7 +414,7 @@ export default function AdminCollectionFormPage() {
                   return (
                     <div key={pid} style={{ display: 'flex', alignItems: 'center', gap: '.6rem', marginBottom: '.6rem' }}>
                       {p.images?.[0] && (
-                        <img src={p.images[0]} alt="" style={{ width: 32, height: 32, objectFit: 'cover', flexShrink: 0 }} />
+                        <img loading="lazy" decoding="async" src={p.images[0]} alt="" style={{ width: 32, height: 32, objectFit: 'cover', flexShrink: 0 }} />
                       )}
                       <p style={{ fontSize: '.75rem', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</p>
                       <button type="button" onClick={() => toggleProduct(pid)}

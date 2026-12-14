@@ -48,6 +48,7 @@ function buildItems(product) {
   const problems = [];
 
   for (const v of variants) {
+    if (!Number.isFinite(v.price) || v.price <= 0) { problems.push(`${v.sku}: invalid variant price`); continue; }
     const colour = v.colourIndex != null ? colours[v.colourIndex] : null;
     // Images: this colour's photos first, then the rest of the gallery.
     const own = colour ? colour.images.map(seo.absMedia) : [];
@@ -95,8 +96,10 @@ function buildItems(product) {
 function buildGoogleFeed(products) {
   const all = [];
   const skipped = [];
+  const activeSlugs = new Set(products.filter(p => p.isActive !== false && !p.seo?.noIndex).map(p => p.slug));
   for (const p of products) {
     if (p.isActive === false || p.seo?.noIndex || !p.slug || !Number.isFinite(Number(p.price)) || !(Number(p.price) > 0)) { skipped.push({ id: String(p._id), reason: 'missing slug or price' }); continue; }
+    if (seo.resolveCanonical(p, {activeSlugs}) !== seo.absUrl(seo.productPath(p.slug))) { skipped.push({id:String(p._id),reason:'alternate canonical'}); continue; }
     const { items, problems } = buildItems(p);
     all.push(...items);
     problems.forEach((reason) => skipped.push({ id: String(p._id), reason }));

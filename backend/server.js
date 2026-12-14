@@ -41,6 +41,12 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Configure trusted proxy hops only for your known deployment topology.
+if (/^[1-9]\d*$/.test(process.env.TRUST_PROXY_HOPS || '')) app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS));
+const requestLimit = require('./middleware/requestLimit');
+app.use('/api/auth', requestLimit({limit:30}));
+app.use('/api/orders', requestLimit({limit:90}));
+app.use('/api/enquiries', requestLimit({limit:20}));
 // ─── Routes ───────────────────────────────────────────────────────────────────
 app.use('/api/homepage', require('./routes/homepage'));
 app.use('/api/auth',     require('./routes/auth'));
@@ -82,55 +88,6 @@ app.get('/api/config', (req, res) => {
     codEnabled: String(process.env.COD_ENABLED).toLowerCase() === 'true',
   });
 });
-
-//temp
-app.get('/api/test-email', async (req, res) => {
-  try {
-    const SibApiV3Sdk = require('sib-api-v3-sdk');
-
-    const client = SibApiV3Sdk.ApiClient.instance;
-
-    client.authentications['api-key'].apiKey =
-      process.env.BREVO_API_KEY;
-
-    const api = new SibApiV3Sdk.TransactionalEmailsApi();
-
-    const response = await api.sendTransacEmail({
-      sender: {
-        name: 'SNERA',
-        email: 'contact@snera.in',
-      },
-
-      to: [
-        {
-          email: 'rajatpatil3264@gmail.com',
-        },
-      ],
-
-      subject: 'Production Email Test',
-
-      htmlContent: `
-        <h1>Email Working 🚀</h1>
-      `,
-    });
-
-    console.log(response);
-
-    res.json({
-      success: true,
-      response,
-    });
-  } catch (err) {
-    console.log(err);
-
-    res.status(500).json({
-      error: err.message,
-      full: err,
-    });
-  }
-});
-
-app.use('/api/collections', require('./routes/collection'));
 
 // ─── Keep-Alive (Render free tier) ───────────────────────────────────────────
 // Render spins down free services after ~15 min of inactivity.

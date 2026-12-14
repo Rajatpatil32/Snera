@@ -374,8 +374,8 @@ export default function AdminProductFormPage() {
   // Load product if editing
   useEffect(() => {
     if (!isEdit) return;
-    API.get('/products/admin/all').then(r => {
-      const p = (r.data.products || []).find(x => x._id === id);
+    API.get(`/products/admin/detail/${id}`).then(r => {
+      const p = r.data.product;
       if (!p) return;
       // If old product has flat images but no colorGroups, migrate to one group
       let colorGroups = p.colorGroups?.length ? p.colorGroups : [];

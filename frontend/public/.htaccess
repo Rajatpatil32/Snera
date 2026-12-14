@@ -56,10 +56,10 @@ RewriteRule ^ - [L]
 # Product / collection / /custom landing page that has no pre-rendered file → real 404 (see ErrorDocument above).
 # (If pre-rendering fails during a build, scripts/prerender.js relaxes this rule to serve the app instead.)
 # To be lenient until the next rebuild instead, replace this rule with:  RewriteRule ^ /_shell.html [L]
-RewriteRule ^(product|collection|custom)/ - [R=404,L]
+RewriteRule ^(product|collection|custom|blog)/ - [R=404,L]
 
 # Known SPA routes → app shell, status 200
-RewriteRule ^(shop|about|size-guide|care-guide|contact|track-order|checkout|order-success|privacy-policy|refund-policy|terms|shipping-policy|custom|blog|blog/.*|admin|admin/.*)$ /_shell.html [L]
+RewriteRule ^(shop|about|size-guide|care-guide|contact|track-order|checkout|order-success|privacy-policy|refund-policy|terms|shipping-policy|custom|blog|admin|admin/.*)$ /_shell.html [L]
 </IfModule>
 
 # ── Compression ──────────────────────────────────────────────────────────────

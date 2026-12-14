@@ -42,7 +42,7 @@ function verifyPaymentSignature({ razorpayOrderId, razorpayPaymentId, razorpaySi
     .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
     .update(body)
     .digest('hex');
-  return expected === razorpaySignature;
+  return typeof razorpaySignature === 'string' && /^[a-f0-9]{64}$/i.test(razorpaySignature) && crypto.timingSafeEqual(Buffer.from(expected,'hex'),Buffer.from(razorpaySignature,'hex'));
 }
 
 module.exports = { createRazorpayOrder, verifyPaymentSignature };

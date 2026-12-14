@@ -31,7 +31,7 @@ export default function AdminImagesPage() {
     try {
       const [imgRes, prodRes] = await Promise.all([
         API.get('/upload/list'),
-        API.get('/products/admin/all'),
+        API.get('/products/admin/image-usage'),
       ]);
       const allProducts  = prodRes.data.products || [];
       setProducts(allProducts);
