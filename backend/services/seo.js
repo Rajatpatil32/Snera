@@ -144,8 +144,7 @@ function imageAlt(product, { colour = null, position = 1 } = {}) {
 }
 
 /** Ordered, de-duplicated, absolute product images with unique alt text. Default colour first. */
-function getImages(product) {
-  const colours = getColours(product);
+function getImages(product, colours = getColours(product)) {
   const out = [];
   const seen = new Set();
   const perColour = {};
@@ -170,14 +169,13 @@ function getImages(product) {
  * One entry per purchasable combination (colour × size). Mirrors the product page logic:
  * a colour's own soldSizes win over the product-level soldSizes.
  */
-function getVariants(product) {
-  const colours = getColours(product);
+function getVariants(product, colours = getColours(product)) {
   const sizes = Array.from(product.sizes || []).filter(Boolean);
   const globalSold = Array.from(product.soldSizes || []);
-  const extra = (size) => {
-    const row = Array.from(product.sizePricing || []).find((sp) => sp.size === size);
-    return (row && Number(row.extraPrice)) || 0;
-  };
+  const extras = new Map();
+  for (const row of product.sizePricing || []) {
+    if (!extras.has(row.size)) extras.set(row.size, Number(row.extraPrice) || 0);
+  }
   const basePrice = Number(product.price);          // imports may deliver "799" — never concatenate
   const baseCompare = Number(product.comparePrice);
   const id = String(product._id || product.slug);
@@ -194,16 +192,17 @@ function getVariants(product) {
     usedSkus.add(sku);
     return sku;
   };
-  for (const colour of colours.length ? colours : [null]) {
+  for (const [index, colour] of (colours.length ? colours : [null]).entries()) {
     for (const size of sizes.length ? sizes : [null]) {
       const sold = colour && colour.soldSizes.length ? colour.soldSizes : globalSold;
+      const extra = size ? extras.get(size) || 0 : 0;
       variants.push({
         sku: makeSku(colour, size),
-        colourIndex: colour ? colours.indexOf(colour) : null,
+        colourIndex: colour ? index : null,
         colour: colour ? colour.name : null,
         size,
-        price: round2(basePrice + (size ? extra(size) : 0)),
-        comparePrice: onSale ? round2(baseCompare + (size ? extra(size) : 0)) : null,
+        price: round2(basePrice + extra),
+        comparePrice: onSale ? round2(baseCompare + extra) : null,
         inStock: size ? !sold.includes(size) : true,
         image: colour && colour.images[0] ? absMedia(colour.images[0]) : null,
       });
@@ -402,9 +401,8 @@ function offerFor(url, price, inStock, noReturns) {
   };
 }
 
-function productJsonLd(product, seo) {
+function productJsonLd(product, seo, variants = getVariants(product)) {
   const id = String(product._id || product.slug);
-  const variants = getVariants(product);
   // Customised products are not returnable either (RefundPolicyPage), so the markup says so.
   const noReturns = !!(product.comparePrice && product.comparePrice > product.price) || !!seo.customisable;
   const hasChoices = variants.length > 1 && isApparel(product);
@@ -438,7 +436,7 @@ function productJsonLd(product, seo) {
   }
 
   const varies = [];
-  if (getColours(product).length) varies.push('https://schema.org/color');
+  if (variants.some(v => v.colourIndex != null)) varies.push('https://schema.org/color');
   if ((product.sizes || []).filter(Boolean).length) varies.push('https://schema.org/size');
   const fallbackImage = seo.images[0] && seo.images[0].url;
   return {
@@ -470,27 +468,34 @@ function breadcrumbJsonLd(crumbs) {
 }
 
 // ─── Public builders ─────────────────────────────────────────────────────────
+// Shared by the product page and Merchant feed. The feed does not need
+// breadcrumbs, keywords, FAQs or a second set of variants in JSON-LD.
+function productDetails(product, collection) {
+  const name = clean(product.name);
+  const category = clean(product.category);
+  const colours = getColours(product);
+  const sizes = Array.from(product.sizes || []).filter(Boolean);
+  const images = getImages(product, colours);
+  const variants = getVariants(product, colours);
+  const url = absUrl(productPath(product.slug));
+  // Customised gifts ask the customer for instructions at checkout (see services/orderPricing.js)
+  const customisable = !['Phone Cases & Accessories', '3D Car Frames'].includes(category) && collectionGroup(collection || { name: category || name }) === 'gifts';
+  const description = buildDescription(product, name, category, colours, sizes, customisable);
+  return { name, category, colours, sizes, images, variants, url, customisable, description };
+}
+
 /**
  * @param {object} product  Product document / lean object
  * @param {object} ctx      { collection?: {name, slug}, activeSlugs?: Set<string> }
  */
 function buildProductSeo(product, ctx = {}) {
   const seoFields = product.seo || {};
-  const name = clean(product.name);
-  const category = clean(product.category);
-  const colours = getColours(product);
-  const sizes = Array.from(product.sizes || []).filter(Boolean);
-  const images = getImages(product);
-  const variants = getVariants(product);
-  const url = absUrl(productPath(product.slug));
+  const { name, category, colours, sizes, images, variants, url, customisable, description } = productDetails(product, ctx.collection);
   const canonical = resolveCanonical(product, ctx);
   const indexable = !seoFields.noIndex && product.isActive !== false && Number.isFinite(Number(product.price)) && Number(product.price) > 0;
 
   const title = buildTitle(product, name, category);
   const onSaleNow = !!(product.comparePrice && product.comparePrice > product.price);
-  // Customised gifts ask the customer for instructions at checkout (see services/orderPricing.js)
-  const customisable = !['Phone Cases & Accessories', '3D Car Frames'].includes(category) && collectionGroup(ctx.collection || { name: category || name }) === 'gifts';
-  const description = buildDescription(product, name, category, colours, sizes, customisable);
   const facts = buildFacts(product, category, colours, sizes, customisable, onSaleNow);
   const faq = buildFaq(product, name, colours, sizes, customisable, onSaleNow);
   const longDescription = clean(product.description) || description;
@@ -531,7 +536,7 @@ function buildProductSeo(product, ctx = {}) {
       imageAlt: images[0] ? images[0].alt : name,
     },
   };
-  seo.jsonLd = { product: productJsonLd(product, seo), breadcrumb: breadcrumbJsonLd(crumbs), faq: faqJsonLd(faq) };
+  seo.jsonLd = { product: productJsonLd(product, seo, variants), breadcrumb: breadcrumbJsonLd(crumbs), faq: faqJsonLd(faq) };
   return seo;
 }
 
@@ -602,6 +607,6 @@ module.exports = {
   BRAND, CURRENCY, SITE_URL, ORG_ID, POLICY, ROBOTS_INDEX, ROBOTS_NOINDEX, HOME, SHOP, HERO_IMAGE,
   clean, truncate, leadingSentences, inr, round2, unique, toSlug,
   absUrl, absMedia, productPath, collectionPath,
-  getColours, getImages, getVariants, imageAlt, genderLabel, isApparel, collectionGroup,
+  getColours, getImages, getVariants, imageAlt, genderLabel, isApparel, collectionGroup, productDetails,
   productSearchName, buildProductSeo, buildCollectionSeo, breadcrumbJsonLd, productJsonLd, safeSlice, resolveCanonical,
 };

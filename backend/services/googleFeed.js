@@ -36,32 +36,37 @@ function googleCategory(product) {
 const tag = (name, value) => (value === null || value === undefined || value === '' ? '' : `<g:${name}>${xmlEscape(value)}</g:${name}>`);
 
 function buildItems(product) {
-  const base = seo.buildProductSeo(product);
-  const variants = seo.getVariants(product);
-  const colours = seo.getColours(product);
+  const base = seo.productDetails(product);
+  const { variants, colours, name } = base;
   const id = String(product._id);
   const gender = product.gender === 'Men' ? 'male' : product.gender === 'Women' ? 'female' : 'unisex';
-  const description = seo.safeSlice(seo.clean(product.description) || base.description, 5000);
+  const description = xmlEscape(seo.safeSlice(seo.clean(product.description) || base.description, 5000));
   const category = googleCategory(product);
   const apparel = seo.isApparel(product); // gender / age_group only make sense for clothing
   const items = [];
   const problems = [];
+  const images = base.images.map(i => i.url).filter(isHttps);
+  const galleries = new Map();
 
   for (const v of variants) {
     if (!Number.isFinite(v.price) || v.price <= 0) { problems.push(`${v.sku}: invalid variant price`); continue; }
-    const colour = v.colourIndex != null ? colours[v.colourIndex] : null;
-    // Images: this colour's photos first, then the rest of the gallery.
-    const own = colour ? colour.images.map(seo.absMedia) : [];
-    const all = [...own, ...base.images.map((i) => i.url)].filter(isHttps);
-    const gallery = [...new Set(all)];
-    if (!gallery.length) { problems.push(`${v.sku}: no https image`); continue; }
+    // All sizes of a colour share one gallery, with that colour's photos first.
+    if (!galleries.has(v.colourIndex)) {
+      const colour = v.colourIndex != null ? colours[v.colourIndex] : null;
+      const own = colour ? colour.images.map(seo.absMedia).filter(isHttps) : [];
+      const gallery = [...new Set([...own, ...images])];
+      const tags = gallery.length ? tag('image_link', gallery[0]) + '\n      ' +
+        gallery.slice(1, 11).map(u => tag('additional_image_link', u)).join('') : '';
+      galleries.set(v.colourIndex, tags);
+    }
+    const imageTags = galleries.get(v.colourIndex);
+    if (!imageTags) { problems.push(`${v.sku}: no https image`); continue; }
 
     const qs = [];
     if (v.colourIndex != null && colours.length > 1) qs.push(`colour=${v.colourIndex}`);
     if (v.size) qs.push(`size=${encodeURIComponent(v.size)}`);
     const link = `${base.url}${qs.length ? `?${qs.join('&')}` : ''}`;
 
-    const name = seo.clean(product.name);
     const title = seo.safeSlice([name, v.colour, v.size === 'Standard' ? null : v.size].filter(Boolean).join(' – '), 150);
 
     const onSale = v.comparePrice && v.comparePrice > v.price;
@@ -69,10 +74,9 @@ function buildItems(product) {
     <item>
       ${tag('id', v.sku)}
       <title>${xmlEscape(title)}</title>
-      <description>${xmlEscape(description)}</description>
+      <description>${description}</description>
       <link>${xmlEscape(link)}</link>
-      ${tag('image_link', gallery[0])}
-      ${gallery.slice(1, 11).map((u) => tag('additional_image_link', u)).join('')}
+      ${imageTags}
       ${tag('availability', v.inStock ? 'in_stock' : 'out_of_stock')}
       ${tag('price', money(onSale ? v.comparePrice : v.price))}
       ${onSale ? tag('sale_price', money(v.price)) : ''}
@@ -85,7 +89,7 @@ function buildItems(product) {
       ${apparel ? tag('gender', gender) : ''}
       ${apparel ? tag('age_group', 'adult') : ''}
       ${tag('material', seo.clean(product.fabric))}
-      ${tag('product_type', seo.clean(product.category))}
+      ${tag('product_type', base.category)}
       ${tag('google_product_category', category)}
     </item>`);
   }

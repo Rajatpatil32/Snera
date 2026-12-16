@@ -15,12 +15,10 @@
  *   5. Writes the 301 (renamed slug) and 410 (archived product) rules into build/.htaccess.
  *
  * Config (env):
- *   PRERENDER_API_URL   Backend API base, e.g. https://snera-1.onrender.com/api
+ *   PRERENDER_API_URL   Backend API base, e.g. https://api.snera.in/api
  *                       (default: REACT_APP_API_URL from .env.production)
- *   PRERENDER_STRICT    "true" = fail the build if the API is unreachable (default: warn & continue)
- *   PRERENDER_SKIP      "true" = skip entirely
- *
- * Never required for the site to work: if anything fails the normal SPA build is left intact.
+ *   PRERENDER_STRICT    Defaults to true. Set to "false" to allow a plain SPA fallback.
+ *   PRERENDER_SKIP      "true" = skip entirely in non-strict builds
  */
 const fs = require('fs');
 const path = require('path');
@@ -50,20 +48,17 @@ function apiBase() {
 }
 
 async function fetchManifest(base) {
-  // Render's free tier may need a while to wake up — retry with a long timeout.
+  // The timeout covers the response body as well as the initial connection.
   let lastErr;
   for (let attempt = 1; attempt <= 4; attempt += 1) {
     try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 70000);
-      const res = await fetch(`${base}/seo/manifest`, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
-      clearTimeout(t);
+      const res = await fetch(`${base}/seo/manifest`, { signal: AbortSignal.timeout(70000), headers: { Accept: 'application/json' } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await res.json();
     } catch (err) {
       lastErr = err;
       log(`attempt ${attempt} failed (${err.message})${attempt < 4 ? ' — retrying' : ''}`);
-      await new Promise((r) => setTimeout(r, 4000 * attempt));
+      if (attempt < 4) await new Promise((r) => setTimeout(r, 4000 * attempt));
     }
   }
   throw lastErr;
@@ -86,16 +81,21 @@ const SHELL_DEFAULTS = [
 /** Marks every injected tag so the app can drop it on boot (Helmet then owns the live <head>). */
 const markTags = (head) => head.replace(/<(title|meta|link|script)\b/g, '<$1 data-prerender="1"');
 
+const LOADER = /<div id="root">\s*<div id="boot-loader">[\s\S]*?<\/div>/;
+
+function prepareShell(shell) {
+  if (STRICT && (!shell.includes('</head>') || !LOADER.test(shell))) {
+    throw Error('Missing head or boot loader in HTML template');
+  }
+  return SHELL_DEFAULTS.reduce((html, re) => html.replace(re, ''), shell);
+}
+
 function inject(shell, page) {
-  let html = shell;
-  SHELL_DEFAULTS.forEach((re) => { html = html.replace(re, ''); });
-  html = html.replace('</head>', () => `    ${markTags(page.head)}\n  </head>`); // function form: content may contain '$'
+  const html = shell.replace('</head>', () => `    ${markTags(page.head)}\n      <noscript><style>#boot-loader{display:none!important}</style></noscript>\n  </head>`);
   // Snapshot sits beside the boot loader (a fixed white overlay), so visitors see no unstyled
   // flash; React replaces everything inside #root on mount. Visitors with JS disabled see the
   // snapshot because the noscript style hides the loader.
-  html = html.replace(/(<div id="root">\s*<div id="boot-loader">[\s\S]*?<\/div>)/, (m) => m + page.body);
-  html = html.replace('</head>', '    <noscript><style>#boot-loader{display:none!important}</style></noscript>\n  </head>');
-  return html;
+  return html.replace(LOADER, (m) => m + page.body);
 }
 
 function outFile(pagePath) {
@@ -110,6 +110,7 @@ function outFile(pagePath) {
 function customPages() {
   let renderer;
   try { renderer = require(path.resolve(ROOT, '../backend/services/seoRender.js')); } catch (err) {
+    if (STRICT) throw Error(`Cannot build /custom pages. Install backend dependencies before building the frontend. ${err.message.split('\n')[0]}`);
     log(`⚠ /custom pages skipped — backend/services/seoRender.js could not be loaded (${err.message.split('\n')[0]})`);
     return [];
   }
@@ -172,13 +173,13 @@ function legacyPath(value) {
 }
 function validateRedirects(manifest, paths) {
   const seen = new Map();
-  manifest.redirects = (manifest.redirects || []).map(r => {
+  for (const r of manifest.redirects || []) {
     const from = legacyPath(r.from);
     if (paths.has(from) || !paths.has(r.to) || !/^\/product\/[a-zA-Z0-9_-]+$/.test(r.to)) throw Error(`Invalid redirect: ${r.from} -> ${r.to}`);
     if (seen.has(from) && seen.get(from) !== r.to) throw Error(`Conflicting redirect: ${from}`);
     seen.set(from, r.to);
-    return {from, to:r.to};
-  }).filter((r,i,a) => a.findIndex(x=>x.from===r.from)===i);
+  }
+  manifest.redirects = Array.from(seen, ([from, to]) => ({ from, to }));
   manifest.gone = [...new Set((manifest.gone || []).map(legacyPath))];
   for (const p of manifest.gone) if (paths.has(p) || seen.has(p)) throw Error(`Conflicting archived path: ${p}`);
 }
@@ -212,7 +213,7 @@ function writeHtaccess(manifest) {
 
   const shellPath = path.join(BUILD, '_shell.html');
   if (!fs.existsSync(shellPath)) fs.copyFileSync(path.join(BUILD, 'index.html'), shellPath);
-  const shell = fs.readFileSync(shellPath, 'utf8');
+  const shell = prepareShell(fs.readFileSync(shellPath, 'utf8'));
 
   // /custom landing pages replace any generic entry of the same path
   const custom = customPages();

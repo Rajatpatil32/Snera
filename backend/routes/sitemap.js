@@ -29,6 +29,7 @@ const Collection = require('../models/Collection');
 const Blog       = require('../models/Blog');
 const seoSlugs   = require('../data/Seoslugs.json');
 const seo        = require('../services/seo');
+const { shareBuild } = require('../services/seoGeneration');
 
 const SITE = seo.SITE_URL;
 
@@ -81,6 +82,13 @@ const urlset = (entries) => `<?xml version="1.0" encoding="UTF-8"?>
   xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${entries.join('')}
 </urlset>`;
 
+function dynamicSitemap(build) {
+  const generate = shareBuild(build);
+  return async (req, res) => {
+    try { send(res, await generate()); } catch (err) { fail(res, err); }
+  };
+}
+
 async function latest(Model, filter) {
   try {
     const doc = await Model.findOne(filter).sort({ updatedAt: -1 }).select('updatedAt').lean();
@@ -89,29 +97,27 @@ async function latest(Model, filter) {
 }
 
 // ── Sitemap index ─────────────────────────────────────────────────────────────
-async function sitemapIndex(req, res) {
-  try {
-    const base = sitemapBase();
-    const [products, collections, blog] = await Promise.all([
-      latest(Product, { isActive: true }),
-      latest(Collection, { isActive: true }),
-      latest(Blog, { isPublished: true }),
-    ]);
-    const child = (name, lastmod) => `
+const sitemapIndex = dynamicSitemap(async () => {
+  const base = sitemapBase();
+  const [products, collections, blog] = await Promise.all([
+    latest(Product, { isActive: true }),
+    latest(Collection, { isActive: true }),
+    latest(Blog, { isPublished: true }),
+  ]);
+  const child = (name, lastmod) => `
   <sitemap>
     <loc>${xmlEscape(`${base}/api/sitemap/${name}.xml`)}</loc>${lastmod ? `
     <lastmod>${lastmod}</lastmod>` : ''}
   </sitemap>`;
-    send(res, `<?xml version="1.0" encoding="UTF-8"?>
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${child('pages')}${child('products', products)}${child('collections', collections)}${child('blog', blog)}
-</sitemapindex>`);
-  } catch (err) { fail(res, err); }
-}
+</sitemapindex>`;
+});
 
 router.get('/', sitemapIndex);
 
 // ── Static pages ──────────────────────────────────────────────────────────────
-router.get('/pages.xml', (req, res) => {
+function staticSitemap() {
   const pages = [
     { loc: '/',               priority: '1.0', changefreq: 'daily'   },
     { loc: '/shop',           priority: '0.9', changefreq: 'daily'   },
@@ -127,70 +133,70 @@ router.get('/pages.xml', (req, res) => {
     { loc: '/terms',          priority: '0.3', changefreq: 'yearly'  },
     ...seoSlugs.map((s) => ({ loc: `/custom/${s}`, priority: '0.8', changefreq: 'monthly' })),
   ];
-  send(res, urlset(pages.map((p) => urlEntry({ ...p, loc: p.loc === '/' ? SITE : `${SITE}${p.loc}` }))), 86400);
-});
+  return urlset(pages.map((p) => urlEntry({ ...p, loc: p.loc === '/' ? SITE : `${SITE}${p.loc}` })));
+}
+const staticPages = staticSitemap();
+router.get('/pages.xml', (req, res) => send(res, staticPages, 86400));
 
 // ── Products (+ image sitemap extension) ──────────────────────────────────────
-router.get('/products.xml', async (req, res) => {
-  try {
-    const products = await Product.find({ isActive: true, 'seo.noIndex': { $ne: true } })
-      .select('slug name price updatedAt images colorGroups designMode designColors seo')
-      .sort({ updatedAt: -1 })
-      .lean();
+router.get('/products.xml', dynamicSitemap(async () => {
+  const products = await Product.find({ isActive: true, 'seo.noIndex': { $ne: true } })
+    .select('slug name price updatedAt images colorGroups designMode designColors seo')
+    .sort({ updatedAt: -1 })
+    .lean();
 
-    const activeSlugs = new Set(products.filter(p => p.slug && Number.isFinite(Number(p.price)) && Number(p.price)>0).map(p => p.slug));
-    const entries = products
-      .filter((p) => p.slug && Number.isFinite(Number(p.price)) && Number(p.price) > 0)
-      .filter(p => { return seo.resolveCanonical(p, { activeSlugs }) === seo.absUrl(seo.productPath(p.slug)); })
-      .map((p) => urlEntry({
-        loc: seo.absUrl(seo.productPath(p.slug)),
-        lastmod: day(p.updatedAt),
-        changefreq: 'weekly',
-        priority: '0.9',
-        images: seo.getImages(p).slice(0, 10).map((i) => i.url),
-      }));
-    send(res, urlset(entries));
-  } catch (err) { fail(res, err); }
-});
+  const activeSlugs = new Set(products.filter(p => p.slug && Number.isFinite(Number(p.price)) && Number(p.price)>0).map(p => p.slug));
+  const entries = products
+    .filter((p) => p.slug && Number.isFinite(Number(p.price)) && Number(p.price) > 0)
+    .filter(p => { return seo.resolveCanonical(p, { activeSlugs }) === seo.absUrl(seo.productPath(p.slug)); })
+    .map((p) => urlEntry({
+      loc: seo.absUrl(seo.productPath(p.slug)),
+      lastmod: day(p.updatedAt),
+      changefreq: 'weekly',
+      priority: '0.9',
+      images: seo.getImages(p).slice(0, 10).map((i) => i.url),
+    }));
+  return urlset(entries);
+}));
 
 // ── Collections (only those with ≥ 1 active product — no thin pages) ──────────
-router.get('/collections.xml', async (req, res) => {
-  try {
-    const collections = await Collection.find({ isActive: true, 'seo.noIndex': { $ne: true } })
-      .populate({ path: 'products', match: { isActive: true, 'seo.noIndex': {$ne:true} }, select: '_id' })
-      .lean();
-
-    const categories = new Set(await Product.distinct("category", {isActive:true, "seo.noIndex":{$ne:true}}));
-    const entries = collections
-      .filter((c) => c.slug && ((c.products && c.products.length > 0) || categories.has(c.name)))
-      .map((c) => urlEntry({
-        loc: seo.absUrl(seo.collectionPath(c.slug)),
-        lastmod: day(c.updatedAt),
-        changefreq: 'weekly',
-        priority: '0.8',
-        images: [seo.absMedia(c.image)].filter(Boolean),
-      }));
-    send(res, urlset(entries));
-  } catch (err) { fail(res, err); }
-});
+router.get('/collections.xml', dynamicSitemap(async () => {
+  // Match both explicit product IDs and categories in two parallel,
+  // projected queries instead of populating products and then querying again.
+  const visible = { isActive: true, 'seo.noIndex': { $ne: true } };
+  const [collections, products] = await Promise.all([
+    Collection.find(visible).select('slug name image products updatedAt').lean(),
+    Product.find(visible).select('_id category').lean(),
+  ]);
+  const categories = new Set(products.map(p => p.category));
+  const productIds = new Set(products.map(p => String(p._id)));
+  const entries = collections
+    .filter(c => c.slug && (categories.has(c.name) || c.products?.some(id => productIds.has(String(id)))))
+    .map((c) => urlEntry({
+      loc: seo.absUrl(seo.collectionPath(c.slug)),
+      lastmod: day(c.updatedAt),
+      changefreq: 'weekly',
+      priority: '0.8',
+      images: [seo.absMedia(c.image)].filter(Boolean),
+    }));
+  return urlset(entries);
+}));
 
 // ── Blog ──────────────────────────────────────────────────────────────────────
-router.get('/blog.xml', async (req, res) => {
-  try {
-    const posts = await Blog.find({ isPublished: true, 'seo.noIndex': { $ne: true } })
-      .select('slug updatedAt publishedAt seo')
-      .lean();
-    const entries = posts
-      .filter((b) => b.slug && (!b.seo?.canonicalUrl || b.seo.canonicalUrl === `${SITE}/blog/${b.slug}`))
-      .map((b) => urlEntry({
-        loc: `${SITE}/blog/${b.slug}`,
-        lastmod: day(b.updatedAt || b.publishedAt),
-        changefreq: 'monthly',
-        priority: '0.6',
-      }));
-    send(res, urlset(entries));
-  } catch (err) { fail(res, err); }
-});
+router.get('/blog.xml', dynamicSitemap(async () => {
+  const posts = await Blog.find({ isPublished: true, 'seo.noIndex': { $ne: true } })
+    .select('slug updatedAt publishedAt seo')
+    .lean();
+  const entries = posts
+    .filter((b) => b.slug && (!b.seo?.canonicalUrl || b.seo.canonicalUrl === `${SITE}/blog/${b.slug}`))
+    .map((b) => urlEntry({
+      loc: `${SITE}/blog/${b.slug}`,
+      lastmod: day(b.updatedAt || b.publishedAt),
+      changefreq: 'monthly',
+      priority: '0.6',
+    }));
+  return urlset(entries);
+}));
 
 module.exports = router;
 module.exports.sitemapIndex = sitemapIndex;

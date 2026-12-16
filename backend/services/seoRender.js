@@ -259,6 +259,34 @@ function renderStaticBody(pg, extra = '') {
 }
 
 // ─── Manifest consumed by frontend/scripts/prerender.js ─────────────────────
+// Tokenise and sort each category once. Count repeated words on the candidate
+// side as before, and retain slug order for ties when selecting the top six.
+function relatedProducts(discoverable) {
+  const terms = p => seo.clean(p.name).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2);
+  const categories = new Map();
+  for (const product of discoverable) {
+    if (!categories.has(product.category)) categories.set(product.category, []);
+    categories.get(product.category).push({ product, words: terms(product) });
+  }
+  for (const peers of categories.values()) {
+    peers.sort((a, b) => String(a.product.slug).localeCompare(String(b.product.slug)));
+  }
+  return current => {
+    const wanted = new Set(terms(current));
+    const best = [];
+    for (const { product, words } of categories.get(current.category) || []) {
+      if (product.slug === current.slug) continue;
+      let score = 0;
+      for (const word of words) if (wanted.has(word)) score++;
+      if (best.length === 6 && score <= best[5].score) continue;
+      const at = best.findIndex(entry => entry.score < score);
+      best.splice(at === -1 ? best.length : at, 0, { product, score });
+      if (best.length > 6) best.pop();
+    }
+    return best.map(entry => entry.product);
+  };
+}
+
 /**
  * @param {object[]} products     ALL products (active and inactive) — lean objects
  * @param {object[]} collections  ALL active collections — lean objects (products = ObjectId[])
@@ -282,13 +310,10 @@ function buildManifest(products, collections, blogs = []) {
   const gone = [];
 
   // Products
+  const relatedFor = relatedProducts(discoverable);
   for (const p of active) {
     const coll = collByName.get(seo.clean(p.category).toLowerCase());
     const s = seo.buildProductSeo(p, { collection: coll, activeSlugs: canonicalSlugs });
-    const peers = discoverable.filter(o => o.slug !== p.slug && o.category === p.category);
-    const words = new Set(seo.clean(p.name).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2));
-    const relevance = o => seo.clean(o.name).toLowerCase().split(/[^a-z0-9]+/).filter(w=>words.has(w)).length;
-    const related = peers.sort((a,b)=>relevance(b)-relevance(a)||String(a.slug).localeCompare(String(b.slug))).slice(0,6);
     pages.push({
       path: s.path,
       indexable: s.indexable && s.canonical === s.url,
@@ -302,7 +327,7 @@ function buildManifest(products, collections, blogs = []) {
         ],
         jsonLd: [s.jsonLd.product, s.jsonLd.breadcrumb],
       }),
-      body: renderProductBody(p, s, related),
+      body: renderProductBody(p, s, relatedFor(p)),
     });
     // 301: previous slugs of an active product
     for (const old of new Set(p.slugHistory || [])) {

@@ -11,20 +11,25 @@ const Product    = require('../models/Product');
 const Collection = require('../models/Collection');
 const Blog       = require('../models/Blog');
 const { buildManifest } = require('../services/seoRender');
+const { shareBuild } = require('../services/seoGeneration');
 const { auditCatalogue } = require('../services/seoAudit');
 const auth       = require('../middleware/auth');
 
 const PRODUCT_FIELDS = 'name slug slugHistory category gender price comparePrice description fabric careInstructions sizes sizePricing soldSizes colorGroups images designMode designColors isActive isFeatured tags seo updatedAt';
 
+const manifest = shareBuild(async () => {
+  const [products, collections, blogs] = await Promise.all([
+    Product.find({}).select(PRODUCT_FIELDS).sort({ createdAt: -1 }).lean(),
+    Collection.find({ isActive: true }).select('name slug description image seo products displayOrder group updatedAt').sort({ displayOrder: 1, name: 1 }).lean(),
+    Blog.find({ isPublished: true }).select('title slug excerpt content featuredImage category author readTime seo publishedAt createdAt updatedAt isPublished').sort({ publishedAt: -1 }).lean(),
+  ]);
+  return JSON.stringify(buildManifest(products, collections, blogs));
+});
+
 router.get('/manifest', async (req, res) => {
   try {
-    const [products, collections, blogs] = await Promise.all([
-      Product.find({}).select(PRODUCT_FIELDS).sort({ createdAt: -1 }).lean(),
-      Collection.find({ isActive: true }).select('name slug description image seo products displayOrder group updatedAt').sort({ displayOrder: 1, name: 1 }).lean(),
-      Blog.find({ isPublished: true }).select('title slug excerpt content featuredImage category author readTime seo publishedAt createdAt updatedAt isPublished').sort({ publishedAt: -1 }).lean(),
-    ]);
     res.set('Cache-Control', 'no-store');
-    res.json(buildManifest(products, collections, blogs));
+    res.type('json').send(await manifest());
   } catch (err) {
     console.error('[seo/manifest]', err.message);
     res.status(500).json({ error: err.message });
