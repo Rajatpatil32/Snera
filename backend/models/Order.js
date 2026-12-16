@@ -63,12 +63,35 @@ const orderSchema = new mongoose.Schema({
 
 }, { timestamps: true });
 
-// Auto-generate order number
+// Seed once per process from the highest stored number, including gaps from
+// deletions. Concurrent saves share the read and reserve numbers synchronously.
+let lastReserved = 1000;
+let seed;
 orderSchema.pre('save', async function() {
-  if (!this.orderNumber) {
-    const count = await mongoose.model('Order').countDocuments();
-    this.orderNumber = `SNR${String(count + 1001).padStart(5, '0')}`;
-  }
+  if (this.orderNumber) return;
+  seed ??= this.constructor.findOne({ orderNumber: /^SNR[0-9]{5,}$/ })
+    .select('orderNumber -_id').sort({ orderNumber: -1 })
+    .collation({ locale: 'en', numericOrdering: true }).lean().exec()
+    .catch(err => { seed = undefined; throw err; });
+  const latest = await seed;
+  const next = Math.max(lastReserved, latest ? Number(latest.orderNumber.slice(3)) : 1000) + 1;
+  if (!Number.isSafeInteger(next)) throw new Error('Invalid order sequence');
+  lastReserved = next;
+  this.orderNumber = `SNR${String(next).padStart(5, '0')}`;
 });
+
+// A second app instance can win the same number. Retry only a conflict on
+// the unique orderNumber index, never an ambiguous write or another error.
+orderSchema.statics.createForCheckout = async function(data) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await this.create(data);
+    } catch (err) {
+      if (err.code !== 11000 || !err.keyPattern?.orderNumber) throw err;
+      seed = undefined;
+      if (attempt >= 4) throw err;
+    }
+  }
+};
 
 module.exports = mongoose.model('Order', orderSchema);

@@ -1,13 +1,24 @@
-import React, { createContext, useContext, useReducer, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useRef, useState, useCallback } from 'react';
 
 const CartContext = createContext();
 const initialState = { items: [], isOpen: false };
 
+// Restore before the first render so checkout never sees an empty cart during
+// startup and Strict Mode cannot overwrite a saved cart with the empty default.
+function restoreCart(state) {
+  try {
+    const items = JSON.parse(localStorage.getItem('snera_cart'));
+    if (Array.isArray(items)) {
+      const valid = items.filter(item => item?.key && item.id && Number.isFinite(item.price)
+        && Number.isInteger(item.qty) && item.qty > 0);
+      return { ...state, items: valid };
+    }
+  } catch { /* Storage may be unavailable or contain invalid JSON. */ }
+  return state;
+}
+
 function cartReducer(state, action) {
   switch (action.type) {
-    case 'LOAD':
-      return { ...state, items: action.payload };
-
     case 'ADD': {
       const { product, size, qty = 1, colour, price } = action.payload;
       // Key includes colour so same product in different colours = separate line items
@@ -94,20 +105,16 @@ function cartReducer(state, action) {
 }
 
 export function CartProvider({ children }) {
-  const [state,  dispatch] = useReducer(cartReducer, initialState);
+  const [state,  dispatch] = useReducer(cartReducer, initialState, restoreCart);
+  const savedItems = useRef(state.items);
   const [toasts, setToasts] = useState([]);
 
-  // Load from localStorage on mount
   useEffect(() => {
+    if (savedItems.current === state.items) return;
     try {
-      const saved = localStorage.getItem('snera_cart');
-      if (saved) dispatch({ type: 'LOAD', payload: JSON.parse(saved) });
-    } catch {}
-  }, []);
-
-  // Persist to localStorage whenever items change
-  useEffect(() => {
-    localStorage.setItem('snera_cart', JSON.stringify(state.items));
+      localStorage.setItem('snera_cart', JSON.stringify(state.items));
+      savedItems.current = state.items;
+    } catch { /* Keep the in-memory cart usable if storage is full or blocked. */ }
   }, [state.items]);
 
   const toast = useCallback((msg) => {

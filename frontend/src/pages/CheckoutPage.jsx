@@ -1,24 +1,37 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
 import SEOHead from '../components/SEOHead';
 import { useCart } from '../context/CartContext';
+import { useCollections } from '../components/ApprovedCatalogue';
 import { isGiftItem, hasInstructions, instructionLine } from '../utils/giftItems';
 
 const FREE_THRESHOLD = 999;
 const SHIPPING_FEE   = 99;
 
 // ─── Razorpay script loader ───────────────────────────────────────────────────
+let razorpayLoading;
 function loadRazorpay() {
-  return new Promise(resolve => {
-    if (document.getElementById('rzp-script')) return resolve(true);
-    const s = document.createElement('script');
-    s.id = 'rzp-script';
-    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    s.onload  = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.body.appendChild(s);
+  if (typeof window.Razorpay === 'function') return Promise.resolve(true);
+  if (razorpayLoading) return razorpayLoading;
+
+  razorpayLoading = new Promise(resolve => {
+    const script = document.createElement('script');
+    script.id = 'rzp-script';
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    const finish = () => {
+      clearTimeout(timeout);
+      script.onload = script.onerror = null;
+      const ready = typeof window.Razorpay === 'function';
+      if (!ready) script.remove();
+      razorpayLoading = null;
+      resolve(ready);
+    };
+    const timeout = setTimeout(finish, 15000);
+    script.onload = script.onerror = finish;
+    document.body.appendChild(script);
   });
+  return razorpayLoading;
 }
 
 // ─── Size guide / measurement diagram (SVG inline) ───────────────────────────
@@ -261,24 +274,15 @@ export default function CheckoutPage() {
   const [payMethod,  setPayMethod]  = useState('razorpay');
   const [submitting, setSubmitting] = useState(false);
   const [errors,     setErrors]     = useState({});
-  const [rzpLoaded,  setRzpLoaded]  = useState(false);
   const [showWaConfirm, setShowWaConfirm] = useState(false); // WhatsApp confirm modal
   const [showDiscountOffer, setShowDiscountOffer] = useState(false); // pre-Razorpay discount nudge
   const [codEnabled, setCodEnabled] = useState(false); // toggled via backend/.env COD_ENABLED
-  const [collections, setCollections] = useState([]);   // used to recognise customised gifts (admin "Homepage Tab")
+  const collections = useCollections(); // used to recognise customised gifts (admin "Homepage Tab")
 
   useEffect(() => {
     API.get('/config')
       .then(r => setCodEnabled(!!r.data?.codEnabled))
       .catch(() => setCodEnabled(false));
-  }, []);
-
-  useEffect(() => { loadRazorpay().then(setRzpLoaded); }, []);
-
-  useEffect(() => {
-    API.get('/collections')
-      .then(r => setCollections(r.data?.collections || []))
-      .catch(() => setCollections([]));
   }, []);
 
   const giftItems    = items.filter(i => isGiftItem(i, collections));
@@ -348,10 +352,17 @@ export default function CheckoutPage() {
 
   // ── Razorpay ───────────────────────────────────────────────────────────────
   const handleRazorpay = async () => {
-    if (!rzpLoaded) { toast('Payment gateway loading… try again in a moment.'); return; }
     setSubmitting(true);
     let createdOrder = null;
     try {
+      // A script tag alone doesn't mean the gateway is ready. Don't save an
+      // unpaid order when the download failed or a browser blocked it.
+      const ready = await loadRazorpay();
+      if (!ready) {
+        toast('Could not load the payment gateway. Please try again.');
+        setSubmitting(false);
+        return;
+      }
       const orderRes  = await API.post('/orders', buildOrderPayload('razorpay'));
       createdOrder    = orderRes.data.order;
       if (orderRes.data.priceAdjusted) toast(`Prices were updated — your total is ${fmt(createdOrder.total)}.`);
@@ -485,7 +496,11 @@ export default function CheckoutPage() {
     e.preventDefault();
     if (!validate()) return;
     if (payMethod === 'whatsapp') { setShowWaConfirm(true); return; }
-    if (payMethod === 'razorpay') { setShowDiscountOffer(true); return; }
+    if (payMethod === 'razorpay') {
+      loadRazorpay(); // Start downloading while the customer considers the offer.
+      setShowDiscountOffer(true);
+      return;
+    }
     await handleCOD();
   };
 

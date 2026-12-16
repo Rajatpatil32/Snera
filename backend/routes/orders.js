@@ -2,10 +2,11 @@ const router  = require('express').Router();
 const Order   = require('../models/Order');
 const Product = require('../models/Product');
 const Collection = require('../models/Collection');
-const { priceOrder } = require('../services/orderPricing');
+const { priceOrder, MAX_ITEMS } = require('../services/orderPricing');
 const auth    = require('../middleware/auth');
 const { sendOrderConfirmation, sendShippingNotification } = require('../services/email');
 const { createRazorpayOrder, verifyPaymentSignature }     = require('../services/payment');
+const SUMMARY_FIELDS = 'orderNumber customer.name customer.email items.name total payment.status status createdAt';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PAYMENT ROUTES  (must be BEFORE /:id to avoid param conflict)
@@ -100,29 +101,35 @@ router.get('/stats/summary', auth, async (req, res) => {
   try {
     const todayStart = new Date(); todayStart.setHours(0,0,0,0);
 
-    const [
-      totalOrders, pendingOrders, shippedOrders,
-      deliveredOrders, cancelledOrders,
-      revenueAgg, todayOrders, recentOrders,
-    ] = await Promise.all([
-      Order.countDocuments({}),
-      Order.countDocuments({ status: 'pending' }),
-      Order.countDocuments({ status: 'shipped' }),
-      Order.countDocuments({ status: 'delivered' }),
-      Order.countDocuments({ status: 'cancelled' }),
+    // Compute every counter in one pass. The dashboard only needs line counts
+    // and a few display fields for the five most recent orders.
+    const countStatus = status => ({ $sum: { $cond: [{ $eq: ['$status', status] }, 1, 0] } });
+    const [[stats], recentOrders] = await Promise.all([
       Order.aggregate([
-        { $match: { 'payment.status': 'paid' } },
-        { $group: { _id: null, total: { $sum: '$total' } } },
+        { $group: {
+          _id: null,
+          totalOrders: { $sum: 1 },
+          pendingOrders: countStatus('pending'),
+          shippedOrders: countStatus('shipped'),
+          deliveredOrders: countStatus('delivered'),
+          cancelledOrders: countStatus('cancelled'),
+          totalRevenue: { $sum: { $cond: [{ $eq: ['$payment.status', 'paid'] }, '$total', 0] } },
+          todayOrders: { $sum: { $cond: [{ $gte: ['$createdAt', todayStart] }, 1, 0] } },
+        } },
       ]),
-      Order.countDocuments({ createdAt: { $gte: todayStart } }),
-      Order.find({}).sort({ createdAt: -1 }).limit(5),
+      Order.find({}).sort({ createdAt: -1, _id: -1 }).limit(5)
+        .select(SUMMARY_FIELDS)
+        .lean(),
     ]);
 
     res.json({
-      totalOrders, pendingOrders, shippedOrders,
-      deliveredOrders, cancelledOrders,
-      totalRevenue: revenueAgg[0]?.total || 0,
-      todayOrders,
+      totalOrders: stats?.totalOrders ?? 0,
+      pendingOrders: stats?.pendingOrders ?? 0,
+      shippedOrders: stats?.shippedOrders ?? 0,
+      deliveredOrders: stats?.deliveredOrders ?? 0,
+      cancelledOrders: stats?.cancelledOrders ?? 0,
+      totalRevenue: stats?.totalRevenue ?? 0,
+      todayOrders: stats?.todayOrders ?? 0,
       recentOrders,
     });
   } catch (err) {
@@ -143,17 +150,12 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Customer name, email and phone are required' });
     if (!address?.line1 || !address?.city || !address?.state || !address?.pincode)
       return res.status(400).json({ error: 'Full shipping address is required' });
-    if (!items?.length)
+    if (!Array.isArray(items) || !items.length)
       return res.status(400).json({ error: 'Order must have at least one item' });
-
-    // Prices, shipping and the total are computed HERE from the database — whatever the browser sent is ignored.
-    const rawItems = Array.isArray(items) ? items.slice(0, 100) : [];
-    const ids = [...new Set(rawItems.map(i => String(i?.productId || '')).filter(id => /^[a-f\d]{24}$/i.test(id)))];
-    const products = ids.length ? await Product.find({ _id: { $in: ids } }).lean() : [];
-    const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
-    const collections = categories.length ? await Collection.find({ name: { $in: categories }, isActive: true }).select('name group').lean() : [];
-    const priced = priceOrder({ items: rawItems, products, collections, clientTotal });
-    if (!priced.ok) return res.status(400).json({ error: priced.errors[0], errors: priced.errors });
+    if (items.length > MAX_ITEMS) {
+      const error = `An order can have at most ${MAX_ITEMS} different items`;
+      return res.status(400).json({ error, errors: [error] });
+    }
 
     const method = payment?.method || 'razorpay';
 
@@ -162,7 +164,17 @@ router.post('/', async (req, res) => {
     if (method === 'cod' && String(process.env.COD_ENABLED).toLowerCase() !== 'true')
       return res.status(400).json({ error: 'Cash on Delivery is currently unavailable. Please choose another payment method.' });
 
-    const order  = await Order.create({
+    // Prices, shipping and the total are computed HERE from the database — whatever the browser sent is ignored.
+    const ids = [...new Set(items.map(i => String(i?.productId || '')).filter(id => /^[a-f\d]{24}$/i.test(id)))];
+    const products = ids.length ? await Product.find({ _id: { $in: ids } })
+      .select('name category isActive price sizes sizePricing soldSizes colorGroups designMode designColors images')
+      .lean() : [];
+    const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
+    const collections = categories.length ? await Collection.find({ name: { $in: categories }, isActive: true }).select('name group').lean() : [];
+    const priced = priceOrder({ items, products, collections, clientTotal });
+    if (!priced.ok) return res.status(400).json({ error: priced.errors[0], errors: priced.errors });
+
+    const order  = await Order.createForCheckout({
       customer, address,
       items:       priced.items,
       subtotal:    priced.subtotal,
@@ -198,7 +210,9 @@ router.post('/track', async (req, res) => {
     if (!orderNumber || !contact)
       return res.status(400).json({ error: 'Order number and email or phone are required.' });
 
-    const order  = await Order.findOne({ orderNumber });
+    const order = await Order.findOne({ orderNumber })
+      .select('orderNumber status trackingId courier items.name items.size items.qty customer.name customer.email customer.phone createdAt updatedAt')
+      .lean();
     const digits = contact.replace(/\D/g, '');
     const verified = order && (
       order.customer.email.toLowerCase() === contact ||
@@ -209,7 +223,7 @@ router.post('/track', async (req, res) => {
 
     const { getCourierTrackingUrl } = require('../services/email');
     const courierTrackingUrl = order.trackingId
-      ? getCourierTrackingUrl(order.courier, order.trackingId)
+      ? getCourierTrackingUrl(order.courier ?? 'Blue Dart', order.trackingId)
       : null;
 
     res.json({
@@ -235,16 +249,19 @@ router.post('/track', async (req, res) => {
 // GET /api/orders  — admin list
 router.get('/', auth, async (req, res) => {
   try {
-    const { status, page = 1, limit = 20 } = req.query;
+    const { status } = req.query;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const filter = {};
     if (status && status !== 'all') filter.status = status;
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (page - 1) * limit;
     const [orders, total] = await Promise.all([
-      Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(parseInt(limit)),
+      Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit)
+        .select(SUMMARY_FIELDS + ' customer.phone').lean(),
       Order.countDocuments(filter),
     ]);
-    res.json({ orders, total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) });
+    res.json({ orders, total, page, pages: Math.ceil(total / limit) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
