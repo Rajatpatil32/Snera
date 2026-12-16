@@ -8,7 +8,7 @@ const API_BASE =
 const IMAGE_BASE =
   process.env.REACT_APP_ENVIRONMENT === "local"
     ? "http://localhost:5100"
-    : process.env.REACT_APP_API_URL?.replace('/api', '') || "";
+    : process.env.REACT_APP_API_URL?.replace(/\/api\/?$/, '') || "";
 
 const API = axios.create({
   baseURL: API_BASE,
