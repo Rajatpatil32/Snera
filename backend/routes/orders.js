@@ -6,7 +6,11 @@ const { priceOrder, MAX_ITEMS } = require('../services/orderPricing');
 const auth    = require('../middleware/auth');
 const { sendOrderConfirmation, sendShippingNotification } = require('../services/email');
 const { createRazorpayOrder, verifyPaymentSignature }     = require('../services/payment');
-const SUMMARY_FIELDS = 'orderNumber customer.name customer.email items.name total payment.status status createdAt';
+const { enrichOrderImages } = require('../services/orderImages');
+const SUMMARY_FIELDS = [
+  'orderNumber customer.name customer.email total payment.status payment.method status createdAt',
+  'items.name items.productId items.image items.qty items.size items.colour items.isCustomised items.customisationLater',
+].join(' ');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PAYMENT ROUTES  (must be BEFORE /:id to avoid param conflict)
@@ -96,13 +100,18 @@ router.post('/payment/verify', async (req, res) => {
 // STATS  (before /:id)
 // ─────────────────────────────────────────────────────────────────────────────
 
+// The shop uses India Standard Time, independent of the VPS time zone.
+function indiaMidnight() {
+  const offset = 330 * 60000;
+  return new Date(Math.floor((Date.now() + offset) / 86400000) * 86400000 - offset);
+}
+
 // GET /api/orders/stats/summary  — admin dashboard
 router.get('/stats/summary', auth, async (req, res) => {
   try {
-    const todayStart = new Date(); todayStart.setHours(0,0,0,0);
+    const todayStart = indiaMidnight();
 
-    // Compute every counter in one pass. The dashboard only needs line counts
-    // and a few display fields for the five most recent orders.
+    // Compute every counter in one pass, then fetch only the five latest summaries.
     const countStatus = status => ({ $sum: { $cond: [{ $eq: ['$status', status] }, 1, 0] } });
     const [[stats], recentOrders] = await Promise.all([
       Order.aggregate([
@@ -110,6 +119,8 @@ router.get('/stats/summary', auth, async (req, res) => {
           _id: null,
           totalOrders: { $sum: 1 },
           pendingOrders: countStatus('pending'),
+          confirmedOrders: countStatus('confirmed'),
+          processingOrders: countStatus('processing'),
           shippedOrders: countStatus('shipped'),
           deliveredOrders: countStatus('delivered'),
           cancelledOrders: countStatus('cancelled'),
@@ -122,9 +133,12 @@ router.get('/stats/summary', auth, async (req, res) => {
         .lean(),
     ]);
 
+    await enrichOrderImages(recentOrders);
     res.json({
       totalOrders: stats?.totalOrders ?? 0,
       pendingOrders: stats?.pendingOrders ?? 0,
+      confirmedOrders: stats?.confirmedOrders ?? 0,
+      processingOrders: stats?.processingOrders ?? 0,
       shippedOrders: stats?.shippedOrders ?? 0,
       deliveredOrders: stats?.deliveredOrders ?? 0,
       cancelledOrders: stats?.cancelledOrders ?? 0,
@@ -167,7 +181,7 @@ router.post('/', async (req, res) => {
     // Prices, shipping and the total are computed HERE from the database — whatever the browser sent is ignored.
     const ids = [...new Set(items.map(i => String(i?.productId || '')).filter(id => /^[a-f\d]{24}$/i.test(id)))];
     const products = ids.length ? await Product.find({ _id: { $in: ids } })
-      .select('name category isActive price sizes sizePricing soldSizes colorGroups designMode designColors images')
+      .select('name slug slugHistory category isActive price sizes sizePricing soldSizes colorGroups designMode designColors images')
       .lean() : [];
     const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
     const collections = categories.length ? await Collection.find({ name: { $in: categories }, isActive: true }).select('name group').lean() : [];
@@ -246,68 +260,102 @@ router.post('/track', async (req, res) => {
 // ADMIN
 // ─────────────────────────────────────────────────────────────────────────────
 
-// GET /api/orders  — admin list
-router.get('/', auth, async (req, res) => {
-  try {
-    const { status } = req.query;
-    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
-    const filter = {};
-    if (status && status !== 'all') filter.status = status;
+const validId = value => /^[a-f0-9]{24}$/i.test(value);
+const statuses = Order.schema.path('status').enumValues;
+const payments = Order.schema.path('payment.status').enumValues;
 
-    const skip = (page - 1) * limit;
+// Keep customer search terms out of URLs and proxy access logs.
+async function listOrders(req, res) {
+  const search = req.method === 'POST';
+  const { page: rawPage, limit: rawLimit, status, payment, today, q } = (search ? req.body : req.query) || {};
+  const page = Math.min(1000000, Math.max(1, parseInt(rawPage, 10) || 1));
+  const limit = Math.min(100, Math.max(1, parseInt(rawLimit, 10) || 20));
+  const filter = {};
+  if (today === '1') filter.createdAt = { $gte: indiaMidnight() };
+  if (status && status !== 'all') {
+    if (!statuses.includes(status)) return res.status(400).json({ error: 'Invalid order status' });
+    filter.status = status;
+  }
+  if (payment && payment !== 'all') {
+    if (!payments.includes(payment)) return res.status(400).json({ error: 'Invalid payment status' });
+    filter['payment.status'] = payment;
+  }
+  if (search) {
+    if (typeof q !== 'string' || !q.trim() || q.length > 80) {
+      return res.status(400).json({ error: 'Enter up to 80 characters to search.' });
+    }
+    const term = q.trim().replace(/^#(?=SNR\d)/i, '');
+    const pattern = new RegExp(term.replace(/[.*+?^$()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = ['orderNumber', 'customer.name', 'customer.phone', 'customer.email',
+      'items.name', 'items.colour', 'items.size', 'trackingId'].map(field => ({ [field]: pattern }));
+  }
+  try {
     const [orders, total] = await Promise.all([
-      Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit)
-        .select(SUMMARY_FIELDS + ' customer.phone').lean(),
-      Order.countDocuments(filter),
+      Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit)
+        .select(SUMMARY_FIELDS + ' customer.phone').maxTimeMS(5000).lean(),
+      Order.countDocuments(filter).maxTimeMS(5000),
     ]);
+    await enrichOrderImages(orders);
     res.json({ orders, total, page, pages: Math.ceil(total / limit) });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  } catch {
+    res.status(500).json({ error: 'Could not load orders.' });
   }
-});
+}
+router.get('/', auth, listOrders);
+router.post('/admin/search', auth, listOrders);
 
-// GET /api/orders/:id  — admin single
 router.get('/:id', auth, async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ error: 'Invalid order ID' });
   try {
-    const order = await Order.findById(req.params.id);
+    const order = await Order.findById(req.params.id).lean();
     if (!order) return res.status(404).json({ error: 'Order not found' });
+    await enrichOrderImages([order], { includeFallbacks: true });
     res.json(order);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  } catch {
+    res.status(500).json({ error: 'Could not load this order.' });
   }
 });
 
-// PATCH /api/orders/:id  — admin update (status, tracking, courier)
+// Keep fulfilment edits separate from payment confirmation.
 router.patch('/:id', auth, async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ error: 'Invalid order ID' });
+  const body = req.body || {};
+  const { expectedUpdatedAt, status } = body;
+  const limits = { status: 32, trackingId: 200, courier: 120, notes: 5000 };
+  const update = {};
+  for (const [key, value] of Object.entries(body)) {
+    if (key === 'expectedUpdatedAt') continue;
+    if (!Object.hasOwn(limits, key) || typeof value !== 'string' || value.length > limits[key]) {
+      return res.status(400).json({ error: 'Invalid order update.' });
+    }
+    update[key] = key === 'notes' ? value : value.trim();
+  }
+  if (!Object.keys(update).length || (status !== undefined && !statuses.includes(status)) ||
+      update.courier === '' || (expectedUpdatedAt !== undefined &&
+       (typeof expectedUpdatedAt !== 'string' || !Number.isFinite(Date.parse(expectedUpdatedAt))))) {
+    return res.status(400).json({ error: 'Check the order fields and try again.' });
+  }
   try {
-    const { status, trackingId, courier, notes, payment } = req.body;
-    const update = {};
-    if (status)     update.status     = status;
-    if (trackingId) update.trackingId = trackingId;
-    if (courier)    update.courier    = courier;
-    if (notes !== undefined) update.notes = notes;
-    if (payment)    update.payment    = payment;
-
-    
-    const prevOrder = await Order.findById(req.params.id);
-    if (!prevOrder) return res.status(404).json({ error: 'Order not found' });
-
-    const order = await Order.findByIdAndUpdate(req.params.id, update, { new: true });
-
-    // Fire shipping email when status → 'shipped' for the first time with an AWB
-    const becomesShipped  = status === 'shipped'   && prevOrder.status !== 'shipped';
-    // Send confirmation email when admin confirms a WhatsApp order (payment received)
-    const becomesConfirmed = status === 'confirmed' && prevOrder.status === 'pending'
-                             && prevOrder.payment?.method === 'whatsapp';
-
-    const awb = update.trackingId || order.trackingId;
-    if (becomesShipped && awb)   sendShippingNotification(order).catch(console.error);
-    if (becomesConfirmed)        sendOrderConfirmation(order).catch(console.error);
-
-    res.json(order);
+    const prev = await Order.findById(req.params.id).select('status payment.method updatedAt').lean();
+    if (!prev) return res.status(404).json({ error: 'Order not found' });
+    // Include the version the admin actually saw. Old clients still get a
+    // compare-and-set on the read above, including the notification transition.
+    const filter = { _id: req.params.id, status: prev.status,
+      updatedAt: expectedUpdatedAt ? new Date(expectedUpdatedAt) : (prev.updatedAt ?? null) };
+    const order = await Order.findOneAndUpdate(filter, { $set: update }, { returnDocument: 'after', runValidators: true });
+    if (!order) return res.status(409).json({ error: 'Order changed. Reload before saving.' });
+    if (status === 'shipped' && prev.status !== 'shipped' && order.trackingId) {
+      sendShippingNotification(order).catch(console.error);
+    }
+    if (status === 'confirmed' && prev.status === 'pending' && prev.payment?.method === 'whatsapp') {
+      sendOrderConfirmation(order).catch(console.error);
+    }
+    const result = order.toObject();
+    await enrichOrderImages([result], { includeFallbacks: true });
+    res.json(result);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    if (err.name === 'ValidationError') return res.status(400).json({ error: 'Invalid order details.' });
+    res.status(500).json({ error: 'Could not update this order.' });
   }
 });
 

@@ -1,7 +1,8 @@
 import SneraLoader from "../../components/SneraLoader";
-import React, { useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import API from '../../utils/api';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
+import API, { ADMIN_TOKEN_KEY } from '../../utils/api';
+import './AdminSession.css';
 
 const NAV_ITEMS = [
   {to:"/admin/homepage",label:"Homepage & Banner",icon:<rect x="3" y="3" width="18" height="18" rx="2"/>},
@@ -12,7 +13,6 @@ const NAV_ITEMS = [
   { to: '/admin/products/new', label: 'Add Product',   icon: <><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></> },
   { to: '/admin/images',       label: 'Image Library', icon: <><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></> },
   { to: '/admin/mockups',      label: 'T-Shirt Mockups', icon: <><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></> },
-  // 🆕 NEW MENU ITEMS
   { to: '/admin/blog',         label: 'Blog',          icon: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></> },
   { to: '/admin/products/import', label: 'Bulk Import',   icon: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></>, extra: null },
   { to: '/admin/collections',  label: 'Collections',   icon: <><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></> },
@@ -20,73 +20,122 @@ const NAV_ITEMS = [
 ];
 
 export default function AdminLayout() {
-  const navigate  = useNavigate();
-  const [verified, setVerified] = useState(false);
+  const { pathname, search, hash } = useLocation();
+  const [session, setSession] = useState('checking');
+  const [attempt, setAttempt] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('snera_admin_token');
-    if (!token) { navigate('/admin/login'); return; }
-    API.get('/auth/verify')
-      .then(() => setVerified(true))
-      .catch(() => { localStorage.removeItem('snera_admin_token'); navigate('/admin/login'); });
-  }, [navigate]);
+    let token;
+    try { token = localStorage.getItem(ADMIN_TOKEN_KEY); }
+    catch { setSession('blocked'); return; }
+    if (!token) { setSession('required'); return; }
 
-  const logout = () => {
-    localStorage.removeItem('snera_admin_token');
-    navigate('/admin/login');
-  };
+    // One check per layout mount. Child routes still authenticate each API call.
+    const controller = new AbortController();
+    const { signal } = controller;
+    const expire = () => {
+      if (signal.aborted) return;
+      // An old request must not clear a newer sign-in in a different tab.
+      if (localStorage.getItem(ADMIN_TOKEN_KEY) === token) {
+        localStorage.removeItem(ADMIN_TOKEN_KEY);
+        setSession('expired');
+      }
+    };
+    const interceptor = API.interceptors.response.use(undefined, error => {
+      if (error.response?.status === 401 && error.config?.headers?.Authorization === `Bearer ${token}`) expire();
+      return Promise.reject(error);
+    });
+    function storageChanged(event) {
+      if ((event.key === ADMIN_TOKEN_KEY || event.key === null) && localStorage.getItem(ADMIN_TOKEN_KEY) !== token) {
+        controller.abort();
+        setSession('required');
+      }
+    }
+    window.addEventListener('storage', storageChanged);
+    API.get('/auth/verify', { signal, timeout: 15000 }).then(({ data }) => {
+      if (signal.aborted) return;
+      setSession(data?.valid === true ? 'verified' : 'unavailable');
+    }).catch(error => {
+      if (signal.aborted) return;
+      // A 403 here rejects the admin identity. Other routes can deny just one feature.
+      if ([401, 403].includes(error.response?.status)) expire();
+      else setSession('unavailable');
+    });
+    return () => {
+      controller.abort();
+      API.interceptors.response.eject(interceptor);
+      window.removeEventListener('storage', storageChanged);
+    };
+  }, [attempt]);
 
-  if (!verified) return (
-    <div style={{minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'var(--off)'}}>
-      <SneraLoader label="Loading…" compact/>
+  function logout() {
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+    setSession('signedOut');
+  }
+
+  if (session === 'signedOut') return <Navigate replace to="/admin/login"/>;
+  if (session === 'required' || session === 'expired') {
+    return <Navigate replace to="/admin/login" state={{ returnTo: pathname + search + hash, expired: session === 'expired' }}/>;
+  }
+  if (session === 'checking') return (
+    <div className="admin-access"><SneraLoader label="Checking access…" compact/></div>
+  );
+  if (session !== 'verified') return (
+    <div className="admin-access">
+      <div className="admin-card">
+        <h1 className="admin-title">Admin access</h1>
+        <p role="alert">{session === 'blocked'
+          ? 'Allow site storage in your browser to sign in.'
+          : 'We couldn’t verify your session. Check your connection and try again.'}</p>
+        <button className="btn btn-dark" onClick={() => { setSession('checking'); setAttempt(n => n + 1); }}>Retry</button>
+        {session !== 'blocked' && <button className="btn" onClick={logout}>Logout</button>}
+      </div>
     </div>
   );
 
   return (
-    <div className="admin-layout">
-      {/* Sidebar */}
-      <aside className="admin-sidebar">
-        <div className="admin-logo">SNERA <small style={{display:"block",fontSize:12,letterSpacing:1}}>STORE MANAGEMENT</small></div>
-
-        <nav className="admin-nav" style={{flex:1}}>
+    <div className="admin-layout admin-shell">
+      <aside className="admin-sidebar" onKeyDown={event => {
+        if (event.key === 'Escape' && menuOpen) {
+          setMenuOpen(false);
+          menuButton.current?.focus();
+        }
+      }}>
+        <div className="admin-logo">SNERA <small>Store management</small></div>
+        <div className="admin-mobile-tools">
+          <Link to="/admin/orders" onClick={() => setMenuOpen(false)}>Orders</Link>
+          <button type="button" ref={menuButton} aria-expanded={menuOpen} aria-controls="admin-links"
+            onClick={() => setMenuOpen(open => !open)}>
+            {menuOpen ? 'Close' : 'Menu'}
+          </button>
+        </div>
+        <nav id="admin-links" aria-label="Admin" className={'admin-nav' + (menuOpen ? ' is-open' : '')}>
           {NAV_ITEMS.map(item => (
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === '/admin/dashboard'}
+              end={item.to === '/admin/dashboard' || (item.to === '/admin/products' && /^\/admin\/products\/(new|import)\/?$/.test(pathname))}
               className={({ isActive }) => isActive ? 'active' : ''}
+              onClick={() => setMenuOpen(false)}
             >
-              <svg viewBox="0 0 24 24" style={{width:15,height:15,stroke:'currentColor',fill:'none',strokeWidth:1.5,flexShrink:0}}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" style={{width:15,height:15,stroke:'currentColor',fill:'none',strokeWidth:1.5,flexShrink:0}}>
                 {item.icon}{item.extra}
               </svg>
               {item.label}
             </NavLink>
           ))}
+          <button type="button" onClick={logout} className="admin-logout">
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            Logout
+          </button>
         </nav>
-
-        {/* Logout */}
-        <button
-          onClick={logout}
-          style={{
-            display:'flex', alignItems:'center', gap:'.75rem',
-            padding:'.75rem 1.5rem', margin:'0',
-            fontSize:'.68rem', letterSpacing:'.14em', textTransform:'uppercase',
-            color:'rgba(255,255,255,.4)',
-            background:'none', border:'none', cursor:'pointer', fontFamily:'var(--sans)',
-            width:'100%', transition:'color var(--t)',
-            borderTop:'1px solid rgba(255,255,255,.08)'
-          }}
-        >
-          <svg viewBox="0 0 24 24" style={{width:15,height:15,stroke:'currentColor',fill:'none',strokeWidth:1.5}}>
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-            <polyline points="16 17 21 12 16 7"/>
-            <line x1="21" y1="12" x2="9" y2="12"/>
-          </svg>
-          Logout
-        </button>
       </aside>
-
-      {/* Main content */}
       <main className="admin-main">
         <Outlet />
       </main>

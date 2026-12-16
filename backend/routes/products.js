@@ -57,7 +57,12 @@ router.get('/admin/options', auth, async (req,res)=>{
  catch(e){res.status(500).json({error:'Unable to load options'});}
 });
 router.get('/admin/image-usage', auth, async (req,res)=>{
- try { const products=await Product.find().select('name images isActive').lean(); res.json({products}); }
+ try {
+   const products = await Product.find().select(
+     'name images isActive colorGroups.name colorGroups.images designMode designUrl designColors.name designColors.image seo.ogImage'
+   ).lean();
+   res.json({ products });
+ }
  catch(e){res.status(500).json({error:'Unable to load image usage'});}
 });
 router.get('/admin/detail/:id', auth, async (req,res)=>{

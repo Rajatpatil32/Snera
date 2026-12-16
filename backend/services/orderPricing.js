@@ -12,6 +12,7 @@
  * customer must tick "I'll send it on WhatsApp".
  */
 const { POLICY, clean, round2, getColours, collectionGroup, safeSlice } = require('./seo');
+const { orderImageFor } = require('./orderImages');
 
 const MAX_QTY = 50;
 const MAX_ITEMS = 50;
@@ -119,7 +120,7 @@ function priceOrder({ items, products = [], collections = [], clientTotal } = {}
       continue;
     }
 
-    const image = typeof line.image === 'string' && line.image.length <= 500 ? line.image : (Array.from(product.images || [])[0] || (colourObj && colourObj.images[0]) || undefined);
+    const image = orderImageFor(product, { size, colour: colourObj?.name }, colours);
     out.push({
       productId: product._id,
       name,

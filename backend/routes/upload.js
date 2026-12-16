@@ -8,6 +8,7 @@ const multer = require('multer');
 const path   = require('path');
 const fs     = require('fs');
 const auth   = require('../middleware/auth');
+const Order  = require('../models/Order');
 const { isVps } = require('../services/runtime');
 const { smartUpload, deleteFromFTP, isFTPConfigured,toWebP } = require('../services/ftp');
 
@@ -168,21 +169,30 @@ router.delete('/:filename', auth, async (req, res) => {
       return res.status(400).json({ error: 'Invalid filename' });
     }
 
-    // Fail closed if any catalogue/content record references this filename.
+    // Historical links may use an old host, /uploads, or a URL-encoded filename.
     const mongoose = require('mongoose');
-    const escaped = safe.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const encoded = encodeURIComponent(safe);
+    const variants = new Set([safe, encoded, encoded.replace(/[!'()*]/g, ch => '%' + ch.charCodeAt(0).toString(16))]);
+    const escaped = [...variants].map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
     const pattern = new RegExp(escaped, 'i');
     const fields = {
       products: ['images','colorGroups.images','designColors.image','designUrl','description','seo.ogImage'],
       collections: ['image','description','seo.ogImage'],
       blogs: ['featuredImage','content','seo.ogImage'],
-      homepagesettings: ['sections']
+      homepagesettings: ['sections','banner'],
+      tshirtmockups: ['image']
     };
     for (const [collection, keys] of Object.entries(fields)) {
       const cursor = mongoose.connection.collection(collection).find({}, {projection:Object.fromEntries(keys.map(k=>[k,1]))});
       for await (const record of cursor) {
         if (pattern.test(JSON.stringify(record))) return res.status(409).json({error:'Image is referenced by existing content; remove the reference first'});
       }
+    }
+    // A purchased photo can outlive the product. Only request the first matching
+    // order ID, never customer details. Match a whole filename, not a substring.
+    const orderImage = new RegExp('^(?:[^?#]*/)?(?:' + escaped + ')(?:[?#]|$)', 'i');
+    if (await Order.exists({ 'items.image': orderImage })) {
+      return res.status(409).json({ error: 'This photo is saved on an order and cannot be deleted.' });
     }
     const localPath = path.join(uploadDir, safe);
     let deletedLocal = false;

@@ -1,4 +1,6 @@
 import React from 'react';
+import AdminCollectionsPage from './AdminCollectionsPage';
+import { MemoryRouter } from 'react-router-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import AdminImagesPage from './AdminImagesPage';
 import AdminOrdersPage from './AdminOrdersPage';
@@ -10,7 +12,6 @@ jest.mock('../../utils/api', () => ({
   getImageUrl: url => url,
   fmt: n => String(n),
 }));
-jest.mock('react-router-dom', () => ({ Link: ({ children }) => children }));
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -26,7 +27,7 @@ function mockImages(count) {
 
 test('pages the grid, searches all images and clears selections outside the current page', async () => {
   mockImages(2613);
-  render(<AdminImagesPage />);
+  render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AdminImagesPage /></MemoryRouter>);
   expect(await screen.findByAltText('photo 0.webp')).toHaveAttribute('src', baseUrl + '/photo%200.webp');
   expect(screen.getAllByRole('img')).toHaveLength(48);
   fireEvent.click(screen.getByText('Select page (48)'));
@@ -47,7 +48,7 @@ test('pages the grid, searches all images and clears selections outside the curr
 test('assignment preserves other images and offers only active products', async () => {
   mockImages(2);
   API.put.mockResolvedValueOnce({});
-  render(<AdminImagesPage />);
+  render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AdminImagesPage /></MemoryRouter>);
   fireEvent.click(await screen.findByText('Assign'));
   expect(screen.queryByText('Archived')).toBeNull();
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'a' } });
@@ -70,7 +71,7 @@ test('bulk deletion limits concurrency, reports failures, and keeps the failed f
     running--;
     if (url.endsWith('2.webp')) throw new Error('In use');
   });
-  render(<AdminImagesPage />);
+  render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AdminImagesPage /></MemoryRouter>);
   fireEvent.click(await screen.findByText('Select page (6)'));
   fireEvent.click(screen.getByText('Delete 6 selected'));
   expect(await screen.findByText(/Deleted 5 of 6/)).toBeInTheDocument();
@@ -83,7 +84,7 @@ test('bulk deletion limits concurrency, reports failures, and keeps the failed f
 test('image list failures show Retry instead of an empty library', async () => {
   mockImages(1);
   API.get.mockRejectedValueOnce(new Error('offline'));
-  render(<AdminImagesPage />);
+  render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AdminImagesPage /></MemoryRouter>);
   fireEvent.click(await screen.findByText('Retry'));
   expect(await screen.findByAltText('photo 0.webp')).toBeInTheDocument();
 });
@@ -95,7 +96,7 @@ test('stale orders cannot replace a newer filter and pagination stays bounded', 
     .mockResolvedValueOnce(response('current'))
     .mockRejectedValueOnce(new Error('offline'))
     .mockResolvedValueOnce(response('retried'));
-  render(<AdminOrdersPage />);
+  render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }} initialEntries={["/admin/orders"]}><AdminOrdersPage /></MemoryRouter>);
   fireEvent.click(screen.getByText('pending'));
   expect(API.get.mock.calls[0][1].signal.aborted).toBe(true);
   expect(await screen.findByText('current')).toBeInTheDocument();
@@ -106,4 +107,15 @@ test('stale orders cannot replace a newer filter and pagination stays bounded', 
   expect(API.get.mock.calls[2][1].params).toEqual({ status: 'pending', page: 100, limit: 15 });
   fireEvent.click(await screen.findByText('Retry'));
   expect(await screen.findByText('retried')).toBeInTheDocument();
+});
+
+test('toggling visibility never sends a slug or the selected products back', async () => {
+  const collection = { _id: 'c', name: 'Cases', isActive: true, products: ['a', 'b'] };
+  API.get.mockResolvedValueOnce({ data: { collections: [collection] } });
+  API.put.mockResolvedValueOnce({ data: { collection: { isActive: false } } });
+  render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AdminCollectionsPage/></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Active' }));
+  expect(await screen.findByRole('button', { name: 'Inactive' })).toBeVisible();
+  expect(API.put).toHaveBeenLastCalledWith('/collections/admin/c', { isActive: false });
+  expect(screen.getByRole('cell', { name: '2' })).toBeVisible();
 });

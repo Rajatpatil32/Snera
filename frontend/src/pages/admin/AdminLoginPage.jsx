@@ -1,94 +1,94 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import API from '../../utils/api';
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import API, { ADMIN_TOKEN_KEY } from '../../utils/api';
+import './AdminSession.css';
+
+function destination(value) {
+  if (typeof value === 'string' && value.startsWith('/admin/')) {
+    const url = new URL(value, window.location.origin);
+    if (url.origin === window.location.origin && url.pathname.startsWith('/admin/') &&
+        !/^\/admin\/login\/?$/i.test(url.pathname)) {
+      return url.pathname + url.search + url.hash;
+    }
+  }
+  return '/admin/dashboard';
+}
 
 export default function AdminLoginPage() {
   const navigate = useNavigate();
-  const [form, setForm]       = useState({ adminId: '', password: '' });
-  const [error, setError]     = useState('');
+  const { state } = useLocation();
+  const pending = useRef(null);
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError(''); setLoading(true);
+  useEffect(() => () => pending.current?.abort(), []);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (pending.current) return;
+    const form = new FormData(event.currentTarget);
+    const adminId = form.get('adminId').trim();
+    if (!adminId) { setError('Enter your admin ID.'); return; }
+    const controller = new AbortController();
+    pending.current = controller;
+    setError('');
+    setLoading(true);
+    setVisible(false);
     try {
-      const r = await API.post('/auth/login', form);
-      localStorage.setItem('snera_admin_token', r.data.token);
-      navigate('/admin/dashboard');
+      const { data } = await API.post('/auth/login', { adminId, password: form.get('password') },
+        { signal: controller.signal, timeout: 15000 });
+      if (controller.signal.aborted) return;
+      if (typeof data?.token !== 'string' || !data.token) {
+        setError('Sign-in is temporarily unavailable. Please try again.');
+        return;
+      }
+      try { localStorage.setItem(ADMIN_TOKEN_KEY, data.token); }
+      catch { setError('Allow site storage in your browser to sign in.'); return; }
+      navigate(destination(state?.returnTo), { replace: true });
     } catch (err) {
-      setError(err.response?.data?.error || 'Login failed. Check your credentials.');
+      if (controller.signal.aborted) return;
+      const status = err.response?.status;
+      if (status === 401 || status === 400) setError('Check your admin ID and password.');
+      else if (status === 429) setError('Too many sign-in attempts. Please wait and try again.');
+      else setError('Couldn’t reach the sign-in service. Please try again.');
     } finally {
-      setLoading(false);
+      pending.current = null;
+      if (!controller.signal.aborted) setLoading(false);
     }
-  };
+  }
 
   return (
-    <div style={{
-      minHeight:'100vh', background:'var(--off)',
-      display:'flex', alignItems:'center', justifyContent:'center',
-      padding:'2rem'
-    }}>
-      <div style={{ width:'100%', maxWidth:400 }}>
-        {/* Logo */}
-        <div style={{textAlign:'center', marginBottom:'2.5rem'}}>
-          <div style={{
-            fontFamily:'var(--serif)', fontSize:'2rem', fontWeight:500,
-            letterSpacing:'.25em', textTransform:'uppercase', color:'var(--ink)'
-          }}>SNERA</div>
-          <div style={{
-            fontSize:'.6rem', letterSpacing:'.22em', textTransform:'uppercase',
-            color:'var(--stone)', marginTop:'.4rem'
-          }}>Admin Panel</div>
-        </div>
-
-        {/* Card */}
-        <div style={{background:'var(--white)', border:'1px solid var(--sand)', padding:'2.5rem'}}>
-          <h1 style={{
-            fontFamily:'var(--serif)', fontWeight:300, fontSize:'1.6rem',
-            marginBottom:'1.75rem', color:'var(--ink)'
-          }}>Sign in</h1>
-
-          {error && (
-            <div style={{
-              background:'#FEF2F2', border:'1px solid #FECACA',
-              padding:'.85rem 1rem', marginBottom:'1.25rem',
-              fontSize:'.78rem', color:'#991B1B'
-            }}>{error}</div>
-          )}
-
-          <form onSubmit={handleSubmit} style={{display:'flex', flexDirection:'column', gap:'1.1rem'}}>
+    <main className="admin-access">
+      <div className="admin-signin">
+        <div className="admin-signin-brand">SNERA <small>Store management</small></div>
+        <div className="admin-card">
+          <h1 className="admin-title">Sign in</h1>
+          {error ? <p role="alert">{error}</p> :
+            state?.expired && <p role="status">Your session expired. Sign in to continue.</p>}
+          <form onSubmit={handleSubmit} aria-busy={loading}>
             <div className="form-group">
               <label className="form-label" htmlFor="adminId">Admin ID</label>
-              <input
-                id="adminId" type="text" className="form-input"
-                value={form.adminId} placeholder="admin"
-                onChange={e => setForm(f => ({...f, adminId: e.target.value}))}
-                required autoFocus
-              />
+              <input id="adminId" name="adminId" type="text" autoComplete="username" className="form-input"
+                required autoFocus autoCapitalize="none" spellCheck={false} readOnly={loading}/>
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="password">Password</label>
-              <input
-                id="password" type="password" className="form-input"
-                value={form.password} placeholder="••••••••"
-                onChange={e => setForm(f => ({...f, password: e.target.value}))}
-                required
-              />
+              <div className="admin-password">
+                <input id="password" name="password" type={visible ? 'text' : 'password'} autoComplete="current-password"
+                  required className="form-input" readOnly={loading}/>
+                <button type="button" onClick={() => setVisible(v => !v)} disabled={loading}
+                  aria-label={visible ? 'Hide password' : 'Show password'} aria-controls="password">
+                  {visible ? 'Hide' : 'Show'}
+                </button>
+              </div>
             </div>
-            <button
-              type="submit" className="btn btn-dark"
-              style={{width:'100%', justifyContent:'center', marginTop:'.5rem', opacity: loading ? .7 : 1}}
-              disabled={loading}
-            >
-              {loading ? 'Signing in...' : 'Sign In'}
+            <button type="submit" className="btn btn-dark" disabled={loading}>
+              {loading ? 'Signing in…' : 'Sign In'}
             </button>
           </form>
         </div>
-
-        {/* <p style={{textAlign:'center', marginTop:'1.5rem', fontSize:'.68rem', color:'var(--stone)'}}>
-          Default: admin / snera@admin123
-        </p> */}
       </div>
-    </div>
+    </main>
   );
 }

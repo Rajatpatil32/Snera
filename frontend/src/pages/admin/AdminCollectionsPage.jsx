@@ -8,24 +8,44 @@ export default function AdminCollectionsPage() {
   const [loading, setLoading]         = useState(true);
   const [search, setSearch]           = useState('');
 
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [retry, setRetry] = useState(0);
+
   useEffect(() => {
-    API.get('/collections/admin/all')
+    setLoading(true);
+    setError('');
+    API.get('/collections/admin/all', { params: { view: 'summary' } })
       .then(r => setCollections(r.data.collections || r.data))
-      .catch(console.error)
+      .catch(() => setError('Could not load collections.'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [retry]);
 
-  const handleDelete = async (id) => {
+  const save = async (action) => {
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Could not update this collection.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = id => {
     if (!window.confirm('Delete this collection?')) return;
-    await API.delete(`/collections/admin/${id}`);
-    setCollections(collections.filter(c => c._id !== id));
+    save(async () => {
+      await API.delete('/collections/admin/' + id);
+      setCollections(prev => prev.filter(c => c._id !== id));
+    });
   };
 
-  const handleToggleActive = async (col) => {
-    const r = await API.put(`/collections/admin/${col._id}`, { ...col, isActive: !col.isActive });
-    const updated = r.data.collection || r.data;
-    setCollections(collections.map(c => c._id === col._id ? updated : c));
-  };
+  const handleToggleActive = col => save(async () => {
+    const { data } = await API.put('/collections/admin/' + col._id, { isActive: !col.isActive });
+    const { isActive } = data.collection || data;
+    setCollections(prev => prev.map(c => c._id === col._id ? { ...c, isActive } : c));
+  });
 
   const filtered = collections.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
 
@@ -54,10 +74,11 @@ export default function AdminCollectionsPage() {
         />
       </div>
 
-      {loading ? <SneraLoader label="Loading…" compact/> : filtered.length === 0 ? (
+      {error && <p role="alert">{error} <button className="btn btn-outline" onClick={() => setRetry(n => n + 1)}>Reload</button></p>}
+      {error && !collections.length ? null : loading ? <SneraLoader label="Loading…" compact/> : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--stone2,#999)' }}>
-          <p>No collections yet.</p>
-          <Link to="/admin/collections/new" style={{ display: 'inline-block', marginTop: '1rem', fontSize: '.66rem', letterSpacing: '.14em', textTransform: 'uppercase', borderBottom: '1px solid var(--ink)', color: 'var(--ink)' }}>Create your first</Link>
+          <p>{search ? 'No matching collections.' : 'No collections yet.'}</p>
+          <Link to="/admin/collections/new" style={{ display: 'inline-block', marginTop: '1rem', fontSize: '.66rem', letterSpacing: '.14em', textTransform: 'uppercase', borderBottom: '1px solid var(--ink)', color: 'var(--ink)' }}>{search ? 'Add collection' : 'Create your first'}</Link>
         </div>
       ) : (
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -92,7 +113,7 @@ export default function AdminCollectionsPage() {
                   }}>{col.isFeatured ? 'Yes' : 'No'}</span>
                 </td>
                 <td style={TD}>
-                  <button onClick={() => handleToggleActive(col)}
+                  <button disabled={busy} onClick={() => handleToggleActive(col)}
                     style={{
                       padding: '.25rem .75rem', fontSize: '.62rem', letterSpacing: '.1em', textTransform: 'uppercase',
                       border: 'none', cursor: 'pointer',
@@ -107,7 +128,7 @@ export default function AdminCollectionsPage() {
                   <div style={{ display: 'flex', gap: '.5rem' }}>
                     <Link to={`/admin/collections/${col._id}/edit`} style={{ fontSize: '.66rem', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--ink)', borderBottom: '1px solid var(--ink)' }}>Edit</Link>
                     <Link to={`/collection/${col.slug}`} target="_blank" style={{ fontSize: '.66rem', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--stone2,#999)', borderBottom: '1px solid var(--stone2,#999)' }}>View</Link>
-                    <button onClick={() => handleDelete(col._id)} style={{ fontSize: '.66rem', letterSpacing: '.1em', textTransform: 'uppercase', color: '#c0392b', background: 'none', border: 'none', cursor: 'pointer', borderBottom: '1px solid #c0392b' }}>Delete</button>
+                    <button disabled={busy} onClick={() => handleDelete(col._id)} style={{ fontSize: '.66rem', letterSpacing: '.1em', textTransform: 'uppercase', color: '#c0392b', background: 'none', border: 'none', cursor: 'pointer', borderBottom: '1px solid #c0392b' }}>Delete</button>
                   </div>
                 </td>
               </tr>

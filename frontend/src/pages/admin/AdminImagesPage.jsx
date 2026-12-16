@@ -1,9 +1,47 @@
 import SneraLoader from "../../components/SneraLoader";
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import API, { getImageUrl } from '../../utils/api';
 
 const PAGE_SIZE = 48;
 const ACCEPTED = 'image/jpeg,image/png,image/webp,image/avif';
+
+// The default colour is often mirrored in images. Editing just that array
+// would leave the product gallery out of sync with the actual variant.
+const hasVariants = p => !!(p.designMode || p.colorGroups?.length || p.designColors?.length);
+
+function imageUsage(products, baseUrl) {
+  const usage = new Map();
+  const key = url => {
+    const path = url.split(/[?#]/, 1)[0];
+    const name = baseUrl && path.startsWith(baseUrl + '/')
+      ? path.slice(baseUrl.length + 1) : path.replace(/^(?:https:\/\/api\.snera\.in)?\/(?:uploads|images)\//, '');
+    try { return decodeURIComponent(name); } catch { return name; }
+  };
+  for (const p of products) {
+    const add = (url, label) => {
+      if (!url) return;
+      const file = key(url);
+      if (!usage.has(file)) usage.set(file, new Map());
+      const owners = usage.get(file);
+      if (!owners.has(p._id)) owners.set(p._id, {
+        id: p._id, name: p.name, variants: hasVariants(p), labels: new Set(), gallery: new Set(),
+      });
+      const owner = owners.get(p._id);
+      if (label) owner.labels.add(label);
+      else owner.gallery.add(url);
+    };
+    p.images?.forEach(url => add(url));
+    p.colorGroups?.forEach(group => group.images?.forEach(url => add(url, group.name || 'Colour')));
+    p.designColors?.forEach(group => add(group.image, group.name ? 'Design · ' + group.name : 'Design'));
+    add(p.designUrl, 'Artwork');
+    add(p.seo?.ogImage, 'Social preview');
+  }
+  return url => {
+    const owners = usage.get(key(url));
+    return owners ? [...owners.values()] : null;
+  };
+}
 
 export default function AdminImagesPage() {
   const [images,    setImages]    = useState([]);
@@ -49,19 +87,11 @@ export default function AdminImagesPage() {
       ]);
       if (signal.aborted) return;
       const allProducts  = prodRes.data.products || [];
-      setProducts(allProducts);
-
-      // Build a map of imageUrl → product name for assignment display
-      const assignMap = new Map();
-      allProducts.forEach(p => {
-        (p.images || []).forEach(img => {
-          assignMap.set(img, { id: p._id, name: p.name });
-        });
-      });
-
+      setProducts(allProducts.filter(p => !hasVariants(p)));
+      const ownersFor = imageUsage(allProducts, imgRes.data.baseUrl);
       const imgs = imgRes.data.images.map(img => {
         const url = img.url || `${imgRes.data.baseUrl}/${encodeURIComponent(img.filename)}`;
-        return { ...img, url, assigned: assignMap.get(url) || null };
+        return { ...img, url, assigned: ownersFor(url) };
       });
       setImages(imgs);
     } catch {
@@ -173,15 +203,15 @@ export default function AdminImagesPage() {
 
   // Product updates replace its entire image array. Wait for the fresh list
   // before accepting another edit so rapid clicks cannot lose the first change.
-  const updateAssignment = async (url, productId, assign) => {
+  const updateAssignment = async (url, productId, remove) => {
     const product = products.find(p => p._id === productId);
     if (busy || !product) return;
     setSaving(true);
     try {
       const current = product.images || [];
-      const images = assign ? [...new Set([...current, url])] : current.filter(i => i !== url);
+      const images = remove ? current.filter(i => !remove.has(i)) : [...new Set([...current, url])];
       await API.put(`/products/${productId}`, { images });
-      notify(assign ? `✓ Image assigned to "${product.name}"` : '✓ Image unassigned');
+      notify(remove ? `✓ Image unassigned from "${product.name}"` : `✓ Image assigned to "${product.name}"`);
       setAssigning(null);
       setAssignTo('');
       await loadImages();
@@ -198,7 +228,8 @@ export default function AdminImagesPage() {
     return images.filter(img => {
       if (filter === 'unassigned' && img.assigned) return false;
       if (filter === 'assigned' && !img.assigned) return false;
-      return !term || img.filename.toLowerCase().includes(term);
+      return !term || img.filename.toLowerCase().includes(term)
+        || img.assigned?.some(owner => owner.name.toLowerCase().includes(term));
     });
   }, [images, filter, search]);
   const assignedCount = useMemo(() => images.filter(i => i.assigned).length, [images]);
@@ -321,6 +352,7 @@ export default function AdminImagesPage() {
             value={search}
             onChange={e => { setSearch(e.target.value); showPage(1); }}
             placeholder="Search by filename..."
+            aria-label="Search by filename or product name"
             className="form-input"
             style={{ width: 220, padding: '.5rem .85rem', fontSize: '.75rem' }}
           />
@@ -375,12 +407,12 @@ export default function AdminImagesPage() {
               onCopy={() => copyUrl(img.url)}
               onDelete={() => deleteImages([img.filename])}
               onAssignOpen={() => { setAssigning(img.filename); setAssignTo(''); }}
-              onUnassign={() => updateAssignment(img.url, img.assigned?.id, false)}
+              onUnassign={owner => updateAssignment(img.url, owner.id, owner.gallery)}
               assigning={assigning === img.filename}
               assignTo={assignTo}
               setAssignTo={setAssignTo}
               products={products}
-              onAssignConfirm={() => updateAssignment(img.url, assignTo, true)}
+              onAssignConfirm={() => updateAssignment(img.url, assignTo)}
               onAssignCancel={() => { setAssigning(null); setAssignTo(''); }}
             />
           ))}
@@ -416,11 +448,7 @@ export default function AdminImagesPage() {
               <button className="btn btn-dark" style={{ fontSize: '.62rem' }} onClick={() => copyUrl(preview.url)}>
                 Copy URL
               </button>
-              {preview.assigned && (
-                <span style={{ fontSize: '.72rem', color: 'var(--stone2)', display: 'flex', alignItems: 'center', gap: '.4rem' }}>
-                  Assigned to: <strong style={{ color: 'var(--ink)' }}>{preview.assigned.name}</strong>
-                </span>
-              )}
+              <Assignments owners={preview.assigned} />
               {preview.size && (
                 <span style={{ fontSize: '.72rem', color: 'var(--stone)', marginLeft: 'auto' }}>
                   {(preview.size / 1024).toFixed(1)} KB
@@ -431,6 +459,26 @@ export default function AdminImagesPage() {
         </div>
       )}
     </>
+  );
+}
+
+function Assignments({ owners, onUnassign }) {
+  if (!owners) return null;
+  return (
+    <div style={{ maxHeight: '8rem', overflow: 'auto', fontSize: '.72rem', lineHeight: 1.5 }}>
+      {owners.map(owner => (
+        <div key={owner.id} style={{ marginBlock: '.3rem', overflowWrap: 'anywhere' }}>
+          <Link to={`/admin/products/${owner.id}/edit`} style={{ textDecoration: 'underline' }}>
+            {owner.name}
+          </Link>
+          {owner.labels.size > 0 && <span> · {[...owner.labels].join(', ')}</span>}
+          {onUnassign && !owner.variants && !owner.labels.size && (
+            <button onClick={() => onUnassign(owner)} aria-label={`Unassign from ${owner.name}`}
+              style={{ ...btnStyle('#FEF3C7', '#92400E'), marginLeft: '.35rem' }}>Unassign</button>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -511,26 +559,20 @@ function ImageCard({
           </div>
         )}
 
-        {img.assigned && (
-          <div style={{ fontSize: '.58rem', color: 'var(--accent)', letterSpacing: '.04em' }}>
-            → {img.assigned.name}
-          </div>
-        )}
+        <Assignments owners={img.assigned} onUnassign={onUnassign} />
 
         {/* Action buttons */}
         <div style={{ display: 'flex', gap: '.35rem', marginTop: '.25rem', flexWrap: 'wrap' }}>
           <button onClick={onCopy} style={btnStyle('#EDE8E0', 'var(--stone2)')}>Copy URL</button>
-          {img.assigned
-            ? <button onClick={onUnassign} style={btnStyle('#FEF3C7', '#92400E')}>Unassign</button>
-            : <button onClick={onAssignOpen} style={btnStyle('#DBEAFE', '#1E40AF')}>Assign</button>
-          }
-          <button onClick={onDelete} style={btnStyle('#FEF2F2', '#991B1B')}>Delete</button>
+          {!img.assigned && <button onClick={onAssignOpen} style={btnStyle('#DBEAFE', '#1E40AF')}>Assign</button>}
+          {!img.assigned && <button onClick={onDelete} style={btnStyle('#FEF2F2', '#991B1B')}>Delete</button>}
         </div>
 
         {/* Assign panel */}
         {assigning && (
           <div style={{ marginTop: '.5rem', display: 'flex', flexDirection: 'column', gap: '.4rem' }}>
             <select
+              aria-label="Assign to product"
               value={assignTo}
               onChange={e => setAssignTo(e.target.value)}
               className="form-select"
@@ -541,6 +583,7 @@ function ImageCard({
                 <option key={p._id} value={p._id}>{p.name}</option>
               ))}
             </select>
+            <small>Manage colours and designs in <Link to="/admin/products" style={{ textDecoration: 'underline' }}>Products</Link>.</small>
             <div style={{ display: 'flex', gap: '.35rem' }}>
               <button
                 onClick={onAssignConfirm}

@@ -1,138 +1,120 @@
-import SneraLoader from "../../components/SneraLoader";
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import API, { fmt } from '../../utils/api';
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import SneraLoader from '../../components/SneraLoader';
+import API from '../../utils/api';
+import OrderRows from './OrderRows';
+import { STATUSES as FULFILMENT } from './orderDisplay';
 
-const STATUSES = ['all','pending','confirmed','processing','shipped','delivered','cancelled'];
+const STATUSES = ['all', ...FULFILMENT];
+const PAYMENTS = ['all', 'pending', 'paid', 'failed', 'refunded'];
+
+function Pagination({ page, pages, goTo }) {
+  if (pages <= 1) return null;
+  const visible = [...new Set([1, page - 1, page, page + 1, pages])].filter(n => n > 0 && n <= pages);
+  return <nav className="so-pages" aria-label="Order pages">
+    <button disabled={page === 1} aria-label="Previous page" onClick={() => goTo(page - 1)}>←</button>
+    {visible.map((n, i) => <React.Fragment key={n}>
+      {n - visible[i - 1] > 1 && <span>…</span>}
+      <button aria-current={n === page ? 'page' : undefined} onClick={() => goTo(n)}>{n}</button>
+    </React.Fragment>)}
+    <button disabled={page === pages} aria-label="Next page" onClick={() => goTo(page + 1)}>→</button>
+  </nav>;
+}
 
 export default function AdminOrdersPage() {
-  const [orders,  setOrders]  = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [filter,  setFilter]  = useState('all');
-  const [page,    setPage]    = useState(1);
-  const [pages,   setPages]   = useState(1);
-  const [total,   setTotal]   = useState(0);
-
-  const [error, setError] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const filters = new URLSearchParams(location.search);
+  const status = STATUSES.find(v => v === filters.get('status')) || 'all';
+  const payment = PAYMENTS.find(v => v === filters.get('payment')) || 'all';
+  const today = filters.get('today') === '1';
+  const page = Math.min(1000000, Math.max(1, parseInt(filters.get('page'), 10) || 1));
+  // Search can include a phone number or email. Keep it out of links and logs.
+  const query = location.state?.ordersQuery || '';
+  const [draft, setDraft] = useState(query);
+  const [result, setResult] = useState(null);
+  const top = useRef(null);
   const [retry, setRetry] = useState(0);
+  const timer = useRef();
+
+  useEffect(() => {
+    setDraft(query);
+    return () => clearTimeout(timer.current);
+  }, [query, location.key]);
+
+  function apply({ nextStatus = status, nextPayment = payment, nextPage = 1, onlyToday = today, term = draft.trim() } = {}) {
+    clearTimeout(timer.current);
+    const params = new URLSearchParams();
+    if (nextStatus !== 'all') params.set('status', nextStatus);
+    if (nextPayment !== 'all') params.set('payment', nextPayment);
+    if (onlyToday) params.set('today', '1');
+    if (nextPage > 1) params.set('page', nextPage);
+    navigate({ pathname: '/admin/orders', search: params.toString() },
+      { replace: true, state: { ordersQuery: term } });
+  }
+
+  function search(value) {
+    setDraft(value);
+    clearTimeout(timer.current);
+    if (value.trim() !== query) {
+      timer.current = setTimeout(() => apply({ term: value.trim() }), 300);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    setLoading(true);
-    setError(false);
     const params = { page, limit: 15 };
-    if (filter !== 'all') params.status = filter;
-    API.get('/orders', { params, signal }).then(({ data }) => {
-      if (signal.aborted) return;
-      const last = data.pages || 1;
-      setOrders(data.orders || []);
-      setPages(last);
-      setTotal(data.total || 0);
-      if (page > last) setPage(last);
+    if (status !== 'all') params.status = status;
+    if (payment !== 'all') params.payment = payment;
+    setResult(null);
+    if (today) params.today = '1';
+    const request = query
+      ? API.post('/orders/admin/search', { ...params, q: query }, { signal, timeout: 15000 })
+      : API.get('/orders', { params, signal, timeout: 15000 });
+    request.then(({ data }) => {
+      if (!signal.aborted) setResult(data);
     }).catch(() => {
-      if (!signal.aborted) setError(true);
-    }).finally(() => {
-      if (!signal.aborted) setLoading(false);
+      if (!signal.aborted) setResult({ error: true });
     });
     return () => controller.abort();
-  }, [filter, page, retry]);
+  }, [page, status, payment, today, query, retry]);
 
-  // Keep first and last reachable without rendering every page of order history.
-  const pageNumbers = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])]
-    .filter(n => n >= 1 && n <= pages);
-
-  return (
-    <>
-      <div className="admin-header">
-        <h1 className="admin-title">Orders <span style={{fontSize:'1rem',color:'var(--stone)',fontFamily:'var(--sans)',fontWeight:300}}>{!loading && !error && `(${total})`}</span></h1>
-      </div>
-
-      {/* Status filter tabs */}
-      <div style={{display:'flex',gap:'.35rem',flexWrap:'wrap',marginBottom:'1.5rem'}}>
-        {STATUSES.map(s => (
-          <button key={s} onClick={() => { setFilter(s); setPage(1); }} style={{
-            fontSize:'.58rem',letterSpacing:'.14em',textTransform:'uppercase',
-            padding:'.3rem .8rem',border:'1px solid',cursor:'pointer',fontFamily:'var(--sans)',fontWeight:500,
-            background: filter === s ? 'var(--ink)' : 'transparent',
-            color:      filter === s ? 'var(--white)' : 'var(--stone2)',
-            borderColor:filter === s ? 'var(--ink)' : 'var(--sand)',
-            transition:'all var(--t)'
-          }}>{s}</button>
-        ))}
-      </div>
-
-      <div className="admin-card" style={{padding:0}}>
-        {loading ? (
-          <div className="page-loader" style={{minHeight:200}}><SneraLoader label="Loading…" compact/></div>
-        ) : error ? (
-          <p role="alert">Could not load orders. <button onClick={() => setRetry(n => n + 1)}>Retry</button></p>
-        ) : (
-          <div style={{overflowX:'auto'}}>
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Order #</th>
-                  <th>Customer</th>
-                  <th>Phone</th>
-                  <th>Items</th>
-                  <th>Total</th>
-                  <th>Payment</th>
-                  <th>Status</th>
-                  <th>Date</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.length === 0 ? (
-                  <tr><td colSpan={9} style={{textAlign:'center',color:'var(--stone)',padding:'3rem'}}>No orders found</td></tr>
-                ) : orders.map(o => (
-                  <tr key={o._id}>
-                    <td><Link to={`/admin/orders/${o._id}`} style={{fontWeight:600,color:'var(--ink)',fontFamily:'var(--sans)'}}>{o.orderNumber}</Link></td>
-                    <td>
-                      <div style={{fontWeight:500}}>{o.customer?.name}</div>
-                      <div style={{fontSize:'.68rem',color:'var(--stone)'}}>{o.customer?.email}</div>
-                    </td>
-                    <td style={{color:'var(--stone2)'}}>{o.customer?.phone}</td>
-                    <td>{o.items?.length}</td>
-                    <td style={{fontWeight:500}}>{fmt(o.total)}</td>
-                    <td><span style={{
-                      fontSize:'.55rem',letterSpacing:'.12em',textTransform:'uppercase',
-                      color: o.payment?.status === 'paid' ? 'var(--success)' : 'var(--accent)'
-                    }}>{o.payment?.status}</span></td>
-                    <td><span className={`status-badge status-${o.status}`}>{o.status}</span></td>
-                    <td style={{color:'var(--stone)',fontSize:'.72rem'}}>{new Date(o.createdAt).toLocaleDateString('en-IN')}</td>
-                    <td>
-                      <Link to={`/admin/orders/${o._id}`} style={{
-                        fontSize:'.58rem',letterSpacing:'.14em',textTransform:'uppercase',
-                        color:'var(--accent)',fontWeight:500
-                      }}>Manage →</Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Pagination */}
-      {!loading && !error && pages > 1 && (
-        <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'.4rem',marginTop:'1.25rem',justifyContent:'flex-end'}}>
-          {pageNumbers.map((n, i) => (
-            <React.Fragment key={n}>
-              {i > 0 && n > pageNumbers[i - 1] + 1 && <span>…</span>}
-              <button onClick={() => setPage(n)} aria-current={n === page ? 'page' : undefined} style={{
-                minWidth:32,height:32,border:'1px solid',cursor:'pointer',fontFamily:'var(--sans)',fontSize:'.72rem',
-                background: n === page ? 'var(--ink)' : 'transparent',
-                color:      n === page ? 'var(--white)' : 'var(--stone2)',
-                borderColor:n === page ? 'var(--ink)' : 'var(--sand)',
-                transition:'all var(--t)'
-              }}>{n}</button>
-            </React.Fragment>
-          ))}
-        </div>
-      )}
-    </>
-  );
+  const refresh = () => setRetry(n => n + 1);
+  const filtered = !!(draft || query || today || status !== 'all' || payment !== 'all' || page !== 1);
+  return <section ref={top} className="so-orders">
+    <header className="so-header">
+      <h1 className="admin-title">Orders {result?.total != null && <small>({result.total})</small>}</h1>
+      <button type="button" className="so-action" disabled={!result} onClick={refresh}>Refresh</button>
+    </header>
+    <form className="so-search" role="search" onSubmit={e => { e.preventDefault(); apply(); }}>
+      <input type="search" aria-label="Search orders" placeholder="Order, customer, product or AWB"
+        value={draft} maxLength={80} onChange={e => search(e.target.value)} autoComplete="off"/>
+      <select aria-label="Payment status" value={payment} onChange={e => apply({ nextPayment: e.target.value })}>
+        <option value="all">All payments</option>
+        <option value="paid">Paid</option>
+        <option value="pending">Pending payment</option>
+        <option value="failed">Failed</option>
+        <option value="refunded">Refunded</option>
+      </select>
+      <button type="button" className="so-action" aria-pressed={today} onClick={() => apply({ onlyToday: !today })}>Today (IST)</button>
+      {filtered && <button type="button" className="so-action" onClick={() => apply({ nextStatus: 'all', nextPayment: 'all', onlyToday: false, term: '' })}>Clear filters</button>}
+    </form>
+    <div className="so-filters" role="group" aria-label="Order status">
+      {STATUSES.map(s => <button key={s} type="button" aria-pressed={status === s} onClick={() => apply({ nextStatus: s })}>{s}</button>)}
+    </div>
+    {!result ? <div className="so-message"><SneraLoader label="Loading orders…" compact/></div>
+      : result.error ? <div role="alert" className="so-message">Orders couldn’t load. <button className="so-action" onClick={refresh}>Retry</button></div>
+      : <>
+        {result.orders.length ? <OrderRows orders={result.orders} ordersSearch={location.search} ordersQuery={query}/>
+          : <div className="so-message" role="status">
+            {page > 1 ? <button className="so-action" onClick={() => apply()}>Return to first page</button>
+              : filtered ? 'No orders match these filters.' : 'No orders yet.'}
+          </div>}
+        <Pagination page={page} pages={result.pages} goTo={nextPage => {
+          apply({ nextPage });
+          top.current?.scrollIntoView?.({ block: 'start' });
+        }}/>
+      </>}
+  </section>;
 }

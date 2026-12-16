@@ -100,9 +100,11 @@ router.get('/slug/:slug', async (req, res) => {
 // for the "Selected products" preview in the collection form. Sorted by displayOrder.
 router.get('/admin/all', auth, async (req, res) => {
   try {
-    const collections = await Collection.find()
-      .populate('products', 'name slug price images')
-      .sort({ displayOrder: 1, name: 1 });
+    const query = Collection.find().sort({ displayOrder: 1, name: 1 });
+    // The list only shows the count. Populate product previews for the editor.
+    const collections = req.query.view === 'summary'
+      ? await query.select('name icon description isActive isFeatured displayOrder products').lean()
+      : await query.populate('products', 'name slug price images');
     res.json({ collections });
   } catch (err) {
     res.status(500).json({ error: err.message });

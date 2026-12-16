@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+export const ADMIN_TOKEN_KEY = 'snera_admin_token';
+
 const API_BASE =
   process.env.REACT_APP_ENVIRONMENT === "local"
     ? "http://localhost:5100/api"
@@ -20,10 +22,11 @@ API.interceptors.request.use(config => {
   if (!/^\/admin(?:\/|$)/i.test(window.location.pathname)) return config;
   const base = new URL(API_BASE, window.location.origin);
   const target = new URL(API.getUri(config), window.location.origin);
-  if (target.origin !== base.origin || !target.pathname.startsWith(base.pathname.replace(/\/$/, '') + '/')) {
+  const root = base.pathname.replace(/\/$/, '') + '/';
+  if (target.origin !== base.origin || !target.pathname.startsWith(root) || target.pathname === root + 'auth/login') {
     return config;
   }
-  const token = localStorage.getItem('snera_admin_token');
+  const token = localStorage.getItem(ADMIN_TOKEN_KEY);
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });

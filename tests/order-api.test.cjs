@@ -30,9 +30,9 @@ test.before(async () => {
 });
 test.after(() => server.close());
 
-async function request(path, expected, body) {
+async function request(path, expected, body, method) {
   const response = await fetch('http://127.0.0.1:' + server.address().port + '/orders' + path, {
-    method: body ? 'POST' : 'GET',
+    method: method || (body ? 'POST' : 'GET'),
     body: JSON.stringify(body),
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
   });
@@ -77,11 +77,12 @@ test('checkout keeps sizes, colours, stock, and server pricing when fetching few
 });
 
 test('dashboard uses one summary and one limited recent query, with zero defaults', async t => {
-  const stats = { totalOrders: 4, pendingOrders: 2, shippedOrders: 0, deliveredOrders: 1,
+  const stats = { totalOrders: 4, pendingOrders: 2, confirmedOrders: 0, processingOrders: 0, shippedOrders: 0, deliveredOrders: 1,
     cancelledOrders: 1, totalRevenue: 1250, todayOrders: 1 };
   const rows = [];
   const aggregate = t.mock.method(Order.collection, 'aggregate', pipeline => {
     const group = pipeline[0].$group;
+    assert.equal(group.todayOrders.$sum.$cond[0].$gte[1].toISOString().slice(11), '18:30:00.000Z');
     assert.deepEqual(group.totalRevenue.$sum.$cond, [{ $eq: ['$payment.status', 'paid'] }, '$total', 0]);
     return { toArray: async () => rows };
   });
@@ -130,4 +131,82 @@ test('parallel checkouts seed once, retry order number conflicts only, and pass 
   insert.mock.mockImplementationOnce(async () => { throw Object.assign(Error('other'), { code: 11000, keyPattern: { _id: 1 } }); });
   await assert.rejects(Order.createForCheckout(data), /other/);
   assert.equal(insert.mock.callCount(), 13);
+});
+
+test('admin search combines literal customer/product text with payment and status filters', async t => {
+  const search = '/admin/search';
+  const anonymous = await fetch('http://127.0.0.1:' + server.address().port + '/orders' + search, { method: 'POST' });
+  assert.equal(anonymous.status, 401);
+  assert.match(anonymous.headers.get('cache-control'), /no-store/);
+  await request(search, 400, { q: { name: 'Test' } });
+  await request(search, 400, { q: 'a'.repeat(81) });
+  await request('?status=unknown', 400);
+  await request('?payment=invalid', 400);
+  let lookup;
+  const expected = { _id: productId, orderNumber: 'SNR01001', customer,
+    items: [{ name: 'Shirt', qty: 3, image: '/uploads/blue.webp' }] };
+  t.mock.method(Order.collection, 'find', (filter, opts) => {
+    lookup = { filter, opts };
+    return { toArray: async () => [structuredClone(expected)] };
+  });
+  t.mock.method(Order.collection, 'countDocuments', async () => 31);
+  const result = await request(search, 200, { q: 'A+B [XL]', status: 'pending', payment: 'paid', page: 2, limit: 15 });
+  assert.equal(result.orders[0].items[0].image, 'https://cdn.snera.in/images/blue.webp');
+  assert.equal(result.pages, 3);
+  const { filter, opts } = lookup;
+  assert.equal(opts.skip, 15);
+  assert.equal(opts.limit, 15);
+  assert.equal(filter.status, 'pending');
+  assert.equal(filter['payment.status'], 'paid');
+  for (const key of ['items.image','items.colour','items.size','items.productId','items.qty','customer.phone','payment.method']) {
+    assert.equal(opts.projection[key], 1, key);
+  }
+  for (const key of ['address','items.measurements','items.customisation','payment.razorpayPaymentId','notes']) {
+    assert.equal(opts.projection[key], undefined, key);
+  }
+  const terms = Object.assign({}, ...filter.$or);
+  for (const key of ['items.name','customer.name','customer.email','trackingId','items.colour','items.size']) {
+    assert.ok(terms[key].test('a+b [xl]'));
+    assert.ok(!terms[key].test('AB X'));
+  }
+  await request(search, 200, { q: '#SNR01001' });
+  assert.ok(lookup.filter.$or[0].orderNumber.test('SNR01001'));
+  await request('?page=1&limit=1', 200);
+  assert.deepEqual(lookup.filter, {});
+  await request('?today=1', 200);
+  assert.equal(lookup.filter.createdAt.$gte.toISOString().slice(11), '18:30:00.000Z');
+});
+
+test('order detail recovers older photos without persisting them and rejects stale or unsafe edits', async t => {
+  const path = '/' + productId;
+  const updatedAt = new Date('2026-12-15T21:00:00Z');
+  const record = { _id: productId, status: 'confirmed', updatedAt, trackingId: 'AWB',
+    payment: { method: 'razorpay', status: 'paid' },
+    items: [{ name: 'Shirt', qty: 1, productId, colour: 'Red' }] };
+  t.mock.method(Order.collection, 'findOne', async () => structuredClone(record));
+  t.mock.method(Product.collection, 'find', () => ({
+    toArray: async () => [{ _id: productId, colorGroups: [{ name: 'Red', images: ['red.webp'] }] }],
+  }));
+  const write = t.mock.method(Order.collection, 'findOneAndUpdate', async (filter, update) => {
+    if (+filter.updatedAt !== +updatedAt || filter.status !== record.status) return null;
+    return { ...record, ...update.$set };
+  });
+  await request('/invalid-id', 400);
+  const detail = await request(path, 200);
+  assert.equal(detail.items[0].image, 'https://cdn.snera.in/images/red.webp');
+  assert.equal(detail.items[0].imageSource, 'catalogue');
+  const patch = (body, status) => request(path, status, body, 'PATCH');
+  await patch({ status: 'wrong' }, 400);
+  await patch({ payment: { status: 'paid' } }, 400);
+  await patch({ notes: { value: 'x' } }, 400);
+  await patch({ trackingId: 'A', expectedUpdatedAt: 'not a timestamp' }, 400);
+  assert.equal(write.mock.callCount(), 0);
+  await patch({ status: 'delivered', expectedUpdatedAt: '2020-01-01T00:00:00.000Z' }, 409);
+  const saved = await patch({ trackingId: '', notes: 'Keep this', expectedUpdatedAt: detail.updatedAt }, 200);
+  assert.equal(saved.trackingId, '');
+  assert.equal(saved.notes, 'Keep this');
+  assert.equal(saved.items[0].imageSource, 'catalogue');
+  assert.equal(saved.payment.status, 'paid');
+  const changes = write.mock.calls[1].arguments[1].$set;
+  assert.deepEqual(Object.keys(changes).sort(), ['notes', 'trackingId', 'updatedAt']);
 });

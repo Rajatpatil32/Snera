@@ -158,13 +158,17 @@ test('design creation batches repeated mockup references and tolerates deleted m
   assert.equal(product.save.mock.callCount(), 1);
 });
 
-test('image picker can identify active products without fetching full records', async t => {
+test('image picker requests product, colour, artwork and design references without fetching full records', async t => {
   const get = await fixtures(t);
   const find = t.mock.method(Product.collection, 'find', () => cursor([tee]));
   assert.equal((await get('/products/admin/image-usage')).status, 401);
   assert.equal((await get('/products/admin/image-usage', true)).status, 200);
   assert.equal(find.mock.callCount(), 1);
-  assert.equal(find.mock.calls[0].arguments[1].projection.isActive, 1);
+  const { projection } = find.mock.calls[0].arguments[1];
+  for (const key of ['isActive', 'images', 'colorGroups.name', 'colorGroups.images', 'designMode', 'designUrl', 'designColors.name', 'designColors.image', 'seo.ogImage']) {
+    assert.equal(projection[key], 1, key);
+  }
+  assert.equal(projection.description, undefined);
 });
 
 test('navigation fetches just names, slugs and checkout groups for active collections', async t => {
@@ -176,4 +180,18 @@ test('navigation fetches just names, slugs and checkout groups for active collec
   assert.deepEqual(options.projection, { name: 1, slug: 1, group: 1 });
   assert.equal((await get('/collections')).status, 200);
   assert.equal(find.mock.calls[1].arguments[1].projection, undefined);
+});
+
+test('admin collection list skips product galleries, while the editor keeps its previews', async t => {
+  const get = await fixtures(t);
+  const find = t.mock.method(Product.collection, 'find', () => cursor([tee, print]));
+  assert.equal((await get('/collections/admin/all?view=summary')).status, 401);
+  const summary = await get('/collections/admin/all?view=summary', true);
+  assert.equal(summary.status, 200);
+  assert.equal(summary.data.collections[0].products.length, 2);
+  assert.equal(find.mock.callCount(), 0);
+  const editor = await get('/collections/admin/all', true);
+  assert.equal(editor.status, 200);
+  assert.equal(editor.data.collections[0].products[0].name, 'Tee');
+  assert.equal(find.mock.callCount(), 1);
 });

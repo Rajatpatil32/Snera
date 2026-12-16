@@ -11,7 +11,7 @@ const deps = createRequire(path.resolve(__dirname, '../backend/package.json'));
 const express = deps('express');
 const jwt = deps('jsonwebtoken');
 
-test('image listing bounds filesystem work and preserves full and compact clients', async t => {
+async function uploadFixture(t) {
   const cdn = 'https://cdn.example.org/images';
   const uploads = path.resolve(__dirname, '../backend/uploads');
   const env = process.env;
@@ -24,7 +24,16 @@ test('image listing bounds filesystem work and preserves full and compact client
   const app = express();
   app.use('/upload', require('../backend/routes/upload'));
   check.mock.restore();
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port + '/upload/';
+  const headers = { Authorization: 'Bearer ' + jwt.sign({ adminId: 'test' }, process.env.JWT_SECRET) };
+  return { base, headers, cdn, uploads };
+}
 
+test('image listing bounds filesystem work and preserves full and compact clients', async t => {
+  const { base, headers, cdn, uploads } = await uploadFixture(t);
   let active = 0;
   let peak = 0;
   const count = 2613;
@@ -44,11 +53,7 @@ test('image listing bounds filesystem work and preserves full and compact client
     return { size: 134589, isFile: () => true, birthtime: new Date(name === names[0].name ? 2000 : 1000) };
   });
 
-  const server = app.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  t.after(() => server.close());
-  const url = 'http://127.0.0.1:' + server.address().port + '/upload/list';
-  const headers = { Authorization: 'Bearer ' + jwt.sign({ adminId: 'test' }, process.env.JWT_SECRET) };
+  const url = base + 'list';
   assert.equal((await fetch(url + '?compact=1')).status, 401);
   const full = await (await fetch(url, { headers })).json();
   const compact = await (await fetch(url + '?compact=1', { headers })).json();
@@ -63,4 +68,54 @@ test('image listing bounds filesystem work and preserves full and compact client
   const bytes = response => Buffer.byteLength(JSON.stringify(response));
   t.diagnostic(`${count} images, JSON before compression: ${bytes(full)} full, ${bytes(compact)} compact`);
   assert.ok(bytes(compact) < bytes(full) / 2);
+});
+
+test('deletion keeps saved order photos after catalogue changes, including legacy links', async t => {
+  const { base, headers, cdn, uploads } = await uploadFixture(t);
+  const Order = deps('./models/Order');
+  const mongoose = deps('mongoose');
+  const filename = 'red (2)+.webp';
+  const encoded = encodeURIComponent(filename);
+  const url = base + encoded;
+  const remove = () => fetch(url, { method: 'DELETE', headers });
+  const exists = fs.existsSync;
+  t.mock.method(fs, 'existsSync', file => file === path.join(uploads, filename) || exists(file));
+  const unlink = t.mock.method(fs, 'unlinkSync', () => {});
+  const content = {};
+  t.mock.method(mongoose.connection, 'collection', name => ({
+    find(_, { projection }) {
+      assert.notEqual(name, 'orders', 'never load full orders into the content scanner');
+      const row = content[name] || {};
+      return [Object.fromEntries(Object.entries(row).filter(([k]) => projection[k]))];
+    }
+  }));
+  let image;
+  const lookup = t.mock.method(Order.collection, 'findOne', async (filter, { projection }) => {
+    assert.deepEqual(projection, { _id: 1 });
+    if (image === null) throw new Error('Database unavailable');
+    return filter['items.image'].test(image) ? { _id: 'order' } : null;
+  });
+
+  assert.equal((await fetch(url, { method: 'DELETE' })).status, 401);
+  assert.equal(lookup.mock.callCount(), 0);
+  for (image of [filename, '/uploads/' + filename, cdn + '/' + encoded + '?v=1',
+    'https://old.example.org/snera/images/red%20%282%29%2b.webp#front']) {
+    const response = await remove();
+    assert.equal(response.status, 409, image);
+    assert.match((await response.json()).error, /saved on an order/);
+  }
+  image = null;
+  assert.equal((await remove()).status, 500);
+  image = '/uploads/other-' + encoded;
+  content.homepagesettings = { banner: cdn + '/' + encoded };
+  assert.equal((await remove()).status, 409);
+  delete content.homepagesettings;
+  content.tshirtmockups = { image: '/uploads/' + filename };
+  assert.equal((await remove()).status, 409);
+  delete content.tshirtmockups;
+  assert.equal(unlink.mock.callCount(), 0);
+
+  assert.equal((await remove()).status, 200);
+  assert.equal(unlink.mock.callCount(), 1);
+  assert.equal(unlink.mock.calls[0].arguments[0], path.join(uploads, filename));
 });
