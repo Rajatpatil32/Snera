@@ -6,8 +6,8 @@ const auth    = require('../middleware/auth');
 // PUBLIC: paginated blog list
 router.get('/', async (req, res) => {
   try {
-    const page     = parseInt(req.query.page)  || 1;
-    const limit    = parseInt(req.query.limit) || 9;
+    const page     = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit    = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 9));
     const { category, tag } = req.query;
 
     const query = { isPublished: true };
@@ -17,9 +17,9 @@ router.get('/', async (req, res) => {
     const [blogs, total] = await Promise.all([
       Blog.find(query)
         .select('-content')
-        .sort({ publishedAt: -1 })
+        .sort({ publishedAt: -1, _id: -1 })
         .skip((page - 1) * limit)
-        .limit(limit),
+        .limit(limit).lean(),
       Blog.countDocuments(query),
     ]);
 
@@ -30,10 +30,13 @@ router.get('/', async (req, res) => {
 // PUBLIC: single blog by slug + increment views
 router.get('/slug/:slug', async (req, res) => {
   try {
-    const blog = await Blog.findOne({ slug: req.params.slug, isPublished: true })
+    const blog = await Blog.findOneAndUpdate(
+      { slug: req.params.slug, isPublished: true },
+      { $inc: { views: 1 } },
+      { returnDocument: 'before', timestamps: false }
+    )
       .populate('relatedProducts', 'name slug price images');
     if (!blog) return res.status(404).json({ error: 'Not found' });
-    await Blog.findByIdAndUpdate(blog._id, { $inc: { views: 1 } });
     res.json(blog);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
@@ -43,8 +46,8 @@ router.get('/featured/recent', async (req, res) => {
   try {
     const blogs = await Blog.find({ isPublished: true })
       .select('title slug excerpt featuredImage category publishedAt readTime')
-      .sort({ publishedAt: -1 })
-      .limit(parseInt(req.query.limit) || 3);
+      .sort({ publishedAt: -1, _id: -1 })
+      .limit(Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 3))).lean();
     res.json(blogs);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
@@ -52,13 +55,12 @@ router.get('/featured/recent', async (req, res) => {
 // PUBLIC: list categories with counts
 router.get('/categories/list', async (req, res) => {
   try {
-    const categories = await Blog.distinct('category', { isPublished: true });
-    const result = await Promise.all(
-      categories.map(async name => ({
-        name,
-        count: await Blog.countDocuments({ category: name, isPublished: true }),
-      }))
-    );
+    const result = await Blog.aggregate([
+      { $match: { isPublished: true, category: { $type: 'string' } } },
+      { $group: { _id: '$category', count: { $sum: 1 } } },
+      { $sort: { _id: 1 } },
+      { $project: { _id: 0, name: '$_id', count: 1 } },
+    ]);
     res.json(result);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });

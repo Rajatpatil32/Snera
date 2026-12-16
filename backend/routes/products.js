@@ -17,8 +17,12 @@ const { triggerRebuild } = require('../services/rebuildHook');
 async function bakeDesignColors(product) {
   if (!product.designMode || !product.designUrl || !product.placement || !product.designColors?.length) return;
 
+  const ids = [...new Set(product.designColors.map(color => color.mockup).filter(Boolean).map(String))];
+  const mockups = await TshirtMockup.find({ _id: { $in: ids } }).select('image name hex').lean();
+  const byId = new Map(mockups.map(mockup => [String(mockup._id), mockup]));
+  // Keep the image composition sequential to bound peak memory.
   for (const color of product.designColors) {
-    const mockup = await TshirtMockup.findById(color.mockup);
+    const mockup = byId.get(String(color.mockup));
     if (!mockup) continue;
     try {
       const composedBuf = await composeDesign(mockup.image, product.designUrl, product.placement);
@@ -52,7 +56,7 @@ router.get('/admin/options', auth, async (req,res)=>{
  catch(e){res.status(500).json({error:'Unable to load options'});}
 });
 router.get('/admin/image-usage', auth, async (req,res)=>{
- try { const products=await Product.find().select('name images').lean(); res.json({products}); }
+ try { const products=await Product.find().select('name images isActive').lean(); res.json({products}); }
  catch(e){res.status(500).json({error:'Unable to load image usage'});}
 });
 router.get('/admin/detail/:id', auth, async (req,res)=>{
@@ -62,7 +66,13 @@ router.get('/admin/detail/:id', auth, async (req,res)=>{
 // Dashboard needs counts only, not the complete catalogue.
 router.get('/admin/counts', auth, async (req,res)=>{
   try {
-    const [total,active,featured]=await Promise.all([Product.countDocuments({}),Product.countDocuments({isActive:true}),Product.countDocuments({isFeatured:true})]);
+    const [counts] = await Product.aggregate([{ $group: {
+      _id: null,
+      total: { $sum: 1 },
+      active: { $sum: { $cond: [{ $eq: ['$isActive', true] }, 1, 0] } },
+      featured: { $sum: { $cond: [{ $eq: ['$isFeatured', true] }, 1, 0] } },
+    } }]);
+    const { total, active, featured } = counts || { total: 0, active: 0, featured: 0 };
     res.json({total,active,featured});
   } catch(err){res.status(500).json({error:'Unable to load product counts'});}
 });

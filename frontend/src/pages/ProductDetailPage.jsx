@@ -1,6 +1,6 @@
 import SneraLoader from '../components/SneraLoader';
 import React, { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useParams, Link, Navigate, useSearchParams, useLocation } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
 import SEOHead from '../components/SEOHead';
 import { isGiftItem } from '../utils/giftItems';
@@ -8,100 +8,110 @@ import useSEO from '../hooks/useseo';
 import { useCart } from '../context/CartContext';
 
 export default function ProductDetailPage() {
-  const { slug }              = useParams();
-  const [searchParams]        = useSearchParams();
-  const navigate              = useNavigate();
-  const location              = useLocation();
-  const { dispatch, toast }   = useCart();
+  const { slug } = useParams();
+  return <ProductRoute key={slug} slug={slug}/>;
+}
 
-  const [product,   setProduct]   = useState(null);
-  const [loading,   setLoading]   = useState(true);
-  const [loadError,setLoadError]=useState(false);
-  const [notFound,  setNotFound]  = useState(false);
-
-  // Colour + image state
-  const [activeColour, setActiveColour] = useState(0);
-  const [activeImg,    setActiveImg]    = useState(0);
-
-  // Cart state
-  const [selSize, setSelSize] = useState('');
-  const [qty,     setQty]     = useState(1);
-  const [added,   setAdded]   = useState(false);
-
-  // FAQ accordion state
-  const [openFaq, setOpenFaq] = useState(null);
+function ProductRoute({ slug }) {
+  const [searchParams] = useSearchParams();
+  const { search } = useLocation();
+  const [product, setProduct] = useState(null);
+  const [status, setStatus] = useState('loading');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    let live=true;
-    setLoading(true); setNotFound(false); setLoadError(false); setProduct(null); setAdded(false);
-    API.get(`/products/${slug}`)
-      .then(r => {
-        if(!live)return;
-        const p = r.data;
-        // Old URL (slug renamed in Admin): API still returns the product — move to the current URL.
-        if (p.slug && p.slug !== slug) {
-          navigate(`/product/${p.slug}${location.search}`, { replace: true });
-          return;
-        }
-        // Design-mode products bake one composite image per colour on the
-        // server; present them through the same colorGroups shape the rest
-        // of this page already knows how to render.
-        if (p.designMode && p.designColors?.length && !p.colorGroups?.length) {
-          p.colorGroups = p.designColors.map(c => ({
+    const controller = new AbortController();
+    const { signal } = controller;
+    API.get(`/products/${encodeURIComponent(slug)}`, { signal })
+      .then(({ data }) => {
+        if (signal.aborted) return;
+        // Design-mode products have a single composite image per colour.
+        if (data.designMode && data.designColors?.length && !data.colorGroups?.length) {
+          const colorGroups = data.designColors.map(c => ({
             name: c.name, hex: c.hex, images: c.image ? [c.image] : [],
             soldSizes: c.soldSizes || [], isDefault: c.isDefault,
           }));
+          setProduct({ ...data, colorGroups });
+        } else {
+          setProduct(data);
         }
-        setProduct(p);
-
-        // Pre-select colour from URL param (passed from ProductCard)
-        const colourParam = parseInt(searchParams.get('colour') || '0', 10);
-        const hasGroups   = p.colorGroups?.length > 0;
-        const initColour  = hasGroups ? Math.min(colourParam, p.colorGroups.length - 1) : 0;
-        setActiveColour(initColour);
-        setActiveImg(0);
-
-        // Pre-select first available size in that colour
-        const group     = hasGroups ? p.colorGroups[initColour] : null;
-        const soldSizes = group?.soldSizes || p.soldSizes || [];
-        const first     = (p.sizes || []).find(s => !soldSizes.includes(s));
-        // Variant deep-link (?size=M) — used by Google Shopping feed landing pages
-        const sizeParam = searchParams.get('size');
-        const wanted    = sizeParam && (p.sizes || []).includes(sizeParam) && !soldSizes.includes(sizeParam) ? sizeParam : null;
-        setSelSize(wanted || first || '');
+        setStatus('ready');
       })
-      .catch(err => { if(!live)return; if (err.response?.status === 404) setNotFound(true); else setLoadError(true); })
-      .finally(() => {if(live)setLoading(false);});
-    return ()=>{live=false};
-  }, [slug, searchParams]);
+      .catch(error => {
+        if (!signal.aborted) setStatus(error.response?.status === 404 ? 'missing' : 'error');
+      });
+    return () => controller.abort();
+  }, [slug, attempt]);
 
-  // When colour changes → reset image + recompute first available size
-  const handleColourSwitch = (i) => {
-    setActiveColour(i);
-    setActiveImg(0);
-    if (!product) return;
-    const group     = product.colorGroups?.[i];
-    const soldSizes = group?.soldSizes || product.soldSizes || [];
-    const first     = (product.sizes || []).find(s => !soldSizes.includes(s));
-    setSelSize(first || '');
-  };
-
-  if (loading) return <div style={{ paddingTop:'var(--nav-h)' }}><SneraLoader label="Loading product…"/></div>;
-  if(loadError)return <div role="alert" style={{padding:"5rem 1rem",textAlign:"center"}}>Unable to load this product. <button className="ap-btn" onClick={()=>window.location.reload()}>Try again</button></div>;
-  if (notFound || !product) return (
+  if (status === 'loading') return <div style={{ paddingTop:'var(--nav-h)' }}><SneraLoader label="Loading product…"/></div>;
+  if (status === 'error') return (
+    <div role="alert" style={{ padding: '5rem 1rem', textAlign: 'center' }}>
+      Unable to load this product.{' '}
+      <button className="ap-btn" onClick={() => { setStatus('loading'); setAttempt(a => a + 1); }}>Try again</button>
+    </div>
+  );
+  if (!product) return (
     <div style={{ paddingTop:'var(--nav-h)', textAlign:'center', padding:'8rem 2rem' }}>
-      {/* Never let a missing/archived product be indexed (the host answers 404/410 where it can) */}
       <SEOHead title="Product not found | SNERA" description="This product is no longer available. Browse the SNERA collection." url={`https://snera.in/product/${slug}`} noindex={true} />
       <h1 style={{ fontFamily:'var(--serif)', fontSize:'2rem', fontWeight:300, marginBottom:'1rem' }}>Product not found</h1>
       <Link to="/shop" className="btn btn-dark">Back to Shop</Link>
     </div>
   );
 
+  // A renamed product must retain variant and campaign parameters.
+  if (product.slug && product.slug !== slug) return <Navigate replace to={`/product/${product.slug}${search}`}/>;
+
+  // Changing a variant via a deep link does not need to fetch the product again.
+  const colour = searchParams.get('colour');
+  const size = searchParams.get('size');
+  return <ProductView key={JSON.stringify([colour, size])} product={product} colour={colour} size={size}/>;
+}
+
+// Matches the order pricing service. An empty per-colour list falls back
+// to product-wide stock, including on the first selection and colour changes.
+function unavailableSizes(product, index) {
+  const unavailable = product.colorGroups?.[index]?.soldSizes;
+  return unavailable?.length ? unavailable : product.soldSizes || [];
+}
+
+function availableSize(product, index, preferred) {
+  const sold = unavailableSizes(product, index);
+  const choices = product.sizes || [];
+  if (preferred && choices.includes(preferred) && !sold.includes(preferred)) return preferred;
+  return choices.find(s => !sold.includes(s)) || '';
+}
+
+function ProductView({ product, colour, size }) {
+  const { dispatch, toast } = useCart();
+  const [activeColour, setActiveColour] = useState(() => {
+    const groups = product.colorGroups || [];
+    const index = Number(colour);
+    if (colour && Number.isInteger(index) && groups[index]) return index;
+    return Math.max(0, groups.findIndex(g => g.isDefault));
+  });
+  const [activeImg, setActiveImg] = useState(0);
+  const [selSize, setSelSize] = useState(() => availableSize(product, activeColour, size));
+  const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
+  const [openFaq, setOpenFaq] = useState(null);
+
+  useEffect(() => {
+    if (!added) return;
+    const timer = setTimeout(() => setAdded(false), 2000);
+    return () => clearTimeout(timer);
+  }, [added]);
+
+  const handleColourSwitch = (i) => {
+    setActiveColour(i);
+    setActiveImg(0);
+    setSelSize(availableSize(product, i));
+  };
+
   // ── Derive active images & sold-out sizes ──────────────────────────────────
   const hasGroups   = product.colorGroups?.length > 0;
   const activeGroup = hasGroups ? product.colorGroups[activeColour] : null;
   const images      = activeGroup?.images?.length ? activeGroup.images : product.images || [];
-  const soldSizes   = activeGroup?.soldSizes?.length ? activeGroup.soldSizes : product.soldSizes || [];
+  const soldSizes   = unavailableSizes(product, activeColour);
 
   const isSold = (sz) => soldSizes.includes(sz);
   const requiresSize = (product.sizes || []).length > 0; // some gift items have no size/variant at all
@@ -113,7 +123,7 @@ export default function ProductDetailPage() {
 
   // ── Add to cart ────────────────────────────────────────────────────────────
   const addToCart = () => {
-    if (requiresSize && !selSize) return;
+    if (requiresSize && (!selSize || isSold(selSize))) return;
     dispatch({
       type: 'ADD',
       payload: {
@@ -131,7 +141,6 @@ export default function ProductDetailPage() {
     dispatch({ type: 'OPEN' });
     toast(`${product.name}${activeGroup ? ` (${activeGroup.name})` : ''} added`);
     setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
   };
 
   // ── SEO ────────────────────────────────────────────────────────────────────
@@ -164,10 +173,10 @@ export default function ProductDetailPage() {
 
   // SEOHead only receives the values the server already validated (never the raw canonical override).
   const headProduct = sm
-    ? { price: product.price, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og.title, ogDescription: sm.og.description } }
+    ? { price: product.price, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og?.title, ogDescription: sm.og?.description } }
     : product;
 
-  // schemas comes from useSEO — this is the ONLY place product JSON-LD is built.
+  // Keep product JSON-LD in sync with the server-generated metadata.
   const schemas = useSEO({
     type: 'product',
     product,

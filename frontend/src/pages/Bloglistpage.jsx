@@ -7,6 +7,7 @@ import API from '../utils/api';
 export default function BlogListPage() {
   const [blogs, setBlogs]           = useState([]);
   const [categories, setCategories] = useState([]);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading]       = useState(true);
   const [pagination, setPagination] = useState({ current: 1, total: 1, count: 0 });
   const [searchParams, setSearchParams] = useSearchParams();
@@ -15,17 +16,34 @@ export default function BlogListPage() {
   const selectedCategory   = searchParams.get('category') || '';
 
   useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
     setLoading(true);
+    setFailed(false);
     let url = `/blog?page=${currentPage}&limit=9`;
     if (selectedCategory) url += `&category=${encodeURIComponent(selectedCategory)}`;
-    API.get(url)
-      .then(r => { setBlogs(r.data.data); setPagination(r.data.pagination); })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    API.get(url, { signal })
+      .then(({ data }) => {
+        if (signal.aborted) return;
+        setBlogs(data.data);
+        setPagination(data.pagination);
+      })
+      .catch(() => {
+        if (!signal.aborted) {
+          setBlogs([]);
+          setFailed(true);
+        }
+      })
+      .finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [currentPage, selectedCategory]);
 
   useEffect(() => {
-    API.get('/blog/categories/list').then(r => setCategories(r.data)).catch(() => {});
+    const controller = new AbortController();
+    API.get('/blog/categories/list', { signal: controller.signal })
+      .then(({ data }) => { if (!controller.signal.aborted) setCategories(data); })
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
 
   const setCategory = (cat) => setSearchParams(cat ? { category: cat, page: 1 } : {});
@@ -105,6 +123,8 @@ export default function BlogListPage() {
           <main style={{ flex: 1 }}>
             {loading ? (
               <div className="page-loader"><SneraLoader label="Loading…" compact/></div>
+            ) : failed ? (
+              <p role="alert">Could not load posts. Please try again.</p>
             ) : blogs.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '4rem' }}>
                 <p style={{ color: 'var(--stone2,#999)', marginBottom: '1rem' }}>No posts found.</p>
@@ -113,11 +133,11 @@ export default function BlogListPage() {
             ) : (
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(280px,1fr))', gap: '2rem' }}>
-                  {blogs.map(blog => (
+                  {blogs.map((blog, index) => (
                     <article key={blog._id} style={{ borderBottom: '1px solid var(--sand,#e8e3db)', paddingBottom: '1.5rem' }}>
                       <Link to={`/blog/${blog.slug}`}>
                         <div style={{ aspectRatio: '16/9', overflow: 'hidden', marginBottom: '1rem' }}>
-                          <img src={blog.featuredImage} alt={blog.title}
+                          <img src={blog.featuredImage} alt={blog.title} loading={index < 2 ? "eager" : "lazy"} decoding="async"
                             style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform .4s' }}
                             onMouseOver={e => e.currentTarget.style.transform = 'scale(1.03)'}
                             onMouseOut={e => e.currentTarget.style.transform = 'scale(1)'}
@@ -131,7 +151,7 @@ export default function BlogListPage() {
                         <h2 style={{ fontFamily: 'var(--serif)', fontSize: '1.25rem', fontWeight: 400, lineHeight: 1.4, marginBottom: '.75rem' }}>{blog.title}</h2>
                       </Link>
                       <p style={{ fontSize: '.82rem', color: 'var(--stone2,#999)', lineHeight: 1.7, marginBottom: '1rem' }}>
-                        {blog.excerpt.length > 120 ? blog.excerpt.slice(0, 120) + '…' : blog.excerpt}
+                        {blog.excerpt?.length > 120 ? blog.excerpt.slice(0, 120) + '…' : blog.excerpt}
                       </p>
                       <Link to={`/blog/${blog.slug}`} style={{
                         fontSize: '.66rem', letterSpacing: '.14em', textTransform: 'uppercase',

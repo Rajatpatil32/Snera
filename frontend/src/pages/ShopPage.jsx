@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import API from '../utils/api';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
-import {Card} from '../components/ApprovedCatalogue';
+import { Card, useCollections } from '../components/ApprovedCatalogue';
 import { useReveal } from '../hooks/useReveal';
 
 const GENDERS = ['All', 'Men', 'Women', 'Unisex'];
@@ -12,46 +12,52 @@ const SITE = 'https://snera.in';
 
 export default function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestId = useRef(0);
+  const request = useRef(null);
   const [error,setError]=useState(false);
   const [products, setProducts] = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [total,    setTotal]    = useState(0);
   const [page,     setPage]     = useState(1);
   const [pages,    setPages]    = useState(1);
-  const [categories, setCategories] = useState(['All']);
-  
-  useEffect(() => {
-    API.get('/collections').then(r => setCategories(['All', ...(r.data.collections || r.data || []).map(c => c.name)]));
-  }, []);
-  
+  const collections = useCollections();
+  const categories = ['All', ...collections.map(c => c.name)];
+
   const catParam    = searchParams.get('category') || 'All';
   const query = searchParams.get('q') || '';
   const genderParam = searchParams.get('gender')   || 'All';
   useReveal();
 
   const fetchProducts = useCallback(async (p = 1) => {
-    const id=++requestId.current;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const { signal } = controller;
+    setPage(p);
     setLoading(true); setError(false);
     try {
-      const params = { page: p, limit: 24, q: query };
+      const params = { page: p, limit: 24, q: query, view: 'card' };
       if (catParam !== 'All')    params.category = catParam;
       if (genderParam !== 'All') params.gender   = genderParam;
 
-      const r = await API.get('/products', { params });
-      if(id!==requestId.current)return;
+      const r = await API.get('/products', { params, signal });
+      if (signal.aborted) return;
       setProducts(r.data.products || []);
       setTotal(r.data.total || 0);
       setPages(r.data.pages || 1);
-      setPage(p);
     } catch {
-      if(id===requestId.current){setProducts([]);setError(true);}
+      if (signal.aborted) return;
+      setProducts([]);
+      setTotal(0);
+      setError(true);
     } finally {
-      if(id===requestId.current)setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [catParam, genderParam, query]);
 
-  useEffect(() => { fetchProducts(1); return ()=>{requestId.current++;}; }, [fetchProducts]);
+  useEffect(() => {
+    fetchProducts(1);
+    return () => request.current?.abort();
+  }, [fetchProducts]);
 
   const setFilter = (key, val) => {
     const next = new URLSearchParams(searchParams);
@@ -176,9 +182,9 @@ export default function ShopPage() {
 
               {/* Pagination */}
               {pages > 1 && (
-                <div style={{display:'flex',justifyContent:'center',gap:'.5rem',marginTop:'3.5rem'}}>
+                <div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:'.5rem',marginTop:'3.5rem'}}>
                   {Array.from({length:pages},(_,i)=>i+1).map(n => (
-                    <button key={n} onClick={() => fetchProducts(n)} style={{
+                    <button key={n} aria-current={n === page ? 'page' : undefined} onClick={() => n !== page && fetchProducts(n)} style={{
                       width:40,height:40,borderRadius:'var(--radius-sm)',border:'1px solid',cursor:'pointer',
                       fontFamily:'var(--sans)',fontSize:'.8rem',fontWeight:700,
                       background: n === page ? 'var(--gradient)' : 'var(--white)',

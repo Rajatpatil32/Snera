@@ -1,7 +1,7 @@
 import SneraLoader from './components/SneraLoader';
 import './styles/approved-store.css';
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { CartProvider } from './context/CartContext';
 // Layout
@@ -11,31 +11,27 @@ import CartDrawer  from './components/CartDrawer';
 import EnquiryChat from './components/EnquiryChat';
 import Toast       from './components/Toast';
 
-// Public pages
-import SeoLandingPage from './pages/SeoLandingPage';
-import HomePage          from './pages/HomePage';
-import ShopPage          from './pages/ShopPage';
-import ProductDetailPage from './pages/ProductDetailPage';
-import CheckoutPage      from './pages/CheckoutPage';
-import { OrderSuccessPage } from './pages/OrderSuccessPage';
-import TrackOrderPage    from './pages/TrackOrderPage';
+// Keep the home screen in the entry bundle. Load other screens when visited.
+import HomePage from './pages/HomePage';
 
-// Policy pages
-import PrivacyPolicyPage  from './pages/PrivacyPolicyPage';
-import RefundPolicyPage   from './pages/RefundPolicyPage';
-import TermsPage          from './pages/TermsPage';
-import ContactPage        from './pages/ContactPage';
-import ShippingPolicyPage from './pages/ShippingPolicyPage';
-import AboutPage          from './pages/AboutPage';
-import SizeGuidePage      from './pages/SizeGuidePage';
-import CareGuidePage      from './pages/CareGuidePage';
-
-// Admin pages
-import NotFoundPage          from './pages/NotFoundPage';
-
-import BlogListPage          from './pages/Bloglistpage';
-import BlogDetailPage        from './pages/Blogdetailpage';
-import CollectionDetailPage  from './pages/Collectiondetailpage';
+const SeoLandingPage = lazy(() => import('./pages/SeoLandingPage'));
+const ShopPage = lazy(() => import('./pages/ShopPage'));
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
+const OrderSuccessPage = lazy(() => import('./pages/OrderSuccessPage').then(m => ({ default: m.OrderSuccessPage })));
+const TrackOrderPage = lazy(() => import('./pages/TrackOrderPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const RefundPolicyPage = lazy(() => import('./pages/RefundPolicyPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const ShippingPolicyPage = lazy(() => import('./pages/ShippingPolicyPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const SizeGuidePage = lazy(() => import('./pages/SizeGuidePage'));
+const CareGuidePage = lazy(() => import('./pages/CareGuidePage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const BlogListPage = lazy(() => import('./pages/Bloglistpage'));
+const BlogDetailPage = lazy(() => import('./pages/Blogdetailpage'));
+const CollectionDetailPage = lazy(() => import('./pages/Collectiondetailpage'));
 
 // Admin screens are code-split: shoppers and crawlers never download the admin bundle.
 const AdminHomepage = lazy(() => import('./pages/admin/AdminHomepage'));
@@ -55,12 +51,37 @@ const AdminBlogPage = lazy(() => import('./pages/admin/Adminblogpage'));
 const AdminBlogFormPage = lazy(() => import('./pages/admin/Adminblogformpage'));
 const AdminCollectionFormPage = lazy(() => import('./pages/admin/Admincollectionsformpage'));
 const AdminProductImportPage = lazy(() => import('./pages/admin/Adminproductimportpage'));
-// Storefront wrapper — includes Navbar, Footer, Cart
-function StoreLayout({ children }) {
+
+// Browsers can still have an older entry bundle open after a deployment.
+// Offer a deliberate reload if a requested JS or CSS file is no longer available.
+class ChunkBoundary extends React.Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError(error) {
+    if (error?.name !== 'ChunkLoadError' && error?.code !== 'CSS_CHUNK_LOAD_FAILED') throw error;
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main role="alert" style={{ padding: '3rem', textAlign: 'center' }}>
+        <p>This page could not load. Check your connection and reload to try again.</p>
+        <button type="button" onClick={() => window.location.reload()}>Reload page</button>
+      </main>
+    );
+  }
+}
+
+function StoreLayout() {
   return (
     <div className="approved-store">
       <Navbar />
-      <main>{children}</main>
+      <main>
+        <Suspense fallback={<SneraLoader label="Loading page…"/>}>
+          <Outlet />
+        </Suspense>
+      </main>
       <Footer />
       <CartDrawer />
       <EnquiryChat />   {/* guided "Tell us what you need" chat → WhatsApp, on every storefront page */}
@@ -74,94 +95,62 @@ export default function App() {
     <HelmetProvider>
       <CartProvider>
         <BrowserRouter>
-          <Suspense fallback={<SneraLoader label="Loading page…"/>}>
-          <Routes>
+          <ChunkBoundary>
+            <Suspense fallback={<SneraLoader label="Loading page…"/>}>
+              <Routes>
 
-            {/* ── Public / Storefront ── */}
-            <Route path="/" element={
-              <StoreLayout><HomePage/></StoreLayout>
-            }/>
-            <Route path="/shop" element={
-              <StoreLayout><ShopPage/></StoreLayout>
-            }/>
-            <Route path="/product/:slug" element={
-              <StoreLayout><ProductDetailPage/></StoreLayout>
-            }/>
-            <Route path="/checkout" element={
-              <StoreLayout><CheckoutPage/></StoreLayout>
-            }/>
-            <Route path="/order-success" element={
-              <StoreLayout><OrderSuccessPage/></StoreLayout>
-            }/>
-            <Route path="/track-order" element={
-              <StoreLayout><TrackOrderPage/></StoreLayout>
-            }/>
-            <Route path="/privacy-policy" element={
-              <StoreLayout><PrivacyPolicyPage/></StoreLayout>
-            }/>
-            <Route path="/refund-policy" element={
-              <StoreLayout><RefundPolicyPage/></StoreLayout>
-            }/>
-            <Route path="/terms" element={
-              <StoreLayout><TermsPage/></StoreLayout>
-            }/>
-            <Route path="/contact" element={
-              <StoreLayout><ContactPage/></StoreLayout>
-            }/>
-            <Route path="/about" element={
-              <StoreLayout><AboutPage/></StoreLayout>
-            }/>
-            <Route path="/size-guide" element={
-              <StoreLayout><SizeGuidePage/></StoreLayout>
-            }/>
-            <Route path="/care-guide" element={
-              <StoreLayout><CareGuidePage/></StoreLayout>
-            }/>
-            <Route path="/shipping-policy" element={
-              <StoreLayout><ShippingPolicyPage/></StoreLayout>
-            }/>
+                <Route element={<StoreLayout/>}>
+                  <Route path="/" element={<HomePage/>}/>
+                  <Route path="/shop" element={<ShopPage/>}/>
+                  <Route path="/product/:slug" element={<ProductDetailPage/>}/>
+                  <Route path="/checkout" element={<CheckoutPage/>}/>
+                  <Route path="/order-success" element={<OrderSuccessPage/>}/>
+                  <Route path="/track-order" element={<TrackOrderPage/>}/>
+                  <Route path="/privacy-policy" element={<PrivacyPolicyPage/>}/>
+                  <Route path="/refund-policy" element={<RefundPolicyPage/>}/>
+                  <Route path="/terms" element={<TermsPage/>}/>
+                  <Route path="/contact" element={<ContactPage/>}/>
+                  <Route path="/about" element={<AboutPage/>}/>
+                  <Route path="/size-guide" element={<SizeGuidePage/>}/>
+                  <Route path="/care-guide" element={<CareGuidePage/>}/>
+                  <Route path="/shipping-policy" element={<ShippingPolicyPage/>}/>
+                  <Route path="/custom" element={<SeoLandingPage/>}/>
+                  <Route path="/custom/:slug" element={<SeoLandingPage/>}/>
+                  <Route path="/blog" element={<BlogListPage/>}/>
+                  <Route path="/blog/:slug" element={<BlogDetailPage/>}/>
+                  <Route path="/collection/:slug" element={<CollectionDetailPage/>}/>
+                  <Route path="*" element={<NotFoundPage/>}/>
+                </Route>
 
-            <Route path="/custom" element={<StoreLayout><SeoLandingPage/></StoreLayout>}/>
-            <Route path="/custom/:slug" element={<StoreLayout><SeoLandingPage/></StoreLayout>}/>
-            <Route path="/blog" element={<StoreLayout><BlogListPage/></StoreLayout>}/>
-            <Route path="/blog/:slug" element={<StoreLayout><BlogDetailPage/></StoreLayout>}/>
-            <Route path="/collection/:slug" element={<StoreLayout><CollectionDetailPage/></StoreLayout>}/>
+                {/* ── Admin ── */}
+                <Route path="/admin/login" element={<AdminLoginPage/>}/>
 
-            {/* ── Admin ── */}
-            <Route path="/admin/login" element={<AdminLoginPage/>}/>
+                {/* Admin layout with nested routes */}
+                <Route path="/admin" element={<AdminLayout/>}>
+                  <Route index element={<Navigate to="dashboard" replace/>}/>
+                  <Route path="homepage" element={<AdminHomepage/>}/>
+                  <Route path="dashboard"              element={<AdminDashboard/>}/>
+                  <Route path="mail" element={<AdminMailPage/>}/>
+                  <Route path="orders"                 element={<AdminOrdersPage/>}/>
+                  <Route path="orders/:id"             element={<AdminOrderDetailPage/>}/>
+                  <Route path="products"               element={<AdminProductsPage/>}/>
+                  <Route path="products/new"           element={<AdminProductFormPage/>}/>
+                  <Route path="products/:id/edit"      element={<AdminProductFormPage/>}/>
+                  <Route path="collections"            element={<AdminCollectionsPage/>}/>
+                  <Route path="images"                 element={<AdminImagesPage/>}/>
+                  <Route path="mockups"                element={<AdminMockupsPage/>}/>
 
-            {/* Admin layout with nested routes */}
-            <Route path="/admin" element={<AdminLayout/>}>
-              <Route index element={<Navigate to="dashboard" replace/>}/>
-              <Route path="homepage" element={<AdminHomepage/>}/>
-              <Route path="dashboard"              element={<AdminDashboard/>}/>
-              <Route path="mail" element={<AdminMailPage/>}/>
-              <Route path="orders"                 element={<AdminOrdersPage/>}/>
-              <Route path="orders/:id"             element={<AdminOrderDetailPage/>}/>
-              <Route path="products"               element={<AdminProductsPage/>}/>
-              <Route path="products/new"           element={<AdminProductFormPage/>}/>
-              <Route path="products/:id/edit"      element={<AdminProductFormPage/>}/>
-              <Route path="collections"            element={<AdminCollectionsPage/>}/>
-              <Route path="images"                 element={<AdminImagesPage/>}/>
-              <Route path="mockups"                element={<AdminMockupsPage/>}/>
-
-              <Route path="blog"               element={<AdminBlogPage/>}/>
-              <Route path="blog/new"           element={<AdminBlogFormPage/>}/>
-              <Route path="blog/:id/edit"      element={<AdminBlogFormPage/>}/>
-              <Route path="collections"        element={<AdminCollectionsPage/>}/>
-              <Route path="collections/new"    element={<AdminCollectionFormPage/>}/>
-              <Route path="collections/:id/edit" element={<AdminCollectionFormPage/>}/>
-              <Route path="products/import"     element={<AdminProductImportPage/>}/>
-              <Route path="seo"                  element={<AdminSeoPage/>}/>
-            </Route>
-
-            {/* Fallback — real 404, not a redirect. Better for SEO crawl budget. */}
-            <Route path="*" element={
-              <StoreLayout><NotFoundPage /></StoreLayout>
-            }/>
-
-          </Routes>
-          </Suspense>
+                  <Route path="blog"               element={<AdminBlogPage/>}/>
+                  <Route path="blog/new"           element={<AdminBlogFormPage/>}/>
+                  <Route path="blog/:id/edit"      element={<AdminBlogFormPage/>}/>
+                  <Route path="collections/new"    element={<AdminCollectionFormPage/>}/>
+                  <Route path="collections/:id/edit" element={<AdminCollectionFormPage/>}/>
+                  <Route path="products/import"     element={<AdminProductImportPage/>}/>
+                  <Route path="seo"                  element={<AdminSeoPage/>}/>
+                </Route>
+              </Routes>
+            </Suspense>
+          </ChunkBoundary>
         </BrowserRouter>
       </CartProvider>
     </HelmetProvider>

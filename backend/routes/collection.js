@@ -4,13 +4,23 @@ const Product    = require('../models/Product');
 const slugify    = require('slugify');
 const auth       = require('../middleware/auth');
 const { buildCollectionSeo } = require('../services/seo');
+const { LISTING_FIELDS, collectionCard } = require('../services/catalogueCards');
+
+const FULL_FIELDS = 'name slug price comparePrice images colorGroups designMode designColors category sizes soldSizes';
+// Keep the inputs consumed by the collection's client-side colour and phone filters.
+const FILTER_FIELDS = 'category sizes tags colorGroups.name sourceOptions.values ' +
+  'sourceVariants.option1 sourceVariants.option2 sourceVariants.option3 sourceVariants.title';
 
 // GET /api/collections — public: active collections only, for Navbar/Shop/Homepage.
 // Sorted by displayOrder (lower = shown first), so the Admin "Display Order"
 // field actually controls priority/ordering everywhere it's used.
 router.get('/', async (req, res) => {
   try {
-    const collections = await Collection.find({ isActive: true }).sort({ displayOrder: 1, name: 1 });
+    const query = Collection.find({ isActive: true }).sort({ displayOrder: 1, name: 1 });
+    // Checkout uses group to decide which items need customisation instructions.
+    const collections = req.query.view === 'nav'
+      ? await query.select('name slug group').lean()
+      : await query;
     res.json({ collections });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -21,7 +31,7 @@ router.get('/', async (req, res) => {
 router.get('/featured/list', async (req, res) => {
   try {
     const collections = await Collection.find({ isActive: true, isFeatured: true })
-      .populate('products', 'name slug price images')
+      .populate({ path: 'products', match: { isActive: true }, select: 'name slug price images' })
       .sort({ displayOrder: 1, name: 1 })
       .limit(6);
     res.json({ collections });
@@ -35,17 +45,29 @@ router.get('/featured/list', async (req, res) => {
 // `seoMeta` (title, description, canonical, JSON-LD …) is additive — existing consumers ignore it.
 router.get('/slug/:slug', async (req, res) => {
   try {
-    const collection = await Collection.findOne({ slug: req.params.slug, isActive: true })
-      .populate({
-        path: 'products',
-        match: { isActive: true },
-        select: 'name slug price comparePrice images colorGroups designMode designColors category',
-      });
+    const collection = await Collection.findOne({ slug: req.params.slug, isActive: true });
     if (!collection) return res.status(404).json({ error: 'Not found' });
     const obj = collection.toObject();
-    const categoryProducts = await Product.find({category: obj.name, isActive:true}).select('name slug price comparePrice images colorGroups designMode designColors category sizes soldSizes').lean();
-    obj.products = [...new Map([...obj.products, ...categoryProducts].map(p => [String(p._id), p])).values()];
-    obj.seoMeta = buildCollectionSeo(obj, obj.products || []);
+    const compact = req.query.view === 'card';
+    const curated = obj.products || [];
+    const products = await Product.find({
+      isActive: true,
+      $or: [{ category: obj.name }, { _id: { $in: curated } }],
+    }).select(compact ? LISTING_FIELDS + ' ' + FILTER_FIELDS : FULL_FIELDS).lean();
+    // Preserve the admin's order, followed by the remaining category matches.
+    // Both sources now have the same projection, including sizes for filtering.
+    const remaining = new Map(products.map(p => [String(p._id), p]));
+    obj.products = [];
+    for (const id of curated) {
+      const key = String(id);
+      if (remaining.has(key)) {
+        obj.products.push(remaining.get(key));
+        remaining.delete(key);
+      }
+    }
+    obj.products = obj.products.concat([...remaining.values()]);
+    if (compact) obj.products = obj.products.map(collectionCard);
+    obj.seoMeta = buildCollectionSeo(obj, obj.products);
     res.json(obj);
   } catch (err) {
     res.status(500).json({ error: err.message });

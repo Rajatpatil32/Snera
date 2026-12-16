@@ -14,14 +14,17 @@ const API = axios.create({
   baseURL: API_BASE,
 });
 
-// Attach admin token to every request if present
+// Keep public reads anonymous even if an admin is signed in on this browser.
+// Only attach credentials to requests under the configured API base.
 API.interceptors.request.use(config => {
-  const token = localStorage.getItem('snera_admin_token');
-
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (!/^\/admin(?:\/|$)/i.test(window.location.pathname)) return config;
+  const base = new URL(API_BASE, window.location.origin);
+  const target = new URL(API.getUri(config), window.location.origin);
+  if (target.origin !== base.origin || !target.pathname.startsWith(base.pathname.replace(/\/$/, '') + '/')) {
+    return config;
   }
-
+  const token = localStorage.getItem('snera_admin_token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
@@ -29,12 +32,12 @@ export default API;
 
 // Helpers
 
-export const fmt = (n) =>
-  new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0
-  }).format(n);
+const inr = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0
+});
+export const fmt = (n) => inr.format(n);
 
 export const GLYPHS = ['◈', '◇', '△', '◯', '⬡', '◻', '◆'];
 

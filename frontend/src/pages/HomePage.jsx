@@ -1,3 +1,108 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import API, { getImageUrl } from '../utils/api';
+import SEOHead from '../components/SEOHead';
 import SneraLoader from '../components/SneraLoader';
-import React,{useEffect,useState} from 'react';import {Link} from 'react-router-dom';import API,{getImageUrl} from '../utils/api';import SEOHead from '../components/SEOHead';import useSEO from '../hooks/useseo';import {Rail,thumb,collectionUrl} from '../components/ApprovedCatalogue';
-export default function HomePage(){const [shelves,setShelves]=useState([]),[status,setStatus]=useState('Loading collections…'),[landings,setLandings]=useState([]),[banner,setBanner]=useState('/snera-banner.webp'),[bannerAlt,setBannerAlt]=useState('Make it yours with SNERA'),[extras,setExtras]=useState([]);useEffect(()=>{let live=true;API.get('/homepage').then(r=>{if(live){setShelves(r.data.shelves||[]);setBanner(r.data.banner);setBannerAlt(r.data.bannerAlt);setStatus('')}}).catch(()=>{if(live)setStatus('Collections temporarily unavailable.')});Promise.allSettled([API.get('/products',{params:{featured:true,limit:8}}),API.get('/products',{params:{limit:8}})]).then(rows=>{if(live)setExtras(rows.map((r,i)=>({c:{name:i?'New Arrivals':'Trending Now',slug:i?'new-arrivals':'trending',url:'/shop'},products:r.status==='fulfilled'?r.value.data.products||[]:[]})))});API.get('/collections/search-landings').then(r=>{if(live)setLandings(r.data.collections||[])}).catch(()=>{});return()=>{live=false}},[]);const title='Phone Cases, Car Frames, Fashion & Gifts India | SNERA',description='Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA.';return <div className="ap-wrap"><SEOHead title={title} description={description} url="https://snera.in/" schemas={useSEO({type:'home',pageUrl:'/',pageName:title,pageDescription:description,breadcrumbs:[{name:'Home',url:'/'}]})}/><section className="ap-home-hero"><div className="ap-hero"><Link to="/shop"><img src={banner} alt={bannerAlt} width="1954" height="805" fetchPriority="high"/></Link></div><h1 className="ap-home-title">Find your style. Make it yours.</h1><p className="ap-home-intro">Phone cases, car frames, graphic tees, personalised gifts and 3D printed creations.</p></section><section className="ap-section"><div className="ap-sh"><div><h2>Shop by category</h2><p>Jump straight to what you are looking for.</p></div></div><div className="ap-cats">{shelves.map(({c,products,featureImage})=><Link className="ap-cat" key={c.slug} to={collectionUrl(c)}>{(getImageUrl(featureImage||c.image)||thumb(products[0]))?<img src={getImageUrl(featureImage||c.image)||thumb(products[0])} alt="" loading="lazy"/>:<span className="ap-cat-placeholder">SNERA</span>}{c.name}</Link>)}</div>{status==='Loading collections…'?<SneraLoader label="Loading collections…" skeleton/>:status?<p role="alert">{status}</p>:null}</section>{shelves.filter(s=>s.products.length).map(s=><Rail key={s.c.slug} {...s}/>)}{extras.filter(s=>s.products.length).map(s=><Rail key={s.c.slug} {...s}/>)}<section className="ap-section ap-promos"><div className="ap-promo"><h3>Build your tee pair</h3><p>Explore graphic tees and choose designs that speak to you.</p><Link className="ap-btn" to="/shop">Shop tees</Link></div><div className="ap-promo"><h3>Make gifting personal</h3><p>Thoughtful combinations, personalised with names and details.</p><Link className="ap-btn" to="/custom">Explore custom gifts</Link></div></section><section className="ap-section ap-trust">{['Free shipping above ₹999','Printed on demand','Delivery options at checkout','Contact us for support'].map(t=><div key={t}>{t}</div>)}</section><section className="ap-section ap-about"><h2>Personal things should feel personal.</h2><p>From designer phone cases and miniature car frames to graphic tees, personalised gifts and 3D printed collectibles, find something that feels like you. <Link to="/about">About us →</Link></p></section><section className="ap-section ap-news"><h2>Have an idea in mind?</h2><p>Tell us what you want to personalise.</p><Link to="/custom" style={{color:'inherit',textDecoration:'underline'}}>Explore custom printing →</Link></section><div className="ap-links">{landings.map(c=><Link key={c.slug} to={collectionUrl(c)}>{c.name}</Link>)}</div></div>}
+import useSEO from '../hooks/useseo';
+import { Rail, thumb, collectionUrl } from '../components/ApprovedCatalogue';
+
+const title = 'Phone Cases, Car Frames, Fashion & Gifts India | SNERA';
+const description = 'Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA.';
+const defaultBanner = '/snera-banner.webp';
+const defaultAlt = 'Make it yours with SNERA';
+const trending = { name: 'Trending Now', slug: 'trending', url: '/shop' };
+const arrivals = { name: 'New Arrivals', slug: 'new-arrivals', url: '/shop' };
+
+export default function HomePage() {
+  const [shelves, setShelves] = useState([]);
+  const [status, setStatus] = useState('loading');
+  const [banner, setBanner] = useState(defaultBanner);
+  const [bannerAlt, setBannerAlt] = useState(defaultAlt);
+  const [featured, setFeatured] = useState([]);
+  const [latest, setLatest] = useState([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    API.get('/homepage', { params: { view: 'card' }, signal })
+      .then(({ data }) => {
+        if (signal.aborted) return;
+        setShelves(data.shelves || []);
+        setBanner(data.banner || defaultBanner);
+        setBannerAlt(data.bannerAlt || defaultAlt);
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (!signal.aborted) setStatus('error');
+      });
+
+    // Render either optional row as soon as it arrives, even if the other fails.
+    function loadRow(filters, setProducts) {
+      API.get('/products', { params: { ...filters, limit: 8, view: 'card' }, signal })
+        .then(({ data }) => {
+          if (!signal.aborted) setProducts(data.products || []);
+        })
+        .catch(() => { /* Omit unavailable rows without hiding the main catalogue. */ });
+    }
+    loadRow({ featured: true }, setFeatured);
+    loadRow({}, setLatest);
+    return () => controller.abort();
+  }, []);
+
+  const schemas = useSEO({
+    type: 'home', pageUrl: '/', pageName: title, pageDescription: description, breadcrumbs: [{ name: 'Home', url: '/' }],
+  });
+
+  return (
+    <div className="ap-wrap">
+      <SEOHead title={title} description={description} url="https://snera.in/" schemas={schemas}/>
+      <section className="ap-home-hero">
+        <div className="ap-hero">
+          <Link to="/shop"><img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/></Link>
+        </div>
+        <h1 className="ap-home-title">Find your style. Make it yours.</h1>
+        <p className="ap-home-intro">Phone cases, car frames, graphic tees, personalised gifts and 3D printed creations.</p>
+      </section>
+      <section className="ap-section">
+        <div className="ap-sh"><div><h2>Shop by category</h2><p>Jump straight to what you are looking for.</p></div></div>
+        <div className="ap-cats">
+          {shelves.map(({ c, products, featureImage }) => {
+            const photo = getImageUrl(featureImage || c.image) || thumb(products[0]);
+            return (
+              <Link className="ap-cat" key={c.slug} to={collectionUrl(c)}>
+                {photo ? <img src={photo} alt="" loading="lazy" decoding="async"/> : <span className="ap-cat-placeholder">SNERA</span>}
+                {c.name}
+              </Link>
+            );
+          })}
+        </div>
+        {status === 'loading' && <SneraLoader label="Loading collections…" skeleton/>}
+        {status === 'error' && <p role="alert">Collections temporarily unavailable.</p>}
+      </section>
+      {shelves.filter(s => s.products.length).map(s => <Rail key={s.c.slug} {...s}/>)}
+      {featured.length > 0 && <Rail c={trending} products={featured}/>}
+      {latest.length > 0 && <Rail c={arrivals} products={latest}/>}
+      <section className="ap-section ap-promos">
+        <div className="ap-promo">
+          <h3>Build your tee pair</h3><p>Explore graphic tees and choose designs that speak to you.</p>
+          <Link className="ap-btn" to="/shop">Shop tees</Link>
+        </div>
+        <div className="ap-promo">
+          <h3>Make gifting personal</h3><p>Thoughtful combinations, personalised with names and details.</p>
+          <Link className="ap-btn" to="/custom">Explore custom gifts</Link>
+        </div>
+      </section>
+      <section className="ap-section ap-trust">
+        {['Free shipping above ₹999', 'Printed on demand', 'Delivery options at checkout', 'Contact us for support'].map(t => <div key={t}>{t}</div>)}
+      </section>
+      <section className="ap-section ap-about">
+        <h2>Personal things should feel personal.</h2>
+        <p>From designer phone cases and miniature car frames to graphic tees, personalised gifts and 3D printed collectibles, find something that feels like you. <Link to="/about">About us →</Link></p>
+      </section>
+      <section className="ap-section ap-news">
+        <h2>Have an idea in mind?</h2><p>Tell us what you want to personalise.</p>
+        <Link to="/custom" style={{ color: 'inherit', textDecoration: 'underline' }}>Explore custom printing →</Link>
+      </section>
+    </div>
+  );
+}
