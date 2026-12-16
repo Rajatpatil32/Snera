@@ -72,23 +72,47 @@ test('concurrent builds share work, failures clear and completed data is never r
   assert.equal(await build(), 3);
 });
 
-test('collection sitemap includes category and direct matches in two projected queries', async t => {
+test('collection sitemap uses two lean projections for active curated and generated pages', async t => {
   const Product = deps('./models/Product');
   const Collection = deps('./models/Collection');
   const { ObjectId } = deps('mongoose').Types;
-  const productId = new ObjectId();
-  const products = [{ _id: productId, category: 'Tees' }];
+  const row = (slug, name, category, extras) => item(slug, name, { _id: new ObjectId(), category, ...extras });
+  const tee = row('tee', 'Tee', 'Tees');
+  const phone = 'Phone Cases & Accessories';
+  const products = [
+    tee,
+    ...[1, 2, 3, 4].map(n => row('phone-' + n, 'iPhone Case ' + n, phone, { updatedAt: '2025-02-0' + n })),
+    ...[1, 2, 3].map(n => row('samsung-' + n, 'Samsung Cover ' + n, phone)),
+    row('duplicate', 'Samsung Case', phone, { seo: { canonicalUrl: seo.absUrl('/product/samsung-1') } }),
+    ...[1, 2, 3, 4].map(n => row('bmw-' + n, 'BMW Frame ' + n, '3D Car Frames')),
+    row('alias', 'Old Tee', 'Aliases', { seo: { canonicalUrl: seo.absUrl('/product/tee') } }),
+    row('free', 'Free', 'Free', { price: 0 }),
+  ];
   const collections = [
-    { name: 'Mixed', slug: 'manual', products: [productId] },
+    { name: 'Mixed', slug: 'manual', products: [tee._id] },
     { name: 'Tees', slug: 'tees', products: [] },
-    { name: 'Other', slug: 'hidden', products: [new ObjectId()] },
+    { name: 'Missing', slug: 'empty', products: [new ObjectId()] },
+    { name: 'Aliases', slug: 'aliases', products: [] },
+    { name: 'Free', slug: 'free', products: [] },
+    { name: 'Hidden', slug: 'hidden', products: [tee._id], seo: { noIndex: true } },
+    { name: 'Reserved', slug: 'browse-bmw-car-frames', products: [tee._id], isActive: false },
   ];
   let reads = 0;
   for (const [model, rows] of [[Product, products], [Collection, collections]]) {
     t.mock.method(model.collection, 'find', (filter, { projection }) => {
       reads++;
-      assert.deepEqual(filter, { isActive: true, 'seo.noIndex': { $ne: true } });
-      assert.equal(projection[model === Product ? 'category' : 'products'], 1);
+      if (model === Product) {
+        assert.deepEqual(filter, { isActive: true, 'seo.noIndex': { $ne: true }, price: { $gt: 0 } });
+        for (const field of ['name', 'slug', 'category', 'price', 'sizes', 'updatedAt', 'seo.canonicalUrl']) {
+          assert.equal(projection[field], 1);
+        }
+        assert.equal(projection.images, undefined);
+      } else {
+        assert.deepEqual(filter, {});
+        for (const field of ['slug', 'name', 'isActive', 'products', 'seo.noIndex']) {
+          assert.equal(projection[field], 1);
+        }
+      }
       return { toArray: async () => rows };
     });
   }
@@ -100,5 +124,7 @@ test('collection sitemap includes category and direct matches in two projected q
   const res = await fetch('http://127.0.0.1:' + server.address().port + '/collections.xml');
   assert.equal(res.status, 200);
   assert.equal(reads, 2);
-  assert.deepEqual([...((await res.text()).matchAll(/\/collection\/([^<]+)/g))].map(m => m[1]), ['manual', 'tees']);
+  const xml = await res.text();
+  assert.deepEqual([...xml.matchAll(/\/collection\/([^<]+)/g)].map(m => m[1]), ['manual', 'tees', 'browse-iphone-cases']);
+  assert.match(xml, /browse-iphone-cases<\/loc>\s*<lastmod>2025-02-04<\/lastmod>/);
 });

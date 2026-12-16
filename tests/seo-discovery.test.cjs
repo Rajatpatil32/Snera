@@ -1,0 +1,112 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { mkdtempSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, rmSync } = require('node:fs');
+const path = require('node:path');
+const { tmpdir } = require('node:os');
+const { spawnSync } = require('node:child_process');
+const seo = require('../backend/services/seo');
+const renderer = require('../backend/services/seoRender');
+const { plan } = require('../backend/scripts/complete-product-seo');
+
+const item = i => ({
+  _id: String(i), slug: 'iphone-case-' + i, price: 549 + i, isActive: true,
+  name: 'Silicone Grip Case for iPhone ' + i, category: 'Phone Cases & Accessories',
+  description: 'A fitted case.\n\nCheck your model.', images: ['https://cdn.snera.in/images/photo-' + i + '.webp'],
+  sizes: ['Red', 'Blue'], updatedAt: '2026-10-10T01:00:00Z',
+});
+
+test('refreshes old bulk-generated copy, retaining exact model names and independent edits', () => {
+  const p = { ...item(16), name: 'Premium Silicone Case for iPhone 16 Pro Max' };
+  const products = [{ ...p, _id: 'p', slug: 'a', name: 'Premium Silicone Case for iPhone 16 Plus' }, p];
+  const { after } = plan(products).changes.find(c => c.slug === p.slug);
+  const imported = { ...p, ...after };
+  const before = JSON.stringify(imported);
+  const result = seo.buildProductSeo(imported);
+  assert.match(result.title, /iPhone 16 Pro Max/);
+  assert.match(result.description, /₹565/);
+  assert.equal(result.longDescription, seo.clean(p.description));
+  assert.equal(result.og.title, result.title);
+  assert.equal(result.manualMetadata, false);
+  assert.equal(JSON.stringify(imported), before);
+  const edited = { ...imported, seo: { ...after.seo, metaTitle: 'Custom title', ogDescription: 'Custom preview' } };
+  const updated = seo.buildProductSeo(edited);
+  assert.equal(updated.title, 'Custom title');
+  assert.equal(updated.og.description, 'Custom preview');
+  edited.seo.metaDescription = 'An editor wrote this.';
+  assert.equal(seo.buildProductSeo(edited).description, edited.seo.metaDescription);
+});
+
+test('home and shop feature only public topics and all article headings have a single title', () => {
+  const products = [11,12,13,14,15,16].map(item);
+  products[0].seo = { noIndex: true };
+  const privateCollection = { isActive: false, name: 'Private draft', slug: 'private' };
+  const blog = { slug: 'guide', title: 'Guide', content: '<h1 class="title">Another heading</h1>' };
+  const m = renderer.buildManifest(products, [privateCollection], [blog]);
+  assert.equal(m.snapshotVersion, renderer.SNAPSHOT_VERSION);
+  assert.equal(m.discovery.topics.length, 1);
+  assert.doesNotMatch(JSON.stringify(m), /Private draft/);
+  for (const url of ['/', '/shop']) assert.match(m.pages.find(p => p.path === url).body, /href="\/collection\/browse-iphone-cases"/);
+  const listing = m.pages.find(p => p.path === '/collection/browse-iphone-cases');
+  assert.doesNotMatch(listing.body, /iphone-case-11/);
+  assert.equal(listing.lastmod, '2026-10-10T01:00:00.000Z');
+  const detail = m.pages.find(p => p.path === '/product/iphone-case-12');
+  assert.match(detail.head, /rel="preload" as="image".*photo-12.webp/);
+  assert.match(detail.body, /<p>A fitted case.<\/p><p>Check your model.<\/p>/);
+  const entities = [...detail.head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(x => JSON.parse(x[1]));
+  assert.equal(entities.find(s => s['@type'] === 'WebPage').mainEntity['@id'], entities.find(s => s['@type'] === 'ProductGroup')['@id']);
+  assert.equal(m.pages.find(p => p.path === '/blog/guide').body.match(/<h1\b/g).length, 1);
+});
+
+test('first release refreshes old snapshots, preserves redirects and fails closed on incomplete data', t => {
+  const root = mkdtempSync(path.join(tmpdir(), 'snera-release-seo-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const dir of ['backend/services', 'frontend/scripts', 'frontend/build', 'frontend/public', 'frontend/src/data']) {
+    mkdirSync(path.join(root, dir), { recursive: true });
+  }
+  const write = (file, data) => writeFileSync(path.join(root, file), data);
+  const read = file => readFileSync(path.join(root, 'frontend/build', file), 'utf8');
+  copyFileSync(path.join(__dirname, '../frontend/scripts/prerender.js'), path.join(root, 'frontend/scripts/prerender.js'));
+  write('backend/services/seoRender.js', 'module.exports = require(' + JSON.stringify(require.resolve('../backend/services/seoRender')) + ');');
+  write('frontend/build/index.html', '<head></head><div id="root"><div id="boot-loader"></div></div>');
+  write('frontend/build/.htaccess', '# @@PRERENDER_RULES@@');
+  write('frontend/src/data/seoPages.js', 'export const SEO_PAGES = [], SEO_GROUPS = [];');
+  write('frontend/public/llms.txt', '# SNERA');
+  const products = [11,12,13,14].map(item);
+  const manifest = renderer.buildManifest(products, [], [{ slug: 'guide', title: 'Guide', content: 'Retain this' }]);
+  delete manifest.snapshotVersion;
+  delete manifest.discovery;
+  manifest.pages = manifest.pages.filter(p => !p.path.startsWith('/collection/'));
+  for (const page of manifest.pages) if (page.path.startsWith('/product/')) page.head = 'outdated';
+  manifest.redirects = [{ from: '/product/old', to: '/product/iphone-case-11' }];
+  manifest.gone = ['/product/removed'];
+  write('manifest.json', JSON.stringify(manifest));
+  write('products.json', JSON.stringify(products));
+  write('mock.cjs', `
+    global.fetch = async url => ({ok:true, json: async () => {
+      if (url.endsWith('/seo/manifest')) return require('./manifest.json');
+      if (url.endsWith('/collections')) return {collections: []};
+      if (!url.endsWith('/products?limit=100&page=1')) throw Error('Unexpected URL');
+      return { products: require('./products.json'), total: 4, page: 1 };
+    }});
+  `);
+  const run = () => spawnSync(process.execPath, ['--require', './mock.cjs', 'frontend/scripts/prerender.js'], {
+    cwd: root, encoding: 'utf8', timeout: 15000,
+    env: { ...process.env, PRERENDER_API_URL: 'https://example.org/api', PRERENDER_SKIP: 'false', PRERENDER_STRICT: 'true' },
+  });
+  for (let i = 0; i < 2; i++) {
+    const out = run();
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(read('_shell.html').match(/id="snera-topics"/g).length, 1);
+    assert.match(read('product/iphone-case-11.html'), /ProductGroup/);
+    assert.match(read('llms.txt'), /collection\/browse-iphone-cases/);
+    assert.match(read('sitemap.xml'), /collection\/browse-iphone-cases/);
+    assert.match(read('blog/guide.html'), /Retain this/);
+    assert.match(read('.htaccess'), /R=301/);
+    assert.match(read('.htaccess'), /\[G,L\]/);
+  }
+  write('products.json', JSON.stringify(products.slice(1)));
+  const failed = run();
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /incomplete/);
+});

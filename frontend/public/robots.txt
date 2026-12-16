@@ -1,75 +1,21 @@
-# -- SNERA robots.txt --------------------------------------------------------
-# https://snera.in/robots.txt
-
-# -- All crawlers (Google, Bing, Google Images/Shopping, AI search bots ...) ----
+# One policy for public search, image and AI crawlers. A separate allow-all
+# group would override the private-path restrictions for that crawler.
 User-agent: *
 Allow: /
-
-# Private / transactional / non-indexable routes
 Disallow: /admin
 Disallow: /checkout
 Disallow: /order-success
 Disallow: /track-order
-
-# The API is not for crawling - but the sitemaps and the Shopping feed live under it
 Disallow: /api/
 Allow: /api/sitemap
 Allow: /api/feed/google.xml
+Disallow: /_shell.html
 
-# Shop filter URLs (canonical = /shop). Product images (/uploads/, CDN) are deliberately NOT blocked.
-# Product variant links such as /product/<slug>?colour=1&size=M are NOT blocked either: the Google Shopping
-# feed links to them and Google must be able to fetch them (their canonical points to /product/<slug>).
-Disallow: /*?category=
-Disallow: /*?gender=
+# Product options and paginated listings remain crawlable. Filter and
+# internal search results carry noindex in their own page metadata.
 
-# -- AI crawlers - explicitly allowed for AI search / answer engines ----------
-User-agent: GPTBot
-Allow: /
-
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: OAI-SearchBot
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: Claude-Web
-Allow: /
-
-User-agent: anthropic-ai
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-User-agent: CCBot
-Allow: /
-
-User-agent: Bytespider
-Allow: /
-
-# -- Crawl-delay for aggressive SEO-tool bots ---------------------------------
-User-agent: SemrushBot
-Crawl-delay: 10
-
-User-agent: AhrefsBot
-Crawl-delay: 10
-
-User-agent: MJ12bot
-Crawl-delay: 10
-
-# -- Block known bad bots -----------------------------------------------------
 User-agent: DotBot
-Disallow: /
-
 User-agent: BLEXBot
 Disallow: /
 
-# -- Sitemap -------------------------------------------------------------------
-# Written at build time by scripts/prerender.js (lists every page that was pre-rendered).
 Sitemap: https://snera.in/sitemap.xml

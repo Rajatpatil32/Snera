@@ -20,7 +20,7 @@ const PRODUCT_FIELDS = 'name slug slugHistory category gender price comparePrice
 const manifest = shareBuild(async () => {
   const [products, collections, blogs] = await Promise.all([
     Product.find({}).select(PRODUCT_FIELDS).sort({ createdAt: -1 }).lean(),
-    Collection.find({ isActive: true }).select('name slug description image seo products displayOrder group updatedAt').sort({ displayOrder: 1, name: 1 }).lean(),
+    Collection.find({}).select('isActive name slug description image seo products displayOrder group updatedAt').sort({ displayOrder: 1, name: 1 }).lean(),
     Blog.find({ isPublished: true }).select('title slug excerpt content featuredImage category author readTime seo publishedAt createdAt updatedAt isPublished').sort({ publishedAt: -1 }).lean(),
   ]);
   return JSON.stringify(buildManifest(products, collections, blogs));

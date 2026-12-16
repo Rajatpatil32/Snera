@@ -35,12 +35,18 @@ function googleCategory(product) {
 
 const tag = (name, value) => (value === null || value === undefined || value === '' ? '' : `<g:${name}>${xmlEscape(value)}</g:${name}>`);
 
+function variantOption(name, value) {
+  return `<g:variant_option>${tag('name', name)}${tag('value', value)}</g:variant_option>`;
+}
+
 function buildItems(product) {
   const base = seo.productDetails(product);
   const { variants, colours, name } = base;
-  const id = String(product._id);
+  const id = String(product._id || product.slug);
+  const varyingSizes = new Set(base.options.priced.map(v => v.size)).size > 1;
+  const varyingColours = new Set(base.options.priced.map(v => v.colour)).size > 1;
   const gender = product.gender === 'Men' ? 'male' : product.gender === 'Women' ? 'female' : 'unisex';
-  const description = xmlEscape(seo.safeSlice(seo.clean(product.description) || base.description, 5000));
+  const description = xmlEscape(seo.safeSlice(seo.clean(base.original) || base.description, 5000));
   const category = googleCategory(product);
   const apparel = seo.isApparel(product); // gender / age_group only make sense for clothing
   const items = [];
@@ -62,12 +68,14 @@ function buildItems(product) {
     const imageTags = galleries.get(v.colourIndex);
     if (!imageTags) { problems.push(`${v.sku}: no https image`); continue; }
 
-    const qs = [];
-    if (v.colourIndex != null && colours.length > 1) qs.push(`colour=${v.colourIndex}`);
-    if (v.size) qs.push(`size=${encodeURIComponent(v.size)}`);
-    const link = `${base.url}${qs.length ? `?${qs.join('&')}` : ''}`;
+    const link = seo.variantUrl(base.url, v, colours.length, variants.length);
+    const option = varyingSizes ? seo.clean(v.size) : seo.optionLabel(v.size);
+    const title = seo.safeSlice([name, v.colour, option].filter(Boolean).join(' – '), 150);
 
-    const title = seo.safeSlice([name, v.colour, v.size === 'Standard' ? null : v.size].filter(Boolean).join(' – '), 150);
+    // Phone models and other selectable options aren't clothing sizes.
+    const attributes = [];
+    if (varyingColours && v.colour) attributes.push(variantOption('Color', v.colour));
+    if (varyingSizes && option) attributes.push(variantOption(apparel ? 'Size' : 'Option', option));
 
     const onSale = v.comparePrice && v.comparePrice > v.price;
     items.push(`
@@ -83,9 +91,9 @@ function buildItems(product) {
       ${tag('brand', seo.BRAND)}
       ${tag('condition', 'new')}
       ${tag('identifier_exists', 'no')}
-      ${tag('item_group_id', apparel && variants.length > 1 ? id : '')}
-      ${apparel ? tag('color', v.colour) : ''}
-      ${apparel ? tag('size', v.size) : ''}
+      ${attributes.length ? tag('item_group_id', id) + tag('item_group_title', seo.safeSlice(name, 150)) + attributes.join('') : ''}
+      ${tag('color', v.colour)}
+      ${apparel ? tag('size', option) : ''}
       ${apparel ? tag('gender', gender) : ''}
       ${apparel ? tag('age_group', 'adult') : ''}
       ${tag('material', seo.clean(product.fabric))}
@@ -104,6 +112,7 @@ function buildGoogleFeed(products) {
   for (const p of products) {
     if (p.isActive === false || p.seo?.noIndex || !p.slug || !Number.isFinite(Number(p.price)) || !(Number(p.price) > 0)) { skipped.push({ id: String(p._id), reason: 'missing slug or price' }); continue; }
     if (seo.resolveCanonical(p, {activeSlugs}) !== seo.absUrl(seo.productPath(p.slug))) { skipped.push({id:String(p._id),reason:'alternate canonical'}); continue; }
+    if (!seo.clean(p.name)) { skipped.push({ id: String(p._id), reason: 'missing name' }); continue; }
     const { items, problems } = buildItems(p);
     all.push(...items);
     problems.forEach((reason) => skipped.push({ id: String(p._id), reason }));

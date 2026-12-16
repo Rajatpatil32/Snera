@@ -1,25 +1,15 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 
-/**
- * SEOHead — renders all meta tags and structured data for a page.
- *
- * Changes made:
- *  - Removed the inline productSchema builder that was duplicating what useseo.js already builds.
- *    Previously, a product page emitted TWO Product JSON-LD blocks (one from here, one from useSEO).
- *    Now SEOHead only renders schemas passed in via the `schemas` prop (built by useSEO hook).
- *  - breadcrumbSchema builder also removed from here for same reason — useSEO handles it.
- *  - All other meta tag behaviour is unchanged.
- */
 export default function SEOHead({
-  title = 'SNERA — Premium Essentials',
-  description = 'Premium essentials crafted for those who believe the quietest statement is often the loudest. Shop SNERA — minimal, timeless fashion.',
+  title = 'SNERA',
+  description = 'Shop phone cases, 3D car frames, T-shirts and personalised gifts from SNERA in India.',
   image = 'https://snera.in/images/og-share.jpg',
   url = 'https://snera.in',
   noindex = false,                       // used by Checkout / Order success / Track order
   canonical: canonicalOverride = null,
   product = null,    // kept for og:type + product price meta only (NOT for schema generation)
-  schemas = [],      // all JSON-LD comes from useSEO hook, not built here
+  schemas = [],
 }) {
   const fullTitle = title.includes('SNERA') ? title : `${title} — SNERA`;
 
@@ -45,7 +35,7 @@ export default function SEOHead({
         name="robots"
         content={noIndex
           ? 'noindex, nofollow'
-          : 'index, follow, max-image-preview:large, max-snippet:-1'
+          : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
         }
       />
 
@@ -57,8 +47,7 @@ export default function SEOHead({
       <meta property="og:title"        content={ogTitle} />
       <meta property="og:description"  content={ogDescription} />
       <meta property="og:image"        content={image} />
-      
-      
+
       <meta property="og:image:alt"    content={ogTitle} />
       <meta property="og:url"          content={canonical} />
       <meta property="og:site_name"    content="SNERA" />

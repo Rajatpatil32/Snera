@@ -3,19 +3,8 @@ import { Link } from 'react-router-dom';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
 
-/**
- * AboutPage — /about
- *
- * This page exists primarily to give Google a clear, crawlable, text-rich
- * page that unambiguously associates the entity "SNERA" with:
- *   - snera.in (the official website)
- *   - a fashion brand (not SNERA Infotech, SNERA Build Craft, etc.)
- *   - India
- *   - Instagram: instagram.com/snera.store
- *
- * Every heading and paragraph on this page is written to reinforce
- * those entity signals. Do not make this page generic.
- */
+const title = 'About SNERA | Personalised Gifts, Phone Cases & Apparel';
+const description = 'SNERA is an Indian online store for phone cases, 3D car frames, graphic T-shirts and personalised gifts. Order at snera.in for delivery across India.';
 
 export default function AboutPage() {
   useEffect(() => { window.scrollTo(0, 0); }, []);
@@ -24,9 +13,8 @@ export default function AboutPage() {
     type: 'webpage',
     webPageType: 'AboutPage',
     pageUrl: '/about',
-    pageName: 'About SNERA | Indian Fashion Brand — snera.in',
-    pageDescription: 'SNERA is an Indian fashion brand founded in 2026. We design and sell premium minimal essentials for men and women exclusively at snera.in.',
-    datePublished: '2026-01-01',
+    pageName: title,
+    pageDescription: description,
     breadcrumbs: [
       { name: 'Home', url: '/' },
       { name: 'About SNERA', url: '/about' },
@@ -36,8 +24,8 @@ export default function AboutPage() {
   return (
     <>
       <SEOHead
-        title="About SNERA | Indian Fashion Brand — snera.in"
-        description="SNERA is an Indian fashion brand founded in 2026. We design and sell premium minimal essentials for men and women exclusively at snera.in."
+        title={title}
+        description={description}
         url="https://snera.in/about"
         schemas={schemas}
       />
@@ -55,14 +43,10 @@ export default function AboutPage() {
             fontSize: 'clamp(2rem,5vw,3.5rem)', lineHeight: 1.1,
             letterSpacing: '-.02em', marginBottom: '1.5rem',
           }}>
-            SNERA is an Indian fashion brand.<br />
-            <em style={{ fontStyle: 'italic', color: 'var(--accent)' }}>This is our story.</em>
+            About SNERA
           </h1>
           <p style={{ fontSize: '.9rem', color: 'var(--stone2)', lineHeight: 1.85, maxWidth: '55ch' }}>
-            SNERA (snera.in) is a premium minimal fashion brand founded in India in 2026.
-            We design and sell essentials for men and women — clothing that is quiet in
-            appearance but deliberate in craft. Every SNERA product is made to last,
-            not to trend.
+            {description}
           </p>
         </div>
       </section>
@@ -75,21 +59,18 @@ export default function AboutPage() {
             fontSize: 'clamp(1.5rem,3.5vw,2.4rem)', letterSpacing: '-.01em',
             marginBottom: '1.25rem',
           }}>
-            What is SNERA?
+            What can you personalise?
           </h2>
           <p style={{ fontSize: '.88rem', color: 'var(--stone2)', lineHeight: 1.85, marginBottom: '1rem' }}>
-            <strong style={{ color: 'var(--ink)', fontWeight: 600 }}>SNERA is an Indian fashion brand</strong> — not
-            a tech company, not a construction firm, not a boutique by another name.
-            SNERA designs and sells clothing: tops, bottoms, outerwear, and accessories for
-            men and women across India.
+            Some designs let you add a name, a photograph or your own artwork. Open the
+            product to check which details you can change, or explore <Link to="/custom">custom printing</Link>.
           </p>
           <p style={{ fontSize: '.88rem', color: 'var(--stone2)', lineHeight: 1.85, marginBottom: '1rem' }}>
-            The official SNERA website is <a href="https://snera.in" style={{ color: 'var(--ink)', fontWeight: 500 }}>snera.in</a>.
-            All SNERA products are available exclusively at snera.in. SNERA does not
-            operate physical retail stores.
+            For a phone case, check the exact model in your phone settings before choosing the case.
+            For a T-shirt, compare a garment you already own with our <Link to="/size-guide">size guide</Link>.
           </p>
           <p style={{ fontSize: '.88rem', color: 'var(--stone2)', lineHeight: 1.85 }}>
-            SNERA on Instagram:{' '}
+            Follow SNERA on Instagram{' '}
             <a
               href="https://www.instagram.com/snera.store/"
               target="_blank"
@@ -110,20 +91,14 @@ export default function AboutPage() {
             fontSize: 'clamp(1.5rem,3.5vw,2.4rem)', letterSpacing: '-.01em',
             marginBottom: '1.25rem',
           }}>
-            The SNERA philosophy
+            Delivery and help with an order
           </h2>
           <p style={{ fontSize: '.88rem', color: 'var(--stone2)', lineHeight: 1.85, marginBottom: '1rem' }}>
-            SNERA was built on one idea: that the quietest statement is often the loudest.
-            We don't design for trends. We design wardrobe pillars — pieces that exist across
-            seasons and outlast the impulse that bought them.
-          </p>
-          <p style={{ fontSize: '.88rem', color: 'var(--stone2)', lineHeight: 1.85, marginBottom: '1rem' }}>
-            Every SNERA garment is sourced from premium fabrics and cut with intentional
-            simplicity. Minimal detailing. Clean lines. Consistent fit. These are the
-            principles that define every piece in the SNERA collection.
+            Prices are listed in Indian rupees. Check our <Link to="/shipping-policy">shipping policy</Link> for
+            delivery estimates and the <Link to="/refund-policy">return policy</Link> for exclusions on personalised items.
           </p>
           <p style={{ fontSize: '.88rem', color: 'var(--stone2)', lineHeight: 1.85 }}>
-            <em>"Wear less. Mean more."</em> — SNERA
+            Email <a href="mailto:contact@snera.in">contact@snera.in</a> with the product link or your order number so we can help.
           </p>
         </div>
       </section>
@@ -141,12 +116,12 @@ export default function AboutPage() {
           <dl style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }} className="about-dl">
             {[
               ['Brand name', 'SNERA'],
-              ['Type', 'Indian fashion brand'],
+              ['Type', 'Online store'],
               ['Founded', '2026'],
               ['Country', 'India'],
               ['Official website', 'snera.in'],
               ['Instagram', '@snera.store'],
-              ['Products', 'Tops, Bottoms, Outerwear, Accessories'],
+              ['Products', 'Phone cases, 3D car frames, graphic tees and gifts'],
               ['Ships to', 'All of India'],
             ].map(([k, v]) => (
               <div key={k} style={{ padding: '1.25rem', border: '1px solid var(--sand)' }}>
@@ -167,7 +142,7 @@ export default function AboutPage() {
       </section>
 
       <style>{`
-        .about-dl { @media(max-width:600px) { grid-template-columns: 1fr !important; } }
+        @media (max-width:600px) { .about-dl { grid-template-columns: 1fr !important; } }
       `}</style>
     </>
   );

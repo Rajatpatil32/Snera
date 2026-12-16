@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, Navigate, useSearchParams, useLocation } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
 import SEOHead from '../components/SEOHead';
+import { Card } from '../components/ApprovedCatalogue';
 import { isGiftItem } from '../utils/giftItems';
 import useSEO from '../hooks/useseo';
 import { useCart } from '../context/CartContext';
@@ -22,6 +23,7 @@ function ProductRoute({ slug }) {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    window.scrollTo(0, 0);
     API.get(`/products/${encodeURIComponent(slug)}`, { signal })
       .then(({ data }) => {
         if (signal.aborted) return;
@@ -81,19 +83,30 @@ function availableSize(product, index, preferred) {
   return choices.find(s => !sold.includes(s)) || '';
 }
 
+// Merchant links identify a specific offer. A sold-out offer must stay selected
+// until the visitor chooses another one. Invalid links use the normal defaults.
+function linkedChoice(product, colour, size) {
+  const groups = product.colorGroups || [];
+  const index = Number(colour);
+  const validColour = colour !== null && String(index) === colour && Number.isInteger(index) && !!groups[index];
+  const chosen = validColour ? index : Math.max(0, groups.findIndex(g => g.isDefault));
+  const validSize = (validColour || colour === null) && product.sizes?.includes(size);
+  if (validSize) return { colour: chosen, size };
+  const preferred = availableSize(product, chosen);
+  if (!validColour && !preferred && product.sizes?.length) {
+    const other = groups.findIndex((_, i) => availableSize(product, i));
+    if (other >= 0) return { colour: other, size: availableSize(product, other) };
+  }
+  return { colour: chosen, size: preferred };
+}
+
 function ProductView({ product, colour, size }) {
   const { dispatch, toast } = useCart();
-  const [activeColour, setActiveColour] = useState(() => {
-    const groups = product.colorGroups || [];
-    const index = Number(colour);
-    if (colour && Number.isInteger(index) && groups[index]) return index;
-    return Math.max(0, groups.findIndex(g => g.isDefault));
-  });
+  const [choice, setChoice] = useState(() => linkedChoice(product, colour, size));
+  const { colour: activeColour, size: selSize } = choice;
   const [activeImg, setActiveImg] = useState(0);
-  const [selSize, setSelSize] = useState(() => availableSize(product, activeColour, size));
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
-  const [openFaq, setOpenFaq] = useState(null);
 
   useEffect(() => {
     if (!added) return;
@@ -102,9 +115,15 @@ function ProductView({ product, colour, size }) {
   }, [added]);
 
   const handleColourSwitch = (i) => {
-    setActiveColour(i);
+    if (activeColour === i) return;
+    setChoice({ colour: i, size: availableSize(product, i, selSize) });
     setActiveImg(0);
-    setSelSize(availableSize(product, i));
+    setAdded(false);
+  };
+
+  const setSelSize = nextSize => {
+    setChoice({ colour: activeColour, size: nextSize });
+    setAdded(false);
   };
 
   // ── Derive active images & sold-out sizes ──────────────────────────────────
@@ -116,14 +135,16 @@ function ProductView({ product, colour, size }) {
   const isSold = (sz) => soldSizes.includes(sz);
   const requiresSize = (product.sizes || []).length > 0; // some gift items have no size/variant at all
 
-  // ── Size-based price add-on (e.g. XL/XXL cost more than the base price) ────
-  const sizeExtra   = (sz) => (product.sizePricing || []).find(sp => sp.size === sz)?.extraPrice || 0;
-  const finalPrice  = product.price + sizeExtra(selSize);
-  const finalCompare = product.comparePrice ? product.comparePrice + sizeExtra(selSize) : null;
+  const unavailable = product.seoMeta?.inStock === false || (requiresSize && (!selSize || isSold(selSize)));
+  const optionLabel = ["Phone Cases & Accessories", "3D Car Frames"].includes(product.category) ? 'Choose option' : 'Size';
+  const sizeExtra = sz => Number(product.sizePricing?.find(row => row.size === sz)?.extraPrice) || 0;
+  const adjusted = price => Math.round((Number(price) + sizeExtra(selSize)) * 100) / 100;
+  const finalPrice = adjusted(product.price);
+  const finalCompare = Number(product.comparePrice) > Number(product.price) ? adjusted(product.comparePrice) : null;
 
   // ── Add to cart ────────────────────────────────────────────────────────────
   const addToCart = () => {
-    if (requiresSize && (!selSize || isSold(selSize))) return;
+    if (unavailable) return;
     dispatch({
       type: 'ADD',
       payload: {
@@ -147,41 +168,39 @@ function ProductView({ product, colour, size }) {
   // The API returns `seoMeta` (generated server-side from the real product data — the same
   // values baked into the prerendered HTML). Fallbacks keep older API versions working.
   const sm = product.seoMeta;
+  const description = sm?.longDescription || product.description || '';
+  const paragraphs = description.split(/[━─]{3,}|\n+/).map(text => text.trim()).filter(Boolean);
+  const facts = sm?.facts || [
+    { label: 'Fabric', value: product.fabric },
+    { label: 'Care', value: product.careInstructions },
+  ].filter(f => f.value);
+  const faq = sm?.faq || [];
+  const related = product.relatedProducts || [];
 
   const crumbs = sm?.breadcrumbs || [
     { name: 'Home', url: '/' },
     { name: 'Shop', url: '/shop' },
-    { name: product.category, url: `/shop?category=${encodeURIComponent(product.category)}` },
     { name: product.name, url: `/product/${product.slug}` },
   ];
 
-  const seoTitle = sm?.title || product.seo?.metaTitle
-    || `Buy ${product.name} Online | ${product.category} | SNERA`;
-
+  const seoTitle = sm?.title || product.seo?.metaTitle || `${product.name} | SNERA`;
   const metaDescription = sm?.description || product.seo?.metaDescription
-    || (product.description
-      ? `Buy ${product.name} online at SNERA. ${product.description.slice(0, 100)}. ${product.fabric ? `Made from ${product.fabric}. ` : ''}Free shipping above ₹999.`
-      : `Buy ${product.name} online at SNERA — premium Indian fashion. ${product.fabric ? `Made from ${product.fabric}. ` : ''}Available in ${(product.sizes || []).join(', ')}. Free shipping above ₹999.`);
-
-  const ogImg = sm?.og?.image || (() => {
-    const imgs = (product.colorGroups?.find(g => g.isDefault) || product.colorGroups?.[0])?.images || product.images || [];
-    return imgs[0] ? (imgs[0].startsWith('http') ? imgs[0] : `https://snera.in${imgs[0]}`) : 'https://snera.in/images/og-share.jpg';
-  })();
+    || description.slice(0, 160) || `${product.name} | ${fmt(finalPrice)} | SNERA`;
+  const ogImg = sm?.og?.image || getImageUrl(images[0]) || 'https://snera.in/images/og-image.jpg';
 
   // Alt text: admin override / generated text from the server, with the old text as fallback.
   const altFor = (src, fallback) => sm?.images?.find(i => i.url === getImageUrl(src))?.alt || fallback;
 
   // SEOHead only receives the values the server already validated (never the raw canonical override).
   const headProduct = sm
-    ? { price: product.price, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og?.title, ogDescription: sm.og?.description } }
-    : product;
+    ? { price: finalPrice, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og?.title, ogDescription: sm.og?.description } }
+    : { ...product, price: finalPrice };
 
   // Keep product JSON-LD in sync with the server-generated metadata.
   const schemas = useSEO({
     type: 'product',
     product,
     productJsonLd: sm?.jsonLd?.product,
-    faqJsonLd: sm?.jsonLd?.faq,
     breadcrumbs: crumbs,
     pageUrl: `/product/${product.slug}`,
     pageName: seoTitle,
@@ -197,7 +216,7 @@ function ProductView({ product, colour, size }) {
         description={metaDescription}
         url={`https://snera.in/product/${product.slug}`}
         canonical={sm?.canonical}
-        noindex={sm ? !sm.indexable : false}
+        noindex={sm?.indexable === false}
         image={ogImg}
         product={headProduct}
         schemas={schemas}
@@ -205,12 +224,12 @@ function ProductView({ product, colour, size }) {
 
       <div style={{ paddingTop:'var(--nav-h)' }}>
         <div className="container" style={{ paddingTop:'.75rem' }}>
-          <nav className="breadcrumb" aria-label="Breadcrumb">
+          <nav className="breadcrumb" aria-label="Breadcrumb" style={{ flexWrap: 'wrap', overflowWrap: 'anywhere' }}>
             {crumbs.map((c, i) => (
               <React.Fragment key={c.url + i}>
-                {i > 0 && <span>/</span>}
+                {i > 0 && <span aria-hidden="true">/</span>}
                 {i === crumbs.length - 1
-                  ? <span style={{ color:'var(--ink)' }}>{c.name}</span>
+                  ? <span aria-current="page" style={{ color:'var(--ink)' }}>{c.name}</span>
                   : <Link to={c.url}>{c.name}</Link>}
               </React.Fragment>
             ))}
@@ -218,7 +237,7 @@ function ProductView({ product, colour, size }) {
         </div>
 
         <div className="container" style={{ paddingBottom:'5rem' }}>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'clamp(2rem,5vw,5rem)', alignItems:'start' }}>
+          <div className="snera-product-layout">
 
             {/* ── LEFT: images ── */}
             <div>
@@ -229,7 +248,7 @@ function ProductView({ product, colour, size }) {
                     src={getImageUrl(images[activeImg])}
                     alt={altFor(images[activeImg], `${product.name}${activeGroup ? ` — ${activeGroup.name}` : ''} view ${activeImg+1}`)}
                     width="900" height="1200"
-                    fetchpriority="high" decoding="async"
+                    fetchpriority="high" loading="eager" decoding="async"
                     style={{ width:'100%', height:'100%', objectFit:'cover' }}
                   />
                 ) : (
@@ -276,15 +295,15 @@ function ProductView({ product, colour, size }) {
             {/* ── RIGHT: info ── */}
             <div style={{ display:'flex', flexDirection:'column', gap:'1.15rem', paddingTop:'1rem' }}>
               <div style={{ fontSize:'.58rem', letterSpacing:'.22em', textTransform:'uppercase', color:'var(--stone)' }}>
-                {product.category} · {product.gender}
+                {[product.category, product.gender !== 'Unisex' && product.gender].filter(Boolean).join(' · ')}
               </div>
 
               <h1 style={{ fontFamily:'var(--serif)', fontWeight:300, fontSize:'clamp(1.5rem,3vw,2.5rem)', lineHeight:1.15, letterSpacing:'-.01em' }}>
-                {product.name}
+                {sm?.h1 || product.name}
               </h1>
 
               {/* Price */}
-              <div style={{ display:'flex', alignItems:'center', gap:'.9rem' }}>
+              <div aria-live="polite" style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'.9rem' }}>
                 <span style={{ fontSize:'1.2rem', fontWeight:500 }}>{fmt(finalPrice)}</span>
                 {finalCompare && (
                   <span style={{ fontSize:'.9rem', color:'var(--stone)', textDecoration:'line-through' }}>{fmt(finalCompare)}</span>
@@ -297,25 +316,11 @@ function ProductView({ product, colour, size }) {
               </div>
               {sizeExtra(selSize) > 0 && (
                 <p style={{ fontSize:'.68rem', color:'var(--stone2)', marginTop:'-.7rem' }}>
-                  Includes +{fmt(sizeExtra(selSize))} for size {selSize}
+                  Includes +{fmt(sizeExtra(selSize))} for {selSize}
                 </p>
               )}
 
               <div style={{ height:1, background:'var(--sand)' }}/>
-
-              <p style={{ fontSize:'.85rem', color:'var(--stone2)', lineHeight:1.8 }}>{product.description}</p>
-
-              {/* Product details — generated from the product's data and the policy pages (same text as the pre-rendered HTML) */}
-              {sm?.facts?.length > 0 && (
-                <dl style={{ margin:'1.25rem 0 0', display:'grid', gridTemplateColumns:'max-content 1fr', gap:'.45rem 1.1rem', fontSize:'.78rem', lineHeight:1.6 }}>
-                  {sm.facts.map(f => (
-                    <React.Fragment key={f.label}>
-                      <dt style={{ color:'var(--stone)', textTransform:'uppercase', letterSpacing:'.1em', fontSize:'.62rem', paddingTop:'.15rem' }}>{f.label}</dt>
-                      <dd style={{ margin:0, color:'var(--stone2)' }}>{f.value}</dd>
-                    </React.Fragment>
-                  ))}
-                </dl>
-              )}
 
               {/* ── Colour picker ── */}
               {hasGroups && product.colorGroups.length > 0 && (
@@ -334,6 +339,7 @@ function ProductView({ product, colour, size }) {
                         key={i}
                         type="button"
                         onClick={() => handleColourSwitch(i)}
+                        aria-pressed={i === activeColour}
                         title={g.name}
                         aria-label={`${g.name}${i===activeColour?' (selected)':''}`}
                         style={{
@@ -361,7 +367,18 @@ function ProductView({ product, colour, size }) {
               {/* ── Size picker (only for products that actually have sizes/variants) ── */}
               {requiresSize && (
               <div>
-                <div style={{ fontSize:'.6rem', letterSpacing:'.18em', textTransform:'uppercase', color:'var(--stone)', marginBottom:'.6rem' }}>{["Phone Cases & Accessories", "3D Car Frames"].includes(product.category) ? "Choose option" : "Size"}</div>
+                <div style={{ fontSize:'.6rem', letterSpacing:'.18em', textTransform:'uppercase', color:'var(--stone)', marginBottom:'.6rem' }}>{optionLabel}</div>
+                {product.sizes.length > 12 ? (
+                  <select aria-label={optionLabel} value={selSize} onChange={e => setSelSize(e.target.value)}
+                    style={{ width:'100%', padding:'.75rem', border:'1px solid var(--sand)', background:'var(--card)', color:'var(--ink)' }}>
+                    {!selSize && <option disabled value="">Out of stock</option>}
+                    {product.sizes.map(sz => (
+                      <option key={sz} disabled={isSold(sz)} value={sz}>
+                        {sz}{sizeExtra(sz) > 0 ? ` (+${fmt(sizeExtra(sz))})` : ''}{isSold(sz) ? ' — Out of stock' : ''}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
                 <div style={{ display:'flex', gap:'.45rem', flexWrap:'wrap' }}>
                   {(product.sizes || []).map(sz => {
                     const extra = sizeExtra(sz);
@@ -371,8 +388,9 @@ function ProductView({ product, colour, size }) {
                         type="button"
                         onClick={() => !isSold(sz) && setSelSize(sz)}
                         disabled={isSold(sz)}
+                        aria-pressed={selSize === sz}
                         style={{
-                          minWidth:42, height:42, padding:'0 .5rem', border:'1px solid',
+                          minWidth:42, minHeight:42, maxWidth:'100%', padding:'.4rem .5rem', border:'1px solid',
                           fontSize:'.7rem', fontWeight:500, letterSpacing:'.04em',
                           display:'flex', alignItems:'center', justifyContent:'center',
                           cursor: isSold(sz) ? 'not-allowed' : 'pointer',
@@ -395,9 +413,13 @@ function ProductView({ product, colour, size }) {
                     );
                   })}
                 </div>
-                {!selSize && <p style={{ fontSize:'.68rem', color:'var(--accent)', marginTop:'.4rem' }}>Please select a size</p>}
+                )}
               </div>
               )}
+
+              <p role="status" style={{ fontSize:'.82rem', margin:0, color:'var(--accent)' }}>
+                {unavailable ? (selSize ? `${selSize} is out of stock` : 'Out of stock') : 'In stock'}
+              </p>
 
               {/* Customised gifts: set expectations before the buyer reaches checkout */}
               {(sm ? sm.customisable : isGiftItem(product)) && (
@@ -417,15 +439,15 @@ function ProductView({ product, colour, size }) {
                 <button
                   type="button"
                   onClick={addToCart}
-                  disabled={requiresSize && !selSize}
+                  disabled={unavailable}
                   style={{
                     flex:1, padding:'.95rem',
-                    background: added ? 'var(--success)' : (!requiresSize || selSize) ? 'var(--ink)' : 'var(--sand)',
+                    background: added ? 'var(--success)' : !unavailable ? 'var(--ink)' : 'var(--sand)',
                     color:'var(--white)',
                     fontFamily:'var(--sans)', fontSize:'.68rem', fontWeight:500, letterSpacing:'.2em', textTransform:'uppercase',
-                    border:`1px solid ${added ? 'var(--success)' : (!requiresSize || selSize) ? 'var(--ink)' : 'var(--sand)'}`,
+                    border:`1px solid ${added ? 'var(--success)' : !unavailable ? 'var(--ink)' : 'var(--sand)'}`,
                     display:'flex', alignItems:'center', justifyContent:'center', gap:'.6rem',
-                    cursor: (!requiresSize || selSize) ? 'pointer' : 'not-allowed',
+                    cursor: !unavailable ? 'pointer' : 'not-allowed',
                     transition:'all var(--t)',
                   }}
                 >
@@ -433,121 +455,67 @@ function ProductView({ product, colour, size }) {
                 </button>
               </div>
 
-              {/* Meta */}
-              <div style={{ height:1, background:'var(--sand)' }}/>
-              <div style={{ display:'flex', gap:'1.75rem', flexWrap:'wrap' }}>
-                {[
-                  { i:<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>, t:'Ships in 24 hrs' },
-                  { i:<><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></>, t:'2-day return' },
-                  { i:<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></>, t:'Secure checkout' },
-                ].map(({ i, t }) => (
-                  <div key={t} style={{ fontSize:'.7rem', color:'var(--stone2)', display:'flex', alignItems:'center', gap:'.38rem' }}>
-                    <svg viewBox="0 0 24 24" style={{ width:13, height:13, stroke:'currentColor', fill:'none', strokeWidth:1.5, flexShrink:0 }}>{i}</svg>
-                    {t}
-                  </div>
-                ))}
+              <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
+                <Link to="/shipping-policy">Shipping policy</Link>
+                <Link to="/refund-policy">Refund policy</Link>
+                {optionLabel === 'Size' && requiresSize && <Link to="/size-guide">Size guide</Link>}
               </div>
-
-              {/* Fabric / care */}
-              {(product.fabric || product.careInstructions) && (
-                <>
-                  <div style={{ height:1, background:'var(--sand)' }}/>
-                  {product.fabric          && <div style={{ fontSize:'.78rem', color:'var(--stone2)' }}><strong style={{ color:'var(--ink)', fontWeight:500 }}>Fabric:</strong> {product.fabric}</div>}
-                  {product.careInstructions && <div style={{ fontSize:'.78rem', color:'var(--stone2)' }}><strong style={{ color:'var(--ink)', fontWeight:500 }}>Care:</strong> {product.careInstructions}</div>}
-                </>
-              )}
             </div>
           </div>
+
+          {(paragraphs.length > 0 || facts.length > 0) && (
+            <section className="snera-product-info" aria-labelledby="product-details">
+              <h2 id="product-details">About this product</h2>
+              {paragraphs.map((text, i) => <p key={i} className="product-desc">{text}</p>)}
+              {facts.length > 0 && (
+                <dl>
+                  {facts.map(({ label, value }) => (
+                    <React.Fragment key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </React.Fragment>
+                  ))}
+                </dl>
+              )}
+            </section>
+          )}
+
+          {faq.length > 0 && (
+            <section className="snera-product-info" aria-labelledby="product-faq">
+              <h2 id="product-faq">Frequently asked questions</h2>
+              {faq.map(({ q, a }) => (
+                <details key={q}>
+                  <summary>{q}</summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+            </section>
+          )}
+
+          {related.length > 0 && (
+            <section className="ap-section" aria-labelledby="related-products">
+              <div className="ap-sh"><h2 id="related-products">More from SNERA</h2></div>
+              <div className="ap-grid">
+                {related.map(item => <Card key={item.slug} p={item}/>)}
+              </div>
+            </section>
+          )}
         </div>
       </div>
 
-      {/* ── FAQ ──────────────────────────────────────────────────────────── */}
-      <section style={{ borderTop: '1px solid var(--sand)', padding: 'clamp(3rem,6vw,5rem) 0' }}>
-        <div className="container" style={{ maxWidth: 760 }}>
-          <span className="label" style={{ marginBottom: '.75rem', display: 'block' }}>FAQs</span>
-          <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 'clamp(1.4rem,3vw,2rem)', letterSpacing: '-.01em', marginBottom: '2rem' }}>
-            Common questions
-          </h2>
-
-          {(sm?.faq || [
-            {
-              q: `What sizes are available for ${product.name}?`,
-              a: product.sizes?.length
-                ? `${product.name} is available in sizes: ${product.sizes.join(', ')}. If you're between sizes, we recommend sizing up.`
-                : 'Please check the size picker above for available sizes.',
-            },
-            {
-              q: `What is the fabric of ${product.name}?`,
-              a: product.fabric
-                ? `${product.name} is made from ${product.fabric}. We use premium fabrics for lasting comfort.`
-                : 'Fabric details are listed in the product description above.',
-            },
-            {
-              q: 'Can I customize or design my own t-shirt on SNERA?',
-              a: 'Yes — SNERA offers customizable t-shirts. You can upload your own design or artwork, choose placement, size, and premium 220 GSM cotton color, and we print and deliver it across India.',
-            },
-            {
-              q: 'What is your return policy?',
-              a: 'We accept returns within 7 days of delivery on eligible items in original, unused condition. Refunds are processed within 5–7 business days. Sale and customised items are not eligible.',
-            },
-            {
-              q: 'How long does delivery take?',
-              a: 'Orders are dispatched within 24–48 hours. Standard delivery takes 5–7 business days. Express delivery (2–3 days) is available at checkout.',
-            },
-            {
-              q: 'What payment methods are accepted?',
-              a: 'We accept all major credit/debit cards, UPI, net banking, and wallets via Razorpay. All transactions are secured.',
-            },
-            {
-              q: 'Can I exchange for a different size?',
-              a: 'Yes — exchanges for a different size are accepted within 7 days of delivery. Contact us at contact@snera.in to initiate.',
-            },
-          ]).map(({ q, a }, i) => (
-            <div
-              key={i}
-              itemScope
-              itemType="https://schema.org/Question"
-              style={{ borderBottom: '1px solid var(--sand)' }}
-            >
-              <button
-                type="button"
-                onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                aria-expanded={openFaq === i}
-                style={{
-                  width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  padding: '1.1rem 0', background: 'none', border: 'none', cursor: 'pointer',
-                  textAlign: 'left', gap: '1rem',
-                }}
-              >
-                <span itemProp="name" style={{ fontSize: '.85rem', fontWeight: 500, color: 'var(--ink)', lineHeight: 1.5 }}>{q}</span>
-                <svg
-                  viewBox="0 0 24 24"
-                  style={{
-                    width: 16, height: 16, flexShrink: 0, stroke: 'var(--stone)',
-                    fill: 'none', strokeWidth: 1.8, transition: 'transform .2s',
-                    transform: openFaq === i ? 'rotate(180deg)' : 'none',
-                  }}
-                >
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </button>
-              {openFaq === i && (
-                <div
-                  itemScope
-                  itemType="https://schema.org/Answer"
-                  style={{ paddingBottom: '1.1rem' }}
-                >
-                  <p itemProp="text" style={{ fontSize: '.82rem', color: 'var(--stone2)', lineHeight: 1.8, margin: 0 }}>{a}</p>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-
       <style>{`
-        @media(max-width:768px){
-          .container>div>div[style*="grid-template-columns"]{grid-template-columns:1fr!important}
+        .snera-product-layout { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(2rem,5vw,5rem); align-items:start; overflow-wrap:anywhere }
+        .snera-product-layout a { text-decoration:underline; text-underline-offset:3px }
+        .snera-product-info { max-width:800px; margin:clamp(2rem,5vw,4rem) auto 0; line-height:1.7; overflow-wrap:anywhere }
+        .snera-product-info h2 { font:400 clamp(1.5rem,3vw,2rem)/1.2 var(--serif); margin-bottom:1rem }
+        .snera-product-info p, .snera-product-info dl { color:var(--stone2); font-size:.9rem; margin:0 0 1rem }
+        .snera-product-info dl { display:grid; grid-template-columns:minmax(0,28%) 1fr; gap:.65rem 1rem; margin-top:1.5rem }
+        .snera-product-info dt { font-weight:500; color:var(--ink) }
+        .snera-product-info dd { margin:0 }
+        .snera-product-info details { border-bottom:1px solid var(--sand) }
+        .snera-product-info summary { font-size:.9rem; cursor:pointer; padding:1rem 0; font-weight:500 }
+        @media(max-width:768px) {
+          .snera-product-layout { grid-template-columns:minmax(0,1fr); gap:1rem }
         }
       `}</style>
     </>

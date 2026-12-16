@@ -1,0 +1,120 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
+import ShopPage from './ShopPage';
+import HomePage from './HomePage';
+import CollectionDetailPage from './Collectiondetailpage';
+import API from '../utils/api';
+
+jest.mock('../utils/api', () => ({
+  __esModule: true, default: { get: jest.fn() }, getImageUrl: value => value, fmt: n => String(n),
+}));
+jest.mock('../hooks/useReveal', () => ({ useReveal: () => {} }));
+
+const products = Array.from({ length: 25 }, (_, i) => ({
+  _id: String(i), slug: `case-${i}`, name: `Case ${i}`, price: 200 + i, images: ['/case.webp'],
+}));
+const collection = {
+  name: 'Cases', slug: 'cases', products,
+  seoMeta: {
+    indexable: true, canonical: 'https://snera.in/collection/cases',
+    jsonLd: { collection: { '@context': 'https://schema.org', '@type': 'CollectionPage' } },
+  },
+};
+
+function browse(path) {
+  render(<HelmetProvider>
+    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Routes>
+        <Route path="/" element={<HomePage/>}/>
+        <Route path="/shop" element={<ShopPage/>}/>
+        <Route path="/collection/:slug" element={<CollectionDetailPage/>}/>
+      </Routes>
+    </MemoryRouter>
+  </HelmetProvider>);
+}
+
+const canonical = () => document.head.querySelector('link[rel="canonical"]')?.href;
+const robots = () => document.head.querySelector('meta[name="robots"]')?.content || '';
+const schema = type => Array.from(document.head.querySelectorAll('script[type="application/ld+json"]'))
+  .map(element => JSON.parse(element.textContent)).find(item => item['@type'] === type);
+
+test('shop deep links open the requested page and first-page links omit the page parameter', async () => {
+  API.get.mockImplementation((url, { params }) => {
+    if (url === '/collections') return Promise.resolve({ data: { collections: [collection] } });
+    const rows = params.page === 2 ? products.slice(24) : products.slice(0, 24);
+    return Promise.resolve({ data: { products: rows, total: products.length, pages: 2 } });
+  });
+  browse('/shop?page=2');
+  expect(await screen.findByAltText('Case 24')).toBeInTheDocument();
+  expect(document.querySelectorAll('a[href="/product/case-24"]')).toHaveLength(1);
+  await waitFor(() => expect(canonical()).toBe('https://snera.in/shop?page=2'));
+  expect(robots()).toMatch(/^index/);
+  expect(screen.queryByText('Shop by interest')).toBeNull();
+  await waitFor(() => expect(schema('ItemList')?.itemListElement).toEqual([
+    expect.objectContaining({ position: 25, url: 'https://snera.in/product/case-24' }),
+  ]));
+  const first = screen.getByRole('link', { name: 'Page 1' });
+  expect(first).toHaveAttribute('href', '/shop');
+  fireEvent.click(first);
+  expect(await screen.findByAltText('Case 0')).toBeInTheDocument();
+  await waitFor(() => expect(canonical()).toBe('https://snera.in/shop'));
+  fireEvent.click(screen.getByRole('button', { name: 'Cases' }));
+  expect(await screen.findByRole('link', { name: 'Browse the full Cases collection' })).toHaveAttribute('href', '/collection/cases');
+  await waitFor(() => expect(robots()).toMatch(/^noindex/));
+  expect(schema('ItemList')).toBeUndefined();
+});
+
+test('collection page links reach the last product and filters reset pagination without refetching', async () => {
+  API.get.mockResolvedValue({ data: collection });
+  browse('/collection/cases');
+  const next = await screen.findByRole('link', { name: 'Next' });
+  expect(next).toHaveAttribute('href', '/collection/cases?page=2');
+  fireEvent.click(next);
+  expect(screen.getByRole('link', { name: 'Previous' })).toHaveAttribute('href', '/collection/cases');
+  await waitFor(() => expect(canonical()).toBe('https://snera.in/collection/cases?page=2'));
+  expect(robots()).toMatch(/^index/);
+  await waitFor(() => expect(schema('CollectionPage')?.mainEntity.itemListElement).toEqual([
+    expect.objectContaining({ position: 25, name: 'Case 24' }),
+  ]));
+  fireEvent.change(screen.getByLabelText('Maximum price'), { target: { value: '500' } });
+  expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute('href', '/collection/cases?price=500&page=2');
+  await waitFor(() => expect(robots()).toMatch(/^noindex/));
+  expect(canonical()).toBe(collection.seoMeta.canonical);
+  expect(schema('CollectionPage')).toBeUndefined();
+  fireEvent.click(screen.getByText('Clear filters'));
+  await waitFor(() => expect(robots()).toMatch(/^index/));
+  expect(API.get).toHaveBeenCalledTimes(1);
+});
+
+test('embedded interests provide direct links on home and shop without duplicate or unsafe destinations', async () => {
+  const script = document.createElement('script');
+  script.id = 'snera-topics';
+  script.type = 'application/json';
+  script.textContent = JSON.stringify([
+    { name: 'iPhone cases', slug: 'iphone-cases' },
+    { name: 'Duplicate', slug: 'iphone-cases' },
+    { name: 'Invalid', slug: '../private' }, null, { name: ' ', slug: 'empty' },
+  ]);
+  document.head.appendChild(script);
+  API.get.mockImplementation(async url => {
+    if (url === '/homepage') return { data: { shelves: [] } };
+    if (url === '/collections') return { data: { collections: [] } };
+    return { data: { products: [], total: 0, pages: 0 } };
+  });
+  try {
+    browse('/');
+    const nav = screen.getByRole('navigation', { name: 'Shop by interest' });
+    expect(nav.querySelectorAll('a')).toHaveLength(1);
+    expect(screen.getByText('iPhone cases')).toHaveAttribute('href', '/collection/iphone-cases');
+    fireEvent.click(screen.getByText('Shop all products'));
+    expect(await screen.findByText('All products')).toBeInTheDocument();
+    expect(screen.getByText('iPhone cases')).toHaveAttribute('href', '/collection/iphone-cases');
+    expect(API.get.mock.calls.map(([url]) => url)).toEqual([
+      '/homepage', '/products', '/products', '/collections', '/products',
+    ]);
+  } finally {
+    script.remove();
+  }
+});

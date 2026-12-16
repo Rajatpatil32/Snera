@@ -1,0 +1,110 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { HelmetProvider } from 'react-helmet-async';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import API from '../utils/api';
+import ProductDetailPage from './ProductDetailPage';
+
+const mockDispatch = jest.fn();
+jest.mock('../utils/api', () => ({
+  __esModule: true, default: { get: jest.fn() }, getImageUrl: value => value, fmt: n => '₹' + n,
+}));
+jest.mock('../context/CartContext', () => ({
+  useCart: () => ({ dispatch: mockDispatch, toast: () => {} }),
+}));
+
+const product = {
+  _id: '1', name: 'Indigo tee', slug: 'indigo', price: 499, category: 'T-Shirts',
+  sizes: ['M', 'XL'], sizePricing: [{ size: 'XL', extraPrice: 100 }],
+  colorGroups: [
+    { name: 'Blue', images: ['blue.webp'], soldSizes: ['XL'] },
+    { name: 'White', images: ['white.webp'], isDefault: true },
+  ],
+  seoMeta: {
+    title: 'Indigo tee in India | SNERA', description: 'Cotton tee.', h1: 'Indigo tee',
+    indexable: true, inStock: true, canonical: 'https://snera.in/product/indigo',
+    longDescription: 'Soft cotton. ━━━━━━ Ribbed neck.',
+    facts: [{ label: 'Fabric', value: 'Cotton' }],
+    images: [{ url: 'blue.webp', alt: 'Indigo tee in blue' }],
+    breadcrumbs: [{ name: 'Home', url: '/' }, { name: 'T-Shirts', url: '/collection/tees' },
+      { name: 'Indigo tee', url: '/product/indigo' }],
+    faq: [{ q: 'How should I wash it?', a: 'Cold wash.' }],
+    jsonLd: { product: { '@context': 'https://schema.org', '@type': 'ProductGroup', name: 'Indigo tee' } },
+  },
+  relatedProducts: [{ slug: 'sunset', name: 'Sunset tee', price: 399, images: ['sunset.webp'] }],
+};
+
+function display(query, overrides = {}) {
+  API.get.mockResolvedValue({ data: { ...product, ...overrides } });
+  return render(
+    <HelmetProvider>
+      <MemoryRouter initialEntries={['/product/indigo' + query]}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Routes><Route path="/product/:slug" element={<ProductDetailPage/>}/></Routes>
+      </MemoryRouter>
+    </HelmetProvider>
+  );
+}
+
+test('a deep-linked sold-out offer keeps its price and image until another variant is chosen', async () => {
+  display('?colour=0&size=XL');
+  const add = await screen.findByRole('button', { name: 'Add to Cart' });
+  expect(add).toBeDisabled();
+  expect(screen.getByText('XL is out of stock')).toBeInTheDocument();
+  expect(screen.getByText('₹599')).toBeInTheDocument();
+  expect(screen.getByAltText('Indigo tee in blue')).toHaveAttribute('src', 'blue.webp');
+  fireEvent.click(add);
+  expect(mockDispatch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'White' }));
+  expect(add).toBeEnabled();
+  fireEvent.click(add);
+  expect(mockDispatch.mock.calls[0][0].payload).toMatchObject({ size: 'XL', colour: { name: 'White' }, price: 599 });
+  expect(API.get).toHaveBeenCalledTimes(1);
+});
+
+test('the canonical page shows a purchasable variant when the default colour is sold out', async () => {
+  display('', { colorGroups: [product.colorGroups[0], { ...product.colorGroups[1], soldSizes: ['M', 'XL'] }] });
+  const add = await screen.findByRole('button', { name: 'Add to Cart' });
+  expect(add).toBeEnabled();
+  fireEvent.click(add);
+  expect(mockDispatch.mock.calls[0][0].payload).toMatchObject({ size: 'M', colour: { name: 'Blue' }, price: 499 });
+});
+
+test('product facts, FAQs and relevant links remain visible after client rendering', async () => {
+  display('?colour=0&size=M');
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Indigo tee');
+  expect(screen.getByRole('link', { name: 'T-Shirts' })).toHaveAttribute('href', '/collection/tees');
+  expect(screen.getByRole('link', { name: /Sunset tee/i })).toHaveAttribute('href', '/product/sunset');
+  expect(screen.getByText('₹399')).toBeInTheDocument();
+  expect(screen.getByText('Soft cotton.')).toBeVisible();
+  expect(screen.getByText('Ribbed neck.')).toBeVisible();
+  expect(screen.getByText('Cotton')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Refund policy' })).toHaveAttribute('href', '/refund-policy');
+  expect(screen.getByText('Cold wash.')).toBeInTheDocument();
+  fireEvent.click(screen.getByText('How should I wash it?'));
+  expect(screen.getByText('Cold wash.')).toBeVisible();
+  await waitFor(() => expect(document.head.querySelector('link[rel="canonical"]'))
+    .toHaveAttribute('href', product.seoMeta.canonical));
+  const schemas = Array.from(document.head.querySelectorAll('script[type="application/ld+json"]'),
+    element => JSON.parse(element.textContent));
+  expect(schemas.filter(schema => ['Product', 'ProductGroup'].includes(schema['@type'])))
+    .toEqual([product.seoMeta.jsonLd.product]);
+  expect(API.get).toHaveBeenCalledTimes(1);
+});
+
+test('a single-colour phone case uses the decoded model link and handles a long option list', async () => {
+  const sizes = Array.from({ length: 20 }, (_, i) => 'Model ' + i);
+  display('?size=Model%2018', {
+    category: 'Phone Cases & Accessories', sizes, colorGroups: [], soldSizes: ['Model 18'],
+    seoMeta: undefined, relatedProducts: [],
+  });
+  const picker = await screen.findByRole('combobox', { name: 'Choose option' });
+  expect(picker).toHaveValue('Model 18');
+  const add = screen.getByRole('button', { name: 'Add to Cart' });
+  expect(add).toBeDisabled();
+  expect(screen.queryByText('Size guide')).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'More from SNERA' })).toBeNull();
+  fireEvent.change(picker, { target: { value: 'Model 12' } });
+  fireEvent.click(add);
+  expect(mockDispatch.mock.calls[0][0].payload.size).toBe('Model 12');
+});

@@ -107,18 +107,84 @@ function outFile(pagePath) {
  * /custom hub + every /custom/<slug> landing page. Their content lives in src/data/seoPages.js (frontend),
  * so no API call is needed. Rendering reuses backend/services/seoRender.js (monorepo sibling).
  */
-function customPages() {
-  let renderer;
-  try { renderer = require(path.resolve(ROOT, '../backend/services/seoRender.js')); } catch (err) {
+function rendererForBuild() {
+  try { return require(path.resolve(ROOT, '../backend/services/seoRender.js')); } catch (err) {
     if (STRICT) throw Error(`Cannot build /custom pages. Install backend dependencies before building the frontend. ${err.message.split('\n')[0]}`);
     log(`⚠ /custom pages skipped — backend/services/seoRender.js could not be loaded (${err.message.split('\n')[0]})`);
-    return [];
+    return null;
   }
+}
+
+function customPages(renderer) {
+  if (!renderer) return [];
   const src = fs.readFileSync(path.join(ROOT, 'src/data/seoPages.js'), 'utf8').replace(/export const/g, 'const') + '\nmodule.exports = { SEO_PAGES, SEO_GROUPS };';
   const mod = { exports: {} };
   new Function('module', src)(mod);
   const { SEO_PAGES, SEO_GROUPS } = mod.exports;
   return [renderer.buildHubPage(SEO_PAGES, SEO_GROUPS), ...SEO_PAGES.map((p) => renderer.buildLandingPage(p, SEO_PAGES))];
+}
+
+// On the first deploy the running API can still be one release behind React.
+// Re-render the catalogue with the incoming code, keeping server-owned redirects,
+// retired slugs, blog pages and other non-catalogue HTML from the live manifest.
+async function refreshCatalogue(base, manifest, renderer) {
+  const json = async (path) => {
+    const response = await fetch(base + path, { signal: AbortSignal.timeout(70000), headers: { Accept: 'application/json' } });
+    if (!response.ok) throw Error(`Could not read catalogue ${path} (HTTP ${response.status})`);
+    return response.json();
+  };
+  const products = [];
+  let total;
+  for (let page = 1; ; page++) {
+    const batch = await json(`/products?limit=100&page=${page}`);
+    if (page === 1) total = batch.total;
+    if (!Number.isSafeInteger(total) || total <= 0 || batch.total !== total || batch.page !== page ||
+        !Array.isArray(batch.products) || batch.products.length !== Math.min(100, total - products.length)) {
+      throw Error('Catalogue changed during the build or a product page was incomplete. Retry the build.');
+    }
+    products.push(...batch.products);
+    if (products.length === total) break;
+  }
+  const { collections } = await json('/collections');
+  if (!Array.isArray(collections)) throw Error('Incomplete collections response');
+  const fresh = renderer.buildManifest(products, collections);
+  const catalogue = p => ['/', '/shop', '/about', '/contact', '/care-guide', '/privacy-policy', '/refund-policy', '/shipping-policy', '/size-guide', '/terms'].includes(p.path) || /^\/(?:product|collection)\//.test(p.path);
+  const compare = list => list.filter(p => p.path.startsWith('/product/')).map(p => p.path).sort();
+  const refreshed = new Set(fresh.pages.map(p => p.path));
+  if (fresh.siteUrl !== manifest.siteUrl ||
+      JSON.stringify(compare(fresh.pages)) !== JSON.stringify(compare(manifest.pages)) ||
+      manifest.pages.some(p => catalogue(p) && !refreshed.has(p.path))) {
+    throw Error('Catalogue paths changed during the build. Retry with a consistent snapshot.');
+  }
+  log(`Updated catalogue snapshots with the incoming renderer (${products.length} products)`);
+  // Old article snapshots can have a second h1 embedded in the rich text.
+  const preserved = manifest.pages.filter(p => !catalogue(p)).map(page => {
+    if (!page.path.startsWith('/blog/')) return page;
+    const end = page.body.indexOf('</h1>') + 5;
+    if (end < 5) return page;
+    const body = page.body.slice(0, end) + page.body.slice(end).replace(/<(\/?)h1(?=[\s>])/gi, '<$1h2');
+    return { ...page, body };
+  });
+  return {
+    ...manifest, snapshotVersion: fresh.snapshotVersion, discovery: fresh.discovery,
+    pages: [...fresh.pages.filter(catalogue), ...preserved],
+  };
+}
+
+// Supply the same topic links to React, static navigation and the plain text
+// directory. Keep them outside the route-specific tags removed on app startup.
+function discoveryLinks(manifest) {
+  const allowed = new Set(manifest.pages.filter(p => p.indexable !== false).map(p => p.path));
+  const links = rows => (rows || []).filter(c => c.name && allowed.has('/collection/' + c.slug))
+    .map(c => ({ name: String(c.name).replace(/\s+/g, ' ').trim(), slug: c.slug }));
+  const topics = links(manifest.discovery?.topics);
+  const groups = [...links(manifest.discovery?.collections), ...topics];
+  const source = path.join(ROOT, 'public', 'llms.txt');
+  if (fs.existsSync(source)) {
+    const directory = groups.map(c => `- [${c.name.replace(/[\[\]<>\\]/g, '')}](${manifest.siteUrl}/collection/${c.slug})`);
+    fs.writeFileSync(path.join(BUILD, 'llms.txt'), [fs.readFileSync(source, 'utf8').trimEnd(), ...directory, ''].join('\n'));
+  }
+  return `<script id="snera-topics" type="application/json">${JSON.stringify(topics).replace(/</g, '\\u003c')}</script>`;
 }
 
 /** If pre-rendering could not run, make sure the site is still fully served (never 404 real pages). */
@@ -213,10 +279,16 @@ function writeHtaccess(manifest) {
 
   const shellPath = path.join(BUILD, '_shell.html');
   if (!fs.existsSync(shellPath)) fs.copyFileSync(path.join(BUILD, 'index.html'), shellPath);
-  const shell = prepareShell(fs.readFileSync(shellPath, 'utf8'));
+  const original = fs.readFileSync(shellPath, 'utf8').replace(/<script id="snera-topics" type="application\/json">[\s\S]*?<\/script>/g, '');
+  const template = prepareShell(original);
+  const renderer = rendererForBuild();
+  if (renderer?.SNAPSHOT_VERSION && manifest.snapshotVersion !== renderer.SNAPSHOT_VERSION &&
+      manifest.pages.some(p => p.path.startsWith('/product/'))) {
+    manifest = await refreshCatalogue(base, manifest, renderer);
+  }
 
   // /custom landing pages replace any generic entry of the same path
-  const custom = customPages();
+  const custom = customPages(renderer);
   const customPaths = new Set(custom.map((c) => c.path));
   manifest.pages = [...manifest.pages.filter((p) => !customPaths.has(p.path)), ...custom];
 
@@ -231,6 +303,10 @@ function writeHtaccess(manifest) {
     }
   }
   validateRedirects(manifest, paths);
+  const navigation = discoveryLinks(manifest);
+  const withTopics = html => html.replace('</head>', () => navigation + '</head>');
+  const shell = withTopics(template);
+  fs.writeFileSync(shellPath, withTopics(original));
   let n = 0;
   for (const page of manifest.pages) {
     const file = outFile(page.path);

@@ -29,6 +29,7 @@ const Collection = require('../models/Collection');
 const Blog       = require('../models/Blog');
 const seoSlugs   = require('../data/Seoslugs.json');
 const seo        = require('../services/seo');
+const { buildSearchCollections, discoverableProducts } = require('../services/searchCollections');
 const { shareBuild } = require('../services/seoGeneration');
 
 const SITE = seo.SITE_URL;
@@ -161,17 +162,20 @@ router.get('/products.xml', dynamicSitemap(async () => {
 
 // ── Collections (only those with ≥ 1 active product — no thin pages) ──────────
 router.get('/collections.xml', dynamicSitemap(async () => {
-  // Match both explicit product IDs and categories in two parallel,
-  // projected queries instead of populating products and then querying again.
-  const visible = { isActive: true, 'seo.noIndex': { $ne: true } };
+  // Include drafts for slug reservations only. Two small projections cover
+  // both curated membership and the same topic rules as the storefront.
   const [collections, products] = await Promise.all([
-    Collection.find(visible).select('slug name image products updatedAt').lean(),
-    Product.find(visible).select('_id category').lean(),
+    Collection.find({}).select('slug name image products updatedAt isActive seo.noIndex').lean(),
+    Product.find({ isActive: true, 'seo.noIndex': { $ne: true }, price: { $gt: 0 } })
+      .select('_id name slug category sizes price updatedAt seo.canonicalUrl').lean(),
   ]);
-  const categories = new Set(products.map(p => p.category));
-  const productIds = new Set(products.map(p => String(p._id)));
-  const entries = collections
-    .filter(c => c.slug && (categories.has(c.name) || c.products?.some(id => productIds.has(String(id)))))
+  const discoverable = discoverableProducts(products);
+  const categories = new Set(discoverable.map(p => p.category));
+  const productIds = new Set(discoverable.map(p => String(p._id)));
+  const manual = collections.filter(c => c.slug && c.isActive !== false && !c.seo?.noIndex
+    && (categories.has(c.name) || c.products?.some(id => productIds.has(String(id)))));
+  const topics = buildSearchCollections(discoverable, collections);
+  const entries = [...manual, ...topics]
     .map((c) => urlEntry({
       loc: seo.absUrl(seo.collectionPath(c.slug)),
       lastmod: day(c.updatedAt),

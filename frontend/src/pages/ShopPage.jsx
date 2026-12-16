@@ -1,10 +1,10 @@
 import SneraLoader from '../components/SneraLoader';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import API from '../utils/api';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
-import { Card, useCollections } from '../components/ApprovedCatalogue';
+import { Card, ShopByInterest, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList, useCollections } from '../components/ApprovedCatalogue';
 import { useReveal } from '../hooks/useReveal';
 
 const GENDERS = ['All', 'Men', 'Women', 'Unisex'];
@@ -17,7 +17,7 @@ export default function ShopPage() {
   const [products, setProducts] = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [total,    setTotal]    = useState(0);
-  const [page,     setPage]     = useState(1);
+  const page = pageNumber(searchParams);
   const [pages,    setPages]    = useState(1);
   const collections = useCollections();
   const categories = ['All', ...collections.map(c => c.name)];
@@ -27,15 +27,14 @@ export default function ShopPage() {
   const genderParam = searchParams.get('gender')   || 'All';
   useReveal();
 
-  const fetchProducts = useCallback(async (p = 1) => {
+  const fetchProducts = useCallback(async () => {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
     const { signal } = controller;
-    setPage(p);
     setLoading(true); setError(false);
     try {
-      const params = { page: p, limit: 24, q: query, view: 'card' };
+      const params = { page, limit: PAGE_SIZE, q: query, view: 'card' };
       if (catParam !== 'All')    params.category = catParam;
       if (genderParam !== 'All') params.gender   = genderParam;
 
@@ -52,10 +51,10 @@ export default function ShopPage() {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [catParam, genderParam, query]);
+  }, [catParam, genderParam, query, page]);
 
   useEffect(() => {
-    fetchProducts(1);
+    fetchProducts();
     return () => request.current?.abort();
   }, [fetchProducts]);
 
@@ -63,31 +62,32 @@ export default function ShopPage() {
     const next = new URLSearchParams(searchParams);
     if (val === 'All') next.delete(key);
     else next.set(key, val);
+    next.delete('page');
     setSearchParams(next);
   };
 
-  const canonicalUrl = `${SITE}/shop`;
-  const categoryLabel = catParam !== 'All' ? catParam : 'All Products';
-  const genderLabel   = genderParam !== 'All' ? ` for ${genderParam}` : '';
-  const shopTitle     = `${categoryLabel}${genderLabel} | Shop Online | SNERA`;
-  const shopDesc      = 'Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA. Explore designs and gifts across India.';
-
-  const shopCrumbs = [
-    { name: 'Home', url: '/' },
-    { name: 'Shop', url: '/shop' },
-    ...(catParam !== 'All' ? [{ name: catParam, url: '/shop' }] : []),
-  ];
+  const filtered = catParam !== 'All' || genderParam !== 'All' || Boolean(query);
+  const collection = collections.find(c => c.name === catParam && c.slug);
+  const path = pageUrl('/shop', filtered ? 1 : page);
+  const canonicalUrl = SITE + path;
+  const categoryLabel = catParam !== 'All' ? catParam : 'All products';
+  const pageLabel = page > 1 ? ` | Page ${page}` : '';
+  const shopTitle = `Shop Phone Cases, T-Shirts & Personalised Gifts${pageLabel} | SNERA`;
+  const shopDesc = 'Browse phone cases, graphic tees, car frames, 3D prints and personalised gifts. Compare designs and prices in rupees and order online across India.';
 
   const schemas = useSEO({
     type: 'shop',
-    products,
-    breadcrumbs: shopCrumbs,
-    pageUrl: '/shop',
+    breadcrumbs: [{ name: 'Home', url: '/' }, { name: 'Shop', url: path }],
+    pageUrl: path,
     pageName: shopTitle,
     pageDescription: shopDesc,
-    categoryName: categoryLabel,
-    datePublished: '2026-01-01',
+    webPageType: 'CollectionPage',
   });
+  const list = !filtered && !loading && !error && products.length > 0 ? {
+    '@context': 'https://schema.org',
+    name: categoryLabel, url: canonicalUrl,
+    ...productList(products, total, page),
+  } : null;
 
   return (
     <>
@@ -95,7 +95,8 @@ export default function ShopPage() {
         title={shopTitle}
         description={shopDesc}
         url={canonicalUrl}
-        schemas={schemas}
+        noindex={filtered || (!loading && !error && page > pages)}
+        schemas={list ? [...schemas, list] : schemas}
       />
 
       <div style={{ paddingTop:'var(--nav-h)', background: 'var(--white)' }}>
@@ -107,18 +108,19 @@ export default function ShopPage() {
         }}>
           <div className="container">
             <div className="breadcrumb" style={{marginBottom:'1.25rem'}}>
-              <a href="/">Home</a><span>/</span><span style={{color:'var(--ink)', fontWeight:600}}>Shop</span>
+              <Link to="/">Home</Link><span>/</span><span style={{color:'var(--ink)', fontWeight:600}}>Shop</span>
             </div>
             <div style={{display:'flex',alignItems:'flex-end',justifyContent:'space-between',flexWrap:'wrap',gap:'1.5rem'}}>
               <div>
-                <span className="label">Custom Apparel Catalog</span>
+                <span className="label">SNERA shop</span>
                 <h1 style={{
                   fontFamily:'var(--sans)',fontWeight:700,
                   fontSize:'clamp(2.2rem,4vw,3.2rem)',letterSpacing:'-.02em'
                 }}>
-                  {catParam !== 'All' ? catParam : 'All Apparel & Tees'}
+                  {categoryLabel}{page > 1 ? ` · Page ${page}` : ''}
                 </h1>
-                {!loading && <p style={{fontSize:'.82rem',color:'var(--stone2)',marginTop:'.35rem',fontWeight:500}}>{total} premium pieces available</p>}
+                {!loading && !error && <p style={{fontSize:'.82rem',color:'var(--stone2)',marginTop:'.35rem',fontWeight:500}}>{total} {total === 1 ? 'product' : 'products'}</p>}
+                {collection && <Link to={collectionUrl(collection)} style={{ textDecoration: 'underline' }}>Browse the full {collection.name} collection</Link>}
               </div>
 
               {/* Filters */}
@@ -128,7 +130,7 @@ export default function ShopPage() {
                   <span style={{fontSize:'.62rem',letterSpacing:'.18em',textTransform:'uppercase',color:'var(--accent)',display:'block',marginBottom:'.4rem',fontWeight:700}}>Category</span>
                   <div style={{display:'flex',gap:'.4rem',flexWrap:'wrap'}}>
                     {categories.map(c => (
-                      <button key={c} onClick={() => setFilter('category', c)} style={{
+                      <button key={c} aria-pressed={catParam === c} onClick={() => setFilter('category', c)} style={{
                         fontSize:'.68rem',letterSpacing:'.08em',textTransform:'uppercase',
                         padding:'.35rem .9rem',borderRadius:'var(--radius-sm)',border:'1px solid',cursor:'pointer',
                         fontFamily:'var(--sans)',fontWeight:600,
@@ -147,7 +149,7 @@ export default function ShopPage() {
                   <span style={{fontSize:'.62rem',letterSpacing:'.18em',textTransform:'uppercase',color:'var(--accent)',display:'block',marginBottom:'.4rem',fontWeight:700}}>Fit</span>
                   <div style={{display:'flex',gap:'.4rem',flexWrap:'wrap'}}>
                     {GENDERS.map(g => (
-                      <button key={g} onClick={() => setFilter('gender', g)} style={{
+                      <button key={g} aria-pressed={genderParam === g} onClick={() => setFilter('gender', g)} style={{
                         fontSize:'.68rem',letterSpacing:'.08em',textTransform:'uppercase',
                         padding:'.35rem .9rem',borderRadius:'var(--radius-sm)',border:'1px solid',cursor:'pointer',
                         fontFamily:'var(--sans)',fontWeight:600,
@@ -169,34 +171,37 @@ export default function ShopPage() {
         <div className="container sect">
           {loading ? (
             <SneraLoader skeleton/>
-          ) : error ? (<div role="alert" style={{textAlign:"center",padding:32}}>Unable to load products. <button className="ap-btn" onClick={()=>fetchProducts(page)}>Try again</button></div>) : products.length === 0 ? (
+          ) : error ? (<div role="alert" style={{textAlign:"center",padding:32}}>Unable to load products. <button className="ap-btn" onClick={fetchProducts}>Try again</button></div>) : products.length === 0 ? (
             <div style={{textAlign:'center',padding:'5rem 0',color:'var(--stone)'}}>
-              <p style={{fontFamily:'var(--sans)',fontSize:'1.5rem',fontWeight:600,marginBottom:'1rem'}}>No products found in this category.</p>
-              <p style={{fontSize:'.88rem'}}>Try adjusting your filters or browse all apparel.</p>
+              <p style={{fontFamily:'var(--sans)',fontSize:'1.5rem',fontWeight:600,marginBottom:'1rem'}}>{page > pages ? 'This page is no longer available.' : 'No products match your filters.'}</p>
+              <p style={{fontSize:'.88rem'}}>Try adjusting your filters or <Link to="/shop" style={{ textDecoration: 'underline' }}>browse all products</Link>.</p>
             </div>
           ) : (
             <>
               <div className="ap-grid">
-                {products.map((p, i) => <Card key={p._id} p={p} />)}
+                {products.map(p => <Card key={p._id || p.slug} p={p} />)}
               </div>
 
               {/* Pagination */}
               {pages > 1 && (
-                <div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:'.5rem',marginTop:'3.5rem'}}>
+                <nav aria-label="Product pages" style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:'.5rem',marginTop:'3.5rem'}}>
                   {Array.from({length:pages},(_,i)=>i+1).map(n => (
-                    <button key={n} aria-current={n === page ? 'page' : undefined} onClick={() => n !== page && fetchProducts(n)} style={{
+                    <Link key={n} to={pageUrl('/shop', n, searchParams)} aria-label={`Page ${n}`}
+                      aria-current={n === page ? 'page' : undefined} style={{
+                      display:'grid',placeItems:'center',
                       width:40,height:40,borderRadius:'var(--radius-sm)',border:'1px solid',cursor:'pointer',
                       fontFamily:'var(--sans)',fontSize:'.8rem',fontWeight:700,
                       background: n === page ? 'var(--gradient)' : 'var(--white)',
                       color:      n === page ? 'var(--white)' : 'var(--stone2)',
                       borderColor:n === page ? 'transparent' : 'var(--sand)',
                       transition:'all var(--t)'
-                    }}>{n}</button>
+                    }}>{n}</Link>
                   ))}
-                </div>
+                </nav>
               )}
             </>
           )}
+          <ShopByInterest/>
         </div>
       </div>
 
@@ -207,10 +212,10 @@ export default function ShopPage() {
 }
 
 const SHOP_FAQS = [
-  { q: 'Can all products in the shop be customized?', a: 'Yes! All SNERA apparel is designed as a premium blank canvas for your custom artwork, logos, and phrases.' },
-  { q: 'What is 220 GSM heavyweight cotton?', a: 'GSM stands for Grams per Square Meter. 220 GSM means a thick, substantial, non-see-through fabric that holds its structure and fit wash after wash.' },
-  { q: 'How do I submit my custom design?', a: 'You can use the Design Studio form on our homepage or contact our design team via WhatsApp after choosing your t-shirt style.' },
-  { q: 'Is free shipping available?', a: 'Yes — free standard delivery on all orders above ₹999 across India.' },
+  { q: 'How do I choose a phone case?', a: 'Check the exact phone model in your device settings, then match it to the model listed on the product page before ordering.' },
+  { q: 'Which T-shirt size should I order?', a: <>Compare the measurements of a T-shirt that fits you with our <Link to="/size-guide">size guide</Link>.</> },
+  { q: 'Can I personalise a gift?', a: <>Look for personalisation options on the product page. For a specific design, explore <Link to="/custom">custom printing</Link>.</> },
+  { q: 'Where can I check delivery and returns?', a: <>Read the <Link to="/shipping-policy">shipping policy</Link> for delivery information and the <Link to="/refund-policy">refund policy</Link> for return conditions.</> },
 ];
 
 function ShopFAQ() {
@@ -218,29 +223,27 @@ function ShopFAQ() {
   return (
     <section style={{ borderTop: '1px solid var(--sand)', padding: 'clamp(2.5rem,5vw,4rem) 0', background: 'var(--off)' }}>
       <div className="container" style={{ maxWidth: 780 }}>
-        <span className="label" style={{ marginBottom: '.65rem', display: 'block' }}>Apparel FAQs</span>
+        <span className="label" style={{ marginBottom: '.65rem', display: 'block' }}>Shopping guide</span>
         <h2 style={{ fontFamily: 'var(--sans)', fontWeight: 700, fontSize: 'clamp(1.5rem,3vw,2.2rem)', letterSpacing: '-.02em', marginBottom: '1.75rem' }}>
-          Shopping SNERA Custom Tees
+          Before you order
         </h2>
-        <div itemScope itemType="https://schema.org/FAQPage">
+        <div>
           {SHOP_FAQS.map(({ q, a }, i) => (
-            <div key={i} itemScope itemProp="mainEntity" itemType="https://schema.org/Question" style={{ borderBottom: '1px solid var(--sand)' }}>
+            <div key={i} style={{ borderBottom: '1px solid var(--sand)' }}>
               <button
                 type="button"
                 onClick={() => setOpen(open === i ? null : i)}
                 aria-expanded={open === i}
                 style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.1rem 0', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', gap: '1rem' }}
               >
-                <span itemProp="name" style={{ fontSize: '.88rem', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.5 }}>{q}</span>
+                <span style={{ fontSize: '.88rem', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.5 }}>{q}</span>
                 <svg viewBox="0 0 24 24" style={{ width: 16, height: 16, flexShrink: 0, stroke: 'var(--accent)', fill: 'none', strokeWidth: 2, transition: 'transform .2s', transform: open === i ? 'rotate(180deg)' : 'none' }} aria-hidden="true">
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
               </button>
-              {open === i && (
-                <div itemScope itemProp="acceptedAnswer" itemType="https://schema.org/Answer" style={{ paddingBottom: '1.1rem' }}>
-                  <p itemProp="text" style={{ fontSize: '.84rem', color: 'var(--stone2)', lineHeight: 1.8, margin: 0 }}>{a}</p>
-                </div>
-              )}
+              <div hidden={open !== i} style={{ paddingBottom: '1.1rem' }}>
+                  <p style={{ fontSize: '.84rem', color: 'var(--stone2)', lineHeight: 1.8, margin: 0 }}>{a}</p>
+              </div>
             </div>
           ))}
         </div>

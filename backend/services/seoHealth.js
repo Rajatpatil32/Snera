@@ -15,7 +15,7 @@ function auditHealth(products, collections) {
     check('Social sharing',s.og?.title && s.og?.description && s.og?.image,'Missing effective sharing metadata');
     check('Structured data',s.jsonLd?.breadcrumb && (s.jsonLd.product || s.jsonLd.collection),'Missing structured data');
     for(const c of extra) check(...c);
-    rows.push({id:String(item._id),type,name:item.name,category:item.category||'Collection',image:image||null,slug:item.slug,title:s.title,description:s.description,canonical:s.canonical,manual:!!(item.seo?.metaTitle&&item.seo?.metaDescription),checks});
+    rows.push({id:String(item._id),type,name:item.name,category:item.category||'Collection',image:image||null,slug:item.slug,title:s.title,description:s.description,canonical:s.canonical,manual:s.manualMetadata??!!(item.seo?.metaTitle&&item.seo?.metaDescription),checks});
   }
   for(const p of products.filter(p=>p.isActive!==false && !p.seo?.noIndex)) {
     const s=seo.buildProductSeo(p,{collection:byName.get(seo.clean(p.category).toLowerCase()),activeSlugs});

@@ -4,7 +4,7 @@ import API, { getImageUrl } from '../utils/api';
 import SEOHead from '../components/SEOHead';
 import SneraLoader from '../components/SneraLoader';
 import useSEO from '../hooks/useseo';
-import { Rail, thumb, collectionUrl } from '../components/ApprovedCatalogue';
+import { Rail, ShopByInterest, thumb, collectionUrl } from '../components/ApprovedCatalogue';
 
 const title = 'Phone Cases, Car Frames, Fashion & Gifts India | SNERA';
 const description = 'Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA.';
@@ -27,7 +27,7 @@ export default function HomePage() {
     API.get('/homepage', { params: { view: 'card' }, signal })
       .then(({ data }) => {
         if (signal.aborted) return;
-        setShelves(data.shelves || []);
+        setShelves((data.shelves || []).filter(s => s.c?.slug && s.products?.length));
         setBanner(data.banner || defaultBanner);
         setBannerAlt(data.bannerAlt || defaultAlt);
         setStatus('ready');
@@ -58,7 +58,7 @@ export default function HomePage() {
       <SEOHead title={title} description={description} url="https://snera.in/" schemas={schemas}/>
       <section className="ap-home-hero">
         <div className="ap-hero">
-          <Link to="/shop"><img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/></Link>
+          <Link to="/shop" aria-label="Shop all SNERA products"><img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/></Link>
         </div>
         <h1 className="ap-home-title">Find your style. Make it yours.</h1>
         <p className="ap-home-intro">Phone cases, car frames, graphic tees, personalised gifts and 3D printed creations.</p>
@@ -79,13 +79,14 @@ export default function HomePage() {
         {status === 'loading' && <SneraLoader label="Loading collections…" skeleton/>}
         {status === 'error' && <p role="alert">Collections temporarily unavailable.</p>}
       </section>
-      {shelves.filter(s => s.products.length).map(s => <Rail key={s.c.slug} {...s}/>)}
+      {shelves.map(s => <Rail key={s.c.slug} {...s}/>)}
+      <ShopByInterest/>
       {featured.length > 0 && <Rail c={trending} products={featured}/>}
       {latest.length > 0 && <Rail c={arrivals} products={latest}/>}
       <section className="ap-section ap-promos">
         <div className="ap-promo">
-          <h3>Build your tee pair</h3><p>Explore graphic tees and choose designs that speak to you.</p>
-          <Link className="ap-btn" to="/shop">Shop tees</Link>
+          <h3>Explore the full shop</h3><p>Compare phone cases, graphic tees, car frames and personalised gifts.</p>
+          <Link className="ap-btn" to="/shop">Shop all products</Link>
         </div>
         <div className="ap-promo">
           <h3>Make gifting personal</h3><p>Thoughtful combinations, personalised with names and details.</p>

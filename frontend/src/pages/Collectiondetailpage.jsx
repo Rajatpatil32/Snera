@@ -4,19 +4,17 @@ import API from '../utils/api';
 import { matchesPhoneModel } from '../components/phoneModels';
 import SneraLoader from '../components/SneraLoader';
 import SEOHead from '../components/SEOHead';
-import { Card } from '../components/ApprovedCatalogue';
-
-const PAGE_SIZE = 24;
+import { Card, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
 
 export default function CollectionDetailPage() {
   const { slug } = useParams();
   const [params, setParams] = useSearchParams();
   const [c, setC] = useState(null);
   const [status, setStatus] = useState('loading');
-  const [sort, setSort] = useState('featured');
-  const [price, setPrice] = useState('');
-  const [colour, setColour] = useState('');
-  const [page, setPage] = useState(1);
+  const sort = params.get('sort') || 'featured';
+  const price = params.get('price') || '';
+  const colour = params.get('colour') || '';
+  const page = pageNumber(params);
   const q = params.get('q') || '';
   const model = params.get('model') || '';
   const kind = params.get('kind') || '';
@@ -26,9 +24,6 @@ export default function CollectionDetailPage() {
     const { signal } = controller;
     setStatus('loading');
     setC(null);
-    setPage(1);
-    setPrice('');
-    setColour('');
     API.get('/collections/slug/' + encodeURIComponent(slug), { params: { view: 'card' }, signal })
       .then(({ data }) => {
         if (signal.aborted) return;
@@ -40,8 +35,6 @@ export default function CollectionDetailPage() {
       });
     return () => controller.abort();
   }, [slug]);
-
-  useEffect(() => setPage(1), [q, model, kind, sort, price, colour]);
 
   // Normalize once per collection. Model matching can inspect every variant,
   // so only repeat it when the chosen phone or the collection changes.
@@ -80,45 +73,59 @@ export default function CollectionDetailPage() {
 
   const sm = c.seoMeta;
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const current = Math.min(page, pages);
+  const outOfRange = page > pages;
+  const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const hasFilters = Boolean(q || model || kind || price || colour || sort !== 'featured');
+  const path = collectionUrl(c);
+  const canonical = pageUrl(sm?.canonical || `https://snera.in${path}`, hasFilters || outOfRange ? 1 : page);
+  const noindex = hasFilters || outOfRange || !items.length || sm?.indexable === false;
+  const title = (sm?.title || `${c.name} | SNERA`) + (page > 1 ? ` | Page ${page}` : '');
+  const collection = sm?.jsonLd?.collection;
+  const schemas = [sm?.jsonLd?.breadcrumb].filter(Boolean);
+  if (collection && !noindex) {
+    schemas.push({
+      ...collection, '@id': `${canonical}#webpage`, url: canonical, name: title,
+      mainEntity: productList(visible, filtered.length, page),
+    });
+  }
 
-  const updateQuery = value => {
+  const updateFilter = (key, value) => {
     const next = new URLSearchParams(params);
-    if (value) next.set('q', value);
-    else next.delete('q');
+    if (value) next.set(key, value);
+    else next.delete(key);
+    next.delete('page');
     setParams(next, { replace: true });
   };
 
   return (
     <div className="ap-wrap">
-      <SEOHead title={sm?.title || `${c.name} | SNERA`} description={sm?.description || c.description || `Shop ${c.name} at SNERA.`}
-        url={`https://snera.in/collection/${c.slug}`} canonical={sm?.canonical} noindex={sm ? !sm.indexable : false}
-        image={sm?.og?.image} schemas={sm ? [sm.jsonLd?.collection, sm.jsonLd?.breadcrumb].filter(Boolean) : []}/>
+      <SEOHead title={title} description={sm?.description || c.description || `Shop ${c.name} at SNERA.`}
+        url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
-      <div className="ap-head"><h1>{c.name}{model ? ` — ${model}` : null}</h1><p>{c.description || sm?.intro}</p></div>
+      <div className="ap-head"><h1>{c.name}{model ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{c.description || sm?.intro}</p></div>
       <div className="ap-layout">
         <aside className="ap-filter">
-          <label>Search / model<input value={q} onChange={e => updateQuery(e.target.value)}/></label>
+          <label>Search / model<input value={q} onChange={e => updateFilter('q', e.target.value)}/></label>
           <label>Maximum price
-            <select value={price} onChange={e => setPrice(e.target.value)}>
+            <select value={price} onChange={e => updateFilter('price', e.target.value)}>
               <option value="">Any price</option>
               {[500, 1000, 1500, 2000, 3000].map(n => <option key={n} value={n}>₹{n}</option>)}
             </select>
           </label>
           {colours.length > 0 && <label>Colour
-            <select value={colour} onChange={e => setColour(e.target.value)}>
+            <select value={colour} onChange={e => updateFilter('colour', e.target.value)}>
               <option value="">All colours</option>
               {colours.map(n => <option key={n}>{n}</option>)}
             </select>
           </label>}
-          <button className="ap-btn" onClick={() => { setParams({}); setPrice(''); setColour(''); setSort('featured'); }}>
+          <button className="ap-btn" onClick={() => setParams({})}>
             Clear filters
           </button>
         </aside>
         <div>
           <div className="ap-sort">
             <span>{filtered.length} products</span>
-            <select aria-label="Sort products" value={sort} onChange={e => setSort(e.target.value)}>
+            <select aria-label="Sort products" value={sort} onChange={e => updateFilter('sort', e.target.value === 'featured' ? '' : e.target.value)}>
               <option value="featured">Featured</option>
               <option value="az">Name A–Z</option>
               <option value="low">Price low to high</option>
@@ -126,15 +133,16 @@ export default function CollectionDetailPage() {
             </select>
           </div>
           <div className="ap-grid">
-            {filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map(p => <Card key={p._id || p.slug} p={p}/>)}
+            {visible.map(p => <Card key={p._id || p.slug} p={p}/>)}
           </div>
           {!filtered.length && <p>No matching products.</p>}
-          {pages > 1 && (
-            <div className="ap-pages">
-              <button className="ap-btn" disabled={current === 1} onClick={() => setPage(current - 1)}>Previous</button>
-              {current} / {pages}
-              <button className="ap-btn" disabled={current === pages} onClick={() => setPage(current + 1)}>Next</button>
-            </div>
+          {outOfRange && <p>This page is no longer available. <Link to={path}>View all {c.name}</Link></p>}
+          {!outOfRange && pages > 1 && (
+            <nav className="ap-pages" aria-label="Collection pages">
+              {page > 1 && <Link className="ap-btn" rel="prev" to={pageUrl(path, page - 1, params)}>Previous</Link>}
+              <span aria-current="page">{page} / {pages}</span>
+              {page < pages && <Link className="ap-btn" rel="next" to={pageUrl(path, page + 1, params)}>Next</Link>}
+            </nav>
           )}
         </div>
       </div>

@@ -4,6 +4,7 @@ const Product    = require('../models/Product');
 const slugify    = require('slugify');
 const auth       = require('../middleware/auth');
 const { buildCollectionSeo } = require('../services/seo');
+const { buildSearchCollections, isSearchCollectionSlug, topicImage, MIN_PRODUCTS } = require('../services/searchCollections');
 const { LISTING_FIELDS, collectionCard } = require('../services/catalogueCards');
 
 const FULL_FIELDS = 'name slug price comparePrice images colorGroups designMode designColors category sizes soldSizes';
@@ -40,20 +41,36 @@ router.get('/featured/list', async (req, res) => {
   }
 });
 
+const PUBLIC_TOPICS = { isActive: true, 'seo.noIndex': { $ne: true }, price: { $gt: 0 } };
+
+async function findSearchCollection(slug) {
+  // Don't scan the catalogue for unknown URLs. Even archived collections
+  // reserve their slugs, so a withdrawn page cannot silently become a topic.
+  if (!isSearchCollectionSlug(slug)) return null;
+  const existing = await Collection.find({}).select('slug name products isActive').lean();
+  if (existing.some(c => c.slug === slug)) return null;
+  const candidates = await Product.find(PUBLIC_TOPICS)
+    .select('name slug category price sizes seo.canonicalUrl').lean();
+  // The same overlap checks and slug ordering as in the prerendered HTML.
+  // Only hydrate galleries and variant data for products on this page.
+  return buildSearchCollections(candidates, existing).find(topic => topic.slug === slug);
+}
+
 // GET /api/collections/slug/:slug — public: single collection with its curated products.
 // Archived products are filtered out (they would otherwise be linked but return 404).
 // `seoMeta` (title, description, canonical, JSON-LD …) is additive — existing consumers ignore it.
 router.get('/slug/:slug', async (req, res) => {
   try {
     const collection = await Collection.findOne({ slug: req.params.slug, isActive: true });
-    if (!collection) return res.status(404).json({ error: 'Not found' });
-    const obj = collection.toObject();
+    const obj = collection ? collection.toObject() : await findSearchCollection(req.params.slug);
+    if (!obj) return res.status(404).json({ error: 'Not found' });
     const compact = req.query.view === 'card';
-    const curated = obj.products || [];
-    const products = await Product.find({
-      isActive: true,
-      $or: [{ category: obj.name }, { _id: { $in: curated } }],
-    }).select(compact ? LISTING_FIELDS + ' ' + FILTER_FIELDS : FULL_FIELDS).lean();
+    const curated = obj.searchLanding ? obj.products.map(p => p._id) : obj.products || [];
+    const filter = obj.searchLanding
+      ? { ...PUBLIC_TOPICS, _id: { $in: curated } }
+      : { isActive: true, $or: [{ category: obj.name }, { _id: { $in: curated } }] };
+    const products = await Product.find(filter)
+      .select(compact ? LISTING_FIELDS + ' ' + FILTER_FIELDS : FULL_FIELDS).lean();
     // Preserve the admin's order, followed by the remaining category matches.
     // Both sources now have the same projection, including sizes for filtering.
     const remaining = new Map(products.map(p => [String(p._id), p]));
@@ -65,7 +82,12 @@ router.get('/slug/:slug', async (req, res) => {
         remaining.delete(key);
       }
     }
-    obj.products = obj.products.concat([...remaining.values()]);
+    if (obj.searchLanding) {
+      if (obj.products.length < MIN_PRODUCTS) return res.status(404).json({ error: 'Not found' });
+      obj.seo.ogImage = topicImage(obj.products);
+    } else {
+      obj.products = obj.products.concat([...remaining.values()]);
+    }
     if (compact) obj.products = obj.products.map(collectionCard);
     obj.seoMeta = buildCollectionSeo(obj, obj.products);
     res.json(obj);

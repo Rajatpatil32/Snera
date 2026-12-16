@@ -1,4 +1,4 @@
-const {CARD_FIELDS,card}=require('../services/catalogueCards');
+const { CARD_FIELDS, card, listingCard } = require('../services/catalogueCards');
 const router  = require('express').Router();
 const slugify = require('slugify');
 const Product = require('../models/Product');
@@ -9,6 +9,7 @@ const { onProductCreated, onProductUpdated, onProductDeleted } = require('../ser
 const { composeDesign } = require('../services/compose');
 const { smartUpload } = require('../services/ftp');
 const { buildProductSeo, toSlug } = require('../services/seo');
+const { relatedProducts } = require('../services/seoRender');
 const { triggerRebuild } = require('../services/rebuildHook');
 
 // ─── Bake each designColors[] entry (design + global mockup) into a flat image ──
@@ -130,19 +131,44 @@ router.get('/', async (req, res) => {
 async function activeSlugSet(product) {
   const set = new Set([product.slug]);
   const m = String((product.seo && product.seo.canonicalUrl) || '').match(/\/product\/([^/?#]+)/);
-  if (m && m[1] !== product.slug && await Product.exists({ slug: m[1], isActive: true, "seo.noIndex": {$ne:true} })) set.add(m[1]);
+  if (m && m[1] !== product.slug && await Product.exists({ slug: m[1], isActive: true, price: { $gt: 0 }, "seo.noIndex": {$ne:true} })) set.add(m[1]);
   return set;
+}
+
+// Use the same ranking as prerendered pages. Skip custom canonical URLs so
+// aliases cannot be recommended, even when their target is in another category.
+async function relatedCards(product) {
+  if (!product.category) return [];
+  try {
+    const peers = await Product.find({
+      isActive: true, category: product.category, price: { $gt: 0 },
+      slug: { $nin: [null, '', product.slug] },
+      'seo.noIndex': { $ne: true }, 'seo.canonicalUrl': { $in: [null, ''] },
+    }).select('name slug category price designColors.image -_id')
+      .slice('images', 1).slice('colorGroups.images', 1)
+      .sort({ slug: 1 }).limit(400).maxTimeMS(1000).lean();
+    return relatedProducts(peers)(product).map(peer => {
+      const { slug, name, price, images } = listingCard(peer);
+      return { slug, name, price, images };
+    });
+  } catch (err) {
+    // A recommendation lookup must never prevent viewing the requested product.
+    console.warn('Related products unavailable:', err.name);
+    return [];
+  }
 }
 
 // Product as plain JSON + generated SEO data (title, description, canonical, JSON-LD …).
 // Additive: existing consumers of this endpoint simply ignore `seoMeta`.
 async function withSeoMeta(product) {
-  const [collection, activeSlugs] = await Promise.all([
-    Collection.findOne({ name: product.category, isActive: true }).select('name slug group').lean(),
+  const [collection, activeSlugs, recommendations] = await Promise.all([
+    Collection.findOne({ name: product.category, isActive: true, 'seo.noIndex': { $ne: true } }).select('name slug group').lean(),
     activeSlugSet(product),
+    relatedCards(product),
   ]);
   const obj = product.toObject();
   obj.seoMeta = buildProductSeo(obj, { collection, activeSlugs });
+  obj.relatedProducts = recommendations;
   return obj;
 }
 

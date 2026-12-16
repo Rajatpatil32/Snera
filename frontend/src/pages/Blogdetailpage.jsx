@@ -4,6 +4,7 @@ import { useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import API from '../utils/api';
 import { getImageUrl } from '../utils/api';
+import { breadcrumbSchema } from '../hooks/useseo';
 
 export default function BlogDetailPage() {
   const { slug } = useParams();
@@ -53,6 +54,9 @@ export default function BlogDetailPage() {
   );
 
   const seo = blog.seo || {};
+  const self = `https://snera.in/blog/${blog.slug}`;
+  const image = getImageUrl(seo.ogImage || blog.featuredImage) || 'https://snera.in/images/og-share.jpg';
+  const trail = breadcrumbSchema([{ name: 'Home', url: '/' }, { name: 'Blog', url: '/blog' }, { name: blog.title, url: self }]);
   const canonical = seo.canonicalUrl?.startsWith('https://snera.in/')
     ? seo.canonicalUrl : `https://snera.in/blog/${blog.slug}`;
 
@@ -63,17 +67,19 @@ export default function BlogDetailPage() {
         <meta name="description" content={seo.metaDescription || blog.excerpt} />
         <meta property="og:title" content={seo.ogTitle || blog.title} />
         <meta property="og:description" content={seo.ogDescription || blog.excerpt} />
-        <meta property="og:image" content={seo.ogImage || blog.featuredImage} />
+        <meta property="og:image" content={image} />
         <meta property="og:type" content="article" />
         <link rel="canonical" href={canonical} />
-        {seo.noIndex && <meta name="robots" content="noindex" />}
+        <meta property="og:url" content={canonical} />
+        <meta name="robots" content={seo.noIndex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'}/>
+        {trail && <script type="application/ld+json">{JSON.stringify(trail)}</script>}
         <script type="application/ld+json">{JSON.stringify({
           '@context': 'https://schema.org', '@type': 'Article',
-          headline: blog.title, description: blog.excerpt,
-          image: blog.featuredImage,
+          headline: blog.title, description: seo.metaDescription || blog.excerpt,
+          image: [image], mainEntityOfPage: self,
           author: { '@type': 'Organization', name: blog.author || 'SNERA' },
           datePublished: blog.publishedAt, dateModified: blog.updatedAt,
-          publisher: { '@type': 'Organization', name: 'SNERA', logo: { '@type': 'ImageObject', url: 'https://snera.in/images/logo.png' } }
+          publisher: { '@id': 'https://snera.in/#organization' }
         })}</script>
       </Helmet>
 
@@ -109,7 +115,7 @@ export default function BlogDetailPage() {
           <article>
             <div
               style={{ lineHeight: 1.9, fontSize: '.9rem', color: 'var(--stone,#555)' }}
-              dangerouslySetInnerHTML={{ __html: blog.content }}
+              dangerouslySetInnerHTML={{ __html: (blog.content || '').replace(/<(\/?)h1(?=[\s>])/gi, '<$1h2') }}
             />
 
             {/* Tags */}
