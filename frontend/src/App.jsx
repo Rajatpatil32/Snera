@@ -42,6 +42,7 @@ const AdminHomepage = lazy(() => import('./pages/admin/AdminHomepage'));
 const AdminCollectionsPage = lazy(() => import('./pages/admin/AdminCollectionsPage'));
 const AdminSeoPage = lazy(() => import('./pages/admin/AdminSeoPage'));
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
+const AdminMailPage = lazy(() => import('./pages/admin/AdminMailPage'));
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'));
@@ -134,6 +135,7 @@ export default function App() {
               <Route index element={<Navigate to="dashboard" replace/>}/>
               <Route path="homepage" element={<AdminHomepage/>}/>
               <Route path="dashboard"              element={<AdminDashboard/>}/>
+              <Route path="mail" element={<AdminMailPage/>}/>
               <Route path="orders"                 element={<AdminOrdersPage/>}/>
               <Route path="orders/:id"             element={<AdminOrderDetailPage/>}/>
               <Route path="products"               element={<AdminProductsPage/>}/>

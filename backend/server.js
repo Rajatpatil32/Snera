@@ -49,6 +49,7 @@ app.use('/api/orders', requestLimit({limit:90}));
 app.use('/api/enquiries', requestLimit({limit:20}));
 // ─── Routes ───────────────────────────────────────────────────────────────────
 app.use('/api/homepage', require('./routes/homepage'));
+app.use('/api/admin/mail', require('./routes/adminMail'));
 app.use('/api/auth',     require('./routes/auth'));
 app.use('/api/products', require('./routes/products'));
 app.use('/api/orders',   require('./routes/orders'));
