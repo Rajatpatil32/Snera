@@ -3,6 +3,7 @@ const Order   = require('../models/Order');
 const Product = require('../models/Product');
 const Collection = require('../models/Collection');
 const { priceOrder, MAX_ITEMS } = require('../services/orderPricing');
+const { checkoutAttribution } = require('../services/growthTracking');
 const auth    = require('../middleware/auth');
 const { sendOrderConfirmation, sendShippingNotification } = require('../services/email');
 const { createRazorpayOrder, verifyPaymentSignature }     = require('../services/payment');
@@ -189,6 +190,7 @@ router.post('/', async (req, res) => {
     if (!priced.ok) return res.status(400).json({ error: priced.errors[0], errors: priced.errors });
 
     const order  = await Order.createForCheckout({
+      ...await checkoutAttribution(req),
       customer, address,
       items:       priced.items,
       subtotal:    priced.subtotal,

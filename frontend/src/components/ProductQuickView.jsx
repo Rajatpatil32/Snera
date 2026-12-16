@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { fmt, getImageUrl } from '../utils/api';
 import { useCart } from '../context/CartContext';
+import { useGrowthExposure } from '../utils/growth';
 
 export default function ProductQuickView({ product, initialColour = 0, onClose }) {
   const { dispatch, toast } = useCart();
+  useGrowthExposure('product', product._id, product._id);
 
   // Design-mode products expose colours via designColors — same mapping as ProductDetailPage
   const colorGroups = product.colorGroups?.length

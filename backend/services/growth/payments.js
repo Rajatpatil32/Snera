@@ -1,0 +1,199 @@
+'use strict';
+const crypto = require('node:crypto');
+const Order = require('../../models/Order');
+const Receipt = require('../../models/GrowthReceipt');
+
+const fields = '_id createdAt payment total status';
+const isOrder = value => typeof value === 'string' && /^order_[A-Za-z0-9]{1,64}$/.test(value);
+const isPayment = value => typeof value === 'string' && /^pay_[A-Za-z0-9]{1,64}$/.test(value);
+const captured = p => p?.captured === true && ['captured', 'refunded'].includes(p.status);
+const live = value => value && (!('mode' in value) || value.mode === 'live') &&
+  (!('livemode' in value) || value.livemode === true) && value.test !== true;
+const problem = (status, message) => Object.assign(new Error(message), { status, publicMessage: message });
+
+function paymentReadiness() {
+  const { RAZORPAY_KEY_ID: id, RAZORPAY_KEY_SECRET: key, RAZORPAY_ACCOUNT_ID: account,
+    RAZORPAY_WEBHOOK_SECRET: secret } = process.env;
+  const reconciliation = Boolean(/^rzp_live_[A-Za-z0-9]+$/.test(id) && key?.trim());
+  const webhook = Boolean(reconciliation && /^acc_[A-Za-z0-9]+$/.test(account) && secret?.trim() && secret !== key);
+  return { reconciliation, webhook };
+}
+
+// The production connection disables automatic index creation. Do not accept
+// any payment until the two uniqueness constraints exist.
+let ready;
+async function save(order, receipt, eventHash) {
+  ready ??= Receipt.createIndexes().catch(err => { ready = undefined; throw err; });
+  await ready;
+  const { method, reference, amountPaise, refundedPaise, paidAt, source, verifiedBy } = receipt;
+  const identity = { orderId: order._id, method, reference, amountPaise, paidAt };
+  const change = {
+    $setOnInsert: {
+      ...identity, source, verifiedBy, verifiedAt: new Date(),
+      paidAtBasis: method === 'razorpay' ? 'payment_created' : 'offline_receipt',
+    },
+    // Use provider cumulative amounts, never increment by a delivery's amount.
+    // A replayed or out-of-order capture cannot erase an already posted refund.
+    $max: { refundedPaise },
+    $min: { netPaise: amountPaise - refundedPaise },
+  };
+  if (eventHash) change.$set = { lastEventHash: eventHash };
+  const update = upsert => Receipt.findOneAndUpdate(identity, change, {
+    upsert, returnDocument: 'after', runValidators: true,
+  }).lean();
+  try {
+    return await update(true);
+  } catch (err) {
+    if (err.code !== 11000) throw err;
+    // If the same receipt was inserted concurrently, reapply any newer refund.
+    const existing = await update(false);
+    if (existing) return existing;
+    throw problem(409, 'This order or payment reference already has a different receipt.');
+  }
+}
+
+function validAmount(order, value) {
+  return Number.isSafeInteger(value) && value > 0 && value === Math.round(order.total * 100);
+}
+
+// Called only by the owner-authorised explicit receipt confirmation action.
+// Never infer payment from delivery, an enquiry, or the WhatsApp redirect.
+async function verifyOffline(input, actor) {
+  const { orderId, reference, amountPaise, paidAt, method: approvedMethod } = input || {};
+  if (typeof actor !== 'string' || !actor.trim()) throw problem(403, 'Admin confirmation required.');
+  if (typeof orderId !== 'string' || !/^[a-f0-9]{24}$/i.test(orderId) ||
+      typeof reference !== 'string' || !/^[a-z0-9][a-z0-9._/-]{3,79}$/i.test(reference.trim()) ||
+      typeof paidAt !== 'string' || !/T.+(?:Z|[+-]\d\d:\d\d)$/.test(paidAt) ||
+      !Number.isFinite(Date.parse(paidAt)) || Date.parse(paidAt) > Date.now()) {
+    throw problem(400, 'Provide a valid order, receipt reference and payment timestamp.');
+  }
+  const order = await Order.findById(orderId).select(fields).lean();
+  if (!order) throw problem(404, 'Order not found.');
+  const method = order.payment?.method;
+  if (!['cod', 'whatsapp'].includes(method) || (approvedMethod !== undefined && approvedMethod !== method) ||
+      order.status === 'cancelled' || order.payment.status === 'refunded') {
+    throw problem(409, 'This order cannot accept an offline receipt.');
+  }
+  if (!validAmount(order, amountPaise) || Date.parse(paidAt) < +order.createdAt) {
+    throw problem(400, 'Confirm the exact order total and payment time.');
+  }
+  const saved = await save(order, { method, reference: reference.trim().toUpperCase(), amountPaise,
+    refundedPaise: 0, paidAt: new Date(paidAt), source: 'offline', verifiedBy: actor });
+  return { verified: true, orderId: String(order._id), method, netPaise: saved.netPaise, paidAt: saved.paidAt };
+}
+
+// Live API reads only. Never forward the Authorization header through redirects.
+async function gateway(path) {
+  const key = process.env.RAZORPAY_KEY_ID + ':' + process.env.RAZORPAY_KEY_SECRET;
+  const response = await fetch('https://api.razorpay.com/v1/' + path, {
+    method: 'GET', redirect: 'error', signal: AbortSignal.timeout(3500),
+    headers: { Authorization: 'Basic ' + Buffer.from(key).toString('base64'), Accept: 'application/json' },
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw problem(503, 'Payment reconciliation is temporarily unavailable.');
+  }
+  return response.json();
+}
+
+async function record(order, payment, source, eventHash) {
+  const { amount, amount_refunded: refunded, created_at: created, id, order_id: providerOrder } = payment;
+  if (!live(payment) || !captured(payment) || !isPayment(id) || !isOrder(providerOrder) ||
+      order.payment?.method !== 'razorpay' || order.payment.razorpayOrderId !== providerOrder ||
+      (order.payment.razorpayPaymentId && order.payment.razorpayPaymentId !== id) ||
+      payment.currency !== 'INR' || !validAmount(order, amount) ||
+      !Number.isSafeInteger(refunded) || refunded < 0 || refunded > amount ||
+      (payment.status === 'refunded' && refunded === 0) ||
+      !Number.isSafeInteger(created) || created <= 0 || created * 1000 > Date.now() + 60000) {
+    throw problem(409, 'Unable to match the live payment to the order.');
+  }
+  // Razorpay exposes payment creation time on both endpoints. Verification
+  // happens later, so store its timestamp separately from this reporting date.
+  return save(order, {
+    method: 'razorpay', reference: id, amountPaise: amount, refundedPaise: refunded,
+    paidAt: new Date(created * 1000), source, verifiedBy: 'razorpay-live',
+  }, eventHash);
+}
+
+async function webhook(req, res) {
+  if (!paymentReadiness().webhook) return res.sendStatus(503);
+  const signature = req.get('x-razorpay-signature') || '';
+  if (!Buffer.isBuffer(req.body) || !/^[a-f0-9]{64}$/i.test(signature)) return res.sendStatus(400);
+  const expected = crypto.createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET).update(req.body).digest();
+  if (!crypto.timingSafeEqual(expected, Buffer.from(signature, 'hex'))) return res.sendStatus(401);
+  let event;
+  try { event = JSON.parse(req.body); } catch { return res.sendStatus(400); }
+  if (event?.account_id !== process.env.RAZORPAY_ACCOUNT_ID || !live(event)) return res.sendStatus(403);
+  if (!['payment.captured', 'order.paid', 'refund.processed'].includes(event.event)) return res.sendStatus(204);
+  const snapshot = event.payload?.payment?.entity;
+  const id = event.event === 'refund.processed' ? event.payload?.refund?.entity?.payment_id : snapshot?.id;
+  if (!isPayment(id) || (snapshot && (snapshot.id !== id || !live(snapshot)))) return res.sendStatus(400);
+  // Auto-refunds of uncaptured authorisations never generate growth credit.
+  if (snapshot?.captured === false && event.event === 'refund.processed') return res.sendStatus(204);
+  try {
+    const hash = crypto.createHash('sha256').update(req.body).digest('hex');
+    if (await Receipt.exists({ method: 'razorpay', reference: id, lastEventHash: hash })) return res.sendStatus(204);
+    // Webhook is a signal only. Verify the current payment independently.
+    const payment = await gateway('payments/' + id);
+    if (payment?.id !== id || !captured(payment) || !live(payment) ||
+        (snapshot?.order_id && snapshot.order_id !== payment.order_id) ||
+        (snapshot?.amount_refunded > payment.amount_refunded) ||
+        (event.event === 'refund.processed' && !(payment.amount_refunded > 0))) return res.sendStatus(503);
+    if (!isOrder(payment.order_id)) return res.sendStatus(204); // unrelated direct payment
+    const order = await Order.findOne({ 'payment.method': 'razorpay', 'payment.razorpayOrderId': payment.order_id })
+      .select(fields).lean();
+    if (order) await record(order, payment, 'webhook', hash);
+    return res.sendStatus(204);
+  } catch {
+    // Timeout, live data mismatch or DB outage. Let the provider retry.
+    return res.sendStatus(503);
+  }
+}
+
+async function checkOrder(order) {
+  const { razorpayOrderId, razorpayPaymentId } = order.payment;
+  if (!isOrder(razorpayOrderId)) throw problem(400, 'Missing provider order.');
+  let payment;
+  if (razorpayPaymentId) {
+    if (!isPayment(razorpayPaymentId)) throw problem(400, 'Invalid provider payment.');
+    payment = await gateway('payments/' + razorpayPaymentId);
+    if (payment?.id !== razorpayPaymentId) throw problem(409, 'Payment mismatch.');
+  } else {
+    // Browser was closed before the signed callback reached SNERA.
+    const result = await gateway('orders/' + razorpayOrderId + '/payments');
+    const payments = result.items.filter(captured);
+    if (payments.length > 1) throw problem(409, 'Multiple captured payments require review.');
+    payment = payments[0];
+  }
+  if (!captured(payment)) return false;
+  await record(order, payment, 'reconciliation');
+  return true;
+}
+
+async function reconcile() {
+  const result = { configured: paymentReadiness().reconciliation, checked: 0, verified: 0, pending: 0, errors: 0 };
+  if (!result.configured) return result;
+  // A small recent window plus a persisted keyset scan. Abandoned checkouts
+  // cannot permanently starve historical payments or missed refunds.
+  const checkpoints = Order.db.collection('growthpaymentcheckpoints');
+  const key = { _id: 'live-razorpay' };
+  const cursor = await checkpoints.findOne(key);
+  const filter = { 'payment.method': 'razorpay', 'payment.razorpayOrderId': /^order_[A-Za-z0-9]+$/ };
+  const batch = (extra, limit) => Order.find({ ...filter, ...extra }).sort({ _id: -1 })
+    .select(fields).limit(limit).maxTimeMS(4000).lean();
+  const [newest, history] = await Promise.all([
+    batch({}, 4), batch(cursor?.before ? { _id: { $lt: cursor.before } } : {}, 16),
+  ]);
+  const orders = new Map([...newest, ...history].map(order => [String(order._id), order]));
+  for (const order of orders.values()) {
+    result.checked++;
+    try {
+      if (await checkOrder(order)) result.verified++;
+      else result.pending++;
+    } catch { result.errors++; }
+  }
+  await checkpoints.updateOne(key, { $set: { before: history.length < 16 ? null : history.at(-1)._id } }, { upsert: true });
+  return result;
+}
+
+module.exports = { paymentReadiness, webhook, reconcile, verifyOffline };

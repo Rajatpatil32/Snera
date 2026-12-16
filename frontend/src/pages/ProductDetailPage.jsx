@@ -7,6 +7,7 @@ import { Card } from '../components/ApprovedCatalogue';
 import { isGiftItem } from '../utils/giftItems';
 import useSEO from '../hooks/useseo';
 import { useCart } from '../context/CartContext';
+import { useGrowthExposure } from '../utils/growth';
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
@@ -19,6 +20,7 @@ function ProductRoute({ slug }) {
   const [product, setProduct] = useState(null);
   const [status, setStatus] = useState('loading');
   const [attempt, setAttempt] = useState(0);
+  useGrowthExposure('product', product?.slug === slug && product?._id, product?._id);
 
   useEffect(() => {
     const controller = new AbortController();

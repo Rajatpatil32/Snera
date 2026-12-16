@@ -1,0 +1,187 @@
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import API from './api';
+
+const CHOICE = 'snera_measurement_v1';
+const SESSION = 'snera_measurement_tab_v1';
+const CHANGE = 'snera:measurement-change';
+const IDLE = 30 * 60 * 1000;
+const requests = new Set();
+let stopThisTab = false;
+let configured = false;
+let configRequest;
+const PAGES = new Set(['shop', 'product', 'checkout', 'order-success', 'track-order', 'contact',
+  'custom', 'collection', 'blog', 'about', 'privacy-policy', 'refund-policy',
+  'shipping-policy', 'terms', 'size-guide', 'care-guide']);
+
+function eligible() {
+  return process.env.REACT_APP_GROWTH_ENABLED !== 'false' &&
+    typeof window !== 'undefined' && !/^\/admin(?:\/|$)/i.test(window.location.pathname) &&
+    !navigator.globalPrivacyControl && navigator.doNotTrack !== '1';
+}
+
+// Share the in-flight config read with checkout. Do not cache across visits or
+// let a build-time setting turn measurement on against the server's decision.
+export async function storefrontConfig() {
+  if (!configRequest) {
+    configRequest = API.get('/config', { timeout: 8000 }).finally(() => { configRequest = null; });
+  }
+  return configRequest;
+}
+
+export function startGrowth() {
+  if (!eligible()) return;
+  let active = true;
+  storefrontConfig().then(({ data }) => {
+    if (!active || !eligible() || data?.growthTracking !== true) return;
+    configured = true;
+    window.dispatchEvent(new Event(CHANGE));
+  }).catch(() => { /* optional measurement stays off if config is unavailable */ });
+  return () => {
+    active = false;
+    configured = false;
+  };
+}
+
+export function growthChoice() {
+  if (!configured || !eligible()) return 'off';
+  if (stopThisTab) return 'decline';
+  try { return localStorage.getItem(CHOICE); } catch { return 'off'; }
+}
+
+function reset() {
+  for (const controller of requests) controller.abort();
+  requests.clear();
+  try { sessionStorage.removeItem(SESSION); } catch { /* storage unavailable */ }
+}
+
+export function setGrowthChoice(choice) {
+  if (!configured || !eligible()) return false;
+  reset();
+  // Even if storage fills up, a withdrawal takes effect in this tab now.
+  stopThisTab = choice !== 'allow';
+  try {
+    localStorage.setItem(CHOICE, choice === 'allow' ? 'allow' : 'decline');
+    stopThisTab = false;
+    window.dispatchEvent(new Event(CHANGE));
+    return true;
+  } catch {
+    stopThisTab = true;
+    try { localStorage.removeItem(CHOICE); } catch { /* storage unavailable */ }
+    window.dispatchEvent(new Event(CHANGE));
+    return false;
+  }
+}
+
+function onGrowthChoice(listener) {
+  const change = e => {
+    if (e.type === 'storage' && e.key && e.key !== CHOICE) return;
+    if (e.type === 'storage' && growthChoice() !== 'allow') reset();
+    listener();
+  };
+  window.addEventListener(CHANGE, change);
+  window.addEventListener('storage', change);
+  return () => {
+    window.removeEventListener(CHANGE, change);
+    window.removeEventListener('storage', change);
+  };
+}
+
+export function useGrowthChoice() {
+  return useSyncExternalStore(onGrowthChoice, growthChoice, () => 'off');
+}
+
+// Only a channel bucket and a campaign label can leave this browser.
+// Never forward query strings, click IDs, search terms or referral URLs.
+export function landingSource(search, referrer) {
+  const params = new URLSearchParams(search);
+  const source = (params.get('utm_source') || '').trim().toLowerCase();
+  const medium = (params.get('utm_medium') || '').trim().toLowerCase();
+  const label = (params.get('utm_campaign') || '').trim().toLowerCase();
+  const campaign = /^[a-z][a-z0-9_-]{1,39}$/.test(label) && !/\d{7}/.test(label) &&
+    label.replace(/\D/g, '').length < 10 ? label : '';
+  let host = '';
+  try { if (referrer) host = new URL(referrer).hostname.toLowerCase(); } catch { /* no referrer */ }
+  if (/(^|\.)snera\.in$/.test(host)) host = '';
+  const social = /^(?:facebook|fb|instagram|ig|meta|youtube|twitter|pinterest|linkedin|reddit|x)$/;
+  let channel;
+  if (params.has('gclid') || params.has('msclkid') || /^(?:paid_search|paidsearch|ppc|cpc)$/.test(medium)) {
+    channel = social.test(source) ? 'paid_social' : 'paid_search';
+  } else if (/^(?:paid_social|paidsocial|paid-social)$/.test(medium)) channel = 'paid_social';
+  else if (/^(?:paid|ads|display|cpm|sponsored)$/.test(medium)) channel = social.test(source) ? 'paid_social' : 'other';
+  else if (medium === 'email') channel = 'email';
+  else if (/^(?:instagram|ig)$/.test(source)) channel = 'instagram';
+  else if (/^(?:whatsapp|wa)$/.test(source)) channel = 'whatsapp';
+  else if (social.test(source) || medium === 'social') channel = 'social';
+  else if (medium === 'organic' && /^(?:google|bing|duckduckgo|yahoo|ecosia)$/.test(source)) channel = 'organic_search';
+  else if (source || medium) channel = medium === 'referral' ? 'referral' : 'other';
+  else if (/(^|\.)(?:google\.(?:com|co\.in|co\.uk|in)|bing\.com|duckduckgo\.com|search\.yahoo\.com|ecosia\.org)$/.test(host)) channel = 'organic_search';
+  else if (/(^|\.)instagram\.com$/.test(host)) channel = 'instagram';
+  else if (/(^|\.)(?:whatsapp\.com|wa\.me)$/.test(host)) channel = 'whatsapp';
+  else if (/(^|\.)(?:facebook\.com|youtube\.com|linkedin\.com|reddit\.com|twitter\.com|t\.co|x\.com|pinterest\.com)$/.test(host)) channel = 'social';
+  else channel = host ? 'referral' : 'direct';
+  return { channel, campaign };
+}
+
+function randomId() {
+  return Array.from(window.crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+}
+
+function currentSession() {
+  const item = JSON.parse(sessionStorage.getItem(SESSION) || 'null');
+  if (!item || !/^[a-f0-9]{32}$/.test(item.id) || !Number.isFinite(item.last)) return null;
+  const elapsed = Date.now() - item.last;
+  return elapsed >= 0 && elapsed < IDLE ? item : null;
+}
+
+function emit(session, kind, productId) {
+  const section = window.location.pathname.split('/')[1];
+  const path = !section ? '/' : PAGES.has(section) ? '/' + section : '/other';
+  const data = { consent: true, eventId: randomId(), session: session.id, kind, path,
+    channel: session.channel, campaign: session.campaign };
+  if (productId) data.productId = productId;
+  const controller = new AbortController();
+  requests.add(controller);
+  API.post('/growth/events', data, { signal: controller.signal, timeout: 4000 })
+    .catch(() => {}).finally(() => requests.delete(controller));
+}
+
+export function trackGrowth(kind, productId) {
+  if (growthChoice() !== 'allow') return;
+  try {
+    let session = currentSession();
+    const newVisit = !session;
+    if (!session) session = { id: randomId(), ...landingSource(window.location.search, document.referrer) };
+    session.last = Date.now();
+    sessionStorage.setItem(SESSION, JSON.stringify(session));
+    if (newVisit && kind !== 'visit') emit(session, 'visit');
+    emit(session, kind, productId);
+  } catch { /* Analytics failures must never interrupt shopping. */ }
+}
+
+export function growthOrderFields() {
+  if (growthChoice() !== 'allow') return {};
+  try {
+    const session = currentSession();
+    if (session) return { growthSession: session.id, growthConsent: true };
+  } catch { /* checkout still works without storage */ }
+  return {};
+}
+
+// React development remounts effects. Track one exposure, including when the
+// shopper makes their choice after a product or checkout has already loaded.
+export function useGrowthExposure(kind, key, productId) {
+  const last = useRef(null);
+  useEffect(() => {
+    // Register before the config request finishes, including when the product
+    // was already loaded by the time measurement was enabled.
+    if (!eligible() || !key) return;
+    function observe() {
+      if (growthChoice() !== 'allow') { last.current = null; return; }
+      if (last.current === key) return;
+      last.current = key;
+      trackGrowth(kind, productId);
+    }
+    observe();
+    return onGrowthChoice(observe);
+  }, [kind, key, productId]);
+}

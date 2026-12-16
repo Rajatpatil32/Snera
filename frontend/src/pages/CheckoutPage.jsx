@@ -5,6 +5,7 @@ import SEOHead from '../components/SEOHead';
 import { useCart } from '../context/CartContext';
 import { useCollections } from '../components/ApprovedCatalogue';
 import { isGiftItem, hasInstructions, instructionLine } from '../utils/giftItems';
+import { growthOrderFields, storefrontConfig, trackGrowth, useGrowthExposure } from '../utils/growth';
 
 const FREE_THRESHOLD = 999;
 const SHIPPING_FEE   = 99;
@@ -262,6 +263,7 @@ function CustomisationRow({ item, error, onChange }) {
 // ─── Main checkout ─────────────────────────────────────────────────────────────
 export default function CheckoutPage() {
   const { items, total, dispatch, toast } = useCart();
+  useGrowthExposure('checkout', items.length > 0);
   const navigate = useNavigate();
 
   const shipping   = total >= FREE_THRESHOLD ? 0 : SHIPPING_FEE;
@@ -280,7 +282,7 @@ export default function CheckoutPage() {
   const collections = useCollections(); // used to recognise customised gifts (admin "Homepage Tab")
 
   useEffect(() => {
-    API.get('/config')
+    storefrontConfig()
       .then(r => setCodEnabled(!!r.data?.codEnabled))
       .catch(() => setCodEnabled(false));
   }, []);
@@ -316,6 +318,7 @@ export default function CheckoutPage() {
   };
 
   const buildOrderPayload = (method) => ({
+    ...growthOrderFields(),
     customer: { name: form.name, email: form.email, phone: form.phone },
     address:  { line1: form.line1, line2: form.line2, city: form.city, state: form.state, pincode: form.pincode },
     items:    items.map(i => ({
@@ -410,6 +413,7 @@ export default function CheckoutPage() {
       const rzp = new window.Razorpay(options);
       rzp.on('payment.failed', r => { toast(`Payment failed: ${r.error.description}`); setSubmitting(false); });
       rzp.open();
+      trackGrowth('payment_attempt');
     } catch (err) {
       toast(err.response?.data?.error || 'Payment gateway error. Please try again.');
       setSubmitting(false);
@@ -454,6 +458,7 @@ export default function CheckoutPage() {
 
       dispatch({ type: 'CLEAR' });
       // Open WhatsApp
+      trackGrowth('whatsapp');
       window.open(
         `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(msg)}`,
         '_blank'
@@ -469,6 +474,7 @@ export default function CheckoutPage() {
   // Shown right before the Razorpay popup. Doesn't place an order — just
   // opens WhatsApp with the cart pre-filled so the team can quote a deal.
   const handleDiscountWhatsApp = () => {
+    trackGrowth('whatsapp');
     const itemLines = items
       .map(i => `• ${i.name}${[i.size, i.colour].filter(Boolean).length ? ` (${[i.size, i.colour].filter(Boolean).join(', ')})` : ''} × ${i.qty} — ${fmt(i.price * i.qty)}${instructionLine(i) ? '\n' + instructionLine(i) : ''}`)
       .join('\n');

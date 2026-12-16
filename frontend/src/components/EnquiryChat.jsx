@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import API from '../utils/api';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
+import { trackGrowth } from '../utils/growth';
 
 /**
  * "Tell us what you need" — a small chat box available on every storefront page.
@@ -57,7 +58,9 @@ export default function EnquiryChat() {
     if (!message) return;
     // window.open runs inside the tap so mobile browsers allow it; the inbox copy never blocks.
     window.open(buildWhatsAppUrl(message, pathname), '_blank', 'noopener');
-    API.post('/enquiries', { message, page: pathname, website: '' }).catch(() => {});
+    trackGrowth('whatsapp');
+    API.post('/enquiries', { message, page: pathname, website: '' })
+      .then(({ data }) => { if (data?.ok) trackGrowth('enquiry'); }).catch(() => {});
     setSent(true);
     setText('');
   };

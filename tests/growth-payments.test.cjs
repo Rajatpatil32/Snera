@@ -1,0 +1,194 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createHmac } = require('node:crypto');
+const { once } = require('node:events');
+const deps = require('node:module').createRequire(require('node:path').resolve(__dirname, '../backend/package.json'));
+const express = deps('express');
+const Order = deps('./models/Order');
+const Receipt = deps('./models/GrowthReceipt');
+const { paymentReadiness, webhook, reconcile, verifyOffline } = deps('./services/growth/payments');
+const { ObjectId } = deps('mongoose').Types;
+const orderId = new ObjectId();
+const order = {
+  _id: orderId, createdAt: new Date('2025-10-01T00:00:00Z'), total: 199.95,
+  status: 'pending', payment: { method: 'razorpay', status: 'pending', razorpayOrderId: 'order_123' },
+};
+const payment = {
+  id: 'pay_123', order_id: 'order_123', amount: 19995, currency: 'INR', amount_refunded: 0,
+  status: 'captured', captured: true, created_at: 1761000000,
+};
+const config = {
+  RAZORPAY_KEY_ID: 'rzp_live_fixture', RAZORPAY_KEY_SECRET: 'fixture-key',
+  RAZORPAY_ACCOUNT_ID: 'acc_fixture', RAZORPAY_WEBHOOK_SECRET: 'fixture-secret',
+};
+
+function setup(t) {
+  const initial = { ...process.env };
+  Object.assign(process.env, config);
+  t.after(() => {
+    for (const name in config) {
+      if (initial[name] === undefined) delete process.env[name];
+      else process.env[name] = initial[name];
+    }
+  });
+  const state = { payment: { ...payment }, order: structuredClone(order), calls: [] };
+  state.order._id = orderId;
+  t.mock.method(global, 'fetch', async (url, options) => {
+    state.calls.push(url);
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.method, 'GET');
+    assert.ok(options.signal);
+    assert.ok(options.headers.Authorization.startsWith('Basic '));
+    if (state.failure) throw Error('Private API response');
+    return { ok: true, json: async () => state.payment };
+  });
+  t.mock.method(Order.collection, 'findOne', async (_, opts) => {
+    assert.equal(opts.projection.customer, undefined);
+    return state.order;
+  });
+  t.mock.method(Receipt, 'createIndexes', async () => {});
+  t.mock.method(Receipt.collection, 'findOne', async filter =>
+    state.receipt?.lastEventHash === filter.lastEventHash ? { _id: orderId } : null);
+  // Keep Mongoose query casting and update/validation logic. Simulate unique
+  // collisions and Mongo's atomic min/max operators at the driver boundary.
+  t.mock.method(Receipt.collection, 'findOneAndUpdate', async (filter, changes, opts) => {
+    const row = state.receipt;
+    if (row && Object.keys(filter).some(key => String(row[key]) !== String(filter[key]))) {
+      if (!opts.upsert) return null;
+      throw Object.assign(Error('duplicate'), { code: 11000 });
+    }
+    const saved = {
+      ...(row || changes.$setOnInsert), ...changes.$set,
+      refundedPaise: Math.max(row?.refundedPaise || 0, changes.$max.refundedPaise),
+      netPaise: Math.min(row?.netPaise ?? Infinity, changes.$min.netPaise),
+    };
+    await new Receipt(saved).validate();
+    state.receipt = saved;
+    return saved;
+  });
+  return state;
+}
+
+async function listen(t) {
+  const app = express();
+  app.post('/hook', express.raw({ type: 'application/json', limit: '128kb' }), webhook);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const send = global.fetch;
+  return async (data, signature) => {
+    const body = JSON.stringify(data);
+    const response = await send('http://127.0.0.1:' + server.address().port + '/hook', {
+      method: 'POST', body,
+      headers: { 'content-type': 'application/json', 'x-razorpay-signature': signature ||
+        createHmac('sha256', config.RAZORPAY_WEBHOOK_SECRET).update(body).digest('hex') },
+    });
+    return response.status;
+  };
+}
+
+function event(name = 'payment.captured', snapshot = payment) {
+  return { account_id: config.RAZORPAY_ACCOUNT_ID, event: name, payload: {
+    payment: { entity: snapshot }, refund: { entity: { payment_id: snapshot.id } },
+  } };
+}
+
+test('live keys and account-bound raw body signatures are required before a provider lookup', async t => {
+  const post = await listen(t);
+  const state = setup(t);
+  assert.deepEqual(paymentReadiness(), { reconciliation: true, webhook: true });
+  assert.equal(await post(event(), '0'.repeat(64)), 401);
+  assert.equal(await post({ ...event(), account_id: 'acc_other' }), 403);
+  assert.equal(await post({ ...event(), mode: 'test' }), 403);
+  assert.equal(await post(event('payment.authorized')), 204);
+  assert.equal(await post(event('payment.captured', { ...payment, mode: 'test' })), 400);
+  process.env.RAZORPAY_KEY_ID = 'rzp_test_fixture';
+  assert.equal(await post(event()), 503);
+  assert.equal((await reconcile()).configured, false);
+  assert.equal(state.calls.length, 0);
+  assert.equal(state.receipt, undefined);
+});
+
+test('idempotent payment and refund signals recheck the live payment and never revive refunded revenue', async t => {
+  const post = await listen(t);
+  const state = setup(t);
+  assert.equal(await post(event()), 204);
+  assert.equal(await post(event()), 204);
+  assert.deepEqual(state.calls, ['https://api.razorpay.com/v1/payments/pay_123']);
+  assert.equal(state.receipt.netPaise, 19995);
+  assert.equal(state.receipt.paidAt.getTime(), payment.created_at * 1000);
+  assert.equal(state.receipt.source, 'webhook');
+  assert.equal(state.receipt.customer, undefined);
+  state.payment.amount_refunded = 250;
+  const partial = event('refund.processed', state.payment);
+  assert.equal(await post(partial), 204);
+  assert.equal(state.receipt.netPaise, 19745);
+  state.payment.amount_refunded = 19995;
+  state.payment.status = 'refunded';
+  assert.equal(await post(event('refund.processed', state.payment)), 204);
+  assert.equal(state.receipt.netPaise, 0);
+  state.payment = { ...payment };
+  assert.equal(await post(event('order.paid')), 204);
+  assert.equal(state.receipt.netPaise, 0);
+  assert.equal(state.receipt.refundedPaise, 19995);
+  assert.equal(state.order.payment.status, 'pending');
+});
+
+test('provider mismatch, missing capture, failures and impossible refunds never create a receipt', async t => {
+  const post = await listen(t);
+  const state = setup(t);
+  for (const diff of [{ id: 'pay_else' }, { mode: 'test' }, { order_id: 'order_else' },
+    { amount: 19996 }, { currency: 'USD' }, { amount_refunded: -1 }, { amount_refunded: 19996 },
+    { captured: false }, { status: 'authorized' }, { status: 'refunded' }]) {
+    state.payment = { ...payment, ...diff };
+    assert.equal(await post(event()), 503);
+  }
+  state.payment = { ...payment };
+  state.order.payment.razorpayPaymentId = 'pay_different';
+  assert.equal(await post(event()), 503);
+  state.failure = true;
+  assert.equal(await post(event()), 503);
+  assert.equal(state.receipt, undefined);
+});
+
+test('scheduled reconciliation covers a missed browser callback, repeats and unavailable API', async t => {
+  const state = setup(t);
+  t.mock.method(Order.db, 'collection', () => ({ findOne: async () => null, updateOne: async () => {} }));
+  t.mock.method(Order.collection, 'find', () => ({ toArray: async () => [state.order] }));
+  state.payment = { items: [{ ...payment, captured: false }] };
+  assert.equal((await reconcile()).pending, 1);
+  state.payment = { items: [payment] };
+  assert.equal((await reconcile()).verified, 1);
+  assert.equal(state.receipt.netPaise, 19995);
+  assert.equal(state.receipt.source, 'reconciliation');
+  assert.equal(state.calls[0], 'https://api.razorpay.com/v1/orders/order_123/payments');
+  state.order.payment.razorpayPaymentId = payment.id;
+  state.payment = { ...payment, amount_refunded: 4995 };
+  assert.equal((await reconcile()).verified, 1);
+  assert.equal(state.receipt.netPaise, 15000);
+  state.failure = true;
+  assert.equal((await reconcile()).errors, 1);
+  assert.equal(state.receipt.netPaise, 15000);
+});
+
+test('offline receipts need a matching order, exact amount, payment time and admin, with no duplicate credit', async t => {
+  const state = setup(t);
+  const input = { orderId: String(orderId), amountPaise: 19995, reference: 'UTR-TEST', paidAt: '2025-11-14T01:00:00Z' };
+  const submit = diff => verifyOffline({ ...input, ...diff }, 'admin');
+  await assert.rejects(submit(), { status: 409 });
+  state.order.payment = { method: 'whatsapp', status: 'pending' };
+  await assert.rejects(verifyOffline(input), { status: 403 });
+  await assert.rejects(submit({ method: 'cod' }), { status: 409 });
+  await assert.rejects(submit({ amountPaise: 10 }), { status: 400 });
+  await assert.rejects(submit({ paidAt: '2023-01-01T01:00:00Z' }), { status: 400 });
+  await assert.rejects(submit({ reference: '' }), { status: 400 });
+  assert.equal((await submit()).netPaise, 19995);
+  assert.equal((await submit()).verified, true);
+  assert.equal(state.receipt.verifiedBy, 'admin');
+  await assert.rejects(submit({ reference: 'OTHER' }), { status: 409 });
+  state.order.status = 'cancelled';
+  await assert.rejects(submit(), { status: 409 });
+  assert.equal(state.calls.length, 0);
+});

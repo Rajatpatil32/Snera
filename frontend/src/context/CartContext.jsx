@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useReducer, useEffect, useRef, useState, useCallback } from 'react';
+import { trackGrowth } from '../utils/growth';
 
 const CartContext = createContext();
 const initialState = { items: [], isOpen: false };
@@ -105,7 +106,11 @@ function cartReducer(state, action) {
 }
 
 export function CartProvider({ children }) {
-  const [state,  dispatch] = useReducer(cartReducer, initialState, restoreCart);
+  const [state, reduce] = useReducer(cartReducer, initialState, restoreCart);
+  const dispatch = useCallback(action => {
+    reduce(action);
+    if (action.type === 'ADD') trackGrowth('cart', action.payload.product._id);
+  }, []);
   const savedItems = useRef(state.items);
   const [toasts, setToasts] = useState([]);
 

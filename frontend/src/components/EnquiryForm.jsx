@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import API from '../utils/api';
 import { buildWhatsAppUrl, normalizePhone } from '../utils/whatsapp';
+import { trackGrowth } from '../utils/growth';
 
 /**
  * "Tell us what you need" — the visitor describes the product they want and is taken straight to a
@@ -24,7 +25,9 @@ export default function EnquiryForm({ options = [] }) {
     // the inbox copy is fire-and-forget and never blocks the visitor.
     const url = buildWhatsAppUrl({ ...form, phone });
     window.open(url, '_blank', 'noopener');
-    API.post('/enquiries', { ...form, phone }).catch(() => {});
+    if (!form.website) trackGrowth('whatsapp');
+    API.post('/enquiries', { ...form, phone })
+      .then(({ data }) => { if (data?.ok && !form.website) trackGrowth('enquiry'); }).catch(() => {});
     setSent(true);
   };
 

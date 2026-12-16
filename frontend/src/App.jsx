@@ -9,6 +9,7 @@ import Navbar      from './components/Navbar';
 import Footer      from './components/Footer';
 import CartDrawer  from './components/CartDrawer';
 import EnquiryChat from './components/EnquiryChat';
+import GrowthConsent from './utils/growthConsent';
 import Toast       from './components/Toast';
 
 // Keep the home screen in the entry bundle. Load other screens when visited.
@@ -36,6 +37,7 @@ const CollectionDetailPage = lazy(() => import('./pages/Collectiondetailpage'));
 // Admin screens are code-split: shoppers and crawlers never download the admin bundle.
 const AdminHomepage = lazy(() => import('./pages/admin/AdminHomepage'));
 const AdminCollectionsPage = lazy(() => import('./pages/admin/AdminCollectionsPage'));
+const AdminGrowthPage = lazy(() => import('./pages/admin/AdminGrowthPage'));
 const AdminSeoPage = lazy(() => import('./pages/admin/AdminSeoPage'));
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
 const AdminMailPage = lazy(() => import('./pages/admin/AdminMailPage'));
@@ -77,6 +79,7 @@ function StoreLayout() {
   return (
     <div className="approved-store">
       <Navbar />
+      {process.env.REACT_APP_GROWTH_ENABLED !== 'false' && <GrowthConsent/>}
       <main>
         <Suspense fallback={<SneraLoader label="Loading page…"/>}>
           <Outlet />
@@ -129,6 +132,7 @@ export default function App() {
                 <Route path="/admin" element={<AdminLayout/>}>
                   <Route index element={<Navigate to="dashboard" replace/>}/>
                   <Route path="homepage" element={<AdminHomepage/>}/>
+                  <Route path="growth" element={<AdminGrowthPage/>}/>
                   <Route path="dashboard"              element={<AdminDashboard/>}/>
                   <Route path="mail" element={<AdminMailPage/>}/>
                   <Route path="orders"                 element={<AdminOrdersPage/>}/>

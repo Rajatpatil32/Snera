@@ -1,8 +1,10 @@
 import React, { useEffect } from 'react';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
+import { useGrowthChoice } from '../utils/growth';
 
 export default function PrivacyPolicyPage() {
+  const analytics = useGrowthChoice();
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   const schemas = useSEO({
@@ -74,6 +76,11 @@ export default function PrivacyPolicyPage() {
         </PolicySection>
 
         <PolicySection title="5. Cookies">
+          {analytics !== 'off' && <>
+            <p><strong>Optional shop analytics are {analytics === 'allow' ? 'on' : 'off'} in this browser.</strong></p>
+            <p>Shop analytics are optional. We remember your choice in this browser. If you allow analytics, a random ID for this tab links the traffic channel, campaign label, page types, products viewed or added, enquiry and WhatsApp clicks, checkout starts and payment attempts to orders. The ID expires after 30 minutes without activity.</p>
+            <p>Activity records expire after 90 days. We keep the tab ID with an order for 90 days, then remove that link during scheduled cleanup. Turn analytics off at the top of this page to stop future collection and clear your current tab ID. Declining does not affect checkout. This choice never signs you up for messages.</p>
+          </>}
           <p>We use cookies and similar tracking technologies to track activity on our website and hold certain information. Cookies are files with a small amount of data that are sent to your browser from a website and stored on your device.</p>
           <p>You can instruct your browser to refuse all cookies or to indicate when a cookie is being sent. However, if you do not accept cookies, some portions of our website may not function properly.</p>
         </PolicySection>

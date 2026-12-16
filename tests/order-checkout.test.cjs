@@ -26,7 +26,8 @@ function component(file, mocks = {}) {
 }
 
 const item = { key: 'test', id: 'test', name: 'Test', category: '3D Car Frames', price: 500, qty: 2 };
-const cart = component('context/CartContext.jsx');
+const growth = { trackGrowth() {}, useGrowthExposure() {}, growthOrderFields: () => ({}) };
+const cart = component('context/CartContext.jsx', { '../utils/growth': growth });
 test.afterEach(() => { cleanup(); localStorage.clear(); });
 test.after(() => dom.window.close());
 
@@ -59,6 +60,7 @@ test('checkout waits for the actual SDK, retries on error and passes the server 
   const Checkout = component('pages/CheckoutPage.jsx', {
     'react-router-dom': { useNavigate: () => () => {}, Link: 'a' },
     '../utils/api': { __esModule: true, default: api, fmt: String },
+    '../utils/growth': { ...growth, storefrontConfig: () => api.get('/config') },
     '../utils/giftItems': { isGiftItem: () => false },
     '../context/CartContext': { useCart: () => ({ items: [item], total: 1000, toast: () => {} }) },
     '../components/ApprovedCatalogue': { useCollections: () => [] },

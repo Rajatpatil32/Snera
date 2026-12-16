@@ -42,6 +42,7 @@ const orderSchema = new mongoose.Schema({
   subtotal:    { type: Number, required: true },
   shippingFee: { type: Number, default: 0 },
   total:       { type: Number, required: true },
+  growthSession: { type: String, match: /^[a-f0-9]{32}$/, immutable: true, select: false },
 
   // Payment
   payment: {
@@ -62,6 +63,10 @@ const orderSchema = new mongoose.Schema({
   notes:       { type: String }
 
 }, { timestamps: true });
+orderSchema.index({ 'payment.status': 1, createdAt: 1 });
+orderSchema.index({ growthSession: 1 }, { sparse: true });
+// Newly created documents include unselected fields until the next query.
+orderSchema.set('toJSON', { transform(_doc, data) { delete data.growthSession; return data; } });
 
 // Seed once per process from the highest stored number, including gaps from
 // deletions. Concurrent saves share the read and reserve numbers synchronously.
