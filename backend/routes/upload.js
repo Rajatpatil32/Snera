@@ -1,7 +1,6 @@
 /**
  * SNERA Upload Routes
- * Uploads to Hostinger FTP (if configured) or local storage as fallback.
- * All uploads are processed via multer in-memory then pushed to FTP.
+ * Convert uploaded images to WebP and publish to the VPS image directory or local storage.
  */
 
 const router = require('express').Router();
@@ -9,11 +8,18 @@ const multer = require('multer');
 const path   = require('path');
 const fs     = require('fs');
 const auth   = require('../middleware/auth');
+const { isVps } = require('../services/runtime');
 const { smartUpload, deleteFromFTP, isFTPConfigured,toWebP } = require('../services/ftp');
 
 // ─── Local fallback directory ─────────────────────────────────────────────────
 const uploadDir = path.join(__dirname, '../uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+if (isVps) {
+  if (!fs.lstatSync(uploadDir).isSymbolicLink() || !fs.statSync(uploadDir).isDirectory() || !process.env.CDN_BASE_URL) {
+    throw new Error('Check the VPS uploads link and CDN_BASE_URL.');
+  }
+} else if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
 
 // ─── Multer: memory storage (we handle writing ourselves) ─────────────────────
 const memStorage = multer.memoryStorage();
@@ -47,6 +53,7 @@ function makeFilename(originalname) {
 async function processFile(file) {
   const webpBuffer = await toWebP(file.buffer);
   const filename = makeFilename(file.originalname);
+  if (isVps) return smartUpload(webpBuffer, filename);
 
   if (isFTPConfigured()) {
     const result = await smartUpload(webpBuffer, filename, null);
@@ -86,7 +93,9 @@ router.post('/', auth, upload.single('image'), async (req, res) => {
 router.post('/multiple', auth, upload.array('images', 20), async (req, res) => {
   if (!req.files?.length) return res.status(400).json({ error: 'No images uploaded' });
   try {
-    const results = await Promise.all(req.files.map(processFile));
+    // Decode one image at a time to keep memory bounded on the VPS.
+    const results = [];
+    for (const file of req.files) results.push(await processFile(file));
     res.json({
       urls:    results.map(r => r.url),
       storage: results[0].storage,
@@ -116,7 +125,7 @@ router.get('/list', auth, (req, res) => {
         const stat = fs.statSync(fp);
         // Use FTP CDN URL if configured, else local
         const url  = cdnBase
-          ? `${cdnBase}/${filename}`
+          ? `${cdnBase}/${encodeURIComponent(filename)}`
           : `${backendUrl}/uploads/${filename}`;
         return {
           filename,
@@ -124,7 +133,7 @@ router.get('/list', auth, (req, res) => {
           localUrl: `/uploads/${filename}`,
           size:       stat.size,
           uploadedAt: stat.birthtime,
-          onFTP:      !!cdnBase,
+          onFTP:      !!cdnBase && isFTPConfigured(),
         };
       })
       .sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));

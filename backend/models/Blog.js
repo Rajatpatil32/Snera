@@ -27,7 +27,7 @@ const blogSchema = new mongoose.Schema({
   },
 }, { timestamps: true });
 
-blogSchema.pre('save', function(next) {
+blogSchema.pre('save', async function() {
   if (this.isModified('title') && !this.slug) {
     this.slug = this.title
       .toLowerCase()
@@ -40,7 +40,6 @@ blogSchema.pre('save', function(next) {
     const wordCount = this.content.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
     this.readTime = Math.max(1, Math.ceil(wordCount / 200));
   }
-  next();
 });
 
 module.exports = mongoose.model('Blog', blogSchema);

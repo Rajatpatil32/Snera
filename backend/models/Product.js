@@ -95,12 +95,11 @@ const productSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // ─── Auto slug ────────────────────────────────────────────────────────────────
-productSchema.pre('save', async function (next) {
+productSchema.pre('save', async function() {
   if (this.isModified('name') && !this.slug) {
     const slugify = require('slugify');
     this.slug = slugify(this.name, { lower: true, strict: true });
   }
-  next();
 });
 
 // ─── Virtual: primary image (first image of default colour) ──────────────────

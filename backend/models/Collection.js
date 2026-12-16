@@ -25,7 +25,7 @@ const collectionSchema = new mongoose.Schema({
   },
 }, { timestamps: true });
 
-collectionSchema.pre('save', function(next) {
+collectionSchema.pre('save', async function() {
   if (this.isModified('name') && !this.slug) {
     this.slug = this.name
       .toLowerCase()
@@ -34,7 +34,6 @@ collectionSchema.pre('save', function(next) {
       .replace(/-+/g, '-')
       .trim();
   }
-  next();
 });
 
 module.exports = mongoose.model('Collection', collectionSchema);

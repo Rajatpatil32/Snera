@@ -1,6 +1,6 @@
 /**
- * SNERA — Hostinger FTP Upload Service
- * Uploads images to Hostinger via FTP and returns the public URL.
+ * SNERA image storage. The VPS writes directly to the shared CDN image directory.
+ * Other deployments may use FTP or local storage.
  *
  * Configure in .env:
  *   FTP_HOST      = ftp.yourdomain.com  (or your server IP)
@@ -18,6 +18,8 @@ const ftp  = require('basic-ftp');
 const path = require('path');
 const fs   = require('fs');
 const { Readable } = require('stream');
+const { randomUUID } = require('node:crypto');
+const { isVps } = require('./runtime');
 
 async function toWebP(buffer, quality = 82) {
   return sharp(buffer)
@@ -27,6 +29,7 @@ async function toWebP(buffer, quality = 82) {
 
 // ─── Check if FTP is configured ───────────────────────────────────────────────
 function isFTPConfigured() {
+  if (isVps) return false;
   return !!(
     process.env.FTP_HOST &&
     process.env.FTP_USER &&
@@ -69,6 +72,24 @@ async function uploadFileToFTP(localPath, filename) {
   return uploadToFTP(buffer, filename);
 }
 
+// Write once into the shared uploads symlink. Only complete images become visible.
+async function saveVpsImage(source, filename) {
+  if (!/^snera_[a-z0-9_-]+\.webp$/i.test(filename)) throw new Error('Unexpected image filename');
+  const data = Buffer.isBuffer(source) ? source : await fs.promises.readFile(source);
+  if (data.toString('latin1', 0, 4) !== 'RIFF' || data.toString('latin1', 8, 12) !== 'WEBP') {
+    throw new Error('Invalid WebP');
+  }
+  const dest = path.join(__dirname, '../uploads', filename);
+  const tmp = dest + '.' + randomUUID() + '.tmp';
+  try {
+    await fs.promises.writeFile(tmp, data, { flag: 'wx', mode: 0o644 });
+    await fs.promises.link(tmp, dest);
+  } finally {
+    await fs.promises.unlink(tmp).catch(() => {});
+  }
+  return { url: process.env.CDN_BASE_URL.replace(/\/$/, '') + '/' + filename, storage: 'local' };
+}
+
 // ─── Smart upload: FTP if configured, else local ─────────────────────────────
 /**
  * @param {Buffer|string} source  - Buffer or local file path
@@ -77,6 +98,7 @@ async function uploadFileToFTP(localPath, filename) {
  * @returns {{ url: string, storage: 'ftp'|'local' }}
  */
 async function smartUpload(source, filename, fallbackLocalPath) {
+  if (isVps) return saveVpsImage(source, filename);
   if (isFTPConfigured()) {
     try {
       const buffer = Buffer.isBuffer(source) ? source : fs.readFileSync(source);

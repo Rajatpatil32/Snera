@@ -1,4 +1,5 @@
-require('dotenv').config();
+const { isVps } = require('./services/runtime');
+if (!isVps) require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
@@ -35,7 +36,9 @@ app.use('/uploads', (req, res, next) => {
 
 // ─── Middleware ────────────────────────────────────────────────────────────────
 app.use(cors({
-  origin: [process.env.FRONTEND_URL, 'http://localhost:3000', 'https://suvidhasetu.netraa.co.in'],
+  origin: isVps
+    ? ['https://snera.in', 'https://www.snera.in']
+    : [process.env.FRONTEND_URL, 'http://localhost:3000', 'https://suvidhasetu.netraa.co.in'],
   credentials: true,
 }));
 app.use(express.json());
@@ -80,7 +83,10 @@ app.use('/api/collections', require('./routes/collection'));
 app.use('/api/google-merchant',  require('./routes/googleMerchant'));
 
 // Health check
-app.get('/api/health', (req, res) => res.json({ status: 'ok', brand: 'SNERA' }));
+app.get('/api/health', (req, res) => {
+  const ready = !isVps || mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'starting', brand: 'SNERA' });
+});
 
 // Public runtime config — lets the frontend know which checkout options
 // are turned on without a rebuild. Toggle via backend/.env → COD_ENABLED=true|false
@@ -112,13 +118,21 @@ if (SELF_URL) {
 }
 
 // ─── Database ─────────────────────────────────────────────────────────────────
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/snera')
+const mongoUri = process.env.MONGODB_URI || (isVps ? undefined : 'mongodb://localhost:27017/snera');
+const mongoOptions = isVps ? { autoIndex: false, autoCreate: false, serverSelectionTimeoutMS: 12000 } : {};
+mongoose.connect(mongoUri, mongoOptions)
   .then(() => {
     console.log('✓ MongoDB connected');
-    seedAdmin();
+    if (!isVps) seedAdmin();
     require('./services/designModel').retrain(require('./models/DesignQuery')).catch(console.error);
   })
-  .catch(err => console.error('✗ MongoDB connection error:', err));
+  .catch(err => {
+    if (isVps) {
+      console.error('MongoDB unavailable. Check Atlas access and credentials.');
+      process.exit(1);
+    }
+    console.error('✗ MongoDB connection error:', err);
+  });
 
 // Seed default admin if not exists
 async function seedAdmin() {
@@ -135,4 +149,4 @@ async function seedAdmin() {
 
 // ─── Start ────────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 5100;
-app.listen(PORT, () => console.log(`✓ SNERA backend running on port ${PORT}`));
+app.listen(PORT, isVps ? '127.0.0.1' : undefined, () => console.log(`✓ SNERA backend running on port ${PORT}`));
