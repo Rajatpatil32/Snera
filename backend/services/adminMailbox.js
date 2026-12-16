@@ -1,8 +1,5 @@
 'use strict';
 // Manual admin correspondence only. Automated order messages remain in email.js.
-const { ImapFlow } = require('imapflow');
-const { simpleParser } = require('mailparser');
-const nodemailer = require('nodemailer');
 const { randomUUID } = require('node:crypto');
 const PAGE = 20;
 const MAX_SOURCE = 2 * 1024 * 1024;
@@ -82,6 +79,7 @@ function createMailbox(cfg=loadSettings()) {
   }
   async function session(fn) {
     ready();
+    const { ImapFlow } = require('imapflow');
     const c=new ImapFlow({
       host:imapHost,port:imapPort,secure:true,auth,tls,logger:false,disableAutoIdle:true,
       disableCompression:true,connectionTimeout:12000,greetingTimeout:10000,socketTimeout:20000,
@@ -148,6 +146,7 @@ function createMailbox(cfg=loadSettings()) {
     return opened(folder,async(c,box)=>{
       const m=await one(c,box,id,true);
       if (!m.source) throw new MailError(502,'This message has no readable source. Open it in Webmail.');
+      const { simpleParser } = require('mailparser');
       const parsed=await simpleParser(m.source,{skipImageLinks:true,skipTextToHtml:true,
         skipTextLinks:true,maxHtmlLengthToParse:524288,maxHeadSize:131072});
       const text=parsed.text||'';
@@ -167,6 +166,7 @@ function createMailbox(cfg=loadSettings()) {
     },true);
   }
   function transport() {
+    const nodemailer = require('nodemailer');
     return nodemailer.createTransport({host:smtpHost,port:smtpPort,secure:true,tls,auth,
       connectionTimeout:12000,greetingTimeout:12000,socketTimeout:20000,disableFileAccess:true,disableUrlAccess:true});
   }
@@ -193,6 +193,7 @@ function createMailbox(cfg=loadSettings()) {
       if (typeof mid==='string' && /^<[^<>\s\x00-\x1f\x7f]{1,240}>$/.test(mid)) thread={inReplyTo:mid,references:[mid]};
     }
     const messageId='<'+randomUUID()+'@'+address.split('@')[1]+'>';
+    const nodemailer = require('nodemailer');
     const composer=nodemailer.createTransport({streamTransport:true,buffer:true,newline:'windows',disableFileAccess:true,disableUrlAccess:true});
     const {message}=await composer.sendMail({from:{name:'SNERA',address},to:{address:to},subject,text,messageId,...thread});
     const smtp=transport();

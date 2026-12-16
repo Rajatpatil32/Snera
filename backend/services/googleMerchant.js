@@ -1,4 +1,3 @@
-const { google } = require('googleapis');
 const fs = require('fs');
 
 const MERCHANT_ID = process.env.GOOGLE_MERCHANT_ID;
@@ -58,6 +57,8 @@ async function getClient() {
   if (!MERCHANT_ID)
     throw new Error('Google Merchant sync skipped — GOOGLE_MERCHANT_ID is not set in .env');
 
+  // Most API instances never sync Merchant products. Load the SDK only on first use.
+  const { google } = require('googleapis');
   const auth = new google.auth.GoogleAuth({
     keyFile: process.env.GOOGLE_APPLICATION_CREDENTIALS,
     scopes: ['https://www.googleapis.com/auth/content'],
