@@ -106,41 +106,51 @@ router.post('/multiple', auth, upload.array('images', 20), async (req, res) => {
   }
 });
 
+// Keep filesystem work off the request thread and the number of pending stats
+// bounded, even for libraries with thousands of files.
+async function listImages() {
+  const entries = await fs.promises.readdir(uploadDir, { withFileTypes: true });
+  const images = [];
+  const files = entries.filter(entry => entry.isFile() && /\.(jpe?g|png|webp|avif)$/i.test(entry.name));
+  for (let i = 0; i < files.length; i += 16) {
+    await Promise.all(files.slice(i, i + 16).map(async ({ name: filename }) => {
+      try {
+        const stat = await fs.promises.lstat(path.join(uploadDir, filename));
+        if (stat.isFile()) images.push({ filename, size: stat.size, uploadedAt: stat.birthtime });
+      } catch (err) {
+        // A concurrent deletion should not break the entire library.
+        if (err.code !== 'ENOENT') throw err;
+      }
+    }));
+  }
+  return images.sort((a, b) => b.uploadedAt - a.uploadedAt || a.filename.localeCompare(b.filename));
+}
+
 /**
  * GET /api/upload/list
- * Admin: list all uploaded images (from local uploads/ directory).
- * Includes FTP URL if FTP is configured.
+ * The grid only needs names and sizes. Keep the full response for older clients.
  */
-router.get('/list', auth, (req, res) => {
+router.get('/list', auth, async (req, res) => {
   try {
-    if (!fs.existsSync(uploadDir)) return res.json({ images: [], total: 0 });
-
     const cdnBase = (process.env.CDN_BASE_URL || '').replace(/\/$/, '');
     const backendUrl = (process.env.BACKEND_URL || '').replace(/\/$/, '');
+    const baseUrl = cdnBase || `${backendUrl}/uploads`;
+    const files = await listImages();
+    if (req.query.compact === '1') {
+      const images = files.map(({ filename, size }) => ({ filename, size }));
+      return res.json({ images, baseUrl, total: images.length });
+    }
 
-    const files = fs.readdirSync(uploadDir)
-      .filter(f => /\.(jpe?g|png|webp|avif)$/i.test(f))
-      .map(filename => {
-        const fp   = path.join(uploadDir, filename);
-        const stat = fs.statSync(fp);
-        // Use FTP CDN URL if configured, else local
-        const url  = cdnBase
-          ? `${cdnBase}/${encodeURIComponent(filename)}`
-          : `${backendUrl}/uploads/${filename}`;
-        return {
-          filename,
-          url,
-          localUrl: `/uploads/${filename}`,
-          size:       stat.size,
-          uploadedAt: stat.birthtime,
-          onFTP:      !!cdnBase && isFTPConfigured(),
-        };
-      })
-      .sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
-
-    res.json({ images: files, total: files.length });
+    const onFTP = !!cdnBase && isFTPConfigured();
+    const images = files.map(file => ({
+      ...file,
+      url: `${baseUrl}/${encodeURIComponent(file.filename)}`,
+      localUrl: `/uploads/${file.filename}`,
+      onFTP,
+    }));
+    res.json({ images, total: images.length });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Unable to list images.' });
   }
 });
 

@@ -1,5 +1,5 @@
 import SneraLoader from "../../components/SneraLoader";
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import API, { fmt } from '../../utils/api';
 
@@ -13,33 +13,45 @@ export default function AdminOrdersPage() {
   const [pages,   setPages]   = useState(1);
   const [total,   setTotal]   = useState(0);
 
-  const fetch = useCallback(async (p = 1) => {
-    setLoading(true);
-    try {
-      const params = { page: p, limit: 15 };
-      if (filter !== 'all') params.status = filter;
-      const r = await API.get('/orders', { params });
-      setOrders(r.data.orders || []);
-      setPages(r.data.pages  || 1);
-      setTotal(r.data.total  || 0);
-      setPage(p);
-    } finally {
-      setLoading(false);
-    }
-  }, [filter]);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
-  useEffect(() => { fetch(1); }, [fetch]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoading(true);
+    setError(false);
+    const params = { page, limit: 15 };
+    if (filter !== 'all') params.status = filter;
+    API.get('/orders', { params, signal }).then(({ data }) => {
+      if (signal.aborted) return;
+      const last = data.pages || 1;
+      setOrders(data.orders || []);
+      setPages(last);
+      setTotal(data.total || 0);
+      if (page > last) setPage(last);
+    }).catch(() => {
+      if (!signal.aborted) setError(true);
+    }).finally(() => {
+      if (!signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [filter, page, retry]);
+
+  // Keep first and last reachable without rendering every page of order history.
+  const pageNumbers = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])]
+    .filter(n => n >= 1 && n <= pages);
 
   return (
     <>
       <div className="admin-header">
-        <h1 className="admin-title">Orders <span style={{fontSize:'1rem',color:'var(--stone)',fontFamily:'var(--sans)',fontWeight:300}}>({total})</span></h1>
+        <h1 className="admin-title">Orders <span style={{fontSize:'1rem',color:'var(--stone)',fontFamily:'var(--sans)',fontWeight:300}}>{!loading && !error && `(${total})`}</span></h1>
       </div>
 
       {/* Status filter tabs */}
       <div style={{display:'flex',gap:'.35rem',flexWrap:'wrap',marginBottom:'1.5rem'}}>
         {STATUSES.map(s => (
-          <button key={s} onClick={() => setFilter(s)} style={{
+          <button key={s} onClick={() => { setFilter(s); setPage(1); }} style={{
             fontSize:'.58rem',letterSpacing:'.14em',textTransform:'uppercase',
             padding:'.3rem .8rem',border:'1px solid',cursor:'pointer',fontFamily:'var(--sans)',fontWeight:500,
             background: filter === s ? 'var(--ink)' : 'transparent',
@@ -53,6 +65,8 @@ export default function AdminOrdersPage() {
       <div className="admin-card" style={{padding:0}}>
         {loading ? (
           <div className="page-loader" style={{minHeight:200}}><SneraLoader label="Loading…" compact/></div>
+        ) : error ? (
+          <p role="alert">Could not load orders. <button onClick={() => setRetry(n => n + 1)}>Retry</button></p>
         ) : (
           <div style={{overflowX:'auto'}}>
             <table className="admin-table">
@@ -103,16 +117,19 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Pagination */}
-      {pages > 1 && (
-        <div style={{display:'flex',gap:'.4rem',marginTop:'1.25rem',justifyContent:'flex-end'}}>
-          {Array.from({length:pages},(_,i)=>i+1).map(n => (
-            <button key={n} onClick={() => fetch(n)} style={{
-              width:32,height:32,border:'1px solid',cursor:'pointer',fontFamily:'var(--sans)',fontSize:'.72rem',
-              background: n === page ? 'var(--ink)' : 'transparent',
-              color:      n === page ? 'var(--white)' : 'var(--stone2)',
-              borderColor:n === page ? 'var(--ink)' : 'var(--sand)',
-              transition:'all var(--t)'
-            }}>{n}</button>
+      {!loading && !error && pages > 1 && (
+        <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'.4rem',marginTop:'1.25rem',justifyContent:'flex-end'}}>
+          {pageNumbers.map((n, i) => (
+            <React.Fragment key={n}>
+              {i > 0 && n > pageNumbers[i - 1] + 1 && <span>…</span>}
+              <button onClick={() => setPage(n)} aria-current={n === page ? 'page' : undefined} style={{
+                minWidth:32,height:32,border:'1px solid',cursor:'pointer',fontFamily:'var(--sans)',fontSize:'.72rem',
+                background: n === page ? 'var(--ink)' : 'transparent',
+                color:      n === page ? 'var(--white)' : 'var(--stone2)',
+                borderColor:n === page ? 'var(--ink)' : 'var(--sand)',
+                transition:'all var(--t)'
+              }}>{n}</button>
+            </React.Fragment>
           ))}
         </div>
       )}

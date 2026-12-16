@@ -1,16 +1,17 @@
 import SneraLoader from "../../components/SneraLoader";
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import API, { getImageUrl } from '../../utils/api';
 
+const PAGE_SIZE = 48;
 const ACCEPTED = 'image/jpeg,image/png,image/webp,image/avif';
 
 export default function AdminImagesPage() {
-  const [images,    setImages]    = useState([]);   // [{ filename, url, size, uploadedAt, product? }]
+  const [images,    setImages]    = useState([]);
   const [products,  setProducts]  = useState([]);
   const [loading,   setLoading]   = useState(true);
   const [uploading, setUploading] = useState(false);
   const [selected,  setSelected]  = useState(new Set()); // selected filenames
-  const [filter,    setFilter]    = useState('all'); // all | unassigned
+  const [filter,    setFilter]    = useState('all');
   const [search,    setSearch]    = useState('');
   const [preview,   setPreview]   = useState(null); // { url, filename }
   const [msg,       setMsg]       = useState({ text:'', type:'' });
@@ -18,50 +19,73 @@ export default function AdminImagesPage() {
   const [assigning, setAssigning] = useState(null); // filename being assigned
   const [assignTo,  setAssignTo]  = useState('');
   const [dragOver,  setDragOver]  = useState(false);
+  const [saving, setSaving] = useState(false);
+  const busy = loading || saving || uploading || deleting;
+  const [page, setPage] = useState(1);
+  const [loadError, setLoadError] = useState(false);
   const fileInput = useRef();
+  const request = useRef();
+  const noticeTimer = useRef();
 
   const notify = (text, type = 'success') => {
     setMsg({ text, type });
-    setTimeout(() => setMsg({ text:'', type:'' }), 3000);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setMsg({ text:'', type:'' }), 3000);
   };
 
   // ── Load images list from backend /uploads directory ──────────────────────
   const loadImages = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const { signal } = controller;
     setLoading(true);
+    setLoadError(false);
+    setSelected(new Set());
     try {
       const [imgRes, prodRes] = await Promise.all([
-        API.get('/upload/list'),
-        API.get('/products/admin/image-usage'),
+        API.get('/upload/list', { params: { compact: 1 }, signal }),
+        API.get('/products/admin/image-usage', { signal }),
       ]);
+      if (signal.aborted) return;
       const allProducts  = prodRes.data.products || [];
       setProducts(allProducts);
 
       // Build a map of imageUrl → product name for assignment display
-      const assignMap = {};
+      const assignMap = new Map();
       allProducts.forEach(p => {
         (p.images || []).forEach(img => {
-          assignMap[img] = { id: p._id, name: p.name };
+          assignMap.set(img, { id: p._id, name: p.name });
         });
       });
 
-      const imgs = (imgRes.data.images || []).map(img => ({
-        ...img,
-        assigned: assignMap[img.url] || null,
-      }));
+      const imgs = imgRes.data.images.map(img => {
+        const url = img.url || `${imgRes.data.baseUrl}/${encodeURIComponent(img.filename)}`;
+        return { ...img, url, assigned: assignMap.get(url) || null };
+      });
       setImages(imgs);
     } catch {
-      // If /upload/list doesn't exist yet, show empty state gracefully
-      setImages([]);
+      if (!signal.aborted) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, []);
 
-  useEffect(() => { loadImages(); }, [loadImages]);
+  useEffect(() => {
+    loadImages();
+    return () => {
+      request.current?.abort();
+      clearTimeout(noticeTimer.current);
+    };
+  }, [loadImages]);
 
   // ── Upload files ───────────────────────────────────────────────────────────
   const uploadFiles = async (files) => {
-    if (!files.length) return;
+    if (busy || !files.length) return;
+    if (files.length > 20 || files.some(f => f.size > 8 * 1024 * 1024 || !ACCEPTED.split(',').includes(f.type))) {
+      notify('Choose up to 20 JPEG, PNG, WebP or AVIF files, each up to 8 MB.', 'error');
+      return;
+    }
     setUploading(true);
     try {
       const fd = new FormData();
@@ -70,6 +94,8 @@ export default function AdminImagesPage() {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       notify(`✓ ${res.data.urls.length} image${res.data.urls.length !== 1 ? 's' : ''} uploaded`);
+      setPage(1);
+      setAssigning(null);
       await loadImages();
     } catch (err) {
       notify('✗ Upload failed: ' + (err.response?.data?.error || err.message), 'error');
@@ -78,19 +104,26 @@ export default function AdminImagesPage() {
     }
   };
 
-  const handleFileInput = (e) => uploadFiles(Array.from(e.target.files));
+  const handleFileInput = (e) => {
+    uploadFiles(Array.from(e.target.files));
+    e.target.value = '';
+  };
 
   const handleDrop = (e) => {
     e.preventDefault();
     setDragOver(false);
-    const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+    const files = Array.from(e.dataTransfer.files);
     uploadFiles(files);
   };
 
   // ── Copy URL to clipboard ──────────────────────────────────────────────────
-  const copyUrl = (url) => {
-    navigator.clipboard.writeText(getImageUrl(url));
-    notify('✓ URL copied to clipboard');
+  const copyUrl = async (url) => {
+    try {
+      await navigator.clipboard.writeText(getImageUrl(url));
+      notify('✓ URL copied to clipboard');
+    } catch {
+      notify('Could not copy the image URL. Check clipboard permissions.', 'error');
+    }
   };
 
   // ── Select / deselect ─────────────────────────────────────────────────────
@@ -101,79 +134,79 @@ export default function AdminImagesPage() {
       return next;
     });
   };
-  const selectAll = () => setSelected(new Set(filtered.map(i => i.filename)));
   const clearSelection = () => setSelected(new Set());
-
-  // ── Delete single image ────────────────────────────────────────────────────
-  const deleteImage = async (filename) => {
-    if (!window.confirm(`Delete "${filename}"?\nThis cannot be undone.`)) return;
-    try {
-      await API.delete(`/upload/${encodeURIComponent(filename)}`);
-      notify('✓ Image deleted');
-      await loadImages();
-      setSelected(prev => { const n = new Set(prev); n.delete(filename); return n; });
-    } catch (err) {
-      notify('✗ Delete failed: ' + (err.response?.data?.error || err.message), 'error');
-    }
+  const showPage = n => {
+    clearSelection();
+    setAssigning(null);
+    setPage(n);
   };
 
-  // ── Bulk delete ────────────────────────────────────────────────────────────
-  const bulkDelete = async () => {
-    if (!selected.size) return;
-    if (!window.confirm(`Delete ${selected.size} selected image${selected.size !== 1 ? 's' : ''}?\nThis cannot be undone.`)) return;
+  // Each delete checks references throughout the catalogue. Limit concurrent
+  // checks, wait for every result, and leave failed files visible for review.
+  const deleteImages = async filenames => {
+    if (busy || !filenames.length) return;
+    const target = filenames.length === 1 ? `"${filenames[0]}"` : `${filenames.length} selected images`;
+    if (!window.confirm(`Delete ${target}?\nThis cannot be undone.`)) return;
     setDeleting(true);
-    try {
-      await Promise.all([...selected].map(f => API.delete(`/upload/${encodeURIComponent(f)}`)));
-      notify(`✓ ${selected.size} images deleted`);
-      setSelected(new Set());
-      await loadImages();
-    } catch (err) {
-      notify('✗ Bulk delete failed', 'error');
-    } finally {
-      setDeleting(false);
+    const removed = new Set();
+    const failures = [];
+    for (let i = 0; i < filenames.length; i += 2) {
+      await Promise.all(filenames.slice(i, i + 2).map(async filename => {
+        try {
+          await API.delete(`/upload/${encodeURIComponent(filename)}`);
+          removed.add(filename);
+        } catch (err) {
+          failures.push(err.response?.data?.error || 'Please refresh and try again.');
+        }
+      }));
+    }
+    setImages(prev => prev.filter(img => !removed.has(img.filename)));
+    clearSelection();
+    setAssigning(null);
+    setDeleting(false);
+    if (failures.length) {
+      notify(`Deleted ${removed.size} of ${filenames.length}. ${failures[0]}`, 'error');
+    } else {
+      notify(removed.size === 1 ? '✓ Image deleted' : `✓ ${removed.size} images deleted`);
     }
   };
 
-  // ── Assign image to product ────────────────────────────────────────────────
-  const assignImage = async (filename, url) => {
-    if (!assignTo) return;
+  // Product updates replace its entire image array. Wait for the fresh list
+  // before accepting another edit so rapid clicks cannot lose the first change.
+  const updateAssignment = async (url, productId, assign) => {
+    const product = products.find(p => p._id === productId);
+    if (busy || !product) return;
+    setSaving(true);
     try {
-      const product = products.find(p => p._id === assignTo);
-      if (!product) return;
-      const newImages = [...new Set([...(product.images || []), url])];
-      await API.put(`/products/${assignTo}`, { images: newImages });
-      notify(`✓ Image assigned to "${product.name}"`);
+      const current = product.images || [];
+      const images = assign ? [...new Set([...current, url])] : current.filter(i => i !== url);
+      await API.put(`/products/${productId}`, { images });
+      notify(assign ? `✓ Image assigned to "${product.name}"` : '✓ Image unassigned');
       setAssigning(null);
       setAssignTo('');
       await loadImages();
     } catch (err) {
-      notify('✗ Assignment failed', 'error');
-    }
-  };
-
-  // ── Remove image from product ──────────────────────────────────────────────
-  const unassignImage = async (url, productId) => {
-    try {
-      const product = products.find(p => p._id === productId);
-      if (!product) return;
-      const newImages = (product.images || []).filter(i => i !== url);
-      await API.put(`/products/${productId}`, { images: newImages });
-      notify('✓ Image unassigned');
-      await loadImages();
-    } catch (err) {
-      notify('✗ Unassign failed', 'error');
+      notify('✗ Could not update product images', 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
   // ── Filter & search ────────────────────────────────────────────────────────
-  const filtered = images.filter(img => {
-    if (filter === 'unassigned' && img.assigned) return false;
-    if (filter === 'assigned'   && !img.assigned) return false;
-    if (search && !img.filename.toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  });
-
-  const totalSizeMB = images.reduce((s, i) => s + (i.size || 0), 0) / (1024 * 1024);
+  const filtered = useMemo(() => {
+    const term = search.toLowerCase();
+    return images.filter(img => {
+      if (filter === 'unassigned' && img.assigned) return false;
+      if (filter === 'assigned' && !img.assigned) return false;
+      return !term || img.filename.toLowerCase().includes(term);
+    });
+  }, [images, filter, search]);
+  const assignedCount = useMemo(() => images.filter(i => i.assigned).length, [images]);
+  const totalSizeMB = useMemo(() => images.reduce((s, i) => s + (i.size || 0), 0) / (1024 * 1024), [images]);
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pages);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const visible = filtered.slice(start, start + PAGE_SIZE);
 
   return (
     <>
@@ -187,11 +220,11 @@ export default function AdminImagesPage() {
             </span>
           </h1>
         </div>
-        <div style={{ display: 'flex', gap: '.75rem', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
           {selected.size > 0 && (
             <button
-              onClick={bulkDelete}
-              disabled={deleting}
+              onClick={() => deleteImages([...selected])}
+              disabled={busy}
               style={{
                 fontSize: '.62rem', letterSpacing: '.14em', textTransform: 'uppercase',
                 padding: '.6rem 1.1rem', border: '1px solid #FECACA', cursor: 'pointer',
@@ -206,7 +239,7 @@ export default function AdminImagesPage() {
             onClick={() => fileInput.current?.click()}
             className="btn btn-dark"
             style={{ fontSize: '.62rem' }}
-            disabled={uploading}
+            disabled={busy}
           >
             {uploading ? 'Uploading...' : '+ Upload Images'}
           </button>
@@ -237,12 +270,12 @@ export default function AdminImagesPage() {
         onDrop={handleDrop}
         onDragOver={e => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
-        onClick={() => !uploading && fileInput.current?.click()}
+        onClick={() => !busy && fileInput.current?.click()}
         style={{
           border: `1.5px dashed ${dragOver ? 'var(--ink)' : 'var(--sand2)'}`,
           padding: '1.5rem',
           textAlign: 'center',
-          cursor: uploading ? 'not-allowed' : 'pointer',
+          cursor: busy ? 'not-allowed' : 'pointer',
           background: dragOver ? 'rgba(28,27,24,.03)' : 'transparent',
           marginBottom: '1.5rem',
           transition: 'all var(--t)',
@@ -256,7 +289,7 @@ export default function AdminImagesPage() {
         <span style={{ fontSize: '.78rem', color: 'var(--stone2)' }}>
           {uploading
             ? 'Uploading, please wait...'
-            : 'Drop images here or click to upload · JPEG, PNG, WebP, AVIF · max 5MB each'}
+            : 'Drop images here or click to upload · JPEG, PNG, WebP, AVIF · up to 20 files, 8 MB each'}
         </span>
       </div>
 
@@ -267,7 +300,7 @@ export default function AdminImagesPage() {
           {[['all', 'All'], ['assigned', 'Assigned'], ['unassigned', 'Unassigned']].map(([val, label]) => (
             <button
               key={val}
-              onClick={() => setFilter(val)}
+              onClick={() => { setFilter(val); showPage(1); }}
               style={{
                 fontSize: '.58rem', letterSpacing: '.14em', textTransform: 'uppercase',
                 padding: '.28rem .8rem', border: '1px solid', cursor: 'pointer',
@@ -277,33 +310,45 @@ export default function AdminImagesPage() {
                 borderColor: filter === val ? 'var(--ink)' : 'var(--sand)',
                 transition: 'all var(--t)',
               }}
-            >{label} {val === 'all' ? `(${images.length})` : val === 'assigned' ? `(${images.filter(i => i.assigned).length})` : `(${images.filter(i => !i.assigned).length})`}</button>
+            >{label} {val === 'all' ? `(${images.length})` : val === 'assigned' ? `(${assignedCount})` : `(${images.length - assignedCount})`}</button>
           ))}
         </div>
 
-        <div style={{ display: 'flex', gap: '.75rem', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
           {/* Search */}
           <input
             type="text"
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); showPage(1); }}
             placeholder="Search by filename..."
             className="form-input"
             style={{ width: 220, padding: '.5rem .85rem', fontSize: '.75rem' }}
           />
 
-          {/* Select all / clear */}
-          {filtered.length > 0 && (
-            selected.size === filtered.length
-              ? <button onClick={clearSelection} className="btn-ghost btn" style={{ fontSize: '.6rem' }}>Clear selection</button>
-              : <button onClick={selectAll}      className="btn-ghost btn" style={{ fontSize: '.6rem' }}>Select all ({filtered.length})</button>
+          {!busy && !loadError && visible.length > 0 && (
+            selected.size === visible.length
+              ? <button onClick={clearSelection} className="btn-ghost btn">Clear selection</button>
+              : <button onClick={() => setSelected(new Set(visible.map(img => img.filename)))} className="btn-ghost btn">Select page ({visible.length})</button>
           )}
         </div>
       </div>
 
+      {!busy && !loadError && pages > 1 && (
+        <nav aria-label="Image pages" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.75rem', marginBottom: '1rem' }}>
+          <button className="btn btn-ghost" disabled={currentPage === 1} onClick={() => showPage(currentPage - 1)}>Previous</button>
+          <select aria-label="Go to image page" value={currentPage} onChange={e => showPage(Number(e.target.value))}>
+            {Array.from({ length: pages }, (_, i) => <option key={i} value={i + 1}>Page {i + 1}</option>)}
+          </select>
+          <span aria-live="polite">{start + 1}–{start + visible.length} of {filtered.length}</span>
+          <button className="btn btn-ghost" disabled={currentPage === pages} onClick={() => showPage(currentPage + 1)}>Next</button>
+        </nav>
+      )}
+
       {/* Image grid */}
-      {loading ? (
-        <div className="page-loader" style={{ minHeight: 200 }}><SneraLoader label="Loading…" compact/></div>
+      {busy ? (
+        <div className="page-loader" style={{ minHeight: 200 }}><SneraLoader label={deleting ? 'Deleting…' : saving ? 'Saving…' : uploading ? 'Uploading…' : 'Loading…'} compact/></div>
+      ) : loadError ? (
+        <p role="alert">Could not load the image library. <button onClick={loadImages}>Retry</button></p>
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--stone)' }}>
           <svg viewBox="0 0 24 24" style={{ width: 40, height: 40, stroke: 'var(--sand2)', fill: 'none', strokeWidth: 1, margin: '0 auto 1rem' }}>
@@ -320,7 +365,7 @@ export default function AdminImagesPage() {
           gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
           gap: '1rem',
         }}>
-          {filtered.map(img => (
+          {visible.map(img => (
             <ImageCard
               key={img.filename}
               img={img}
@@ -328,14 +373,14 @@ export default function AdminImagesPage() {
               onToggle={() => toggleSelect(img.filename)}
               onPreview={() => setPreview(img)}
               onCopy={() => copyUrl(img.url)}
-              onDelete={() => deleteImage(img.filename)}
+              onDelete={() => deleteImages([img.filename])}
               onAssignOpen={() => { setAssigning(img.filename); setAssignTo(''); }}
-              onUnassign={() => unassignImage(img.url, img.assigned?.id)}
+              onUnassign={() => updateAssignment(img.url, img.assigned?.id, false)}
               assigning={assigning === img.filename}
               assignTo={assignTo}
               setAssignTo={setAssignTo}
               products={products}
-              onAssignConfirm={() => assignImage(img.filename, img.url)}
+              onAssignConfirm={() => updateAssignment(img.url, assignTo, true)}
               onAssignCancel={() => { setAssigning(null); setAssignTo(''); }}
             />
           ))}
@@ -408,6 +453,8 @@ function ImageCard({
       <button
         onClick={onToggle}
         title="Select"
+        aria-label={`Select ${img.filename}`}
+        aria-pressed={selected}
         style={{
           position: 'absolute', top: 8, left: 8, zIndex: 2,
           width: 22, height: 22,
@@ -433,6 +480,7 @@ function ImageCard({
           src={getImageUrl(img.url)}
           alt={img.filename}
           loading="lazy"
+          decoding="async"
           style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform .3s var(--ease)' }}
           onMouseEnter={e => e.target.style.transform = 'scale(1.04)'}
           onMouseLeave={e => e.target.style.transform = 'scale(1)'}
