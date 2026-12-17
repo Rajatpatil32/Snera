@@ -52,11 +52,19 @@ function createApp(db,config,gateway=makeGateway(config)){
  for(const type of ['orders','users','subscriptions','audit'])app.get('/api/admin/'+type,admin,wrap(async(req,res)=>{const page=Math.max(1,Math.min(10000,Number(req.query.page)||1)),projection=type==='users'?{name:1,email:1,createdAt:1}:type==='orders'?{snapshot:0}:type==='subscriptions'?{verifiedPaymentIds:0}:{};const q={};if(type==='orders'&&['paid','pending','included','needs_review','refunded'].includes(req.query.status))q.paymentStatus=req.query.status;const [items,total]=await Promise.all([c(db,type).find(q,{projection}).sort({createdAt:-1}).skip((page-1)*40).limit(40).toArray(),c(db,type).countDocuments(q)]);res.json({items,total,page})}));
  app.post('/api/admin/orders/:id/retry',admin,wrap(async(req,res)=>{const id=v.reqId(req.params.id);const r=await c(db,'orders').updateOne({_id:id,renderStatus:'failed',paymentStatus:{$in:['paid','included']}},{$set:{renderStatus:'queued',attempts:0,nextRunAt:now(),updatedAt:now()},$unset:{lastError:''}});if(!r.modifiedCount)throw v.error(409,'Order is not eligible for retry');await audit(req,'render.retry',id);res.json({success:true})}));
  app.use('/api',(req,res)=>res.status(404).json({error:'Endpoint not found'}));
- const {landing,links,sitemap}=require('./landing');
- app.get('/sitemap.xml',(_req,res)=>res.type('application/xml').send(sitemap));
- for(const key of links)app.get(key==='index'?['/','/index.html']:'/'+key+'.html',wrap(async(req,res)=>{
-  const [rows,amount]=await Promise.all([c(db,'templates').find({active:true}).sort({variant:1,id:1}).limit(500).toArray(),o.storePrice(db,config)]);
-  res.set('Cache-Control','public, max-age=60').type('html').send(landing(key,rows,amount,gateway.available));
+ const {landing,links,sitemap,discover,allKeys}=require('./landing');
+ const activeRows=()=>c(db,'templates').find({active:true}).sort({variant:1,id:1}).limit(500).toArray();
+ app.get('/sitemap.xml',wrap(async(_req,res)=>{
+  res.set('Cache-Control','public, max-age=60').type('application/xml').send(sitemap(await activeRows()));
+ }));
+ app.get(['/',/^\/([a-z0-9-]+)\.html$/],wrap(async(req,res,next)=>{
+  const key=req.path==='/'?'index':req.params[0];
+  const isLanding=links.includes(key);
+  if(!isLanding&&!allKeys.has(key))return next();
+  const [rows,amount]=await Promise.all([activeRows(),o.storePrice(db,config)]);
+  const page=(isLanding?landing:discover)(key,rows,amount,gateway.available);
+  if(!page)return res.status(404).set('X-Robots-Tag','noindex').send('Invitation unavailable');
+  res.set('Cache-Control','public, max-age=60').type('html').send(page);
  }));
  app.use(express.static(path.resolve(__dirname,'../public'),{index:'index.html',fallthrough:true,setHeaders:(res,file)=>{if(file.endsWith('.html'))res.set('Cache-Control','no-cache')}}));
  app.use((req,res)=>res.status(404).send('Not found'));

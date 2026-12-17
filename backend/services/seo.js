@@ -251,12 +251,16 @@ function buyingOptions(variants, colours) {
   };
 }
 
+// Match the checkout and merchant feed guards, including their legacy slug fallback.
+const isInvitation = p => p.productType === 'digital-invitation' || p.slug === 'personalized-video-invitation';
+
 /**
  * Clothing-style attributes (gender / audience / age group) are only emitted for apparel.
  * `gender` defaults to "Unisex" in the Product model, so it is NOT evidence by itself:
  * a product counts as apparel when it has sizes, or is explicitly Men/Women, or looks like a garment.
  */
 function isApparel(product) {
+  if (isInvitation(product)) return false;
   if (/phone cases|car frames|3d print|gift|accessor/i.test(product.category || '')) return false;
   if (Array.from(product.sizes || []).some(s => /^(XS|S|M|L|XL|XXL|XXXL|[2-6]XL)$/i.test(s))) return true;
   if (product.gender === 'Men' || product.gender === 'Women') return true;
@@ -406,6 +410,14 @@ function shortList(labels) {
 function buildFacts(product, category, colours, sizes, customisable, noReturns, options) {
   const facts = [];
   if (category) facts.push({ label: 'Category', value: category });
+  if (isInvitation(product)) {
+    if (options.range) facts.push({ label: 'Price', value: options.range });
+    facts.push(
+      { label: 'Personalisation', value: 'Add names, event details, photos and music in SNERA Invitation Studio. Preview your design for free.' },
+      { label: 'Delivery', value: 'Download the finished HD MP4 from My video orders. There is no shipping charge.' },
+    );
+    return facts;
+  }
   if (isApparel(product) && (product.gender === 'Men' || product.gender === 'Women')) facts.push({ label: 'For', value: product.gender });
   const palette = colourNames(colours);
   if (palette.length) facts.push({ label: 'Colours', value: shortList(palette) });
@@ -422,6 +434,17 @@ function buildFacts(product, category, colours, sizes, customisable, noReturns, 
 
 function buildFaq(product, name, customisable, noReturns, options) {
   const faq = [];
+  if (isInvitation(product)) {
+    if (options.stock.length) faq.push({
+      q: 'What is included in the price?',
+      a: `The preview is free. The one-time price of ${options.range} covers one personalised HD MP4 without the preview watermark.`,
+    });
+    faq.push(
+      { q: 'Where do I create my video invitation?', a: 'Open SNERA Invitation Studio, choose a template and check your event details in the preview before paying.' },
+      { q: 'How do I share my invitation on WhatsApp?', a: 'SNERA renders your video after payment verification. When it is ready, download the MP4 from My video orders and attach it to a WhatsApp chat.' },
+    );
+    return faq;
+  }
   if (options.current) {
     const { current, range, min, max, stock } = options;
     const label = [current.colour, optionLabel(current.size)].filter(Boolean).join(' / ');
@@ -519,7 +542,7 @@ function returnPolicy(noReturns) {
 
 // In a large group, describe each shipping rate and the returns policy once.
 // A local JSON-LD @id lets all other offers reference that same policy.
-function offerFor(url, variant, noReturns, policies) {
+function offerFor(url, variant, noReturns, policies, digital) {
   const { price, comparePrice, inStock } = variant;
   const share = (key, getPolicy) => {
     if (!policies) return getPolicy();
@@ -537,11 +560,15 @@ function offerFor(url, variant, noReturns, policies) {
       '@type': 'UnitPriceSpecification', priceType: 'https://schema.org/StrikethroughPrice',
       priceCurrency: CURRENCY, price: comparePrice,
     } } : {}),
-    itemCondition: 'https://schema.org/NewCondition',
     availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     seller: { '@id': ORG_ID },
-    shippingDetails: share(price >= POLICY.freeShippingThreshold ? 'free-shipping' : 'standard-shipping', () => shippingDetails(price)),
-    hasMerchantReturnPolicy: share('returns', () => returnPolicy(noReturns)),
+    ...(digital ? {
+      availableDeliveryMethod: 'http://purl.org/goodrelations/v1#DeliveryModeDirectDownload',
+    } : {
+      itemCondition: 'https://schema.org/NewCondition',
+      shippingDetails: share(price >= POLICY.freeShippingThreshold ? 'free-shipping' : 'standard-shipping', () => shippingDetails(price)),
+      hasMerchantReturnPolicy: share('returns', () => returnPolicy(noReturns)),
+    }),
   };
 }
 
@@ -584,7 +611,7 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
       ...(label && !apparel ? { additionalProperty: { '@type': 'PropertyValue', name: 'Option', value: label } } : {}),
       ...(grouped ? { name: [name, v.colour, label].filter(Boolean).join(' – ') } : {}),
       ...(grouped && image ? { image } : {}),
-      offers: offerFor(url, v, noReturns, policies),
+      offers: offerFor(url, v, noReturns, policies, isInvitation(product)),
     };
   };
   if (!grouped) return { ...common, ...productFor(priced[0]) };
@@ -700,13 +727,17 @@ function buildCollectionSeo(collection, products = []) {
   const url = absUrl(path);
   const count = products.length;
 
-  const title = clean(s.metaTitle) || `${name} Collection | Buy Online | ${BRAND}`;
+  const invitations = collection.slug === 'digital-video-invitations';
+  const title = clean(s.metaTitle) || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
   const sample = products.slice(0, 3).map((p) => clean(p.name)).filter(Boolean);
-  const generated = count
+  const generated = invitations
+    ? 'Explore wedding, engagement and birthday video invitations for WhatsApp. Add photos and music, preview for free and buy a personalised HD MP4.'
+    : count
     ? `Shop the ${BRAND} ${name} collection — ${count} ${count === 1 ? 'piece' : 'pieces'} including ${sample.join(', ')}. Free shipping above ${inr(POLICY.freeShippingThreshold)}.`
     : `The ${BRAND} ${name} collection.`;
-  const description = clean(s.metaDescription) || (clean(collection.description) ? truncate(collection.description, 158) : truncate(generated, 158));
-  const intro = clean(collection.description) || generated;
+  const supplied = clean(collection.description);
+  const intro = invitations && supplied === 'Personalized digital invitation videos for every celebration.' ? generated : supplied || generated;
+  const description = clean(s.metaDescription) || truncate(intro, 158);
   const image = absMedia(s.ogImage || collection.image) || `${SITE_URL}/images/og-share.jpg`;
   const indexable = count > 0 && !s.noIndex; // thin/empty collections stay out of the index
   const crumbs = [{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }, { name, url: path }];
@@ -756,6 +787,6 @@ module.exports = {
   BRAND, CURRENCY, SITE_URL, ORG_ID, POLICY, ROBOTS_INDEX, ROBOTS_NOINDEX, HOME, SHOP, HERO_IMAGE,
   clean, truncate, leadingSentences, inr, round2, unique, toSlug,
   absUrl, absMedia, productPath, collectionPath,
-  getColours, getImages, getVariants, variantUrl, optionLabel, imageAlt, genderLabel, isApparel, collectionGroup, productDetails,
+  getColours, getImages, getVariants, variantUrl, optionLabel, imageAlt, genderLabel, isApparel, isInvitation, collectionGroup, productDetails,
   productSearchName, buildProductSeo, buildCollectionSeo, breadcrumbJsonLd, productJsonLd, safeSlice, resolveCanonical,
 };

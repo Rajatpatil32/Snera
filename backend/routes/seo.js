@@ -14,7 +14,7 @@ const { shareBuild } = require('../services/seoGeneration');
 const { auditCatalogue } = require('../services/seoAudit');
 const auth       = require('../middleware/auth');
 
-const PRODUCT_FIELDS = 'name slug slugHistory category gender price comparePrice description fabric careInstructions sizes sizePricing soldSizes colorGroups images designMode designColors isActive isFeatured tags seo updatedAt';
+const PRODUCT_FIELDS = 'name slug slugHistory productType category gender price comparePrice description fabric careInstructions sizes sizePricing soldSizes colorGroups images designMode designColors isActive isFeatured tags seo updatedAt';
 
 const manifest = shareBuild(async () => {
   const [products, collections, blogs] = await Promise.all([

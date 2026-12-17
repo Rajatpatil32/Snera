@@ -21,7 +21,10 @@ function update(root){
  if(!robots.includes('Disallow: /invitations/api/'))robots=robots.replace('Disallow: /api/','Disallow: /api/\nDisallow: /invitations/api/');
  if(!robots.includes('https://snera.in/invitations/sitemap.xml'))robots+='\nSitemap: https://snera.in/invitations/sitemap.xml\n';
  const intro=read(source,'public/llms.txt').split('## Personalised video invitations')[1].split('## Orders and support')[0];
- const info=llms.includes('## Personalised video invitations')?llms:llms+'\n## Personalised video invitations'+intro;
+ const section='## Personalised video invitations'+intro;
+ const info=llms.includes('## Personalised video invitations')
+  ? llms.replace(/## Personalised video invitations[\s\S]*?(?=\n## |$)/,()=>section.trimEnd()+'\n')
+  : llms+'\n'+section;
  const changes=[['index.html',index,home],['robots.txt',raw,robots],['llms.txt',llms,info]].filter(([,a,b])=>a!==b);
  if(!changes.length)return;
  const backup=fs.mkdtempSync(path.join(path.dirname(root),'.studio-home-backup-'));

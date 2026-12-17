@@ -1,0 +1,161 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const {duration, rituals, separateVenue} = require('./scenes');
+const {designCopy} = require('./design-copy');
+const {guides} = require('./guide-copy');
+const catalog = require('./catalog.json');
+const base = 'https://snera.in/invitations/';
+const shell = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+const directory = 'invitation-templates';
+const known = new Set(catalog.map(t => t.id));
+const curated = rows => rows.filter(t => t.active !== false && known.has(t.id));
+const escape = value => String(value).replace(/[&<>"']/g, c =>
+  ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const design = t => 'create-' + t.id;
+const preview = t => 'index.html#' + (t.category.includes('Wedding') ? 'wedding/' : 'design/') + t.id;
+const priceFor = (t, amount) => Number.isSafeInteger(t.pricePaise) ? t.pricePaise : amount;
+const money = amount => '₹' + (amount / 100).toLocaleString('en-IN');
+const keys = rows => [directory, ...Object.keys(guides), ...curated(rows).map(design)];
+const allKeys = new Set(keys(catalog));
+const image = t => 'covers/' + t.id + '.webp';
+const catalogueLink = '<a href="invitation-templates.html">All invitation templates ↗</a>';
+const studio = '<a href="index.html">Invitation maker</a>';
+const guideLinks = current => `<nav class="reading" aria-label="Invitation guides" lang="en-IN">
+  <h2>Need help with the wording?</h2><div>${Object.entries(guides)
+    .filter(([k]) => k !== current).map(([k,g]) =>
+      `<a href="${k}.html" lang="${g.lang}">${escape(g.label)} <span aria-hidden="true">↗</span></a>`).join('')}</div></nav>`;
+function item(t) {
+  return `<a class="sample" data-lang="${escape(t.language)}" data-style="${escape(t.style)}" href="${design(t)}.html"><div><img width="414" height="736" loading="lazy"
+    src="${image(t)}" alt="${escape(t.name)} • ${escape(t.category)} video invitation"><span>${duration(t)}s</span></div>
+    <strong>${escape(t.name)}</strong><small>${escape(t.category)} · ${escape(t.language)}</small></a>`;
+}
+function grid(rows,heading) {
+  if (!rows.length) return '';
+  return `<section class="studio-gallery" lang="en-IN"><div class="studio-heading"><h2>${heading}</h2>
+    <a href="invitation-templates.html">View all →</a></div>
+    <div class="studio-samples">${rows.map(item).join('')}</div></section>`;
+}
+function listSchema(rows) {
+  return {'@type':'ItemList', numberOfItems:rows.length, itemListElement:rows.map((t,i) => ({
+    '@type':'ListItem', position:i+1, name:t.name, url:base+design(t)+'.html'
+  }))};
+}
+function html({key, title, desc, photo, body, entity, lang='en-IN', crumbs, pageType='WebPage'}) {
+  const canonical = base+key+'.html';
+  const brand = {'@type':'Organization', name:'SNERA', url:'https://snera.in/'};
+  const schema = {'@context':'https://schema.org', '@graph':[
+    {'@type':pageType, '@id':canonical, name:title, url:canonical, description:desc,
+      inLanguage:lang, publisher:brand, primaryImageOfPage:{'@type':'ImageObject',url:base+photo},
+      mainEntity:{'@id':canonical+'#main'}},
+    {...entity, '@id':canonical+'#main'},
+    {'@type':'BreadcrumbList', itemListElement:[['SNERA','https://snera.in/'],['Video invitations',base+'index.html'],...crumbs]
+      .map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}
+  ]};
+  const tags = {'og:title':title, 'og:description':desc, 'og:url':canonical, 'og:image':base+photo,
+    'og:locale':lang.replace('-','_'), 'og:site_name':'SNERA', 'og:type':entity['@type']==='Article'?'article':'website'};
+  const head = `<title>${escape(title)}</title><meta name="description" content="${escape(desc)}">
+    <link rel="canonical" href="${canonical}"><meta name="robots" content="max-image-preview:large">
+    <meta name="theme-color" content="#103e39"><meta name="twitter:card" content="summary_large_image">
+    ${Object.entries(tags).map(([k,v])=>`<meta property="${k}" content="${escape(v)}">`).join('')}
+    <script type="application/ld+json">${JSON.stringify(schema).replace(/</g,'\\u003c')}</script>`;
+  return shell.replace('<html lang="en-IN">',`<html lang="${lang}">`)
+    .replace(/<meta name="description"[\s\S]*?<\/title>/,()=>head)
+    .replace('<main id="app"></main>',()=>`<main id="app"><div class="studio-landing">${body}</div></main>`)
+    .replaceAll('href="#','href="index.html#');
+}
+
+const groups = [
+  ['Weddings', t => t.category.includes('Wedding')],
+  ['Engagement & wedding functions',t => /^(Engagement|Roka|Reception|Mayra Ceremony|Chandla Vidhi|Kanku Pagla|Jal Vidhi|Sakharpuda|Gol Dhana|Baat Pakki|Haldi|Mehndi|Save the Date)$/.test(t.category)],
+  ['Birthdays & anniversaries', t => /^(Birthday|Anniversary)$/.test(t.category)],
+  ['Baby showers & family milestones', t => /^(Baby Shower|Godh Bharai|Seemantham|Simant Sanskar|Naming Ceremony|Mundan|Thread Ceremony|Annaprashan|Cradle Ceremony|Ear Piercing Ceremony|Half Saree Function|Announcement|Dhoti Ceremony|Dhund Utsav|Chhathi Ceremony|Upnayan Sanskar)$/.test(t.category)],
+  ['Home, work & celebrations', t => /^(House Warming|Inauguration|Retirement)$/.test(t.category)],
+  ['Festivals & prayer gatherings', () => true]
+];
+const groupFor = t => groups.findIndex(([,matches])=>matches(t));
+function directoryPage(rows) {
+  const byGroup = groups.map(([name],i)=>[name, rows.filter(t=>groupFor(t)===i)]).filter(([,list])=>list.length);
+  const desc = 'Compare Indian video invitation templates for WhatsApp by occasion, language and length. Open a design to see its schedule, preview it and add your own details.';
+  return html({
+    key:directory, title:'Video Invitation Templates by Occasion & Language | SNERA', desc,
+    photo:rows.length?image(rows[0]):'assets/product-cover.webp',
+    pageType:'CollectionPage', entity:listSchema(byGroup.flatMap(([,list])=>list)),
+    crumbs:[['Invitation templates',base+directory+'.html']],
+    body:`<div class="studio-inner lookup"><div class="way">${studio} / Templates</div>
+      <h1>Video invitation templates</h1>
+      <p>Find a design for your occasion. Each card shows the sample length and starting language. You can change the labels in the editor.</p>
+      <a class="motion-library" href="index.html#templates">▶ &nbsp; Browse animated previews</a>
+      <div class="lookup-controls" hidden>
+      <label>Find a design<input type="search" id="find-invite" placeholder="Try shaadi, roka or birthday"></label>
+      <label>Starting language<select id="find-language"><option value="">All languages</option>${[...new Set(rows.map(t=>t.language))].sort().map(l=>`<option>${escape(l)}</option>`).join('')}</select></label>
+      <span aria-live="polite" id="design-count">${rows.length} designs</span></div>
+      ${byGroup.map(([name,list])=>`<section class="lookup-group"><h2>${name}</h2><div class="studio-samples">${list.map(item).join('')}</div></section>`).join('')}
+      ${guideLinks()}</div>`
+  });
+}
+
+function guide(key, rows) {
+  const g = guides[key], hi = g.lang==='hi-IN';
+  const designs = g.templates.map(id=>rows.find(t=>t.id===id)).filter(Boolean);
+  const photo = designs.length ? image(designs[0]) : 'assets/product-cover.webp';
+  return html({key, title:g.title+' | SNERA', lang:g.lang, desc:g.intro, photo,
+    crumbs:[[g.label,base+key+'.html']],
+    entity:{'@type':'Article', headline:g.heading, description:g.intro, inLanguage:g.lang,
+      image:base+photo, author:{'@type':'Organization',name:'SNERA',url:'https://snera.in/'},
+      mainEntityOfPage:base+key+'.html'},
+    body:`<div class="studio-inner"><div class="way" lang="en-IN">${studio} / ${catalogueLink}</div>
+    <article class="invite-guide"><h1>${escape(g.heading)}</h1><p>${escape(g.intro)}</p>
+    ${g.sections.map(s=>`<section><h2>${escape(s.title)}</h2><p>${escape(s.body)}</p>
+       ${s.example?`<div class="wording"><blockquote>${escape(s.example)}</blockquote><button type="button" class="copy-example" hidden>${hi?'संदेश कॉपी करें':'Copy message'}</button></div>`:''}</section>`).join('')}</article>
+    ${grid(designs,'Try a design')}${guideLinks(key)}</div>`
+  });
+}
+
+function detail(t,rows,amount,enabled) {
+  const key = design(t), canonical = base+key+'.html', price = priceFor(t,amount);
+  const {intro,tip,checklist} = designCopy(t);
+  const label = t.category === 'House Warming' ? 'Housewarming' : t.category;
+  const includesLabel = t.name.toLowerCase().includes(label.toLowerCase());
+  const heading = includesLabel ? t.name : label+' · '+t.name;
+  const timeline = ['Opening','Personal message', ...rituals(t), separateVenue(t)?'Date & time':'Date & venue',
+    ...(separateVenue(t)?['Venue']:[]),'Closing'];
+  const categoryMatch = x => (x.category===t.category?4:0)+(x.language===t.language?2:0)+(x.style===t.style?1:0);
+  const related = rows.filter(x=>x!==t && groupFor(x)===groupFor(t))
+    .sort((a,b)=>categoryMatch(b)-categoryMatch(a)).slice(0,4);
+  return html({key, title:(includesLabel ? t.name+' Video Invitation' : label+' Video Invitation – '+t.name)+' | SNERA', desc:intro, photo:image(t),
+    crumbs:[['Invitation templates',base+directory+'.html'],[t.name,canonical]],
+    entity:{'@type':'Service', name:heading+' video invitation', description:intro, url:canonical,
+      image:base+image(t), serviceType:'Personalised digital video invitation', areaServed:'IN',
+      provider:{'@type':'Organization',name:'SNERA',url:'https://snera.in/'},
+      ...(enabled?{offers:{'@type':'Offer', price:price/100, priceCurrency:'INR',url:canonical}}:{})},
+    body:`<section class="studio-intro design-hero">
+      <div class="studio-copy">
+        <div class="studio-kicker">${studio} / <a href="invitation-templates.html">Templates</a></div>
+        <h1>${escape(t.name)} <em>${includesLabel?'Video invitation':escape(label)+' video invitation'}</em></h1>
+        <p>${escape(intro)}</p>
+        <div class="studio-buttons"><a class="go" href="index.html#editor/${t.id}">Personalise this design →</a>
+        <a class="watch" href="${preview(t)}"><span>▶</span> Watch sample</a></div>
+        <div class="studio-proof">Free preview <b>✦</b> ${enabled?'HD MP4 for '+money(price):'Checkout unavailable'} <b>✦</b> Digital delivery</div>
+      </div>
+      <a class="design-cover" href="${preview(t)}" aria-label="Watch ${escape(t.name)}"><img width="414" height="736" fetchpriority="high" src="${image(t)}" alt="${escape(t.name)} invitation cover"><span>▶ &nbsp; ${duration(t)} sec</span></a>
+    </section>
+    <div class="studio-inner">
+      <section class="planning"><div><h2>What to include</h2><ul>${checklist.map(v=>`<li>${escape(v)}</li>`).join('')}</ul>
+      <p>${escape(tip)}</p></div>
+      <div><h2>Inside the video</h2><p>${escape(t.style)} · ${escape(t.language)} labels · ${duration(t)} seconds in the sample</p>
+      <ol>${timeline.map((part,i)=>`<li><small>${i*6}s</small> ${part}</li>`).join('')}</ol>
+      <p>Choose your language, photo and music in the editor. Each extra event adds six seconds. Once payment is verified and rendering finishes, download the MP4 from <a href="index.html#orders">My video orders</a> and share it on WhatsApp.</p></div></section>
+      ${grid(related,'More designs')}${guideLinks()}</div>`
+  });
+}
+
+function discover(key,templates,amount,enabled) {
+  const rows = curated(templates);
+  if (key === directory) return directoryPage(rows);
+  if (Object.hasOwn(guides,key)) return guide(key,rows);
+  const t = rows.find(t=>design(t)===key);
+  return t ? detail(t,rows,amount,enabled) : null;
+}
+module.exports={allKeys,keys,curated,discover,design,preview,item,guideLinks,listSchema,priceFor,html};

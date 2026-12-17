@@ -59,3 +59,58 @@
 @media(min-width:761px){#mainnav a[href$="#orders"],#mainnav a[href$="#account"]{display:none}}
 @media(min-width:761px) and (max-width:945px){.header .account-link{display:none}.header #mainnav a[href$="#account"]{display:inline}.header .logo{font-size:28px}.header .logo small{font-size:7px}.header .head-actions .btn{padding:8px 10px;font-size:12px}.header .nav{font-size:13px}}
 @media(max-width:370px){.header .logo-mark{display:none}.header .logo small{letter-spacing:.06em}.header .head-actions .btn{font-size:11px;padding:8px}.header .head-actions{gap:4px}.header .head-actions .icon-button{width:34px}}
+
+/* Searchable templates, design details and invitation wording */
+.studio-landing [hidden]{display:none!important}
+.studio-landing{overflow-wrap:anywhere}
+.studio-landing .way{font-size:14px;line-height:1.7;padding:30px 0;color:#5a6058}
+.way a,.planning a,.studio-kicker a{text-decoration:underline;text-underline-offset:4px}
+.reading{margin:56px 0;padding:38px 0;border-block:1px solid #dcd6ca}
+.reading div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin-top:22px}
+.reading a{display:flex;justify-content:space-between;align-items:center;background:#f5eddd;color:#184037;padding:16px;gap:10px;border-radius:12px;line-height:1.5;font-weight:600;font-size:15px}
+.reading a:hover,.reading a:focus-visible{background:#e8dfcb}
+.reading span{color:#994528;font-size:20px}
+.lookup,.invite-guide{padding-bottom:10px}
+.lookup>p,.invite-guide>p{max-width:670px;font-size:18px;margin-top:22px;color:#425950}
+.lookup-controls{display:flex;gap:18px;align-items:end;flex-wrap:wrap;margin:25px 0 30px}
+.lookup-controls label{font-weight:600;font-size:14px;flex:1;max-width:360px;min-width:min(220px,100%)}
+.lookup-controls input,.lookup-controls select{margin-top:8px;background:white;width:100%;height:48px;border:1px solid #c9c7ba;border-radius:10px;padding:0 14px;font-weight:400;font-size:16px;color:var(--pine)}
+.lookup-controls span{padding:12px 0}
+.lookup-group{margin-top:46px}
+.lookup-group h2{margin-bottom:24px}
+.lookup-group .studio-samples{grid-template-columns:repeat(auto-fill,minmax(min(202px,100%),1fr))}
+.lookup-group .sample strong{font-size:21px}
+.design-hero{grid-template-columns:1.4fr 1fr;padding-block:clamp(40px,4vw,74px)}
+.design-hero h1{font-size:clamp(42px,5.4vw,78px)}
+.design-hero h1 em{display:block;font-size:.56em;line-height:1.18;margin-top:14px;letter-spacing:-.025em}
+.design-cover{position:relative;display:block;margin:auto;width:min(100%,300px);border:3px solid #f7dfac;border-radius:14px;overflow:hidden;box-shadow:0 20px 42px #051b1990}
+.design-cover img{width:100%;height:auto}
+.design-cover span{position:absolute;bottom:12px;right:12px;padding:9px 14px;border:1px solid #ffefc980;border-radius:30px;font-size:14px;background:#082c29ee}
+.planning{display:grid;grid-template-columns:1fr 1fr;gap:6%;margin:52px 0;line-height:1.75}
+.planning ul{padding-left:22px;margin:18px 0}
+.planning p{color:#4c5b53;margin-top:14px}
+.planning ol{padding:0;display:flex;gap:7px;flex-wrap:wrap;list-style:none}
+.planning ol li{font-size:14px;background:#f4eddf;border-radius:8px;padding:5px 10px}
+.planning ol small{color:#963b20;font-weight:600;margin-right:3px}
+.invite-guide{max-width:795px;margin:15px auto 42px}
+.invite-guide h1{font-size:clamp(38px,5.5vw,66px);line-height:1.08}
+.invite-guide h2{margin:44px 0 14px;font-size:clamp(27px,3vw,37px)}
+.invite-guide:lang(hi) :is(h1,h2){line-height:1.36;letter-spacing:normal}
+.invite-guide p{line-height:1.75}
+.wording{padding:25px;background:#f4eddf;border-radius:14px;margin:20px 0}
+.wording blockquote{white-space:pre-wrap;margin:0;font:normal 19px/1.6 Georgia,serif}
+.copy-example{background:#113f39;border:none;font-weight:600;font-size:14px;color:white;padding:12px 17px;border-radius:26px;margin-top:16px}
+@media(max-width:790px){
+ .design-hero,.planning{grid-template-columns:1fr;gap:23px}
+ .design-cover{max-width:196px}
+ .design-hero h1{font-size:clamp(36px,9vw,55px)}
+ .design-hero h1 em{margin-top:8px;font-size:.6em}
+ .lookup-group .studio-samples{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lookup-group .sample strong{font-size:19px}
+ .reading{margin:34px 0;padding:26px 0}
+ .lookup-controls{gap:10px}
+ .lookup-controls label{max-width:none}
+ .wording{padding:18px}
+ .wording blockquote{font-size:17px}
+}
+.motion-library{display:inline-block;margin-top:16px;color:#8b4029;text-decoration:underline;text-underline-offset:4px;font-weight:600}

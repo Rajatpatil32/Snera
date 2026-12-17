@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 4;
+const SNAPSHOT_VERSION = 5;
 
 const esc = (v) =>
   String(v == null ? '' : v)
@@ -73,16 +73,22 @@ function wrap(inner) {
   return `<div id="seo-snapshot">${inner}</div>`;
 }
 
+const invitationLinks = '<p><a href="/invitations/index.html">Create a video invitation online</a> · ' +
+  '<a href="/invitations/invitation-templates.html">Browse invitation templates</a></p>';
+
 function renderProductBody(p, s, related = []) {
   const parts = [breadcrumbNav(s.breadcrumbs), '<main><article>'];
   parts.push(`<h1>${esc(s.h1)}</h1>`);
-  if (p.category || p.gender) parts.push(`<p>${esc([p.category, p.gender].filter(Boolean).join(' · '))}</p>`);
+  const digital = seo.isInvitation(p);
+  const subtitle = digital ? 'Digital download · HD MP4' : [p.category, p.gender].filter(Boolean).join(' · ');
+  if (subtitle) parts.push(`<p>${esc(subtitle)}</p>`);
   parts.push(
-    `<p><strong>${esc(seo.inr(s.price))}</strong>${s.comparePrice ? ` <s>${esc(seo.inr(s.comparePrice))}</s>` : ''} · ${s.inStock ? 'In stock' : 'Out of stock'}</p>`,
+    `<p><strong>${esc(seo.inr(s.price))}</strong>${s.comparePrice ? ` <s>${esc(seo.inr(s.comparePrice))}</s>` : ''} · ${s.inStock ? (digital ? 'One-time purchase' : 'In stock') : 'Out of stock'}</p>`,
   );
   for (const line of String(s.longDescription || '').split(/[━─]{3,}|\n+/).map(t => t.trim()).filter(Boolean)) {
     parts.push(`<p>${esc(line)}</p>`);
   }
+  if (digital) parts.push(invitationLinks);
   // Same details and FAQ as the live product page (both come from seo.js), so crawlers and visitors read identical content
   parts.push(`<h2>About this product</h2><dl>${s.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl>`);
   if (s.images.length) {
@@ -93,7 +99,7 @@ function renderProductBody(p, s, related = []) {
     );
   }
   parts.push(`<h2>Frequently asked questions</h2>${s.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}`);
-  parts.push('<p><a href="/shipping-policy">Shipping policy</a> · <a href="/refund-policy">Refund policy</a>' +
+  parts.push('<p>' + (digital ? '' : '<a href="/shipping-policy">Shipping policy</a> · ') + '<a href="/refund-policy">Refund policy</a>' +
     (seo.isApparel(p) ? ' · <a href="/size-guide">Size guide</a>' : '') + '</p>');
   if (related.length) parts.push(`<h2>More from SNERA</h2><ul>${related.map((r) => `<li>${productLink(r)}</li>`).join('')}</ul>`);
   parts.push('</article></main>');
@@ -102,6 +108,7 @@ function renderProductBody(p, s, related = []) {
 
 function renderCollectionBody(c, products) {
   const parts = [breadcrumbNav(c.breadcrumbs), '<main>', `<h1>${esc(c.h1)}</h1>`, `<p>${esc(c.intro)}</p>`];
+  if (products.some(seo.isInvitation)) parts.push(invitationLinks);
   if (products.length) parts.push(`<h2>${esc(c.h1)} products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
   parts.push('<p><a href="/shop">Browse all products</a></p></main>');
   return wrap(parts.join(''));
