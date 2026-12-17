@@ -264,151 +264,17 @@ const sheet=t=>figure(t).key;
 const backdrop=t=>subjects[t.id]<0?'court':t.id==='house'?'festival':t.art==='garden'?'christian':t.art;
 const ready=t=>illustrated(t)&&assetCache[sheet(t)]&&assetCache[backdrop(t)];
 const productPath=t=>(t.category.includes('Wedding')?'wedding/':'design/')+t.id;
-// Landmarks in a 160-unit reference square: faces, forearm segments, visible feet.
-// Empty entries deliberately preserve still architectural and devotional artwork.
-const landmarks=[
-[[74,29,94,21],[65,64,85,60,113,62,103,70],[109,145]],
-[[65,29,91,20],[60,61,82,65,105,68,98,77],[116,144]],
-[[62,29,82,24],[53,59,64,75,104,63,92,66],[109,142]],
-[[71,32,94,24],[55,69,70,82,113,58,99,71],[95,144]],
-[[68,27,97,20],[53,62,68,74,124,58,123,86],[113,144]],
-[[55,38,106,20],[66,78,82,54,105,50,108,31],[20,141]],
-[[60,30,97,24],[48,62,76,57,115,62,88,56],[112,146]],
-[[57,28,101,16],[68,64,84,84,132,57,128,84],[104,146]],
-[[70,37,96,31],[52,79,69,86,113,66,96,75],[111,145]],
-[[67,21,94,29],[39,64,56,74,118,67,100,80],[51,146]],
-[[65,33,90,21],[44,71,60,88,127,62,119,86],[113,145]],
-[[67,30,94,24],[47,69,70,74,125,61,114,82],[108,144]],
-[[69,29,89,21],[57,66,73,59,114,62,104,61],[110,146]],
-[[68,27,96,21],[52,67,68,69,117,58,101,64],[105,146]],
-[[56,22,98,30],[39,64,56,67,119,69,101,71],[48,145,93,145]],
-[[54,30,109,27],[48,68,65,52,117,65,96,53],[104,145]],
-[[81,39],[76,79,96,71],[69,146,83,146]],
-[[86,52],[53,102,54,78,101,92,110,110],[73,146,97,146]],
-[[82,23],[77,75,104,62],[67,143]],
-[[81,25],[75,70,98,80],[83,145]],
-[[70,31,87,20],[66,69,83,78,106,62,88,74],[106,143]],
-[[77,25],[61,64,89,77],[88,144]],
-[[61,20,84,26],[47,53,30,68,95,56,72,70],[69,131,91,128]],
-[[74,31,99,20],[63,63,61,48,111,70,99,78],[121,142]],
-[[37,21,94,29],[12,62,14,84,114,68,133,79],[15,140,41,143,97,141]],
-[[81,34],[62,90,55,48,100,88,106,48],[]],
-[[88,27],[71,89,98,120,115,84,104,122],[]],
-[[66,26,88,16],[51,59,72,61,116,55,96,61],[110,144]],
-[[63,26,90,16],[49,60,71,56,110,56,93,61],[116,146]],
-[[76,23,98,32],[46,53,77,62,116,66,94,68],[55,143,72,143]],
-[[65,20,98,31,83,55],[34,58,53,39,112,62,93,74],[43,144,62,144]],
-[[78,42],[53,117,78,130,124,109,112,119],[64,145,99,145]],
-[[81,31],[60,70,79,55,101,70,85,55],[71,148,89,148]],
-[[],[],[]],
-[[76,23],[57,66,76,68,100,66,84,68],[66,144,91,144]],
-[[81,25,108,40],[62,70,88,44,115,64,96,74],[80,145]],
-[[],[],[]],
-[[59,25,103,33],[43,58,69,64,116,63,93,65],[43,144,59,144]],
-[[49,30,97,31],[63,49,85,22,105,70,90,81],[48,145,105,145]],
-[[],[],[]],
-[[64,40,104,41],[43,42,56,23,125,42,115,23],[56,145,96,145]],
-[[60,31,91,25],[61,60,75,36,106,59,84,60],[87,144,111,144]],
-[[57,29,91,24],[43,66,69,68,109,60,89,66],[105,145]],
-[[69,28,101,22],[55,58,73,63,117,60,94,55],[96,143,117,145]],
-[[79,29],[52,83,82,93],[112,147]],
-[[75,20],[64,57,88,71],[81,145]],
-[[65,23,96,30],[43,64,66,72,107,63,77,48],[96,142]],
-[[87,47],[60,103,92,107,125,99,109,106],[69,141,122,140]],
-[[87,23],[75,68,91,89,102,68,94,90],[]],
-[[],[],[]],
-[[78,27],[59,64,78,49,99,64,81,49],[70,146,85,146]],
-[[66,21,100,33,84,36],[50,59,75,58,108,66,84,64],[47,143,62,143]],
-[[76,21,86,32],[65,55,84,67,99,58,84,68],[]],
-[[67,35],[45,92,67,61,89,90,73,62],[]],
-[[],[],[]],[[],[],[]],
-[[72,30],[58,71,47,50],[75,140]],
-[[86,33],[62,89,77,127,98,70,111,98],[]],
-[[],[],[]],[[],[],[]],[[],[],[]],[[],[],[]],
-[[68,21,104,31,84,61],[43,56,65,53,120,60,102,52],[37,143,86,145]],
-[[66,27,89,18],[49,56,73,57,109,66,97,74],[90,144,113,144]],
-[[36,28,126,26],[48,55,74,54,114,58,88,55],[117,147,138,147]]
-];
-const poseCache=new Map();
-function animatedFigure(img,n,sx,sy,side,time){
- const [heads,arms,feet]=landmarks[n<0?64:n];
- if(!heads.length||!img.naturalWidth)return;
- const frame=Math.floor(time*20);
- let item=poseCache.get(n);
- if(!item){
-  const canvas=document.createElement('canvas'),d=Math.min(480,Math.floor(side)),r=d/160;
-  canvas.width=canvas.height=d;
-  const c=canvas.getContext('2d',{willReadFrequently:true});
-  c.drawImage(img,sx,sy,side,side,0,0,d,d);
-  const pixels=c.getImageData(0,0,d,d),src=pixels.data.slice(),zones=[];
-  function zone(x,y,radius,kind,px=x,py=y){
-   const samples=[];
-   for(let j=Math.max(0,Math.floor((y-radius)*r));j<Math.min(d-1,(y+radius)*r);j++)
-    for(let i=Math.max(0,Math.floor((x-radius)*r));i<Math.min(d-1,(x+radius)*r);i++){
-     const dx=i/r-x,dy=j/r-y,q=(dx*dx+dy*dy)/(radius*radius);
-     if(q>=1)continue;
-     samples.push(j*d+i,smooth((1-q)*1.5),i/r-px,j/r-py)
-    }
-   zones.push({kind,samples:new Float32Array(samples)})
-  }
-  for(let j=0;j<arms.length;j+=4){
-   const [a,b,x,y]=arms.slice(j,j+4);
-   zone(x,y,Math.min(18,Math.hypot(x-a,y-b)*.85),0,a,b)
-  }
-  for(let j=0;j<feet.length;j+=2)zone(feet[j],feet[j+1],11,1,feet[j],feet[j+1]-10);
-  for(let j=0;j<heads.length;j+=2){
-   const big=[16,17,18,25,26,31,44,47,53,57].includes(n);
-   zone(heads[j],heads[j+1],big?10:5,2);
-   zone(heads[j],heads[j+1]-(big?6:3),big?6:3,3)
-  }
-  item={canvas,c,pixels,src,zones,r,d,frame:-1};
-  if(poseCache.size>=12)poseCache.delete(poseCache.keys().next().value);
-  poseCache.set(n,item)
- }
- if(item.frame===frame)return item.canvas;
- const {canvas,c,pixels,src,zones,r,d}=item,dst=pixels.data;
- for(let j=0;j<zones.length;j++){
-  const {kind,samples}=zones[j],phase=frame*Math.PI/20+j*2.13;
-  const angle=(kind===0?.057:.085)*Math.sin(phase),cs=1-Math.cos(angle),sn=Math.sin(angle);
-  const smile=.5-.5*Math.cos(phase*2/3),squint=Math.max(0,1-Math.abs((frame+j*13)%60-30)/4);
-  for(let l=0;l<samples.length;l+=4){
-   const p=samples[l],a=samples[l+1]*r,x=samples[l+2],y=samples[l+3];
-   let dx=cs*x+sn*y,dy=cs*y-sn*x;
-   if(kind===2){dx=-x*.07*smile;dy=Math.abs(x)*.19*smile}
-   if(kind===3){dx=0;dy=y*.54*squint}
-   const X=Math.max(0,Math.min(d-1.001,p%d+a*dx)),Y=Math.max(0,Math.min(d-1.001,Math.floor(p/d)+a*dy));
-   const ix=X|0,iy=Y|0,fx=X-ix,fy=Y-iy;
-   for(let m=0;m<4;m++){
-    const off=4*(iy*d+ix)+m;
-    dst[p*4+m]=(src[off]*(1-fx)+src[off+4]*fx)*(1-fy)+(src[off+d*4]*(1-fx)+src[off+d*4+4]*fx)*fy
-   }
-  }
- }
- c.putImageData(pixels,0,0);item.frame=frame;return canvas
+// Keep each illustration intact. The camera eases in and out over two chapters.
+function cameraProgress(sec){
+ return .5-.5*Math.cos(Math.PI*sec/6)
 }
-
 function travelWidth(n){return [22,55,36,56].includes(n)?.89:.976}
 function storyScene(g,w,h,t,sec,wide){
  const n=subjects[t.id],img=assetCache[sheet(t)],{grid,index}=figure(t),cell=img.width/grid;
- const angle=sec*Math.PI/6, S=Math.min(w,h);
- const size=Math.min(w*(wide?.45:travelWidth(n)),h*(wide?.8:.534))*(1+.018*Math.sin(angle));
- const travel=[22,55].includes(n),rock=[36,56].includes(n);
- const cx=w*(wide?.736:.5)+size*(travel?.045*Math.sin(angle):rock?.04*Math.sin(2*angle):0);
+ const S=Math.min(w,h),progress=cameraProgress(sec);
+ const size=Math.min(w*(wide?.45:travelWidth(n)),h*(wide?.8:.534))*(.974+.026*progress);
+ const cx=w*(wide?.736:.5)+size*([22,55].includes(n)?.04*(progress-.5):0);
  const foot=h*(wide?.925:.984);
- g.save();g.translate(cx,foot-size*.018);g.scale(size*.46,size*.036);
- const shadow=g.createRadialGradient(0,0,0,0,0,1);
- shadow.addColorStop(0,'#37140588');shadow.addColorStop(1,'#37140500');
- g.fillStyle=shadow;g.fillRect(-1,-1,2,2);g.restore();
- g.save();g.translate(cx,foot);
- if(rock)g.rotate(.036*Math.sin(2*angle));
- if(travel)g.translate(0,-size*.006*Math.abs(Math.sin(12*angle)));
- const inset=grid===3?0:cell*.002;
- g.imageSmoothingEnabled=true;
- g.imageSmoothingQuality='high';
- const figureFrame=animatedFigure(img,n,index%grid*cell+inset,Math.floor(index/grid)*cell+inset,cell-inset*2,sec);
- if(figureFrame)g.drawImage(figureFrame,-size/2,-size,size,size);
- else g.drawImage(img,index%grid*cell+inset,Math.floor(index/grid)*cell+inset,cell-inset*2,cell-inset*2,-size/2,-size,size,size);
- g.restore();
  for(let i=0;i<18;i++){
   const phase=(sec/6+i*.618)%1;
   const x=w*(.5+(i%2?-1:1)*(.392+.069*Math.cos(i+phase*tau)));
@@ -421,6 +287,17 @@ function storyScene(g,w,h,t,sec,wide){
    ellipse(g,x,phase*h,S*.006,S*.013,n===26?'#ed9000bb':'#cd446294',phase*tau+i)
   }
  }
+ g.save();g.translate(cx,foot-size*.018);g.scale(size*.46,size*.036);
+ const shadow=g.createRadialGradient(0,0,0,0,0,1);
+ shadow.addColorStop(0,'#37140588');shadow.addColorStop(1,'#37140500');
+ g.fillStyle=shadow;g.fillRect(-1,-1,2,2);g.restore();
+ g.save();g.translate(cx,foot);
+ const inset=grid===3?0:cell*.002;
+ g.imageSmoothingEnabled=true;
+ g.imageSmoothingQuality='high';
+ g.drawImage(img,index%grid*cell+inset,Math.floor(index/grid)*cell+inset,cell-inset*2,cell-inset*2,-size/2,-size,size,size);
+ g.restore();
+
 }
 const waitingArt={};
 function prepareArt(key){
@@ -530,209 +407,35 @@ function syncChapters(){
  pausePreview();elapsed=0;
  $('.scene-tabs').innerHTML=chapterTabs(draft);bindScenes();updateTimeline(0);drawFrame(0)
 }
-// Joint anchors in the 1254px ceremony atlas. Each segment has a rigid core
-// and a soft boundary for skin, sleeve and jewellery attachment.
-const armRigs=[
- [[353,236,299,188,16,17],[299,188,259,117,17,21],[108,318,163,377,16,15],[163,377,190,422,17,13]],
- [[825,263,807,204,14,13],[807,204,782,144,34,23],[918,258,918,200,15,12],[918,200,920,138,37,22],[1140,257,1084,295,11,14],[1084,295,1067,337,15,12]],
- [[100,733,64,820,20,23],[64,820,57,896,17,22],[57,896,61,923,17,18],
-  [213,705,272,675,19,22],[272,675,322,625,17,19],[365,753,325,696,14,17],[325,696,341,640,13,15],[321,620,350,610,21,17]],
- [[818,802,901,788,17,16],[901,788,932,774,17,14],[1025,833,961,840,12,13],[961,840,926,840,12,11]]
-];
-const motionAreas=[[5,45,410,420],[725,17,522,546],[0,569,435,682],[718,594,353,647]];
-// Each eye is located at its lash line, with local tilt and half-width.
-// The Haldi couple and the wedding groom already have closed eyes.
-const faces=[
- [[231,111,7,[[229,86,7,0,true]]],[372,125,8,[[377,102,7,.15,true]]]],
- [[865,104,13,[[842,88,7,-.42],[867,76,6,-.42]]],[987,98,9,[[984,75,6,-.28]]]],
- [[205,669,6,[[207,652,4,.38]]],[385,701,10,[[372,689,4,-.37],[391,682,5,-.37]]]],
- [[859,662,6,[[864,645,5,.5,true]]],[966,689,6,[[977,675,5,.47]]]]
-];
-const legs=[
- [[63,359,103,419,22,19],[103,419,135,427,10,12]],
- [[1189,342,1173,476,21,23],[1173,476,1204,528,24,21],[892,478,887,540,16,14],[940,480,939,538,17,13]],
- [[126,971,86,1060,24,24],[86,1060,45,1175,24,27],[45,1175,32,1205,20,19],
-  [185,973,165,1070,22,19],[165,1070,155,1188,20,17],[155,1188,196,1206,15,17],[376,1187,396,1220,14,16]],
- [[770,1094,758,1193,15,13],[758,1193,793,1211,12,13]]
-];
-const startLeg=armRigs.map((r,k)=>r.push(...legs[k])-legs[k].length);
-function legPose(k,u,rotate){
- const j=startLeg[k],a=(1-Math.cos(u*tau))/2,b=(1-Math.cos(u*Math.PI))/2;
- if(k===2){
-  // Transfer the weight between steps. The trailing shoe flexes at the ankle.
-  const l=Math.max(0,Math.sin(u*Math.PI))**2,r=Math.max(0,-Math.sin(u*Math.PI))**2;
-  const knee=rotate(j,.035*l),ankle=rotate(j+1,.062*l,...knee);
-  rotate(j+2,-.12*l,...ankle);
-  const other=rotate(j+3,-.015*r),heel=rotate(j+4,-.024*r,...other);
-  rotate(j+5,-.14*r,...heel);rotate(j+6,-.14*l)
- }else if(k===1){
-  rotate(j+1,-.08*b,...rotate(j,-.025*b));rotate(j+2,.044*a);rotate(j+3,-.035*b)
- }else if(k===3){
-  const shift=(1-Math.cos(u*tau/6))/2;
-  rotate(j+1,-.075*shift,...rotate(j,.032*shift))
- }else{
-  rotate(j+1,.05*b,...rotate(j,.021*b))
- }
-}
-function expression(layer,k,u,lids=false){
- const [ox,oy,w]=motionAreas[k],data=layer.out.data,src=layer.src;
- function patch(cx,cy,r,dx,dy){
-  for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){
-   const z=Math.max(0,1-((x-cx)**2+(y-cy)**2)/(r*r))**2;
-   if(!z)continue;
-   const p=(y-oy)*w+x-ox,X=x-ox-dx*z,Y=y-oy-dy*z;
-   const i=Math.floor(X),j=Math.floor(Y),a=X-i,b=Y-j;
-   for(let c=0;c<4;c++){
-    const n=(j*w+i)*4+c;
-    data[p*4+c]=(src[n]*(1-a)+src[n+4]*a)*(1-b)+(src[n+w*4]*(1-a)+src[n+w*4+4]*a)*b
-   }
-  }
- }
- faces[k].forEach(([x,y,r,eyes],i)=>{
-  const joy=(1-Math.cos(u*tau/3+i*1.8+k))*.5;
-  if(!lids)for(const side of [-1,1])patch(x+side*r,y-side*(k===1||k===2&&i===1?r*.35:0),r*1.2,side*joy*.11*r,-joy*.21*r);
-  const blink=Math.max(0,1-Math.abs(((u+1.4*i+.32*k)%3)-1.55)/.15);
-  for(const [ex,ey,size,tilt,closed] of eyes){
-   if(!lids)patch(ex,ey-size*1.24,size*1.32,0,-joy*size*.22);
-   if(!lids||closed)continue;
-   const ctx=layer.ctx;
-   if(blink>.01){
-    const lid=smooth(blink);
-    ctx.save();ctx.translate(ex-ox,ey-oy);ctx.rotate(tilt);ctx.globalAlpha=lid;
-    const n=((ey-oy-Math.ceil(size*.74))*w+ex-ox)*4;
-    ctx.fillStyle='rgb('+src[n]+','+src[n+1]+','+src[n+2]+')';
-    ctx.beginPath();ctx.ellipse(0,0,size*1.22,size*.64,0,0,tau);ctx.fill();
-    ctx.strokeStyle='#401e1b';ctx.lineWidth=size*.26;ctx.beginPath();ctx.moveTo(-size,0);ctx.quadraticCurveTo(0,size*.54,size,0);ctx.stroke();ctx.restore()
-   }
-  }
- })
-}
-const jointCache=[];
-function jointLayer(img,k){
- if(jointCache[k])return jointCache[k];
- const [x,y,w,h]=motionAreas[k],canvas=document.createElement('canvas');
- canvas.width=w;canvas.height=h;
- const ctx=canvas.getContext('2d',{willReadFrequently:true});
- if(typeof ctx.getImageData!=='function'||!img.naturalWidth)return;
- ctx.drawImage(img,-x,-y);
- const out=ctx.getImageData(0,0,w,h),src=out.data.slice(),points=[];
- const bounds=armRigs[k].map(([a,b,c,d,r,f])=>[Math.min(a,c)-r-f,Math.max(a,c)+r+f,Math.min(b,d)-r-f,Math.max(b,d)+r+f]);
- for(let v=0;v<h;v++)for(let u=0;u<w;u++){
-  const X=x+u,Y=y+v;
-  let inside=false;for(const box of bounds)if(X>=box[0]&&X<=box[1]&&Y>=box[2]&&Y<=box[3]){inside=true;break}
-  if(!inside)continue;
-  let sum=0;const weights=[];
-  for(const [a,b,c,d,r,f] of armRigs[k]){
-   const box=bounds[weights.length];if(X<box[0]||X>box[1]||Y<box[2]||Y>box[3]){weights.push(0);continue}
-   const dx=c-a,dy=d-b,t=Math.max(0,Math.min(1,((X-a)*dx+(Y-b)*dy)/(dx*dx+dy*dy)));
-   let weight=smooth((r+f-Math.hypot(X-a-t*dx,Y-b-t*dy))/f);
-   // Keep adjacent faces, hair and jacket panels anchored.
-   if(weights.length>=startLeg[k]){if(k===2&&a<130)weight*=smooth((132-X)/24);if(k===2&&a>=150&&a<300)weight*=smooth((Y-995)/55)}else if(k===0&&Y<167)weight*=smooth((X-248)/13);
-   if(k===1&&Y<200)weight*=smooth((Math.abs(X-845)-48)/13);
-   if(k===2&&weights.length<startLeg[k]){
-    if(a>=213&&Y<713)weight*=smooth((X-221+(Y-670)*.42)/21);
-    if(a<213)weight*=smooth((110-X-(Y-820)*.24)/17);
-    if(a>=325)weight*=smooth((365-X+Math.max(0,Y-710)*.7)/16);
-   }
-   sum+=weight;weights.push(weight)
-  }
-  if(!sum)continue;
-  points.push(u,v);
-  weights.forEach((z,j)=>{if(z)points.push(j,z/Math.max(1,sum))});points.push(-1)
- }
- return jointCache[k]={ctx,canvas,out,src,points:new Float32Array(points),frame:-1}
-}
-// Solve a two-link chain at the shared grip without changing bone lengths.
-function elbowAt(ax,ay,bx,by,cx,cy,x,y){
- const l=Math.hypot(bx-ax,by-ay),r=Math.hypot(cx-bx,cy-by),d=Math.hypot(x-ax,y-ay);
- const along=(l*l-r*r+d*d)/(2*d),normal=Math.sign((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))*Math.sqrt(Math.max(0,l*l-along*along));
- return [ax+((x-ax)*along-(y-ay)*normal)/d,ay+((y-ay)*along+(x-ax)*normal)/d]
-}
-function poseArms(k,u){
- const bones=armRigs[k],matrices=[],[ox,oy]=motionAreas[k];
- const phase=u*Math.PI,beat=Math.sin(phase),lift=(1-Math.cos(phase))/2;
- function rotate(j,angle,x=bones[j][0],y=bones[j][1]){
-  const [a,b,c,d]=bones[j],cs=Math.cos(angle),sn=Math.sin(angle);
-  matrices[j]=[cs-1,sn,a-ox-cs*(x-ox)-sn*(y-oy),b-oy+sn*(x-ox)-cs*(y-oy)];
-  return [x+(c-a)*cs-(d-b)*sn,y+(c-a)*sn+(d-b)*cs]
- }
- function bend(j,a,b){rotate(j+1,a+b,...rotate(j,a))}
- if(k===0){
-  bend(0,-.033*lift,-.048*lift);bend(2,-.025*beat,-.055*beat)
- }else if(k===1){
-  bend(0,.038*lift,.052*lift);bend(2,-.029*lift,-.048*lift);bend(4,.033*lift,.073*lift)
- }else if(k===2){
-  const wrist=rotate(1,.09*lift,...rotate(0,.062*lift));rotate(2,.09*lift+.18*beat,...wrist);
-  const x=346-6*lift,y=609+6*lift;
-  for(const j of [3,5]){
-   const [a,b,c,d]=bones[j],[ex,ey]=elbowAt(a,b,c,d,346,609,x,y);
-   rotate(j,Math.atan2(ey-b,ex-a)-Math.atan2(d-b,c-a));
-   rotate(j+1,Math.atan2(y-ey,x-ex)-Math.atan2(609-d,346-c),ex,ey)
-  }
-  rotate(7,0,321+x-346,620+y-609)
- }else{
-  const raise=(1-Math.cos(u*tau/6))/2;
-  bend(0,-.043*raise,-.032*raise);bend(2,.042*raise,.036*raise)
- }
- legPose(k,u,rotate);return matrices
-}
-function drawCeremony(g,img,k,u,sx,sy,sw,sh,left,top,scale){
- const layer=jointLayer(img,k);
- if(!layer){g.drawImage(img,sx,sy,sw,sh,left,top,sw*scale,sh*scale);return}
- const [x,y,w,h]=motionAreas[k],frame=Math.floor(u*24);
- const {ctx,canvas,out,src,points}=layer;
- if(layer.frame!==frame){
-  const matrices=poseArms(k,frame/24),dst=out.data;
-  for(let p=0;p<points.length;){
-   const a=points[p++],b=points[p++];let U=a,V=b;
-   while(points[p]!==-1){
-    const m=matrices[points[p++]],z=points[p++];
-    U+=z*(m[0]*a+m[1]*b+m[2]);V+=z*(-m[1]*a+m[0]*b+m[3])
-   }
-   p++;
-   U=Math.max(0,Math.min(w-1.001,U));V=Math.max(0,Math.min(h-1.001,V));
-   const ix=U|0,iy=V|0,fx=U-ix,fy=V-iy;
-   let n=(iy*w+ix)*4,o=(b*w+a)*4;
-   for(let c=0;c<4;c++,n++,o++)dst[o]=(src[n]*(1-fx)+src[n+4]*fx)*(1-fy)+(src[n+w*4]*(1-fx)+src[n+w*4+4]*fx)*fy
-  }
-  expression(layer,k,frame/24);ctx.putImageData(out,0,0);expression(layer,k,frame/24,true);layer.frame=frame
- }
- // Composite at native resolution to avoid seams when the camera moves.
- if(!layer.full){
-  const full=document.createElement('canvas');full.width=sw;full.height=sh;
-  layer.full=full;layer.paint=full.getContext('2d');layer.paint.drawImage(img,sx,sy,sw,sh,0,0,sw,sh)
- }
- layer.paint.clearRect(x-sx,y-sy,w,h);layer.paint.drawImage(canvas,x-sx,y-sy);
- g.drawImage(layer.full,left,top,sw*scale,sh*scale)
-}
-
 function heritageFilm(g,w,h,t,p,time){
  const s=Math.max(0,time)%duration(t,p),i=Math.floor(s/6),u=s%6;
  const scene=stage(t,p,i),{kind,bg,last,e}=scene;
  const words=tr(p.language),wide=w>h,S=Math.min(w,h),x=w*(wide?.265:.5),y=h*(wide?.48:.254);
  const lines=i===0?[words.invite,p.names,p.headline]:i===1?[p.hosts,p.message]:e?['✦  '+String(i-1).padStart(2,'0')+'  ✦',e.title||'Celebration',e.when,e.where]:i===last?[words.rsvp,p.names,p.rsvp||p.hosts]:separateVenue(t)&&i===last-1?[words.venue,p.venue,timeLabel(p.time)]:separateVenue(t)?[words.date,formatDate(p.date),timeLabel(p.time),p.headline]:[p.names,p.headline,formatDate(p.date)+' · '+timeLabel(p.time),p.venue];
  const daylight=!['royal','emerald','nikah','punjabi'].includes(bg),ink=daylight?'#65243a':'#fff1cf';
- const progress=smooth(u/6),zoom=1.02+.105*(i%2?1-progress:progress);
+ const progress=cameraProgress(s),zoom=1.018+.042*progress;
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
  g.save();g.clearRect(0,0,w,h);
  g.drawImage(assetCache[bg]||assetCache[backdrop(t)],(w-w*zoom)*(.35+.3*progress),(h-h*zoom)*.55,w*zoom,h*zoom);
  g.save();g.translate(x,y);g.scale(w*(wide?.32:.57),h*(wide?.46:.26));
  const haze=g.createRadialGradient(0,0,0,0,0,1),tone=daylight?'#fff1d9':'#200e1d';
  haze.addColorStop(0,tone+'ef');haze.addColorStop(.63,tone+'ba');haze.addColorStop(1,tone+'00');g.fillStyle=haze;g.fillRect(-1,-1,2,2);g.restore();
- const img=assetCache.utsav;
- if(kind<0||!img)storyScene(g,w,h,t,s,wide);
- else{
-  const [sx,sy,sw,sh]=[[0,0,635,566],[640,0,614,566],[0,568,661,686],[669,568,585,686]][kind];
-  const k=Math.min(w*(wide?.45:.935)/sw,h*(wide?.78:.554)/sh)*(.93+.07*progress);
-  const cx=w*(wide?.74:.5),base=h*.975;
-  ellipse(g,cx,base-S*.01,sw*k*.44,S*.021,'#33120c48');
-  drawCeremony(g,img,kind,u,sx,sy,sw,sh,cx-sw*k/2,base-sh*k,k)
- }
- sceneEffects(g,w,h,t,s);chapterDecor(g,w,h,t,i,u,scene);
- for(let j=0;j<18;j++){
+ sceneEffects(g,w,h,t,s);
+ for(let j=0;j<9;j++){
   const q=(s/6+j*.618)%1,a=j*4.2+q*tau,px=w*(.5+(j%2?-1:1)*(.417+.06*Math.cos(a)));
   if(kind===2||i===1)star(g,px,h*(1-q),S*.014*Math.sin(Math.PI*q),'#ffe391');
   else ellipse(g,px,h*q,S*.006,S*.014,kind===0?'#ef9400bf':'#d84b7199',a)
  }
+ const img=assetCache.utsav;
+ if(kind<0||!img)storyScene(g,w,h,t,s,wide);
+ else{
+  const [sx,sy,sw,sh]=[[0,0,635,566],[640,0,614,566],[0,568,661,686],[669,568,585,686]][kind];
+  const k=Math.min(w*(wide?.45:.935)/sw,h*(wide?.78:.554)/sh)*(.972+.028*progress);
+  const cx=w*(wide?.74:.5),base=h*.975;
+  ellipse(g,cx,base-S*.01,sw*k*.44,S*.021,'#33120c48');
+  g.drawImage(img,sx,sy,sw,sh,cx-sw*k/2,base-sh*k,sw*k,sh*k)
+ }
+ chapterDecor(g,w,h,t,i,u,scene);
  const photo=i===1&&photoCache[p.photo],max=w*(wide?.39:.74);
  if(photo){
   const r=S*.069,cy=y-h*.09,scale=2*r/Math.min(photo.width,photo.height);
