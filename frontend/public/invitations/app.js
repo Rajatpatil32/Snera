@@ -325,7 +325,74 @@ const armRigs=[
   [213,705,272,675,19,22],[272,675,322,625,17,19],[365,753,325,696,14,17],[325,696,341,640,13,15],[321,620,350,610,21,17]],
  [[818,802,901,788,17,16],[901,788,932,774,17,14],[1025,833,961,840,12,13],[961,840,926,840,12,11]]
 ];
-const motionAreas=[[70,75,345,390],[725,65,460,320],[1,569,407,410],[770,731,301,155]];
+const motionAreas=[[5,45,410,420],[725,17,522,546],[0,569,435,682],[718,594,353,647]];
+// Each eye is located at its lash line, with local tilt and half-width.
+// The Haldi couple and the wedding groom already have closed eyes.
+const faces=[
+ [[231,111,7,[[229,86,7,0,true]]],[372,125,8,[[377,102,7,.15,true]]]],
+ [[865,104,13,[[842,88,7,-.42],[867,76,6,-.42]]],[987,98,9,[[984,75,6,-.28]]]],
+ [[205,669,6,[[207,652,4,.38]]],[385,701,10,[[372,689,4,-.37],[391,682,5,-.37]]]],
+ [[859,662,6,[[864,645,5,.5,true]]],[966,689,6,[[977,675,5,.47]]]]
+];
+const legs=[
+ [[63,359,103,419,22,19],[103,419,135,427,10,12]],
+ [[1189,342,1173,476,21,23],[1173,476,1204,528,24,21],[892,478,887,540,16,14],[940,480,939,538,17,13]],
+ [[126,971,86,1060,24,24],[86,1060,45,1175,24,27],[45,1175,32,1205,20,19],
+  [185,973,165,1070,22,19],[165,1070,155,1188,20,17],[155,1188,196,1206,15,17],[376,1187,396,1220,14,16]],
+ [[770,1094,758,1193,15,13],[758,1193,793,1211,12,13]]
+];
+const startLeg=armRigs.map((r,k)=>r.push(...legs[k])-legs[k].length);
+function legPose(k,u,rotate){
+ const j=startLeg[k],a=(1-Math.cos(u*tau))/2,b=(1-Math.cos(u*Math.PI))/2;
+ if(k===2){
+  // Transfer the weight between steps. The trailing shoe flexes at the ankle.
+  const l=Math.max(0,Math.sin(u*Math.PI))**2,r=Math.max(0,-Math.sin(u*Math.PI))**2;
+  const knee=rotate(j,.035*l),ankle=rotate(j+1,.062*l,...knee);
+  rotate(j+2,-.12*l,...ankle);
+  const other=rotate(j+3,-.015*r),heel=rotate(j+4,-.024*r,...other);
+  rotate(j+5,-.14*r,...heel);rotate(j+6,-.14*l)
+ }else if(k===1){
+  rotate(j+1,-.08*b,...rotate(j,-.025*b));rotate(j+2,.044*a);rotate(j+3,-.035*b)
+ }else if(k===3){
+  const shift=(1-Math.cos(u*tau/6))/2;
+  rotate(j+1,-.075*shift,...rotate(j,.032*shift))
+ }else{
+  rotate(j+1,.05*b,...rotate(j,.021*b))
+ }
+}
+function expression(layer,k,u,lids=false){
+ const [ox,oy,w]=motionAreas[k],data=layer.out.data,src=layer.src;
+ function patch(cx,cy,r,dx,dy){
+  for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){
+   const z=Math.max(0,1-((x-cx)**2+(y-cy)**2)/(r*r))**2;
+   if(!z)continue;
+   const p=(y-oy)*w+x-ox,X=x-ox-dx*z,Y=y-oy-dy*z;
+   const i=Math.floor(X),j=Math.floor(Y),a=X-i,b=Y-j;
+   for(let c=0;c<4;c++){
+    const n=(j*w+i)*4+c;
+    data[p*4+c]=(src[n]*(1-a)+src[n+4]*a)*(1-b)+(src[n+w*4]*(1-a)+src[n+w*4+4]*a)*b
+   }
+  }
+ }
+ faces[k].forEach(([x,y,r,eyes],i)=>{
+  const joy=(1-Math.cos(u*tau/3+i*1.8+k))*.5;
+  if(!lids)for(const side of [-1,1])patch(x+side*r,y-side*(k===1||k===2&&i===1?r*.35:0),r*1.2,side*joy*.11*r,-joy*.21*r);
+  const blink=Math.max(0,1-Math.abs(((u+1.4*i+.32*k)%3)-1.55)/.15);
+  for(const [ex,ey,size,tilt,closed] of eyes){
+   if(!lids)patch(ex,ey-size*1.24,size*1.32,0,-joy*size*.22);
+   if(!lids||closed)continue;
+   const ctx=layer.ctx;
+   if(blink>.01){
+    const lid=smooth(blink);
+    ctx.save();ctx.translate(ex-ox,ey-oy);ctx.rotate(tilt);ctx.globalAlpha=lid;
+    const n=((ey-oy-Math.ceil(size*.74))*w+ex-ox)*4;
+    ctx.fillStyle='rgb('+src[n]+','+src[n+1]+','+src[n+2]+')';
+    ctx.beginPath();ctx.ellipse(0,0,size*1.22,size*.64,0,0,tau);ctx.fill();
+    ctx.strokeStyle='#401e1b';ctx.lineWidth=size*.26;ctx.beginPath();ctx.moveTo(-size,0);ctx.quadraticCurveTo(0,size*.54,size,0);ctx.stroke();ctx.restore()
+   }
+  }
+ })
+}
 const jointCache=[];
 function jointLayer(img,k){
  if(jointCache[k])return jointCache[k];
@@ -335,16 +402,20 @@ function jointLayer(img,k){
  if(typeof ctx.getImageData!=='function'||!img.naturalWidth)return;
  ctx.drawImage(img,-x,-y);
  const out=ctx.getImageData(0,0,w,h),src=out.data.slice(),points=[];
+ const bounds=armRigs[k].map(([a,b,c,d,r,f])=>[Math.min(a,c)-r-f,Math.max(a,c)+r+f,Math.min(b,d)-r-f,Math.max(b,d)+r+f]);
  for(let v=0;v<h;v++)for(let u=0;u<w;u++){
   const X=x+u,Y=y+v;
+  let inside=false;for(const box of bounds)if(X>=box[0]&&X<=box[1]&&Y>=box[2]&&Y<=box[3]){inside=true;break}
+  if(!inside)continue;
   let sum=0;const weights=[];
   for(const [a,b,c,d,r,f] of armRigs[k]){
+   const box=bounds[weights.length];if(X<box[0]||X>box[1]||Y<box[2]||Y>box[3]){weights.push(0);continue}
    const dx=c-a,dy=d-b,t=Math.max(0,Math.min(1,((X-a)*dx+(Y-b)*dy)/(dx*dx+dy*dy)));
    let weight=smooth((r+f-Math.hypot(X-a-t*dx,Y-b-t*dy))/f);
    // Keep adjacent faces, hair and jacket panels anchored.
-   if(k===0&&Y<167)weight*=smooth((X-248)/13);
+   if(weights.length>=startLeg[k]){if(k===2&&a<130)weight*=smooth((132-X)/24);if(k===2&&a>=150&&a<300)weight*=smooth((Y-995)/55)}else if(k===0&&Y<167)weight*=smooth((X-248)/13);
    if(k===1&&Y<200)weight*=smooth((Math.abs(X-845)-48)/13);
-   if(k===2){
+   if(k===2&&weights.length<startLeg[k]){
     if(a>=213&&Y<713)weight*=smooth((X-221+(Y-670)*.42)/21);
     if(a<213)weight*=smooth((110-X-(Y-820)*.24)/17);
     if(a>=325)weight*=smooth((365-X+Math.max(0,Y-710)*.7)/16);
@@ -389,7 +460,7 @@ function poseArms(k,u){
   const raise=(1-Math.cos(u*tau/6))/2;
   bend(0,-.043*raise,-.032*raise);bend(2,.042*raise,.036*raise)
  }
- return matrices
+ legPose(k,u,rotate);return matrices
 }
 function drawCeremony(g,img,k,u,sx,sy,sw,sh,left,top,scale){
  const layer=jointLayer(img,k);
@@ -410,7 +481,7 @@ function drawCeremony(g,img,k,u,sx,sy,sw,sh,left,top,scale){
    let n=(iy*w+ix)*4,o=(b*w+a)*4;
    for(let c=0;c<4;c++,n++,o++)dst[o]=(src[n]*(1-fx)+src[n+4]*fx)*(1-fy)+(src[n+w*4]*(1-fx)+src[n+w*4+4]*fx)*fy
   }
-  ctx.putImageData(out,0,0);layer.frame=frame
+  expression(layer,k,frame/24);ctx.putImageData(out,0,0);expression(layer,k,frame/24,true);layer.frame=frame
  }
  // Composite at native resolution to avoid seams when the camera moves.
  if(!layer.full){
@@ -559,7 +630,7 @@ function palaceProduct(t){
  chosenTrack="none";
  document.title=t.name+' · SNERA video invitation';
  const p=fresh(t);
- app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">${esc(t.category)} invitation</p><h1>${esc(t.name)}</h1><p>${esc(t.style)} · ${esc(t.language)}. ${grand(t)?'Follow the couple from Haldi to the wedding garlands. Choose a scene to play a short excerpt, or select music to play the full invitation.':'Add your names, date, venue and a personal message, then preview all scenes with music.'}</p>${grand(t)?'<div class="scene-tabs" style="justify-content:flex-start;margin-bottom:14px">'+chapters(p).map((label,i)=>'<button class="pill" data-jump="'+i+'">'+esc(label)+'</button>').join('')+'</div>':''}<label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><p class="smalltext muted">${duration(t,p)} seconds · ${grand(t)?"Seven":"Four"} scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{display:block;margin:8px auto}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
+ app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">${esc(t.category)} invitation</p><h1>${esc(t.name)}</h1><p>${esc(t.style)} · ${esc(t.language)}. ${grand(t)?'Follow the couple from Haldi to the wedding garlands. Choose a scene to preview the gestures and expressions, or select music to play the full invitation.':'Add your names, date, venue and a personal message, then preview all scenes with music.'}</p>${grand(t)?'<div class="scene-tabs" style="justify-content:flex-start;margin-bottom:14px">'+chapters(p).map((label,i)=>'<button class="pill" data-jump="'+i+'">'+esc(label)+'</button>').join('')+'</div>':''}<label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><p class="smalltext muted">${duration(t,p)} seconds · ${grand(t)?"Seven":"Four"} scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{display:block;margin:8px auto}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
  const el=$('#film'),g=el.getContext('2d'),button=$('#filmPlay'),track=$('#track');
  let running=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,begin=performance.now(),at=0,cycle=0;
  function audio(){stopAudio();if(track.value!=='none')playSound(track.value,duration(t,p))}
