@@ -11,7 +11,7 @@ import { Rail, ShopByInterest, thumb, collectionUrl } from '../components/Approv
 const title = 'Phone Cases, Car Frames, Fashion & Gifts India | SNERA';
 const description = 'Shop graphic T-shirts, phone cases, personalised gifts, video invitations, 3D printed creations and car frames online at SNERA.';
 const defaultBanner = '/snera-banner.webp';
-const defaultAlt = 'Personalised pen holder, heart couple figurines and a photo flipper';
+const defaultAlt = 'Shop the SNERA collection';
 const trending = { name: 'Trending Now', slug: 'trending', url: '/shop' };
 const arrivals = { name: 'New Arrivals', slug: 'new-arrivals', url: '/shop' };
 
@@ -59,51 +59,37 @@ export default function HomePage() {
     <div className="ap-wrap">
       <SEOHead title={title} description={description} url="https://snera.in/" schemas={schemas}/>
       <section className="ap-home-hero">
-        <div className="ap-hero">
-          {banner === defaultBanner ? (
-            <Link className="sn-gift" to="/collection/gifts">
-              <div className="sn-gift-copy">
-                <span className="sn-gift-label">Personalised gifts</span>
-                <strong>The best gifts say<br/>
-                  <em>“I know you.”<svg aria-hidden="true" viewBox="0 0 270 19" fill="none">
-                    <path d="M4 15Q91 -3 266 10Q144 6 26 18" fill="currentColor"/>
-                  </svg></em>
-                </strong>
-                <span className="sn-gift-cta">Shop gifts
-                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 12h17m-7-7 7 7-7 7"/>
-                  </svg>
-                </span>
-              </div>
-              <div className="sn-gift-art">
-                <img src={banner} alt={bannerAlt === 'Make it yours with SNERA' ? defaultAlt : bannerAlt} width="1280" height="853" fetchpriority="high"/>
-                <svg className="sn-gift-sketch" aria-hidden="true" viewBox="0 0 152 76" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.5">
-                  <path d="M3 64C53 27 85 80 72 44C65 24 49 42 74 49Q99 57 112 31"/>
-                  <path d="M117 23C93 2 127 -3 126 17C138 -5 160 10 124 32Z" strokeLinejoin="round"/>
-                </svg>
-              </div>
+        {banner !== defaultBanner && (
+          <div className="ap-hero">
+            <Link to="/shop" aria-label="Shop all SNERA products"><img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/></Link>
+          </div>
+        )}
+        <div className="sn-edit">
+          <div className="sn-edit-copy">
+            <span className="sn-edit-label">The SNERA collection</span>
+            <h1>Wear it. Frame it.{' '}<br/>Gift it. <em>Make it yours.</em></h1>
+            <Link to="/shop" className="sn-edit-cta">Shop all
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 12h17m-7-7 7 7-7 7"/>
+              </svg>
             </Link>
-          ) : <Link to="/shop" aria-label="Shop all SNERA products"><img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/></Link>}
+          </div>
+          {status === 'loading' ? <div className="sn-edit-wait"><SneraLoader label="Loading collections…" skeleton/></div> : (
+            <nav className="sn-edit-grid" aria-label="Shop by collection">
+              {shelves.map(({ c, products, featureImage }) => {
+                const photo = getImageUrl(featureImage) || (c.slug === 'gifts' ? defaultBanner : thumb(products[0])) || getImageUrl(c.image);
+                return (
+                  <Link className="sn-edit-tile" key={c.slug} to={collectionUrl(c)}>
+                    {photo ? <img src={photo} alt="" decoding="async"/> : <span className="sn-edit-empty">SNERA</span>}
+                    <span>{c.name}</span>
+                  </Link>
+                );
+              })}
+              {!shelves.length && <p role="status">Browse the full shop while collections are unavailable.</p>}
+            </nav>
+          )}
         </div>
         <InvitationFeature/>
-        <h1 className="ap-home-title">Find your style. Make it yours.</h1>
-        <p className="ap-home-intro">Phone cases, car frames, graphic tees, personalised gifts and 3D printed creations.</p>
-      </section>
-      <section className="ap-section">
-        <div className="ap-sh"><div><h2>Shop by category</h2><p>Jump straight to what you are looking for.</p></div></div>
-        <div className="ap-cats">
-          {shelves.map(({ c, products, featureImage }) => {
-            const photo = getImageUrl(featureImage || c.image) || thumb(products[0]);
-            return (
-              <Link className="ap-cat" key={c.slug} to={collectionUrl(c)}>
-                {photo ? <img src={photo} alt="" loading="lazy" decoding="async"/> : <span className="ap-cat-placeholder">SNERA</span>}
-                {c.name}
-              </Link>
-            );
-          })}
-        </div>
-        {status === 'loading' && <SneraLoader label="Loading collections…" skeleton/>}
-        {status === 'error' && <p role="alert">Collections temporarily unavailable.</p>}
       </section>
       {shelves.map(s => <Rail key={s.c.slug} {...s}/>)}
       <ShopByInterest/>
