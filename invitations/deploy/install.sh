@@ -23,7 +23,7 @@ STAGE="$(mktemp -d /var/www/snera/.invites-stage.XXXXXX)"
 trap 'rm -rf "$STAGE"' EXIT
 cp -a "$SRC"/{server,public,tests,package.json,package-lock.json} "$STAGE/"
 chown -R snera:snera "$STAGE"; chmod 755 "$STAGE"
-runuser -u snera -- env MALLOC_ARENA_MAX=2 VIPS_CONCURRENCY=1 "PATH=$(dirname "$NODE"):$PATH" bash -c 'cd "$1"; "$2" ci --no-audit --no-fund; "$2" test' _ "$STAGE" "$NPM"
+runuser -u snera -- env MALLOC_ARENA_MAX=2 VIPS_CONCURRENCY=1 "PATH=$(dirname "$NODE"):$PATH" bash -ec 'cd "$1"; "$2" ci --no-audit --no-fund; "$2" test' _ "$STAGE" "$NPM"
 if [[ ! -f /etc/snera-invitations.env ]]; then
  install -m 0600 /dev/null /etc/snera-invitations.env
  cat > /etc/snera-invitations.env <<'CONF'
