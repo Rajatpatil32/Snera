@@ -53,7 +53,7 @@ function pricing(){return `<div class="wrap page"><div class="page-heading" styl
 function legal(type){return `<div class="wrap page"><div class="page-heading"><h1>${type==='privacy'?'Privacy':'Terms of use'}</h1></div><div class="faq"><p>${type==='privacy'?'Your invitation data, photos, music and saved drafts are processed in your browser. Saved projects are stored locally on this device. Clearing browser storage may remove them. No payment information is collected. Sharing or downloading a file is an action you control.':'Utsav is a demonstration invitation studio. You may use the included original artwork and your own uploaded material to create personal invitations. Upload only media you have permission to use. Plans shown are illustrative and are not purchasable. Availability of video formats depends on your browser.'}</p><a href="#home" class="btn outline" style="margin-top:20px">Back to home</a></div></div>`}
 // Editor
 let draft=null,activeTemplate=null,editorTab='details',canvas=null,ctx=null,renderId=0,playing=false,recording=false,startAt=0,elapsed=0,previewAudio=null,previewAudioCtx=null,assetCache={},photoCache={};
-function fresh(t){const now=new Date();now.setDate(now.getDate()+30);return {id:'p-'+(crypto.randomUUID?crypto.randomUUID():Date.now()),templateId:t.id,names:t.names,headline:t.category===t.names||t.names.startsWith(t.category)||t.category.startsWith(t.names)||t.category==='Festivals & Pooja'?'With family and friends':t.category,date:now.toISOString().slice(0,10),time:'18:00',venue:'Your celebration venue',hosts:'Together with our families',message:'Your presence will make our celebration truly special.',rsvp:'',language:t.language,color:t.txt,format:'portrait',music:illustrated(t)?chosenTrack:'grace',photo:'',musicData:'',events:grand(t)?['Haldi','Mehndi','Sangeet'].map(title=>({title,when:'',where:''})):[],updated:Date.now()}}
+function fresh(t){const now=new Date();now.setDate(now.getDate()+30);return {id:'p-'+(crypto.randomUUID?crypto.randomUUID():Date.now()),templateId:t.id,names:t.names,headline:t.category===t.names||t.names.startsWith(t.category)||t.category.startsWith(t.names)||t.category==='Festivals & Pooja'?'With family and friends':t.category,date:now.toISOString().slice(0,10),time:'18:00',venue:'Your celebration venue',hosts:'Together with our families',message:'Your presence will make our celebration truly special.',rsvp:'',language:t.language,color:t.txt,format:'portrait',music:illustrated(t)?chosenTrack:'grace',photo:'',musicData:'',events:grand(t)?rituals(t).map(title=>({title,when:'',where:''})):[],updated:Date.now()}}
 function openEditor(id,project=false,serverProject=null){let p=serverProject||(project?readProjects().find(x=>x.id===id):null);if(project&&!p){toast('Project not found');location.hash='projects';return}
  activeTemplate=findTemplate(p?.templateId||id);draft=p?{...fresh(activeTemplate),...p}:fresh(activeTemplate);editorTab='details';elapsed=0;app.innerHTML=editorHTML();bindEditor();const initial=draft;loadAssets(activeTemplate,draft).then(()=>{if(draft!==initial||playing||elapsed!==0)return;drawFrame(0);if(window.matchMedia&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)startPreview(true)});}
 function editorHTML(){return `<div class="wrap page"><div class="breadcrumb"><a href="#templates">Templates</a> / <a href="#category/${encodeURIComponent(activeTemplate.category)}">${esc(activeTemplate.category)}</a> / <span>${esc(activeTemplate.name)}</span></div><div class="section-head"><div><h2>Make it yours</h2><p>${esc(activeTemplate.name)} · Live preview</p></div><button class="btn outline small" id="saveTop">Save project</button></div><div class="editor"><div class="editor-left"><canvas class="editor-canvas" id="previewCanvas" aria-label="Animated invitation preview" width="720" height="1280"></canvas><div class="timeline"><div class="timeline-fill" id="timelineFill"></div></div><div class="scene-tabs" aria-label="Preview scenes">${grand(activeTemplate)?chapterTabs(draft):`<button class="pill active" data-scene="0">Cover</button><button class="pill" data-scene="3.6">Event details</button><button class="pill" data-scene="6.6">Schedule</button><button class="pill" data-scene="9.6">Closing</button>`}</div><div class="canvas-toolbar"><button class="btn small" id="playPreview">▶ Play preview</button><span id="timeCode" class="smalltext muted">0:00 / 0:${duration(activeTemplate,draft)}</span><button class="btn outline small" id="restartPreview">Reset</button></div></div><aside class="editor-sidebar"><div class="editor-tabs"><button data-editor-tab="details" class="active">Details</button><button data-editor-tab="style">Style</button><button data-editor-tab="media">Media</button></div><div id="editorFields"></div><div class="actions-panel"><button id="downloadVideo" class="btn primary">Create HD video</button><button id="downloadStill" class="btn outline small">Save PNG</button><button id="saveProject" class="btn outline small">Save draft</button></div><p class="smalltext muted" style="margin-top:12px">Preview is instant. Final video is securely rendered on our server after payment or subscription verification.</p></aside></div></div>`}
@@ -69,7 +69,7 @@ function bindEditor(){canvas=$('#previewCanvas');ctx=canvas.getContext('2d');res
 function fileToData(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(file)})}
 async function photoToData(file){const data=await fileToData(file),im=await loadImage(data);const c=document.createElement('canvas'),scale=Math.min(1,800/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
 function loadImage(src){return new Promise((res,rej)=>{const i=new Image;i.onload=()=>res(i);i.onerror=rej;i.src=src})}
-async function loadAssets(t,p){if(illustrated(t))await Promise.all([prepareArt(sheet(t)),prepareArt(backdrop(t)),...(grand(t)?['utsav','court','rajasthani',...locations].map(prepareArt):[])]);if(!illustrated(t)&&!assetCache[t.art])try{assetCache[t.art]=await loadImage(imagePath(t.art))}catch{}if(p.photo&&!photoCache[p.photo])try{photoCache[p.photo]=await loadImage(p.photo)}catch{}}
+async function loadAssets(t,p){if(illustrated(t))await Promise.all([prepareArt(sheet(t)),prepareArt(backdrop(t)),...(grand(t)?[...new Set([...settings(t),...(rituals(t).includes('Haldi')||['haldi','mehndi','reception'].includes(t.id)?['utsav',...locations]:[])])].map(prepareArt):[])]);if(!illustrated(t)&&!assetCache[t.art])try{assetCache[t.art]=await loadImage(imagePath(t.art))}catch{}if(p.photo&&!photoCache[p.photo])try{photoCache[p.photo]=await loadImage(p.photo)}catch{}}
 function resizeCanvas(){if(!canvas)return;const [w,h]=draft.format==='square'?[900,900]:draft.format==='landscape'?[1280,720]:[720,1280];canvas.width=w;canvas.height=h;drawFrame(elapsed)}
 function cover(g,im,w,h,zoom=1){const scale=Math.max(w/im.width,h/im.height)*zoom;g.drawImage(im,(w-im.width*scale)/2,(h-im.height*scale)/2,im.width*scale,im.height*scale)}
 function wrapLines(g,text,maxWidth,maxLines=4){const words=String(text||'').trim().split(/\s+/),lines=[];let line='';for(let i=0;i<words.length;i++){const word=words[i],test=line?line+' '+word:word;if(g.measureText(test).width>maxWidth&&line){lines.push(line);line=word;if(lines.length===maxLines-1){line=words.slice(i).join(' ');break}}else line=test}if(line)lines.push(line);return lines.slice(0,maxLines)}
@@ -264,6 +264,129 @@ const sheet=t=>figure(t).key;
 const backdrop=t=>subjects[t.id]<0?'court':t.id==='house'?'festival':t.art==='garden'?'christian':t.art;
 const ready=t=>illustrated(t)&&assetCache[sheet(t)]&&assetCache[backdrop(t)];
 const productPath=t=>(t.category.includes('Wedding')?'wedding/':'design/')+t.id;
+// Landmarks in a 160-unit reference square: faces, forearm segments, visible feet.
+// Empty entries deliberately preserve still architectural and devotional artwork.
+const landmarks=[
+[[74,29,94,21],[65,64,85,60,113,62,103,70],[109,145]],
+[[65,29,91,20],[60,61,82,65,105,68,98,77],[116,144]],
+[[62,29,82,24],[53,59,64,75,104,63,92,66],[109,142]],
+[[71,32,94,24],[55,69,70,82,113,58,99,71],[95,144]],
+[[68,27,97,20],[53,62,68,74,124,58,123,86],[113,144]],
+[[55,38,106,20],[66,78,82,54,105,50,108,31],[20,141]],
+[[60,30,97,24],[48,62,76,57,115,62,88,56],[112,146]],
+[[57,28,101,16],[68,64,84,84,132,57,128,84],[104,146]],
+[[70,37,96,31],[52,79,69,86,113,66,96,75],[111,145]],
+[[67,21,94,29],[39,64,56,74,118,67,100,80],[51,146]],
+[[65,33,90,21],[44,71,60,88,127,62,119,86],[113,145]],
+[[67,30,94,24],[47,69,70,74,125,61,114,82],[108,144]],
+[[69,29,89,21],[57,66,73,59,114,62,104,61],[110,146]],
+[[68,27,96,21],[52,67,68,69,117,58,101,64],[105,146]],
+[[56,22,98,30],[39,64,56,67,119,69,101,71],[48,145,93,145]],
+[[54,30,109,27],[48,68,65,52,117,65,96,53],[104,145]],
+[[81,39],[76,79,96,71],[69,146,83,146]],
+[[86,52],[53,102,54,78,101,92,110,110],[73,146,97,146]],
+[[82,23],[77,75,104,62],[67,143]],
+[[81,25],[75,70,98,80],[83,145]],
+[[70,31,87,20],[66,69,83,78,106,62,88,74],[106,143]],
+[[77,25],[61,64,89,77],[88,144]],
+[[61,20,84,26],[47,53,30,68,95,56,72,70],[69,131,91,128]],
+[[74,31,99,20],[63,63,61,48,111,70,99,78],[121,142]],
+[[37,21,94,29],[12,62,14,84,114,68,133,79],[15,140,41,143,97,141]],
+[[81,34],[62,90,55,48,100,88,106,48],[]],
+[[88,27],[71,89,98,120,115,84,104,122],[]],
+[[66,26,88,16],[51,59,72,61,116,55,96,61],[110,144]],
+[[63,26,90,16],[49,60,71,56,110,56,93,61],[116,146]],
+[[76,23,98,32],[46,53,77,62,116,66,94,68],[55,143,72,143]],
+[[65,20,98,31,83,55],[34,58,53,39,112,62,93,74],[43,144,62,144]],
+[[78,42],[53,117,78,130,124,109,112,119],[64,145,99,145]],
+[[81,31],[60,70,79,55,101,70,85,55],[71,148,89,148]],
+[[],[],[]],
+[[76,23],[57,66,76,68,100,66,84,68],[66,144,91,144]],
+[[81,25,108,40],[62,70,88,44,115,64,96,74],[80,145]],
+[[],[],[]],
+[[59,25,103,33],[43,58,69,64,116,63,93,65],[43,144,59,144]],
+[[49,30,97,31],[63,49,85,22,105,70,90,81],[48,145,105,145]],
+[[],[],[]],
+[[64,40,104,41],[43,42,56,23,125,42,115,23],[56,145,96,145]],
+[[60,31,91,25],[61,60,75,36,106,59,84,60],[87,144,111,144]],
+[[57,29,91,24],[43,66,69,68,109,60,89,66],[105,145]],
+[[69,28,101,22],[55,58,73,63,117,60,94,55],[96,143,117,145]],
+[[79,29],[52,83,82,93],[112,147]],
+[[75,20],[64,57,88,71],[81,145]],
+[[65,23,96,30],[43,64,66,72,107,63,77,48],[96,142]],
+[[87,47],[60,103,92,107,125,99,109,106],[69,141,122,140]],
+[[87,23],[75,68,91,89,102,68,94,90],[]],
+[[],[],[]],
+[[78,27],[59,64,78,49,99,64,81,49],[70,146,85,146]],
+[[66,21,100,33,84,36],[50,59,75,58,108,66,84,64],[47,143,62,143]],
+[[76,21,86,32],[65,55,84,67,99,58,84,68],[]],
+[[67,35],[45,92,67,61,89,90,73,62],[]],
+[[],[],[]],[[],[],[]],
+[[72,30],[58,71,47,50],[75,140]],
+[[86,33],[62,89,77,127,98,70,111,98],[]],
+[[],[],[]],[[],[],[]],[[],[],[]],[[],[],[]],
+[[68,21,104,31,84,61],[43,56,65,53,120,60,102,52],[37,143,86,145]],
+[[66,27,89,18],[49,56,73,57,109,66,97,74],[90,144,113,144]],
+[[36,28,126,26],[48,55,74,54,114,58,88,55],[117,147,138,147]]
+];
+const poseCache=new Map();
+function animatedFigure(img,n,sx,sy,side,time){
+ const [heads,arms,feet]=landmarks[n<0?64:n];
+ if(!heads.length||!img.naturalWidth)return;
+ const frame=Math.floor(time*20);
+ let item=poseCache.get(n);
+ if(!item){
+  const canvas=document.createElement('canvas'),d=Math.min(480,Math.floor(side)),r=d/160;
+  canvas.width=canvas.height=d;
+  const c=canvas.getContext('2d',{willReadFrequently:true});
+  c.drawImage(img,sx,sy,side,side,0,0,d,d);
+  const pixels=c.getImageData(0,0,d,d),src=pixels.data.slice(),zones=[];
+  function zone(x,y,radius,kind,px=x,py=y){
+   const samples=[];
+   for(let j=Math.max(0,Math.floor((y-radius)*r));j<Math.min(d-1,(y+radius)*r);j++)
+    for(let i=Math.max(0,Math.floor((x-radius)*r));i<Math.min(d-1,(x+radius)*r);i++){
+     const dx=i/r-x,dy=j/r-y,q=(dx*dx+dy*dy)/(radius*radius);
+     if(q>=1)continue;
+     samples.push(j*d+i,smooth((1-q)*1.5),i/r-px,j/r-py)
+    }
+   zones.push({kind,samples:new Float32Array(samples)})
+  }
+  for(let j=0;j<arms.length;j+=4){
+   const [a,b,x,y]=arms.slice(j,j+4);
+   zone(x,y,Math.min(18,Math.hypot(x-a,y-b)*.85),0,a,b)
+  }
+  for(let j=0;j<feet.length;j+=2)zone(feet[j],feet[j+1],11,1,feet[j],feet[j+1]-10);
+  for(let j=0;j<heads.length;j+=2){
+   const big=[16,17,18,25,26,31,44,47,53,57].includes(n);
+   zone(heads[j],heads[j+1],big?10:5,2);
+   zone(heads[j],heads[j+1]-(big?6:3),big?6:3,3)
+  }
+  item={canvas,c,pixels,src,zones,r,d,frame:-1};
+  if(poseCache.size>=12)poseCache.delete(poseCache.keys().next().value);
+  poseCache.set(n,item)
+ }
+ if(item.frame===frame)return item.canvas;
+ const {canvas,c,pixels,src,zones,r,d}=item,dst=pixels.data;
+ for(let j=0;j<zones.length;j++){
+  const {kind,samples}=zones[j],phase=frame*Math.PI/20+j*2.13;
+  const angle=(kind===0?.057:.085)*Math.sin(phase),cs=1-Math.cos(angle),sn=Math.sin(angle);
+  const smile=.5-.5*Math.cos(phase*2/3),squint=Math.max(0,1-Math.abs((frame+j*13)%60-30)/4);
+  for(let l=0;l<samples.length;l+=4){
+   const p=samples[l],a=samples[l+1]*r,x=samples[l+2],y=samples[l+3];
+   let dx=cs*x+sn*y,dy=cs*y-sn*x;
+   if(kind===2){dx=-x*.07*smile;dy=Math.abs(x)*.19*smile}
+   if(kind===3){dx=0;dy=y*.54*squint}
+   const X=Math.max(0,Math.min(d-1.001,p%d+a*dx)),Y=Math.max(0,Math.min(d-1.001,Math.floor(p/d)+a*dy));
+   const ix=X|0,iy=Y|0,fx=X-ix,fy=Y-iy;
+   for(let m=0;m<4;m++){
+    const off=4*(iy*d+ix)+m;
+    dst[p*4+m]=(src[off]*(1-fx)+src[off+4]*fx)*(1-fy)+(src[off+d*4]*(1-fx)+src[off+d*4+4]*fx)*fy
+   }
+  }
+ }
+ c.putImageData(pixels,0,0);item.frame=frame;return canvas
+}
+
 function travelWidth(n){return [22,55,36,56].includes(n)?.89:.976}
 function storyScene(g,w,h,t,sec,wide){
  const n=subjects[t.id],img=assetCache[sheet(t)],{grid,index}=figure(t),cell=img.width/grid;
@@ -277,12 +400,14 @@ function storyScene(g,w,h,t,sec,wide){
  shadow.addColorStop(0,'#37140588');shadow.addColorStop(1,'#37140500');
  g.fillStyle=shadow;g.fillRect(-1,-1,2,2);g.restore();
  g.save();g.translate(cx,foot);
- if(rock)g.rotate(.055*Math.sin(2*angle));
+ if(rock)g.rotate(.036*Math.sin(2*angle));
  if(travel)g.translate(0,-size*.006*Math.abs(Math.sin(12*angle)));
  const inset=grid===3?0:cell*.002;
  g.imageSmoothingEnabled=true;
  g.imageSmoothingQuality='high';
- g.drawImage(img,index%grid*cell+inset,Math.floor(index/grid)*cell+inset,cell-inset*2,cell-inset*2,-size/2,-size,size,size);
+ const figureFrame=animatedFigure(img,n,index%grid*cell+inset,Math.floor(index/grid)*cell+inset,cell-inset*2,sec);
+ if(figureFrame)g.drawImage(figureFrame,-size/2,-size,size,size);
+ else g.drawImage(img,index%grid*cell+inset,Math.floor(index/grid)*cell+inset,cell-inset*2,cell-inset*2,-size/2,-size,size,size);
  g.restore();
  for(let i=0;i<18;i++){
   const phase=(sec/6+i*.618)%1;
@@ -299,14 +424,103 @@ function storyScene(g,w,h,t,sec,wide){
 }
 const waitingArt={};
 function prepareArt(key){
+ if(assetCache[key])return Promise.resolve(assetCache[key]);
  return waitingArt[key] ||= loadImage(imagePath(key)).then(img=>assetCache[key]=img).catch(()=>{delete waitingArt[key]})
 }
 let chosenTrack='grace';
-function grand(t){return t?.id==='heritage-wedding'}
-function duration(t,p){return grand(t)?6*(4+(p?.events?.length??3)):12}
+function grand(t){return !!t&&illustrated(t)}
+function rituals(t){
+ if(!t)return [];
+ if(['heritage-wedding','royal-vows','hindi-royal','rajput-saga','punjabi-phulkari','hindu-mandap','gujarati-ganesh','marathi-mangal','blush-bloom','emerald-elegance','garden-wedding'].includes(t.id))return ['Haldi','Mehndi','Sangeet'];
+ if(['nikah','nikah-noor'].includes(t.id))return ['Mehndi','Walima'];
+ if(t.category.includes('Wedding'))return ['Welcome','Reception'];
+ return []
+}
+function separateVenue(t){return t?.id!=='heritage-wedding'}
+function duration(t,p){return grand(t)?6*(4+Number(separateVenue(t))+(p?.events?.length??rituals(t).length)):12}
 const locations=['festival','emerald','nikah','royal'];
 function chapters(p){
- return ['Cover','Family',...p.events.map(e=>e.title||'Event'),'Wedding','RSVP']
+ const t=findTemplate(p.templateId);
+ return ['Cover','Message',...p.events.map(e=>e.title||'Event'),t.category.includes('Wedding')?'Wedding':'Date',...(separateVenue(t)?['Venue']:[]),'RSVP']
+}
+function settings(t){
+ const first=backdrop(t);
+ if(t.id==='heritage-wedding')return [first,'court','royal','rajasthani'];
+ const options={
+  birthday:['christian','birthday','royal'],baby:['christian','baby','rajasthani'],
+  christian:['court','christian','emerald'],festival:['rajasthani','festival','south'],
+  emerald:['christian','emerald','royal'],nikah:['emerald','nikah','court'],
+  south:['festival','south','christian'],bengali:['festival','bengali','court'],
+  punjabi:['court','punjabi','royal'],rajasthani:['court','rajasthani','festival'],
+  royal:['court','royal','rajasthani'],court:['royal','court','rajasthani']
+ };
+ return [first,...(options[first]||[first,first,first])]
+}
+function stage(t,p,i){
+ const e=p.events[i-2],sets=settings(t),last=chapters(p).length-1;
+ const title=e?.title||'';
+ let kind=-1;
+ const familiar=rituals(t).includes('Haldi');
+ if(familiar||['haldi','mehndi','reception'].includes(t.id)){
+  if(/haldi|pithi|हल्दी/i.test(title))kind=0;
+  else if(/meh[n]?di|henna|मेहंदी/i.test(title))kind=1;
+  else if(/sangeet|dance|संगीत/i.test(title))kind=2;
+  else if(!e&&i===2+p.events.length)kind=familiar?3:({haldi:0,mehndi:1,reception:2})[t.id]
+ }
+ const bg=kind>=0?locations[kind]:sets[i===0?0:i===1?1:i===last?3:e?(i%3)+1:i===last-1&&separateVenue(t)?1:2];
+ return {kind,bg,last,e}
+}
+function sceneEffects(g,w,h,t,s){
+ const n=subjects[t.id],S=Math.min(w,h),cx=w*(w>h?.736:.5),y=h*(w>h?.925:.984);
+ if([19,20,21,29,31,35,36,44,45,46,47,51,52].includes(n)){
+  for(let j=0;j<12;j++){
+   const q=(s/9+j*.618)%1;
+   const px=w*((j%2?.93:.07)+.04*Math.sin(s+j));
+   ellipse(g,px,(1-q)*h,S*.011,S*.011,'#fff9deac');
+   star(g,px,(1-q)*h,S*.025*Math.sin(q*Math.PI),'#fffefa')
+  }
+ }
+ if([33,39,49,54,55,58,59,60,61,62].includes(n)){
+  for(let j=0;j<9;j++){
+   const a=j*tau/9+s*.28;
+   star(g,cx+Math.cos(a)*S*.33,y-S*.34+Math.sin(a)*S*.22,S*(.011+.01*Math.sin(s*4+j)),'#fff7bb')
+  }
+ }
+ if([16,17,18].includes(n)){
+  for(let j=0;j<4;j++){
+   const a=(s/9+j*.27)%1,x=w*(j%2?.91:.09)+S*.025*Math.sin(a*tau),v=h*(1.2-a*1.4);
+   g.save();g.globalAlpha=.76;g.strokeStyle='#fff9ed';g.beginPath();g.moveTo(x,v);g.quadraticCurveTo(x+.04*S,v+S*.10,x,v+.17*S);g.stroke();
+   ellipse(g,x,v,S*.038,S*.05,['#bb4685','#fca51b','#87c5de','#9e82ca'][j]);ellipse(g,x-S*.012,v-S*.022,S*.007,S*.013,'#ffffff99');g.restore()
+  }
+ }
+}
+function chapterDecor(g,w,h,t,i,u,venue){
+ const S=Math.min(w,h),x=w*(w>h?.265:.5),y=h*(w>h?.187:.088);
+ g.save();g.translate(x,y);g.scale(S,S);
+ g.strokeStyle=g.fillStyle=['emerald','royal','nikah','punjabi'].includes(venue.bg)?'#f7d293':'#934825';
+ g.lineWidth=.0027;
+ const draw=1-smooth(Math.max(0,u-5.45)/.55);
+ g.globalAlpha=.86*draw;
+ const width=.125*smooth(u/.95);
+ for(const side of [-1,1]){
+  g.beginPath();g.moveTo(side*.048,0);g.lineTo(side*(.048+width),0);g.stroke();
+  ellipse(g,side*(.048+width),0,.004,.004,g.fillStyle)
+ }
+ if(i===venue.last-1&&separateVenue(t)){
+  g.translate(0,-.007*Math.sin(u*Math.PI)**2);
+  g.beginPath();g.moveTo(0,.031);g.bezierCurveTo(-.087,-.05,.087,-.05,0,.031);g.stroke();
+  ellipse(g,0,-.009,.007,.007,g.fillStyle)
+ }else if(i===venue.last-1-Number(separateVenue(t))){
+  g.strokeRect(-.029,-.022,.058,.048);
+  g.fillRect(-.029,-.012,.058,.003);
+  for(let a of [-1,1])g.fillRect(.016*a,-.029,.004,.014);
+  for(let j=0;j<6;j++)g.fillRect((j%3-1)*.014-.002,Math.floor(j/3)*.012-.004,.005,.005)
+ }else{
+  g.rotate(u*.28);
+  for(let j=0;j<8;j++){g.rotate(Math.PI/4);g.beginPath();g.ellipse(0,-.018,.006,.012,0,0,tau);g.stroke()}
+  ellipse(g,0,0,.005,.005,g.fillStyle)
+ }
+ g.restore()
 }
 function chapterTabs(p){
  return chapters(p).map((label,i)=>`<button class="pill" data-scene="${i*6+1}">${esc(label)}</button>`).join('')
@@ -493,20 +707,19 @@ function drawCeremony(g,img,k,u,sx,sy,sw,sh,left,top,scale){
 }
 
 function heritageFilm(g,w,h,t,p,time){
- const s=Math.max(0,time)%duration(t,p),i=Math.floor(s/6),u=s%6,e=p.events[i-2],last=p.events.length+3;
- const kind=e?(/haldi|pithi|हल्दी/i.test(e.title)?0:/meh[n]?di|henna|मेहंदी/i.test(e.title)?1:/sangeet|dance|संगीत/i.test(e.title)?2:3):3;
- const bg=i===0?'royal':i===1?'court':i===last?'rajasthani':e?locations[kind]:'royal';
+ const s=Math.max(0,time)%duration(t,p),i=Math.floor(s/6),u=s%6;
+ const scene=stage(t,p,i),{kind,bg,last,e}=scene;
  const words=tr(p.language),wide=w>h,S=Math.min(w,h),x=w*(wide?.265:.5),y=h*(wide?.48:.254);
- const lines=i===0?[words.invite,p.names,p.headline]:i===1?[p.hosts,p.message]:e?['✦  '+String(i-1).padStart(2,'0')+'  ✦',e.title||'Celebration',e.when,e.where]:i===last?[words.rsvp,p.names,p.rsvp]:[p.names,p.headline,formatDate(p.date)+' · '+timeLabel(p.time),p.venue];
- const daylight=['court','festival','rajasthani'].includes(bg),ink=daylight?'#65243a':'#fff1cf';
+ const lines=i===0?[words.invite,p.names,p.headline]:i===1?[p.hosts,p.message]:e?['✦  '+String(i-1).padStart(2,'0')+'  ✦',e.title||'Celebration',e.when,e.where]:i===last?[words.rsvp,p.names,p.rsvp||p.hosts]:separateVenue(t)&&i===last-1?[words.venue,p.venue,timeLabel(p.time)]:separateVenue(t)?[words.date,formatDate(p.date),timeLabel(p.time),p.headline]:[p.names,p.headline,formatDate(p.date)+' · '+timeLabel(p.time),p.venue];
+ const daylight=!['royal','emerald','nikah','punjabi'].includes(bg),ink=daylight?'#65243a':'#fff1cf';
  const progress=smooth(u/6),zoom=1.02+.105*(i%2?1-progress:progress);
  g.save();g.clearRect(0,0,w,h);
- g.drawImage(assetCache[bg]||assetCache.royal,(w-w*zoom)*(.35+.3*progress),(h-h*zoom)*.55,w*zoom,h*zoom);
+ g.drawImage(assetCache[bg]||assetCache[backdrop(t)],(w-w*zoom)*(.35+.3*progress),(h-h*zoom)*.55,w*zoom,h*zoom);
  g.save();g.translate(x,y);g.scale(w*(wide?.32:.57),h*(wide?.46:.26));
  const haze=g.createRadialGradient(0,0,0,0,0,1),tone=daylight?'#fff1d9':'#200e1d';
  haze.addColorStop(0,tone+'ef');haze.addColorStop(.63,tone+'ba');haze.addColorStop(1,tone+'00');g.fillStyle=haze;g.fillRect(-1,-1,2,2);g.restore();
  const img=assetCache.utsav;
- if(i===0||i===1||i===last||!img)storyScene(g,w,h,t,s,wide);
+ if(kind<0||!img)storyScene(g,w,h,t,s,wide);
  else{
   const [sx,sy,sw,sh]=[[0,0,635,566],[640,0,614,566],[0,568,661,686],[669,568,585,686]][kind];
   const k=Math.min(w*(wide?.45:.935)/sw,h*(wide?.78:.554)/sh)*(.93+.07*progress);
@@ -514,7 +727,8 @@ function heritageFilm(g,w,h,t,p,time){
   ellipse(g,cx,base-S*.01,sw*k*.44,S*.021,'#33120c48');
   drawCeremony(g,img,kind,u,sx,sy,sw,sh,cx-sw*k/2,base-sh*k,k)
  }
- for(let j=0;j<32;j++){
+ sceneEffects(g,w,h,t,s);chapterDecor(g,w,h,t,i,u,scene);
+ for(let j=0;j<18;j++){
   const q=(s/6+j*.618)%1,a=j*4.2+q*tau,px=w*(.5+(j%2?-1:1)*(.417+.06*Math.cos(a)));
   if(kind===2||i===1)star(g,px,h*(1-q),S*.014*Math.sin(Math.PI*q),'#ffe391');
   else ellipse(g,px,h*q,S*.006,S*.014,kind===0?'#ef9400bf':'#d84b7199',a)
@@ -537,7 +751,7 @@ function heritageFilm(g,w,h,t,p,time){
   g.globalAlpha=opacity;g.font=font;g.fillStyle=j===1&&p.color!==t.txt?p.color:ink;
   for(const v of pieces){g.fillText(v,0,top+(1-opacity)*S*.04,max);top+=1.21*size}top+=size*.45
  });g.restore();
- if(time>0&&i===0&&u<1.25)doors(g,w,h,smooth(u/1.25),t);
+ if(time>0&&i===0&&u<1.25&&t.category.includes("Wedding"))doors(g,w,h,smooth(u/1.25),t);
  else if(time>0&&(u<.48||u>5.52)){
   g.globalAlpha=1-smooth(Math.min(u,6-u)/.48);g.fillStyle='#fff2cf';g.fillRect(0,0,w,h)
  }
@@ -630,14 +844,14 @@ function palaceProduct(t){
  chosenTrack="none";
  document.title=t.name+' · SNERA video invitation';
  const p=fresh(t);
- app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">${esc(t.category)} invitation</p><h1>${esc(t.name)}</h1><p>${esc(t.style)} · ${esc(t.language)}. ${grand(t)?'Follow the couple from Haldi to the wedding garlands. Choose a scene to preview the gestures and expressions, or select music to play the full invitation.':'Add your names, date, venue and a personal message, then preview all scenes with music.'}</p>${grand(t)?'<div class="scene-tabs" style="justify-content:flex-start;margin-bottom:14px">'+chapters(p).map((label,i)=>'<button class="pill" data-jump="'+i+'">'+esc(label)+'</button>').join('')+'</div>':''}<label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><p class="smalltext muted">${duration(t,p)} seconds · ${grand(t)?"Seven":"Four"} scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{display:block;margin:8px auto}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
+ app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">${esc(t.category)} invitation</p><h1>${esc(t.name)}</h1><p>${esc(t.style)} · ${esc(t.language)}. ${rituals(t).includes('Haldi')?'Follow the couple from Haldi to the wedding garlands. Choose a scene or select music to play the full invitation.':'Choose a scene to preview it. Customize your message, photo, event schedule and music.'}</p>${grand(t)?'<div class="scene-tabs" style="justify-content:flex-start;margin-bottom:14px">'+chapters(p).map((label,i)=>'<button class="pill" data-jump="'+i+'">'+esc(label)+'</button>').join('')+'</div>':''}<label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><p class="smalltext muted">${duration(t,p)} seconds · ${chapters(p).length} scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{display:block;margin:8px auto}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
  const el=$('#film'),g=el.getContext('2d'),button=$('#filmPlay'),track=$('#track');
  let running=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,begin=performance.now(),at=0,cycle=0;
  function audio(){stopAudio();if(track.value!=='none')playSound(track.value,duration(t,p))}
  function loop(now){
   if(!el.isConnected)return;
   if(running){at=Math.max(0,now-begin)/1000;if(Math.floor(at/duration(t,p))>cycle){cycle=Math.floor(at/duration(t,p));audio()}}
-  if(grand(t))for(const b of jump)b.classList.toggle('active',Number(b.dataset.jump)===Math.floor(at%42/6));
+  if(grand(t))for(const b of jump)b.classList.toggle('active',Number(b.dataset.jump)===Math.floor(at%duration(t,p)/6));
   paintFrame(g,720,1280,t,p,at);
   if(running)sampleFrame=requestAnimationFrame(loop)
  }
@@ -708,12 +922,72 @@ function stopAudio(){try{previewAudio?.pause();previewAudio=null;previewAudioCtx
 const melodies={grace:[60,64,67,72,69,67,64,62,60,64,67,72,74,72,69,67],festive:[60,64,67,64,69,67,72,69,67,64,62,65,69,65,67,72],dream:[72,76,79,84,81,79,76,74,72,79,76,84,81,76,79,72]};
 function synth(ac,dest,style,len=12){const notes=melodies[style]||melodies.grace,interval=len>12?.5:.68,now=ac.currentTime+.08;for(let i=0;i<Math.ceil(len/interval);i++){let note=notes[(len>12?i%12:i)%notes.length]+(len>12&&i%12===0?-12:0);const osc=ac.createOscillator(),gain=ac.createGain();osc.type=style==='festive'?'triangle':'sine';osc.frequency.value=440*Math.pow(2,(note-69)/12);gain.gain.setValueAtTime(.0001,now+i*interval);gain.gain.exponentialRampToValueAtTime(style==='festive'?.13:.10,now+i*interval+.06);gain.gain.exponentialRampToValueAtTime(.0001,now+i*interval+.7);osc.connect(gain);gain.connect(dest);osc.start(now+i*interval);osc.stop(now+i*interval+.75)}}
 async function playSound(style,len=duration(activeTemplate,draft)){if(style==='none')return;try{if(style==='upload'&&draft.musicData){previewAudio=new Audio(draft.musicData);previewAudio.volume=.7;previewAudio.play().catch(()=>{});return}previewAudioCtx=new (window.AudioContext||window.webkitAudioContext)();await previewAudioCtx.resume();synth(previewAudioCtx,previewAudioCtx.destination,style,len)}catch{}}
+let cancelExport;
+async function exportPreview(){
+ if(recording){cancelExport?.();return}
+ const btn=$('#exportSample'),info=$('#exportNote'),p=structuredClone(draft),t=activeTemplate,len=duration(t,p);
+ const out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;
+ const mime=window.MediaRecorder&&['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+ if(!mime||!out.captureStream){info.textContent='Video recording is unavailable here. Use the PNG option or try a different browser.';return}
+ pausePreview();recording=true;
+ let stream,ac,rec,raf,done=false,source,timer;
+ const parts=[],view=out.getContext('2d'),label=btn.textContent;
+ function cleanup(message){
+  if(done)return;done=true;recording=false;cancelExport=null;cancelAnimationFrame(raf);clearTimeout(timer);
+  document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',cancel);
+  if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(x=>x.stop());ac?.close().catch(()=>{});
+  btn.textContent=label;info.textContent=message
+ }
+ function cancel(){cleanup('Recording cancelled.')}
+ function hide(){if(document.hidden)cancel()}
+ cancelExport=cancel;document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',cancel);
+ btn.textContent='Cancel recording';info.textContent='Preparing your preview…';
+ try{
+  if(p.music!=='none'){ac=new AudioContext();await ac.resume();if(done)return}
+  await loadAssets(t,p);if(done)return;
+  if(!ready(t)||settings(t).some(key=>!assetCache[key])||(p.photo&&!photoCache[p.photo]))throw Error('Artwork unavailable');
+  stream=out.captureStream(24);
+  if(ac){
+   const dest=ac.createMediaStreamDestination();stream.addTrack(dest.stream.getAudioTracks()[0]);
+   if(p.music==='upload'&&p.musicData){
+    source=ac.createBufferSource();source.buffer=await ac.decodeAudioData(Uint8Array.from(atob(p.musicData.split(',')[1]),ch=>ch.charCodeAt(0)).buffer);
+    if(done)return;source.loop=true;source.connect(dest)
+   }else synth(ac,dest,p.music,len)
+  }
+  rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4000000});
+  rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  rec.onerror=()=>cleanup('Recording failed. Try a different browser.');
+  rec.onstop=()=>{
+   if(done)return;
+   if(!parts.length)return cleanup('No video was recorded. Try another browser.');
+   const type=rec.mimeType||mime,url=URL.createObjectURL(new Blob(parts,{type})),a=document.createElement('a');
+   a.href=url;a.download='SNERA-'+t.id+'-preview.'+(type.includes('mp4')?'mp4':'webm');a.textContent='Save recorded preview';
+   cleanup('Your preview is ready. ');info.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},300000)
+  };
+  rec.start();source?.start();const start=performance.now();
+  timer=setTimeout(cancel,(len+15)*1000);
+  function tick(now){
+   if(done)return;
+   try{
+    const sec=Math.max(0,now-start)/1000;
+    if(sec>=len){rec.stop();return}
+    paintFrame(view,out.width,out.height,t,p,sec);
+    view.save();view.font='bold 17px sans-serif';view.fillStyle='#24152cbb';view.fillRect(10,10,180,31);view.fillStyle='white';view.fillText('SNERA · PREVIEW',21,32);view.restore();
+    const msg='Recording · '+Math.ceil(len-sec)+'s left. Keep this tab visible.';
+    if(info.textContent!==msg)info.textContent=msg;
+    raf=requestAnimationFrame(tick)
+   }catch{cleanup('Recording interrupted. Please retry.')}
+  }
+  tick(start)
+ }catch{cleanup('Could not record this preview. Check your audio or try another browser.')}
+}
+
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function safeName(){return (draft.names||'invitation').normalize('NFKD').replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'invitation'}
 function downloadStill(){pausePreview();if(ready(activeTemplate)){const pic=document.createElement("canvas");pic.width=canvas.width;pic.height=canvas.height;palaceFrame(pic.getContext("2d"),pic.width,pic.height,activeTemplate,{...draft,headline:[draft.headline,formatDate(draft.date),timeLabel(draft.time),draft.venue].filter(Boolean).join(" · ")},0);pic.toBlob(b=>{if(b)downloadBlob(b,safeName()+".png")},"image/png");return}const out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;const g=out.getContext('2d'),w=out.width,h=out.height,t=activeTemplate,p=draft,sc=Math.min(w,h)/720,tw=w*.8,xx=w/2,words=tr(p.language);g.fillStyle=t.bg;g.fillRect(0,0,w,h);const im=assetCache[t.art];if(im)cover(g,im,w,h);g.fillStyle=p.color==='#fff3d5'||p.color==='#ffffff'?'#21160e55':'#fff7e77a';g.fillRect(0,0,w,h);g.fillStyle=p.color;g.strokeStyle=p.color;g.lineWidth=2*sc;g.strokeRect(27*sc,27*sc,w-54*sc,h-54*sc);let y=h*.18;y=drawText(g,words.invite,xx,y,22*sc,tw,'center',2,'Arial')+14*sc;y=drawText(g,p.names,xx,y,55*sc,tw,'center',2)+7*sc;y=drawText(g,p.headline,xx,y,29*sc,tw,'center',2)+21*sc;y=drawText(g,formatDate(p.date)+' · '+timeLabel(p.time),xx,y,27*sc,tw,'center',2,'Arial')+15*sc;y=drawText(g,p.venue,xx,y,30*sc,tw,'center',2)+14*sc;if(p.rsvp)drawText(g,'RSVP: '+p.rsvp,xx,y,22*sc,tw,'center',2,'Arial');out.toBlob(b=>{if(b){downloadBlob(b,safeName()+'.png');toast('Invitation image downloaded')}else toast('Could not export image')},'image/png')}
 let sampleFrame=0;function previewTemplate(id){if(illustrated(findTemplate(id))){location.hash=productPath(findTemplate(id));return}cancelAnimationFrame(sampleFrame);let t=findTemplate(id),p=fresh(t);modal(headModal(t.name)+`<div style="display:flex;justify-content:center;background:#eee6dc;padding:14px;border-radius:12px"><canvas id="sampleCanvas" width="540" height="960" style="height:min(45vh,390px);max-width:100%;border-radius:8px"></canvas></div><p>${esc(t.category)} · ${esc(t.style)} · 12-second animated invite</p><div class="modal-actions"><button class="btn outline" id="sampleReplay">Replay preview</button><a class="btn" href="#editor/${t.id}" id="sampleEdit">Customize this design</a></div>`);const can=$('#sampleCanvas');let g=can.getContext('2d');let start=performance.now();function animate(now){if(!can.isConnected)return;let s=(now-start)/1000;s=s%12;paintFrame(g,540,960,t,p,s);sampleFrame=requestAnimationFrame(animate)}loadAssets(t,p).then(()=>{if(can.isConnected){start=performance.now();sampleFrame=requestAnimationFrame(animate)}});$('#sampleReplay').onclick=()=>{cancelAnimationFrame(sampleFrame);start=performance.now();sampleFrame=requestAnimationFrame(animate)};$('#sampleEdit').onclick=closeModal}
 function globalSearch(){modal(headModal('Find an invitation')+'<div class="search" style="max-width:none"><input id="modalSearch" aria-label="Search templates" placeholder="Try wedding, birthday, floral…"></div><div class="search-results" id="searchResults"></div>');const inp=$('#modalSearch');function results(){const s=inp.value.trim().toLowerCase();const data=templates.filter(t=>[t.name,t.category,t.style,t.language].some(v=>v.toLowerCase().includes(s))).slice(0,8);$('#searchResults').innerHTML=data.length?data.map(t=>`<a href="#editor/${t.id}" class="search-result"><img src="${imagePath(t.art)}" alt=""><div><strong>${esc(t.name)}</strong><small>${esc(t.category)} · ${esc(t.language)}</small></div></a>`).join(''):'<p>No matching designs.</p>';$$('.search-result').forEach(a=>a.onclick=closeModal)}inp.oninput=results;results();inp.focus()}
-function route(){cancelAnimationFrame(sampleFrame);pausePreview();canvas=ctx=null;draft=null;activeTemplate=null;closeModal();$('#mainnav').classList.remove('open');$('#occasionMenu').hidden=true;let h=location.hash.slice(1)||'home',parts=h.split('/'),page=parts[0],id;try{id=decodeURIComponent(parts[1]||'')}catch{id=''}
+function route(){cancelExport?.();cancelAnimationFrame(sampleFrame);pausePreview();canvas=ctx=null;draft=null;activeTemplate=null;closeModal();$('#mainnav').classList.remove('open');$('#occasionMenu').hidden=true;let h=location.hash.slice(1)||'home',parts=h.split('/'),page=parts[0],id;try{id=decodeURIComponent(parts[1]||'')}catch{id=''}
  if(['wedding','design'].includes(page)&&templates.some(t=>t.id===id&&illustrated(t))){palaceProduct(findTemplate(id));window.scrollTo(0,0);return}if(page==='editor'){if(!templates.some(t=>t.id===id)){app.innerHTML='<div class="wrap page empty"><h2>Template unavailable</h2><a class="btn" href="#templates">Explore templates</a></div>';return}openEditor(id);document.title='Customize your invitation · SNERA';window.scrollTo(0,0);return}if(page==='project'){window.InviteCommerce.openProject(id);return}if(['account','orders','admin','reset','projects','pricing','privacy','terms'].includes(page)){window.InviteCommerce.renderPage(page,id);window.scrollTo(0,0);return}
  app.innerHTML=page==='home'?home():page==='templates'?catalog():page==='category'?catalog(id):page==='projects'?projects():page==='pricing'?pricing():page==='help'?faq():page==='privacy'||page==='terms'?legal(page):home();if(page==='templates'||page==='category')bindCatalog();document.title=(page==='home'?'Invitations made for your story':page==='category'?id+' invitations':page.charAt(0).toUpperCase()+page.slice(1))+' · SNERA Invitations';window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-preview],[data-duplicate],[data-delete],[data-billing],[data-plan]');if(!el)return;if(el.dataset.preview)previewTemplate(el.dataset.preview);if(el.dataset.duplicate)window.InviteCommerce.duplicate(el.dataset.duplicate);if(el.dataset.delete)window.InviteCommerce.removeProject(el.dataset.delete);if(el.dataset.billing){billing=el.dataset.billing;window.InviteCommerce.renderPage('pricing')}if(el.dataset.plan)window.InviteCommerce.buyPlan(el.dataset.plan)});
