@@ -165,7 +165,7 @@ function buildOrderConfirmationHTML(order) {
                 <td style="padding:10px 16px;font-size:12px;color:#7A776F;text-align:right;border-top:1px solid #F2F0EB;">${order.shippingFee === 0 ? '<span style="color:#3D7A56;">Free</span>' : fmtINR(order.shippingFee)}</td>
               </tr>
               <tr style="background:#F8F7F4;">
-                <td style="padding:14px 16px;font-size:14px;font-weight:600;color:#1C1B18;border-top:2px solid #E8E4DC;">Total Paid</td>
+                <td style="padding:14px 16px;font-size:14px;font-weight:600;color:#1C1B18;border-top:2px solid #E8E4DC;">${order.payment?.status === 'paid' ? 'Total Paid' : 'Order total'}</td>
                 <td style="padding:14px 16px;font-size:14px;font-weight:600;color:#1C1B18;text-align:right;border-top:2px solid #E8E4DC;">${fmtINR(order.total)}</td>
               </tr>
             </table>

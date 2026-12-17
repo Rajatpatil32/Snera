@@ -24,6 +24,7 @@ test('storefront enquiry reaches a registered admin and records push acknowledge
 
   // Install these before loading the routes, which import some functions by value.
   const push = t.mock.method(deps('web-push'), 'sendNotification', async () => ({ statusCode: 201 }));
+  const orderMail = t.mock.method(deps('./services/email'), 'sendOrderConfirmation', async () => {});
   const email = t.mock.method(deps('./services/email'), 'sendEnquiryNotification', async () => true);
   const capture = t.mock.method(deps('./services/growth/outreach'), 'capture', async () => {});
   const express = deps('express');
@@ -132,4 +133,18 @@ test('storefront enquiry reaches a registered admin and records push acknowledge
   for (let attempt = 0; attempt < 80 && (await history())[0].status !== 'accepted'; attempt++) await delay(25);
   assert.equal(push.mock.callCount(), 2);
   assertPrivate(JSON.parse(push.mock.calls[1].arguments[1]));
+
+  const enquiry = { name:'Test person', phone:'9876543210', page:'/checkout', interest:'WhatsApp cart enquiry',
+    message:'Is a custom frame available?', website:'' };
+  const chat = await fetch(origin + '/api/enquiries', {method:'POST', body:new URLSearchParams(enquiry)});
+  assert.equal(chat.status, 200);
+  assert.equal(email.mock.calls.at(-1).arguments[0].interest, enquiry.interest);
+  const alertsAfterChat = await history();
+  assert.deepEqual(alertsAfterChat.map(row => row.topic), ['enquiry','enquiry','enquiry']);
+  assert.equal(orderMail.mock.callCount(), 0);
+  assert.equal(await db.connection.collection('orders').countDocuments(), 0);
+  for (let attempt = 0; attempt < 80 && (await history())[0].status !== 'accepted'; attempt++) await delay(25);
+  assert.equal(push.mock.callCount(), 3);
+  assert.equal(JSON.parse(push.mock.calls[2].arguments[1]).topic, 'enquiry');
+  assert.equal(push.mock.calls[2].arguments[1].includes(enquiry.phone), false);
 });

@@ -27,6 +27,9 @@ function component(file, mocks = {}) {
 
 const item = { key: 'test', id: 'test', name: 'Test', category: '3D Car Frames', price: 500, qty: 2 };
 const growth = { trackGrowth() {}, useGrowthExposure() {}, growthOrderFields: () => ({}) };
+const enquiry = component('utils/enquiry.js', {
+  './api': { __esModule:true, default:{ getUri: ({url}) => 'https://api.example.invalid/api'+url } },
+});
 const cart = component('context/CartContext.jsx', { '../utils/growth': growth });
 test.afterEach(() => { cleanup(); localStorage.clear(); });
 test.after(() => dom.window.close());
@@ -62,6 +65,7 @@ test('checkout waits for the actual SDK, retries on error and passes the server 
     '../utils/api': { __esModule: true, default: api, fmt: String },
     '../utils/growth': { ...growth, storefrontConfig: () => api.get('/config') },
     '../utils/whatsapp': component('utils/whatsapp.js'),
+    '../utils/enquiry': enquiry,
     '../utils/giftItems': { isGiftItem: () => false },
     '../context/CartContext': { useCart: () => ({ items: [item], total: 1000, toast: () => {} }) },
     '../components/ApprovedCatalogue': { useCollections: () => [] },
@@ -95,4 +99,173 @@ test('checkout waits for the actual SDK, retries on error and passes the server 
   assert.deepEqual(posts, ['/orders', '/orders/payment/create']);
   assert.equal(opened.order_id, 'mock_order');
   assert.equal(opened.amount, 100000);
+});
+
+function successScreen(query, state) {
+  const { OrderSuccessPage } = component('pages/OrderSuccessPage.jsx', {
+    'react-router-dom': {
+      Link: 'a', useSearchParams: () => [new URLSearchParams(query)], useLocation: () => ({ state }),
+    },
+    '../components/SEOHead': ({ title }) => h('span', { 'data-testid': 'title' }, title),
+  });
+  return render(h(OrderSuccessPage));
+}
+
+test('an old WhatsApp link, missing reference or an arbitrary URL cannot announce a purchase', () => {
+  for (const [query, state] of [
+    ['order=SNR01001&method=whatsapp', null],
+    ['order=SNR01001&method=whatsapp', { confirmedOrder: 'SNR01001' }],
+    ['order=SNR01001', null],
+    ['order=SNR01001', { confirmedOrder: 'SNR01002' }],
+    ['', null],
+  ]) {
+    const screen = successScreen(query, state);
+    assert.doesNotMatch(screen.container.textContent, /order confirmed|confirmation will be sent|begin processing/i);
+    assert.equal(screen.container.querySelector('svg'), null);
+    assert.ok(screen.getByText('Track Order'));
+    cleanup();
+  }
+});
+
+const mockFields = { name: 'Test', email: 'test@example.invalid', phone: '9876543210', line1: 'Sample address',
+  city: 'Indore', state: 'MP', pincode: '452001' };
+
+async function checkoutFixture(post, {fill = true} = {}) {
+  const calls = [], navigations = [], actions = [], events = [], links = [];
+  const Checkout = component('pages/CheckoutPage.jsx', {
+    'react-router-dom': { useNavigate: () => (...args) => navigations.push(args), Link: 'a' },
+    '../utils/api': { __esModule: true, default: {
+      post: async (url, body) => { calls.push({url, body}); return post(url, body); },
+    }, fmt: String },
+    '../utils/growth': { ...growth, trackGrowth: name => events.push(name), storefrontConfig: async () => ({ data: { codEnabled: true } }) },
+    '../utils/whatsapp': component('utils/whatsapp.js'),
+    '../utils/enquiry': enquiry,
+    '../utils/giftItems': { isGiftItem: () => false, instructionLine: () => '' },
+    '../context/CartContext': { useCart: () => ({ items: [item], total: 1000, toast: () => {}, dispatch: action => actions.push(action) }) },
+    '../components/ApprovedCatalogue': { useCollections: () => [] },
+    '../components/SEOHead': () => null,
+  }).default;
+  let view;
+  await act(async () => { view = render(h(Checkout)); });
+  const form = view.container.querySelector('form');
+  if (fill) {
+    for (const [key, value] of Object.entries(mockFields)) fireEvent.change(form.elements[key], {target: { value }});
+  }
+  const submit = async method => {
+    fireEvent.click(form.querySelector('input[value="' + method + '"]'));
+    await act(async () => { fireEvent.submit(form); });
+  };
+  return { view, submit, calls, navigations, actions, events, links };
+}
+
+function checkSuccess(fixture) {
+  assert.deepEqual(fixture.actions, [{ type: 'CLEAR' }]);
+  assert.equal(fixture.navigations.length, 1);
+  const [url, options] = fixture.navigations[0];
+  assert.equal(url, '/order-success?order=SNR01001');
+  cleanup();
+  const screen = successScreen(url.split('?')[1], options.state);
+  assert.match(screen.getByRole('heading').textContent, /order confirmed/i);
+}
+
+test('COD needs an actual confirmed order response before clearing the cart', async () => {
+  const order = { orderNumber: 'SNR01001', status: 'pending', payment: {method:'cod',status:'pending'} };
+  const flow = await checkoutFixture(async () => ({data:{success:true, order}}));
+  await flow.submit('cod');
+  assert.deepEqual(flow.navigations, []);
+  assert.deepEqual(flow.actions, []);
+  order.status = 'confirmed';
+  await flow.submit('cod');
+  checkSuccess(flow);
+});
+
+test('Razorpay success requires a paid verification response for the same order', async () => {
+  let sdk;
+  window.Razorpay = class {
+    constructor(options) { sdk = options; }
+    on() {}
+    open() {}
+  };
+  const order = { _id:'abc', orderNumber:'SNR01001', status:'pending', payment:{method:'razorpay',status:'pending'} };
+  let verified;
+  const flow = await checkoutFixture(async url => {
+    if (url === '/orders') return {data:{order}};
+    if (url === '/orders/payment/create') return {data:{id:'rzp-order', amount:100000, currency:'INR'}};
+    return {data:{success:true, order:verified}};
+  });
+  await flow.submit('razorpay');
+  await act(async () => { fireEvent.click(flow.view.getByText(/No, continue to pay/)); });
+  const paid = {...order, status:'confirmed', payment:{method:'razorpay',status:'paid'}};
+  for (verified of [undefined, order, {...paid, orderNumber:'SNR01002'}]) {
+    await act(async () => { await sdk.handler({}); });
+    assert.deepEqual(flow.navigations, []);
+    assert.deepEqual(flow.actions, []);
+  }
+  verified = paid;
+  await act(async () => { await sdk.handler({}); });
+  checkSuccess(flow);
+});
+
+test('WhatsApp enquiry keeps the bag, sends no order or address and handles a blocked popup', async t => {
+  const sent = [];
+  const flow = await checkoutFixture(async () => { throw Error('Unexpected API call'); });
+  t.mock.method(window, 'open', url => { flow.links.push(url); return null; });
+  t.mock.method(global, 'fetch', async (url, options) => {
+    sent.push({url, options});
+    return {ok:true, json:async () => ({ok:true})};
+  });
+  await flow.submit('whatsapp');
+  fireEvent.click(flow.view.getByText('Cancel'));
+  assert.equal(sent.length, 0);
+  await flow.submit('whatsapp');
+  await act(async () => { fireEvent.click(flow.view.getByText(/Open WhatsApp/)); });
+  assert.deepEqual(flow.actions, []);
+  assert.deepEqual(flow.calls, []);
+  assert.deepEqual(flow.navigations, []);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].url, 'https://api.example.invalid/api/enquiries');
+  assert.equal(sent[0].options.keepalive, true);
+  const fields = Object.fromEntries(sent[0].options.body);
+  assert.equal(fields.phone, mockFields.phone);
+  assert.equal(fields.page, '/checkout');
+  assert.equal(fields.interest, 'WhatsApp cart enquiry');
+  assert.equal(fields.payment, undefined);
+  assert.equal(fields.address, undefined);
+  assert.equal(flow.links.length, 1);
+  const text = new URL(flow.links[0]).searchParams.get('text');
+  assert.match(text, /Test × 2/);
+  for (const value of [mockFields.phone, mockFields.email, mockFields.line1, mockFields.pincode, 'Order Ref']) {
+    assert.equal(text.includes(value), false);
+  }
+  assert.ok(flow.view.getByText(/no order was placed/));
+  assert.deepEqual(flow.events, ['whatsapp','enquiry']);
+});
+
+test('a failed enquiry never falls through to payment and needs no delivery address', async t => {
+  const flow = await checkoutFixture(async () => {}, {fill:false});
+  t.mock.method(window, 'open', url => { flow.links.push(url); return null; });
+  t.mock.method(global, 'fetch', async () => { throw Error('offline'); });
+  await flow.submit('whatsapp');
+  assert.equal(flow.view.queryByText(/Open WhatsApp/), null);
+  for (const name of ['name','phone']) fireEvent.change(flow.view.container.querySelector('#'+name),{target:{value:mockFields[name]}});
+  await flow.submit('whatsapp');
+  await act(async () => { fireEvent.click(flow.view.getByText(/Open WhatsApp/)); });
+  assert.ok(flow.view.getByText(/couldn’t verify the website copy/));
+  assert.equal(flow.links.length, 1);
+  assert.deepEqual(flow.actions, []);
+  assert.deepEqual(flow.calls, []);
+  assert.deepEqual(flow.navigations, []);
+  assert.deepEqual(flow.events, ['whatsapp']);
+});
+
+test('discount chat does not start payment, create an order or clear the bag', async t => {
+  const flow = await checkoutFixture(async () => {});
+  t.mock.method(window, 'open', url => { flow.links.push(url); return null; });
+  await flow.submit('razorpay');
+  fireEvent.click(flow.view.getByText(/Yes, chat on WhatsApp/));
+  assert.equal(flow.links.length, 1);
+  assert.deepEqual(flow.actions, []);
+  assert.deepEqual(flow.calls, []);
+  assert.deepEqual(flow.navigations, []);
+  assert.deepEqual(flow.events, ['whatsapp']);
 });

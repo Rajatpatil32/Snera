@@ -42,6 +42,17 @@ test('shipping uses one SMTP submission with implicit TLS and safe tracking link
   assert.doesNotMatch(message.html, /<two>/);
 });
 
+test('order confirmation labels the total as paid only when payment status is paid', () => {
+  for (const method of ['whatsapp', 'cod', 'razorpay']) {
+    for (const status of ['pending', 'failed', 'refunded', 'paid']) {
+      const html = mail.buildOrderConfirmationHTML({ ...order, status: 'confirmed', payment: { method, status } });
+      assert.equal(html.includes('>Total Paid</td>'), status === 'paid', method + ' ' + status);
+      assert.equal(html.includes('>Order total</td>'), status !== 'paid', method + ' ' + status);
+    }
+  }
+  assert.match(mail.buildOrderConfirmationHTML(order), />Order total<\/td>/);
+});
+
 test('SMTP order confirmation uses STARTTLS and hides staff recipients', async t => {
   const { smtp } = capture(t);
   process.env.SMTP_PORT = '587';

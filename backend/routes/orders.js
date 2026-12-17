@@ -176,6 +176,15 @@ router.post('/', async (req, res) => {
 
     const method = payment?.method || 'razorpay';
 
+    // Older checkout tabs used to save an order just to open a WhatsApp draft.
+    // Existing WhatsApp orders remain available for manual review.
+    if (method === 'whatsapp') {
+      return res.status(409).json({ error: 'WhatsApp is for enquiries. Refresh checkout to chat. No order was placed.' });
+    }
+    if (!['cod', 'razorpay'].includes(method)) {
+      return res.status(400).json({ error: 'Invalid payment method.' });
+    }
+
     // COD can be toggled off from backend/.env (COD_ENABLED) without a redeploy —
     // reject here too in case a stale frontend still shows the option.
     if (method === 'cod' && String(process.env.COD_ENABLED).toLowerCase() !== 'true')
@@ -200,7 +209,6 @@ router.post('/', async (req, res) => {
       total:       priced.total,
       payment:     { method, status: 'pending' },
       // cod = confirmed immediately (pay on delivery)
-      // whatsapp = pending until admin confirms payment received on WhatsApp
       // razorpay = pending until Razorpay verify callback
       status: method === 'cod' ? 'confirmed' : 'pending',
     });
@@ -208,7 +216,6 @@ router.post('/', async (req, res) => {
 
     notify('order');
     // Only COD gets confirmation email immediately
-    // WhatsApp → admin manually confirms → email sent from admin panel
     // Razorpay → email sent after payment/verify succeeds
     if (method === 'cod') {
       await sendOrderConfirmation(order);

@@ -50,9 +50,9 @@ test('lists recent events without exposing customer data or receipts and disting
   fireEvent.click(screen.getByText('Alerts'));
   const history = within(screen.getByRole('list', { name: 'Recent alerts' }));
   expect(history.getByText('New enquiry')).toBeInTheDocument();
-  expect(history.getByText(/awaiting confirmation/)).toBeInTheDocument();
+  expect(history.getByText(/waiting for browser/)).toBeInTheDocument();
   expect(history.getByText('Payment received')).toBeInTheDocument();
-  expect(history.getByText('Push confirmed by browser')).toBeInTheDocument();
+  expect(history.getByText('Browser received alert')).toBeInTheDocument();
   expect(history.getByText('Shown while admin was open')).toBeInTheDocument();
   expect(document.body.innerHTML).not.toMatch(/secret-|private name/);
   expect(postMessage).toHaveBeenCalledTimes(1);
