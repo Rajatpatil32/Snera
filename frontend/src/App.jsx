@@ -80,6 +80,18 @@ class ChunkBoundary extends React.Component {
   }
 }
 
+// The standalone preview is shipped in the storefront build; the dedicated
+// invitation service takes precedence at this URL once deployed on the VPS.
+function InvitationStudioEntry() {
+  React.useEffect(() => {
+    window.location.replace('/invitations/index.html' + window.location.hash);
+  }, []);
+  return <main style={{padding:'2rem',textAlign:'center'}}>
+    <p>Opening the invitation studio…</p>
+    <a href="/invitations/index.html">Open video invitations</a>
+  </main>;
+}
+
 function StoreLayout() {
   return (
     <div className="approved-store">
@@ -108,6 +120,7 @@ export default function App({ productPreview }) {
             <Suspense fallback={<SneraLoader label="Loading page…"/>}>
               <Routes>
 
+                <Route path="/invitations" element={<InvitationStudioEntry/>}/>
                 <Route element={<StoreLayout/>}>
                   <Route path="/" element={<HomePage/>}/>
                   <Route path="/shop" element={<ShopPage/>}/>
