@@ -95,12 +95,17 @@ async function renderOrder(order,config){
   else await pngScene(w,h,t,data,i,dst);
  }
  let audio=null,audioFormat='wav';if(data.music==='upload'&&data.musicData){const m=decodeData(data.musicData,'audio');audio=path.join(dir,'uploaded-audio');audioFormat=m.format;await fs.writeFile(audio,m.bytes,{mode:0o600})}else if(data.music!=='none'){audio=path.join(dir,'music.wav');await fs.writeFile(audio,wav(data.music,duration))}
- const inputs=[];for(let i=0;i<count;i++)inputs.push('-i',path.join(dir,'scene'+i+'.png'));if(audio)inputs.push('-protocol_whitelist','file,pipe','-f',audioFormat,'-stream_loop','-1','-i',audio);
+ const inputs=[];for(let i=0;i<count;i++)inputs.push('-threads','1','-i',path.join(dir,'scene'+i+'.png'));if(audio)inputs.push('-protocol_whitelist','file,pipe','-f',audioFormat,'-stream_loop','-1','-i',audio);
  const tracks=Array.from({length:count},(_,i)=>'[v'+i+']').join('');
+ // Ease into each chapter, then hold the last frame while guests read.
+ // Only the entrance needs resampling. Keep fades and holds in planar YUV.
+ const fps=30,enter=42,hold=seconds*fps-enter;
  const filter=Array.from({length:count},(_,i)=>
-  '['+i+':v]scale='+w*2+':'+h*2+',zoompan=z=1+0.00012*on:x=iw/2-iw/zoom/2:y=ih/2-ih/zoom/2:d='+seconds*30+':s='+w+'x'+h+':fps=30,setsar=1,fade=t=in:st=0:d=0.65:color=0xf6e9d7,fade=t=out:st='+(seconds-.65)+':d=0.65:color=0xf6e9d7[v'+i+']'
+  '['+i+':v]scale='+w*2+':'+h*2+':flags=bilinear,format=yuv420p,'+
+  'zoompan=z=1+0.022*(1-on/'+(enter-1)+')^2:x=iw/2-iw/zoom/2:y=ih/2-ih/zoom/2:d='+enter+':s='+w+'x'+h+':fps='+fps+
+  ',setsar=1,tpad=stop_mode=clone:stop='+hold+',fade=t=in:st=0:d=0.65,fade=t=out:st='+(seconds-.65)+':d=0.65[v'+i+']'
  ).join(';')+';'+tracks+'concat=n='+count+':v=1:a=0[v]';
- const args=['-hide_banner','-loglevel','error','-nostdin','-y','-filter_complex_threads','1',...inputs,'-filter_complex',filter,'-map','[v]',...(audio?['-map',count+':a:0','-c:a','aac','-b:a','128k']:['-an']),'-t',String(duration),'-c:v','libx264','-preset','veryfast','-crf','22','-pix_fmt','yuv420p','-threads','2','-movflags','+faststart',partial];
+ const args=['-hide_banner','-loglevel','error','-nostdin','-y','-filter_complex_threads','1',...inputs,'-filter_complex',filter,'-map','[v]',...(audio?['-map',count+':a:0','-c:a','aac','-b:a','128k']:['-an']),'-t',String(duration),'-c:v','libx264','-preset','superfast','-crf','20','-pix_fmt','yuv420p','-threads','1','-movflags','+faststart',partial];
  await run(config.ffmpeg,args,config.renderTimeout);const info=await fs.stat(partial);if(info.size<10000)throw Error('Rendered file is empty');await fs.chmod(partial,0o600);await fs.rename(partial,dest);return {bytes:info.size,width:w,height:h,duration}
  }finally{await fs.rm(dir,{recursive:true,force:true});await fs.rm(partial,{force:true})}
 }
