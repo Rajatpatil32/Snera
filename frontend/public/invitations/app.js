@@ -316,6 +316,111 @@ function syncChapters(){
  pausePreview();elapsed=0;
  $('.scene-tabs').innerHTML=chapterTabs(draft);bindScenes();updateTimeline(0);drawFrame(0)
 }
+// Joint anchors in the 1254px ceremony atlas. Each segment has a rigid core
+// and a soft boundary for skin, sleeve and jewellery attachment.
+const armRigs=[
+ [[353,236,299,188,16,17],[299,188,259,117,17,21],[108,318,163,377,16,15],[163,377,190,422,17,13]],
+ [[825,263,807,204,14,13],[807,204,782,144,34,23],[918,258,918,200,15,12],[918,200,920,138,37,22],[1140,257,1084,295,11,14],[1084,295,1067,337,15,12]],
+ [[100,733,64,820,20,23],[64,820,57,896,17,22],[57,896,61,923,17,18],
+  [213,705,272,675,19,22],[272,675,322,625,17,19],[365,753,325,696,14,17],[325,696,341,640,13,15],[321,620,350,610,21,17]],
+ [[818,802,901,788,17,16],[901,788,932,774,17,14],[1025,833,961,840,12,13],[961,840,926,840,12,11]]
+];
+const motionAreas=[[70,75,345,390],[725,65,460,320],[1,569,407,410],[770,731,301,155]];
+const jointCache=[];
+function jointLayer(img,k){
+ if(jointCache[k])return jointCache[k];
+ const [x,y,w,h]=motionAreas[k],canvas=document.createElement('canvas');
+ canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ if(typeof ctx.getImageData!=='function'||!img.naturalWidth)return;
+ ctx.drawImage(img,-x,-y);
+ const out=ctx.getImageData(0,0,w,h),src=out.data.slice(),points=[];
+ for(let v=0;v<h;v++)for(let u=0;u<w;u++){
+  const X=x+u,Y=y+v;
+  let sum=0;const weights=[];
+  for(const [a,b,c,d,r,f] of armRigs[k]){
+   const dx=c-a,dy=d-b,t=Math.max(0,Math.min(1,((X-a)*dx+(Y-b)*dy)/(dx*dx+dy*dy)));
+   let weight=smooth((r+f-Math.hypot(X-a-t*dx,Y-b-t*dy))/f);
+   // Keep adjacent faces, hair and jacket panels anchored.
+   if(k===0&&Y<167)weight*=smooth((X-248)/13);
+   if(k===1&&Y<200)weight*=smooth((Math.abs(X-845)-48)/13);
+   if(k===2){
+    if(a>=213&&Y<713)weight*=smooth((X-221+(Y-670)*.42)/21);
+    if(a<213)weight*=smooth((110-X-(Y-820)*.24)/17);
+    if(a>=325)weight*=smooth((365-X+Math.max(0,Y-710)*.7)/16);
+   }
+   sum+=weight;weights.push(weight)
+  }
+  if(!sum)continue;
+  points.push(u,v);
+  weights.forEach((z,j)=>{if(z)points.push(j,z/Math.max(1,sum))});points.push(-1)
+ }
+ return jointCache[k]={ctx,canvas,out,src,points:new Float32Array(points),frame:-1}
+}
+// Solve a two-link chain at the shared grip without changing bone lengths.
+function elbowAt(ax,ay,bx,by,cx,cy,x,y){
+ const l=Math.hypot(bx-ax,by-ay),r=Math.hypot(cx-bx,cy-by),d=Math.hypot(x-ax,y-ay);
+ const along=(l*l-r*r+d*d)/(2*d),normal=Math.sign((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))*Math.sqrt(Math.max(0,l*l-along*along));
+ return [ax+((x-ax)*along-(y-ay)*normal)/d,ay+((y-ay)*along+(x-ax)*normal)/d]
+}
+function poseArms(k,u){
+ const bones=armRigs[k],matrices=[],[ox,oy]=motionAreas[k];
+ const phase=u*Math.PI,beat=Math.sin(phase),lift=(1-Math.cos(phase))/2;
+ function rotate(j,angle,x=bones[j][0],y=bones[j][1]){
+  const [a,b,c,d]=bones[j],cs=Math.cos(angle),sn=Math.sin(angle);
+  matrices[j]=[cs-1,sn,a-ox-cs*(x-ox)-sn*(y-oy),b-oy+sn*(x-ox)-cs*(y-oy)];
+  return [x+(c-a)*cs-(d-b)*sn,y+(c-a)*sn+(d-b)*cs]
+ }
+ function bend(j,a,b){rotate(j+1,a+b,...rotate(j,a))}
+ if(k===0){
+  bend(0,-.033*lift,-.048*lift);bend(2,-.025*beat,-.055*beat)
+ }else if(k===1){
+  bend(0,.038*lift,.052*lift);bend(2,-.029*lift,-.048*lift);bend(4,.033*lift,.073*lift)
+ }else if(k===2){
+  const wrist=rotate(1,.09*lift,...rotate(0,.062*lift));rotate(2,.09*lift+.18*beat,...wrist);
+  const x=346-6*lift,y=609+6*lift;
+  for(const j of [3,5]){
+   const [a,b,c,d]=bones[j],[ex,ey]=elbowAt(a,b,c,d,346,609,x,y);
+   rotate(j,Math.atan2(ey-b,ex-a)-Math.atan2(d-b,c-a));
+   rotate(j+1,Math.atan2(y-ey,x-ex)-Math.atan2(609-d,346-c),ex,ey)
+  }
+  rotate(7,0,321+x-346,620+y-609)
+ }else{
+  const raise=(1-Math.cos(u*tau/6))/2;
+  bend(0,-.043*raise,-.032*raise);bend(2,.042*raise,.036*raise)
+ }
+ return matrices
+}
+function drawCeremony(g,img,k,u,sx,sy,sw,sh,left,top,scale){
+ const layer=jointLayer(img,k);
+ if(!layer){g.drawImage(img,sx,sy,sw,sh,left,top,sw*scale,sh*scale);return}
+ const [x,y,w,h]=motionAreas[k],frame=Math.floor(u*24);
+ const {ctx,canvas,out,src,points}=layer;
+ if(layer.frame!==frame){
+  const matrices=poseArms(k,frame/24),dst=out.data;
+  for(let p=0;p<points.length;){
+   const a=points[p++],b=points[p++];let U=a,V=b;
+   while(points[p]!==-1){
+    const m=matrices[points[p++]],z=points[p++];
+    U+=z*(m[0]*a+m[1]*b+m[2]);V+=z*(-m[1]*a+m[0]*b+m[3])
+   }
+   p++;
+   U=Math.max(0,Math.min(w-1.001,U));V=Math.max(0,Math.min(h-1.001,V));
+   const ix=U|0,iy=V|0,fx=U-ix,fy=V-iy;
+   let n=(iy*w+ix)*4,o=(b*w+a)*4;
+   for(let c=0;c<4;c++,n++,o++)dst[o]=(src[n]*(1-fx)+src[n+4]*fx)*(1-fy)+(src[n+w*4]*(1-fx)+src[n+w*4+4]*fx)*fy
+  }
+  ctx.putImageData(out,0,0);layer.frame=frame
+ }
+ // Composite at native resolution to avoid seams when the camera moves.
+ if(!layer.full){
+  const full=document.createElement('canvas');full.width=sw;full.height=sh;
+  layer.full=full;layer.paint=full.getContext('2d');layer.paint.drawImage(img,sx,sy,sw,sh,0,0,sw,sh)
+ }
+ layer.paint.clearRect(x-sx,y-sy,w,h);layer.paint.drawImage(canvas,x-sx,y-sy);
+ g.drawImage(layer.full,left,top,sw*scale,sh*scale)
+}
+
 function heritageFilm(g,w,h,t,p,time){
  const s=Math.max(0,time)%duration(t,p),i=Math.floor(s/6),u=s%6,e=p.events[i-2],last=p.events.length+3;
  const kind=e?(/haldi|pithi|हल्दी/i.test(e.title)?0:/meh[n]?di|henna|मेहंदी/i.test(e.title)?1:/sangeet|dance|संगीत/i.test(e.title)?2:3):3;
@@ -336,7 +441,7 @@ function heritageFilm(g,w,h,t,p,time){
   const k=Math.min(w*(wide?.45:.935)/sw,h*(wide?.78:.554)/sh)*(.93+.07*progress);
   const cx=w*(wide?.74:.5),base=h*.975;
   ellipse(g,cx,base-S*.01,sw*k*.44,S*.021,'#33120c48');
-  g.drawImage(img,sx,sy,sw,sh,cx-sw*k/2,base-sh*k,sw*k,sh*k)
+  drawCeremony(g,img,kind,u,sx,sy,sw,sh,cx-sw*k/2,base-sh*k,k)
  }
  for(let j=0;j<32;j++){
   const q=(s/6+j*.618)%1,a=j*4.2+q*tau,px=w*(.5+(j%2?-1:1)*(.417+.06*Math.cos(a)));
@@ -454,7 +559,7 @@ function palaceProduct(t){
  chosenTrack="none";
  document.title=t.name+' · SNERA video invitation';
  const p=fresh(t);
- app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">${esc(t.category)} invitation</p><h1>${esc(t.name)}</h1><p>${esc(t.style)} · ${esc(t.language)}. ${grand(t)?'Follow the couple from Haldi to the wedding garlands. Choose a scene to see it up close, or select music to play the full invitation.':'Add your names, date, venue and a personal message, then preview all scenes with music.'}</p>${grand(t)?'<div class="scene-tabs" style="justify-content:flex-start;margin-bottom:14px">'+chapters(p).map((label,i)=>'<button class="pill" data-jump="'+i+'">'+esc(label)+'</button>').join('')+'</div>':''}<label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><p class="smalltext muted">${duration(t,p)} seconds · ${grand(t)?"Seven":"Four"} scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{display:block;margin:8px auto}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
+ app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">${esc(t.category)} invitation</p><h1>${esc(t.name)}</h1><p>${esc(t.style)} · ${esc(t.language)}. ${grand(t)?'Follow the couple from Haldi to the wedding garlands. Choose a scene to play a short excerpt, or select music to play the full invitation.':'Add your names, date, venue and a personal message, then preview all scenes with music.'}</p>${grand(t)?'<div class="scene-tabs" style="justify-content:flex-start;margin-bottom:14px">'+chapters(p).map((label,i)=>'<button class="pill" data-jump="'+i+'">'+esc(label)+'</button>').join('')+'</div>':''}<label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><p class="smalltext muted">${duration(t,p)} seconds · ${grand(t)?"Seven":"Four"} scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{display:block;margin:8px auto}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
  const el=$('#film'),g=el.getContext('2d'),button=$('#filmPlay'),track=$('#track');
  let running=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,begin=performance.now(),at=0,cycle=0;
  function audio(){stopAudio();if(track.value!=='none')playSound(track.value,duration(t,p))}
@@ -468,7 +573,18 @@ function palaceProduct(t){
  function restart(){running=true;begin=performance.now();cycle=at=0;button.textContent='Pause';audio();cancelAnimationFrame(sampleFrame);sampleFrame=requestAnimationFrame(loop)}
  const jump=$$('[data-jump]');
  jump.forEach(b=>{b.disabled=true;b.onclick=()=>{
-  cancelAnimationFrame(sampleFrame);stopAudio();running=false;at=Number(b.dataset.jump)*6+1.4;button.textContent='Replay';loop(performance.now())
+  cancelAnimationFrame(sampleFrame);stopAudio();running=false;
+  const start=Number(b.dataset.jump)*6;
+  at=start+1.4;button.textContent='Replay';
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){loop(performance.now());return}
+  const origin=performance.now();
+  function excerpt(now){
+   if(!el.isConnected)return;
+   at=start+.6+Math.max(0,now-origin)/1000;
+   if(at>=start+5.4){at=start+5.3;loop(now);return}
+   loop(now);sampleFrame=requestAnimationFrame(excerpt)
+  }
+  excerpt(origin)
  }});
  button.onclick=()=>{if(running){running=false;stopAudio();button.textContent='Replay'}else restart()};
  track.onchange=()=>{chosenTrack=track.value;restart()};
