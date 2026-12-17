@@ -1,0 +1,64 @@
+.approved-store .sn-gift {
+  display: grid;
+  grid-template-columns: 49% 51%;
+  background: linear-gradient(105deg,#fff0df,#ffceb5 54%);
+  color: #3d201b;
+  container-type: inline-size;
+  text-decoration: none;
+}
+.sn-gift:focus-visible { outline: 3px solid #284638; outline-offset: -5px; }
+.sn-gift-copy {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:flex-start;
+  padding: 2.4cqw 0 2.4cqw 6cqw;
+  position:relative;
+  z-index:1;
+}
+.sn-gift-label {
+  font:600 clamp(10px,1.02cqw,13px)/1.3 var(--sans);
+  text-transform:uppercase;
+  letter-spacing:.21em;
+  color:#92332d;
+  display:flex;
+  align-items:center;
+  gap:1em;
+}
+.sn-gift-label::before {content:"";width:2.5em;height:1px;background:currentColor}
+.sn-gift-copy strong {
+  font: 400 5.05cqw/1.07 Georgia, "Times New Roman", serif;
+  letter-spacing:-.052em;
+  margin:1.3cqw 0 3.3cqw;
+  white-space:nowrap;
+}
+.sn-gift-copy em {
+  display:inline-block;
+  position:relative;
+  font-size:1.22em;
+  color:#b32939;
+}
+.sn-gift-copy em svg {position:absolute;width:84%;bottom:-1.46cqw;left:9%;color:#ed7c6e}
+.sn-gift-cta {
+  color:white;
+  background:#233f34;
+  border-radius:50px;
+  display:inline-flex;
+  align-items:center;
+  gap:1.1em;
+  padding:0 1.6em;
+  min-height:clamp(44px,4.1cqw,52px);
+  font:500 clamp(14px,1.45cqw,18px)/1.3 var(--sans);
+}
+.sn-gift:hover .sn-gift-cta {background:#152d25}
+.sn-gift-art {position:relative;align-self:end}
+.sn-gift-art img {mask-image:linear-gradient(90deg,transparent,#000 7%)}
+.sn-gift-sketch {position:absolute;top:8%;left:19%;width:27%;color:#c13b44;transform:rotate(-6deg)}
+@media(max-width:650px){
+  .approved-store .sn-gift {grid-template-columns:100%;background:linear-gradient(#ffefdc,#ffceb5 57%)}
+  .sn-gift-copy {align-items:center;padding:7cqw 0 0;text-align:center}
+  .sn-gift-copy strong {font-size:9.6cqw;margin:3cqw 0 6cqw}
+  .sn-gift-copy em svg {bottom:-2.85cqw}
+  .sn-gift-art img {mask-image:linear-gradient(transparent,#000 12%)}
+  .sn-gift-sketch {top:6%;left:17%}
+}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import API, { getImageUrl } from '../utils/api';
+import './GiftBanner.css';
 import InvitationFeature from '../components/InvitationFeature';
 import SEOHead from '../components/SEOHead';
 import SneraLoader from '../components/SneraLoader';
@@ -10,7 +11,7 @@ import { Rail, ShopByInterest, thumb, collectionUrl } from '../components/Approv
 const title = 'Phone Cases, Car Frames, Fashion & Gifts India | SNERA';
 const description = 'Shop graphic T-shirts, phone cases, personalised gifts, video invitations, 3D printed creations and car frames online at SNERA.';
 const defaultBanner = '/snera-banner.webp';
-const defaultAlt = 'Make it yours with SNERA';
+const defaultAlt = 'Personalised pen holder, heart couple figurines and a photo flipper';
 const trending = { name: 'Trending Now', slug: 'trending', url: '/shop' };
 const arrivals = { name: 'New Arrivals', slug: 'new-arrivals', url: '/shop' };
 
@@ -59,7 +60,30 @@ export default function HomePage() {
       <SEOHead title={title} description={description} url="https://snera.in/" schemas={schemas}/>
       <section className="ap-home-hero">
         <div className="ap-hero">
-          <Link to="/shop" aria-label="Shop all SNERA products"><img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/></Link>
+          {banner === defaultBanner ? (
+            <Link className="sn-gift" to="/collection/gifts">
+              <div className="sn-gift-copy">
+                <span className="sn-gift-label">Personalised gifts</span>
+                <strong>The best gifts say<br/>
+                  <em>“I know you.”<svg aria-hidden="true" viewBox="0 0 270 19" fill="none">
+                    <path d="M4 15Q91 -3 266 10Q144 6 26 18" fill="currentColor"/>
+                  </svg></em>
+                </strong>
+                <span className="sn-gift-cta">Shop gifts
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 12h17m-7-7 7 7-7 7"/>
+                  </svg>
+                </span>
+              </div>
+              <div className="sn-gift-art">
+                <img src={banner} alt={bannerAlt === 'Make it yours with SNERA' ? defaultAlt : bannerAlt} width="1280" height="853" fetchpriority="high"/>
+                <svg className="sn-gift-sketch" aria-hidden="true" viewBox="0 0 152 76" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.5">
+                  <path d="M3 64C53 27 85 80 72 44C65 24 49 42 74 49Q99 57 112 31"/>
+                  <path d="M117 23C93 2 127 -3 126 17C138 -5 160 10 124 32Z" strokeLinejoin="round"/>
+                </svg>
+              </div>
+            </Link>
+          ) : <Link to="/shop" aria-label="Shop all SNERA products"><img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/></Link>}
         </div>
         <InvitationFeature/>
         <h1 className="ap-home-title">Find your style. Make it yours.</h1>
