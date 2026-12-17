@@ -1,13 +1,27 @@
+const { storeCanonical } = require('./productUrls');
 const LISTING_FIELDS = 'name slug price comparePrice images colorGroups.images designColors.image';
 const CARD_FIELDS = LISTING_FIELDS + ' colorGroups.isDefault designColors.isDefault designMode';
+// Project storefront data explicitly, so raw design uploads, historic slugs
+// and importer metadata stay private even on unpaginated/lean responses.
+const PUBLIC_FIELDS = '_id name slug category gender price comparePrice description fabric careInstructions ' +
+  'sizes sizePricing soldSizes colorGroups images designMode designColors glyph badge isActive isFeatured tags weight seo createdAt updatedAt';
+const publicKeys = PUBLIC_FIELDS.split(' ').concat('homepageImage');
+function publicProduct(product) {
+  const result = {};
+  for (const key of publicKeys) if (Object.hasOwn(product, key)) result[key] = product[key];
+  if (result.seo?.canonicalUrl && !storeCanonical(result.seo.canonicalUrl)) {
+    result.seo = { ...result.seo, canonicalUrl: '' };
+  }
+  return result;
+}
 
 // The shop uses the product's default variant.
 function card(p) {
-  const { images = [], colorGroups = [], designColors = [], ...rest } = p;
+  const { _id, name, slug, price, comparePrice, designMode, images = [], colorGroups = [], designColors = [] } = p;
   const group = colorGroups.find(x => x.isDefault) || colorGroups[0];
   const design = designColors.find(x => x.isDefault) || designColors[0];
   const primary = (p.designMode && design?.image) || group?.images?.[0] || images[0] || design?.image;
-  return { ...rest, images: primary ? [primary] : [], colorGroups: [], designColors: [] };
+  return { _id, name, slug, price, comparePrice, designMode, images: primary ? [primary] : [], colorGroups: [], designColors: [] };
 }
 
 // Match ApprovedCatalogue.thumb on shelves and collection pages, including
@@ -27,4 +41,4 @@ function collectionCard(p) {
   };
 }
 
-module.exports = { CARD_FIELDS, card, LISTING_FIELDS, listingCard, collectionCard };
+module.exports = { CARD_FIELDS, card, LISTING_FIELDS, listingCard, collectionCard, PUBLIC_FIELDS, publicProduct };

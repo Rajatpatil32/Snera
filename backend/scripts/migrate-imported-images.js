@@ -11,14 +11,58 @@ function fields(p){return Object.fromEntries(['images','colorGroups','designColo
 function filename(u){return 'snera_import_'+crypto.createHash('sha256').update(u).digest('hex').slice(0,32)+'.webp';}
 async function fetchImage(u){if(!source(u))throw Error('Unapproved source');const r=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('Source HTTP '+r.status);const max=30*1024*1024; if(Number(r.headers.get('content-length'))>max)throw Error('Image exceeds 30 MB');const chunks=[];let n=0;for await(const c of r.body){n+=c.length;if(n>max)throw Error('Image exceeds 30 MB');chunks.push(Buffer.from(c));}return Buffer.concat(chunks);}
 async function verify(u){const r=await fetch(u,{method:'GET',redirect:'error',signal:AbortSignal.timeout(20000)});try{if(!r.ok||!/^image\//i.test(r.headers.get('content-type')||''))throw Error('Uploaded image not publicly accessible: HTTP '+r.status);}finally{if(r.body)await r.body.cancel();}}
-async function main(){require('dotenv').config({path:path.join(ROOT,'.env')});const mongoose=require('mongoose');const Product=require('../models/Product');const Collection=require('../models/Collection');const ftp=require('../services/ftp');const sharp=require('sharp');const args=process.argv.slice(2);const apply=args.includes('--apply'), local=args.includes('--local'), insert=args.includes('--import-missing');const rows=JSON.parse(fs.readFileSync(path.join(ROOT,'data/imported-catalogue.json'),'utf8'));const slugs=rows.map(p=>p.slug);if(!process.env.MONGODB_URI)throw Error('MONGODB_URI missing');await mongoose.connect(process.env.MONGODB_URI);try{
-const products=await Product.find({}).lean();const missing=rows.filter(p=>!products.some(x=>x.slug===p.slug));const candidates=products.concat(insert?missing:[]);const all=new Set();candidates.forEach(p=>urls(fields(p),all));const home=mongoose.connection.collection('homepagesettings');const homes=await home.find({}).toArray();const collections=await Collection.find({}).lean();for(const p of [...homes,...collections])urls(p,all);console.log(JSON.stringify({apply,existing:products.length,missing:missing.length,uniqueImages:all.size,importMissing:insert,storage:local?'local':'FTP'},null,2));const configuredBase=(process.env.CDN_BASE_URL||'').replace(/\/+$/,'');console.log('CDN destination:',configuredBase);if(configuredBase!=='https://suvidhasetu.netraa.co.in/snera/images')throw Error('Unexpected CDN_BASE_URL; keep the existing SNERA CDN configuration');if(local)throw Error('Local mode disabled: use the configured CDN');if(!apply)return;
-if(!local&&(!ftp.isFTPConfigured()||!/^https:\/\//i.test(process.env.CDN_BASE_URL||'')))throw Error('FTP and HTTPS CDN_BASE_URL required; use --local only on persistent backend storage');if(local&&ftp.isFTPConfigured())throw Error('--local requires FTP disabled to keep Image Library URLs consistent');if(local&&!/^https?:\/\//i.test(process.env.BACKEND_URL||''))throw Error('BACKEND_URL required for local storage');
+async function main() {
+  const args = process.argv.slice(2);
+  const apply = args.includes('--apply'), local = args.includes('--local'), insert = args.includes('--import-missing');
+  const { prepareRows, insertNew } = require('./import-catalogue');
+  const rows = require('../data/imported-catalogue.json');
+  // Validate the entire import before connecting, transferring images or writing anything.
+  const incoming = insert ? prepareRows(rows) : rows;
+  require('dotenv').config({ path: path.join(ROOT, '.env') });
+  const mongoose = require('mongoose');
+  const Product = require('../models/Product');
+  const Collection = require('../models/Collection');
+  const ftp = require('../services/ftp');
+  const sharp = require('sharp');
+  const configuredBase = (process.env.CDN_BASE_URL || '').replace(/\/+$/, '');
+  if (apply && configuredBase !== 'https://cdn.snera.in/images') throw Error('Expected the SNERA image CDN.');
+  if (!process.env.MONGODB_URI) throw Error('MONGODB_URI missing');
+  await mongoose.connect(process.env.MONGODB_URI);
+  try {
+    const products = await Product.find({}).lean();
+    const owned = new Set(products.flatMap(p => [p.slug, ...(p.slugHistory || [])]));
+    const ids = new Set(products.map(p => String(p._id)));
+    const missing = incoming.filter(p => !owned.has(p.slug) && !ids.has(String(p._id)));
+    const candidates = products.concat(insert ? missing : []);
+    const all = new Set();
+    candidates.forEach(p => urls(fields(p), all));
+    const home = mongoose.connection.collection('homepagesettings');
+    const homes = await home.find({}).toArray();
+    const collections = await Collection.find({}).lean();
+    for (const p of [...homes, ...collections]) urls(p, all);
+    console.log(JSON.stringify({
+      apply, existing: products.length, missing: missing.length, uniqueImages: all.size,
+      importMissing: insert, storage: all.size ? 'FTP' : 'No image uploads',
+    }, null, 2));
+    if (!apply) return;
+    if (local) throw Error('Local mode disabled. Use the configured CDN.');
+    if (all.size && !ftp.isFTPConfigured()) throw Error('Image migration requires FTP for the SNERA CDN.');
 const dir=path.join(ROOT,'uploads');fs.mkdirSync(dir,{recursive:true});const reportDir=path.join(ROOT,'migration-reports');fs.mkdirSync(reportDir,{recursive:true});const manifest=path.join(reportDir,local?'images-local.json':'images-ftp.json');const map=fs.existsSync(manifest)?JSON.parse(fs.readFileSync(manifest,'utf8')):{};const base=(local?process.env.BACKEND_URL.replace(/\/+$/,'')+'/uploads':process.env.CDN_BASE_URL).replace(/\/+$/,'');const save=()=>{fs.writeFileSync(manifest+'.tmp',JSON.stringify(map,null,2));fs.renameSync(manifest+'.tmp',manifest);};const backup=path.join(reportDir,'before-'+Date.now()+'.json');fs.writeFileSync(backup,JSON.stringify({products,homes,collections},null,2));let failures=[];let done=0;
 for(const u of all){const name=filename(u), dest=path.join(dir,name), expected=base+'/'+name;try{let verified=false;if(map[u]===expected&&fs.existsSync(dest)){try{await verify(expected);verified=true;}catch{}}if(!verified){let last;for(let attempt=0;attempt<3;attempt++){try{const raw=await fetchImage(u);const buf=await sharp(raw,{limitInputPixels:60000000}).rotate().resize({width:2400,height:2400,fit:'inside',withoutEnlargement:true}).webp({quality:82}).toBuffer();if(!local){const actual=await ftp.uploadToFTP(buf,name);if(actual!==expected)throw Error('Unexpected CDN URL');}if(!local){await verify(expected);}fs.writeFileSync(dest,buf);map[u]=expected;save();last=null;break;}catch(e){last=e;await new Promise(r=>setTimeout(r,1000*(attempt+1)));}}if(last)throw last;}done++;if(done%25===0)console.log(`Images ready ${done}/${all.size}`);}catch(e){delete map[u];failures.push({url:u,error:e.message});}}
 save();let updated=0,inserted=0,skipped=0;function patch(p){const before=fields(p),after=replaceDeep(before,map);if([...urls(before)].some(u=>!map[u]))return null;return after;}
 for(const p of products){const after=patch(p);if(!after){skipped++;continue;}if(JSON.stringify(fields(p))===JSON.stringify(after))continue;const filter={_id:p._id};if(p.updatedAt)filter.updatedAt=p.updatedAt;const r=await Product.updateOne(filter,{$set:Object.fromEntries(Object.entries(after).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(p[k])))},{runValidators:true});if(r.matchedCount)updated++;else{skipped++;failures.push({slug:p.slug,error:'Concurrent edit; rerun'});}}
-if(insert){for(const p of missing){const after=patch(p);if(!after){skipped++;continue;}await Collection.updateOne({name:p.category},{$setOnInsert:{name:p.category,slug:p.category.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,''),group:'gifts',isActive:true}},{upsert:true});const {sourceVariants,sourceOptions,...data}=p;const {sourceVariants:sv,sourceOptions:so,...clean}=after;const r=await Product.updateOne({slug:p.slug},{$setOnInsert:{...data,...clean}},{upsert:true,runValidators:true});inserted+=r.upsertedCount;}}
+if (insert) {
+  for (const product of missing) {
+    const after = patch(product);
+    if (!after) { skipped++; continue; }
+    const now = new Date();
+    await Collection.updateOne({ name: product.category }, { $setOnInsert: {
+      name: product.category, slug: product.category.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, ''),
+      group: 'gifts', isActive: true, createdAt: now, updatedAt: now,
+    } }, { upsert: true, timestamps: false });
+    inserted += (await insertNew(Product, { ...product, ...after })).upsertedCount;
+  }
+}
 // Update homepage image overrides and collection image fields only after successful upload.
 for(const p of homes){const sections=replaceDeep(p.sections,map);if(JSON.stringify(sections)!==JSON.stringify(p.sections))await home.updateOne({_id:p._id,updatedAt:p.updatedAt},{$set:{sections,updatedAt:new Date()}});}
 for(const p of collections){const before={image:p.image,seo:p.seo},after=replaceDeep(before,map);if(JSON.stringify(before)!==JSON.stringify(after))await Collection.updateOne({_id:p._id,updatedAt:p.updatedAt},{$set:after});}

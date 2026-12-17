@@ -11,6 +11,7 @@
  * Pure functions, no DB access: buildManifest() receives already-loaded data.
  */
 const seo = require('./seo');
+const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
 const SNAPSHOT_VERSION = 2;
@@ -450,13 +451,13 @@ function buildManifest(products, collections, blogs = []) {
     body: renderHomeBody(live, (featured.length ? featured : discoverable).slice(0, 12), topicLinks),
   });
 
-  return {
+  return attachProductAliases({
     generatedAt: new Date().toISOString(), siteUrl: seo.SITE_URL, pages, redirects, gone,
     snapshotVersion: SNAPSHOT_VERSION, discovery: { topics: topicLinks, collections: live },
-  };
+  });
 }
 
 module.exports = {
-  SNAPSHOT_VERSION, relatedProducts,
+  SNAPSHOT_VERSION, relatedProducts, attachProductAliases,
   esc, jsonLdScript, renderHead, buildLandingPage, buildHubPage, buildBlogPage, sanitizeHtml, renderProductBody, renderCollectionBody, renderHomeBody, renderShopBody, buildManifest,
 };

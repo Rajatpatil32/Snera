@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import ShopPage from './ShopPage';
 import HomePage from './HomePage';
@@ -23,9 +23,15 @@ const collection = {
   },
 };
 
+function LocationProbe() {
+  const { pathname, search, hash } = useLocation();
+  return <output data-testid="location">{useNavigationType()} {pathname}{search}{hash}</output>;
+}
+
 function browse(path) {
   render(<HelmetProvider>
     <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <LocationProbe/>
       <Routes>
         <Route path="/" element={<HomePage/>}/>
         <Route path="/shop" element={<ShopPage/>}/>
@@ -39,6 +45,29 @@ const canonical = () => document.head.querySelector('link[rel="canonical"]')?.hr
 const robots = () => document.head.querySelector('meta[name="robots"]')?.content || '';
 const schema = type => Array.from(document.head.querySelectorAll('script[type="application/ld+json"]'))
   .map(element => JSON.parse(element.textContent)).find(item => item['@type'] === type);
+
+test.each([
+  ['/shop?q=%7Bsearch_term_string%7D', 'REPLACE /shop', { q: '' }, false],
+  ['/shop?q=%257Bsearch_term_string%257D&gender=Women&utm_source=shop#results',
+    'REPLACE /shop?gender=Women&utm_source=shop#results', { q: '', gender: 'Women' }, true],
+  ['/shop?category=Cases&q={search_term_string}&q=blue', 'REPLACE /shop?category=Cases&q=blue',
+    { q: 'blue', category: 'Cases' }, true],
+  ['/shop?q=case+%7Bsearch_term_string%7D', 'POP /shop?q=case+%7Bsearch_term_string%7D',
+    { q: 'case {search_term_string}' }, true],
+])('renders the intended shop results without querying a legacy placeholder at %s', async (url, location, query, filtered) => {
+  API.get.mockImplementation(async path => path === '/collections'
+    ? { data: { collections: [collection] } }
+    : { data: { products: products.slice(0, 1), total: 25, pages: 2 } });
+  browse(url);
+  await screen.findByAltText('Case 0');
+  expect(screen.getByTestId('location').textContent).toEqual(location);
+  const requests = API.get.mock.calls.filter(([path]) => path === '/products');
+  expect(requests).toHaveLength(1);
+  expect(requests[0][1].params).toMatchObject(query);
+  await waitFor(() => expect(robots()).toMatch(filtered ? /^noindex/ : /^index/));
+  expect(canonical()).toBe('https://snera.in/shop');
+  if (!filtered) expect(screen.getByRole('link', { name: 'Page 2' })).toHaveAttribute('href', '/shop?page=2');
+});
 
 test('shop deep links open the requested page and first-page links omit the page parameter', async () => {
   API.get.mockImplementation((url, { params }) => {

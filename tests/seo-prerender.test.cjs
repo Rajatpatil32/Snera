@@ -22,7 +22,7 @@ test('strict prerender rejects missing snapshots and custom renderer, then emits
   write('manifest.json', JSON.stringify({
     siteUrl: 'https://example.org', pages: [page], redirects: [redirect, redirect], gone: ['/product/gone'],
   }));
-  write('mock.cjs', "global.fetch = async () => ({ ok: true, json: async () => require('./manifest.json') });");
+  write('mock.cjs', "global.fetch = async (url, opts) => ({ ok: opts.headers['X-Snera-Prerender'] === '1', json: async () => require('./manifest.json') });");
   const run = () => spawnSync(process.execPath, ['--require', './mock.cjs', 'frontend/scripts/prerender.js'], {
     cwd: root, encoding: 'utf8', timeout: 10000,
     env: { ...process.env, PRERENDER_API_URL: 'https://example.org/api', PRERENDER_SKIP: 'false', PRERENDER_STRICT: 'true' },
@@ -40,8 +40,22 @@ test('strict prerender rejects missing snapshots and custom renderer, then emits
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(read('custom.html'), /<title data-prerender="1">Custom/);
   assert.match(read('product/new.html'), /<main>Test \$1<\/main>/);
-  assert.doesNotMatch(read('product/new.html'), /Default/);
-  assert.doesNotMatch(read('sitemap.xml'), /custom/);
+  assert.doesNotMatch(read('product/new.html'), /Default|id="boot-loader"/);
+  assert.match(read('product/new.html'), /class="snera-product-preview"/);
+  assert.match(read('product/old.html'), /http-equiv="refresh" content="0;url=\/product\/new"/);
+  assert.match(read('product/old.html'), /rel="canonical" href="https:\/\/example\.org\/product\/new"/);
+  assert.doesNotMatch(read('sitemap.xml'), /custom|product\/(?:old|gone)/);
   assert.equal(read('.htaccess').match(/R=301/g).length, 1);
   assert.match(read('.htaccess'), /\[G,L\]/);
+  for (const [data, error] of [
+    [{ images: ['https://other.example/p.jpg'] }, /Unexpected image origin/],
+    [{ body: '<a href="/product/casesafe-bag">Bag</a>' }, /Unexpected old supplier/],
+  ]) {
+    const siteUrl = 'https://snera.in';
+    const head = page.head.replace('https://example.org', siteUrl);
+    write('manifest.json', JSON.stringify({ siteUrl, pages: [{ ...page, head, ...data }] }));
+    const invalid = run();
+    assert.equal(invalid.status, 1);
+    assert.match(invalid.stderr, error);
+  }
 });

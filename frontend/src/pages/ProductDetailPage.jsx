@@ -1,4 +1,5 @@
 import SneraLoader from '../components/SneraLoader';
+import { ProductPreview } from '../components/ProductPreview';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, Navigate, useSearchParams, useLocation } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
@@ -26,9 +27,10 @@ function ProductRoute({ slug }) {
     const controller = new AbortController();
     const { signal } = controller;
     window.scrollTo(0, 0);
-    API.get(`/products/${encodeURIComponent(slug)}`, { signal })
+    API.get(`/products/${encodeURIComponent(slug)}`, { signal, timeout: 15000 })
       .then(({ data }) => {
         if (signal.aborted) return;
+        if (!data?.slug || !data.name || !Number.isFinite(data.price)) throw new Error('Incomplete product response');
         // Design-mode products have a single composite image per colour.
         if (data.designMode && data.designColors?.length && !data.colorGroups?.length) {
           const colorGroups = data.designColors.map(c => ({
@@ -42,17 +44,20 @@ function ProductRoute({ slug }) {
         setStatus('ready');
       })
       .catch(error => {
-        if (!signal.aborted) setStatus(error.response?.status === 404 ? 'missing' : 'error');
+        if (!signal.aborted) setStatus([404, 410].includes(error.response?.status) ? 'missing' : 'error');
       });
     return () => controller.abort();
   }, [slug, attempt]);
 
-  if (status === 'loading') return <div style={{ paddingTop:'var(--nav-h)' }}><SneraLoader label="Loading product…"/></div>;
+  const retry = () => { setStatus('loading'); setAttempt(a => a + 1); };
+  if (status === 'loading') return <ProductPreview><div style={{ paddingTop:'var(--nav-h)' }}><SneraLoader label="Loading product…"/></div></ProductPreview>;
   if (status === 'error') return (
-    <div role="alert" style={{ padding: '5rem 1rem', textAlign: 'center' }}>
-      Unable to load this product.{' '}
-      <button className="ap-btn" onClick={() => { setStatus('loading'); setAttempt(a => a + 1); }}>Try again</button>
-    </div>
+    <ProductPreview retry={retry}>
+      <div role="alert" style={{ padding: '5rem 1rem', textAlign: 'center' }}>
+        Unable to load this product.{' '}
+        <button className="ap-btn" onClick={retry}>Try again</button>
+      </div>
+    </ProductPreview>
   );
   if (!product) return (
     <div style={{ paddingTop:'var(--nav-h)', textAlign:'center', padding:'8rem 2rem' }}>

@@ -1,4 +1,5 @@
 import SneraLoader from './components/SneraLoader';
+import { ProductPreview, ProductPreviewProvider } from './components/ProductPreview';
 import './styles/approved-store.css';
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
@@ -67,9 +68,13 @@ class ChunkBoundary extends React.Component {
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <main role="alert" style={{ padding: '3rem', textAlign: 'center' }}>
-        <p>This page could not load. Check your connection and reload to try again.</p>
-        <button type="button" onClick={() => window.location.reload()}>Reload page</button>
+      <main>
+        <ProductPreview retry={() => window.location.reload()}>
+          <div role="alert" style={{ padding: '3rem', textAlign: 'center' }}>
+            <p>This page could not load. Check your connection and reload to try again.</p>
+            <button type="button" onClick={() => window.location.reload()}>Reload page</button>
+          </div>
+        </ProductPreview>
       </main>
     );
   }
@@ -81,7 +86,7 @@ function StoreLayout() {
       <Navbar />
       {process.env.REACT_APP_GROWTH_ENABLED !== 'false' && <GrowthConsent/>}
       <main>
-        <Suspense fallback={<SneraLoader label="Loading page…"/>}>
+        <Suspense fallback={<ProductPreview><SneraLoader label="Loading page…"/></ProductPreview>}>
           <Outlet />
         </Suspense>
       </main>
@@ -93,11 +98,12 @@ function StoreLayout() {
   );
 }
 
-export default function App() {
+export default function App({ productPreview }) {
   return (
     <HelmetProvider>
       <CartProvider>
         <BrowserRouter>
+          <ProductPreviewProvider initial={productPreview}>
           <ChunkBoundary>
             <Suspense fallback={<SneraLoader label="Loading page…"/>}>
               <Routes>
@@ -155,6 +161,7 @@ export default function App() {
               </Routes>
             </Suspense>
           </ChunkBoundary>
+          </ProductPreviewProvider>
         </BrowserRouter>
       </CartProvider>
     </HelmetProvider>

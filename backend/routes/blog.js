@@ -8,11 +8,14 @@ router.get('/', async (req, res) => {
   try {
     const page     = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit    = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 9));
-    const { category, tag } = req.query;
+    const { category = '', tag = '' } = req.query;
+    if (typeof category !== 'string' || typeof tag !== 'string') {
+      return res.status(400).json({ error: 'Use a single category and tag.' });
+    }
 
     const query = { isPublished: true };
-    if (category) query.category = category;
-    if (tag)      query.tags     = tag;
+    if (category.trim()) query.category = category.trim();
+    if (tag.trim()) query.tags = tag.trim();
 
     const [blogs, total] = await Promise.all([
       Blog.find(query)

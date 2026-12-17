@@ -1,0 +1,9 @@
+.snera-product-preview { max-width: 860px; margin: auto; padding: 24px 20px; overflow-wrap: anywhere; }
+.snera-product-preview :is([role="status"], [role="alert"]) { background: #e8eee6; padding: 12px 16px; border-radius: 8px; color: #233b2d; }
+.snera-product-preview h1 { font: 600 clamp(28px,4vw,42px)/1.15 var(--serif,Georgia,serif); margin: 24px 0 12px; }
+.snera-product-preview h2 { margin-top: 24px; font-size: 22px; }
+.snera-product-preview :is(h3,dt) { margin-top: 12px; font-weight: 600; }
+.snera-product-preview article p { margin: 10px 0; }
+.snera-product-preview article a { text-decoration: underline; }
+.snera-product-preview article > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(140px,100%),1fr)); gap: 12px; margin: 20px 0; }
+.snera-product-preview img { width: 100%; max-width: 400px; margin: auto; border-radius: 10px; }

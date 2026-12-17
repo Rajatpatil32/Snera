@@ -3,8 +3,7 @@
  *
  *   GET /api/seo/manifest   Everything frontend/scripts/prerender.js needs to generate static,
  *                           crawlable HTML for every public page (head tags, JSON-LD, body
- *                           snapshot) plus 301 (renamed slug) and 410 (archived product) rules.
- *                           Contains only public data.
+ *                           snapshot). Build requests include historical server redirect rules.
  */
 const router     = require('express').Router();
 const Product    = require('../models/Product');
@@ -23,16 +22,23 @@ const manifest = shareBuild(async () => {
     Collection.find({}).select('isActive name slug description image seo products displayOrder group updatedAt').sort({ displayOrder: 1, name: 1 }).lean(),
     Blog.find({ isPublished: true }).select('title slug excerpt content featuredImage category author readTime seo publishedAt createdAt updatedAt isPublished').sort({ publishedAt: -1 }).lean(),
   ]);
-  return JSON.stringify(buildManifest(products, collections, blogs));
+  return buildManifest(products, collections, blogs);
 });
 
 router.get('/manifest', async (req, res) => {
   try {
-    res.set('Cache-Control', 'no-store');
-    res.type('json').send(await manifest());
+    res.set('Cache-Control', 'no-store').set('X-Robots-Tag', 'noindex').vary('X-Snera-Prerender');
+    const data = await manifest();
+    // Content negotiation, not authentication. These are public old paths.
+    // Keep the storefront representation free of import identifiers while
+    // allowing the static build to preserve existing inbound links.
+    const full = req.get('X-Snera-Prerender') === '1';
+    const visible = path => !/^\/product\/(?:casesafe|carframe)-/i.test(path);
+    res.json(full ? data : { ...data, redirects: data.redirects.filter(r => visible(r.from)),
+      gone: data.gone.filter(visible) });
   } catch (err) {
     console.error('[seo/manifest]', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Catalogue manifest unavailable.' });
   }
 });
 

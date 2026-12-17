@@ -25,6 +25,22 @@ test('blog categories are counted together for published articles only', async t
   assert.equal(pipeline[1].$group._id, '$category');
 });
 
+test('blog filters match published posts and totals by exact tag and category, including spaces and punctuation', async t => {
+  const get = await api(t);
+  const find = t.mock.method(Blog.collection, 'find', () => ({ toArray: async () => [] }));
+  const count = t.mock.method(Blog.collection, 'countDocuments', async () => 12);
+  const res = await get('?tag=Art+%26+Gifts%20&category=Fashion+Tips&page=2&limit=9');
+  assert.equal(res.status, 200);
+  assert.deepEqual((await res.json()).pagination, { current: 2, total: 2, count: 12 });
+  const expected = { isPublished: true, category: 'Fashion Tips', tags: 'Art & Gifts' };
+  assert.deepEqual(find.mock.calls[0].arguments[0], expected);
+  assert.deepEqual(count.mock.calls[0].arguments[0], expected);
+  assert.equal((await get('?tag=Rakhi&tag=Graphic+Tee')).status, 400);
+  assert.equal((await get('?category=Fashion&category=Trending')).status, 400);
+  assert.equal(find.mock.callCount(), 1);
+  assert.equal(count.mock.callCount(), 1);
+});
+
 test('reading a published article increments views without changing the edit timestamp', async t => {
   const get = await api(t);
   const update = t.mock.method(Blog.collection, 'findOneAndUpdate', async query =>

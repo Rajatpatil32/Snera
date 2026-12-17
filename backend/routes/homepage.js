@@ -4,7 +4,7 @@ const Product = require('../models/Product');
 const Settings = require('../models/HomepageSettings');
 const auth = require('../middleware/auth');
 const { resolveSections, validateSections } = require('../services/homepageConfig');
-const { LISTING_FIELDS, listingCard } = require('../services/catalogueCards');
+const { LISTING_FIELDS, listingCard, PUBLIC_FIELDS, publicProduct } = require('../services/catalogueCards');
 const { triggerRebuild } = require('../services/rebuildHook');
 
 const IMAGE_FIELDS = 'images colorGroups.images designColors.image';
@@ -53,7 +53,7 @@ function selectedProducts(c, picks, rows) {
 router.get('/', async (req, res) => {
   try {
     const compact = req.query.view === 'card';
-    const fields = compact ? LISTING_FIELDS : undefined;
+    const fields = compact ? LISTING_FIELDS : PUBLIC_FIELDS;
     const { collections, sections, banner, bannerAlt } = await config(compact);
     const map = byId(collections);
     const enabled = sections.filter(s => s.enabled);
@@ -70,7 +70,7 @@ router.get('/', async (req, res) => {
       }
       return {
         c: compact ? { _id: c._id, name: c.name, slug: c.slug, description: c.description, image: c.image } : c,
-        products: compact ? products.map(listingCard) : products,
+        products: products.map(compact ? listingCard : publicProduct),
         count: s.count,
         featureImage: s.featureImage,
       };

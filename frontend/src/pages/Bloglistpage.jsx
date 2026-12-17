@@ -12,17 +12,23 @@ export default function BlogListPage() {
   const [pagination, setPagination] = useState({ current: 1, total: 1, count: 0 });
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const currentPage        = parseInt(searchParams.get('page')) || 1;
-  const selectedCategory   = searchParams.get('category') || '';
+  const page = Number(searchParams.get('page'));
+  const currentPage = Number.isSafeInteger(page) && page > 0 ? page : 1;
+  const selectedCategory = (searchParams.get('category') || '').trim();
+  const selectedTag = (searchParams.get('tag') || '').trim();
+  const filtered = searchParams.has('tag') || searchParams.has('category') || currentPage > 1;
+  const title = selectedTag ? `Posts tagged “${selectedTag}”` : selectedCategory || 'Fashion & Style Blog';
+  const allCount = categories.reduce((sum, item) => sum + item.count, 0);
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
     setLoading(true);
     setFailed(false);
-    let url = `/blog?page=${currentPage}&limit=9`;
-    if (selectedCategory) url += `&category=${encodeURIComponent(selectedCategory)}`;
-    API.get(url, { signal })
+    const params = new URLSearchParams({ page: currentPage, limit: 9 });
+    if (selectedCategory) params.set('category', selectedCategory);
+    if (selectedTag) params.set('tag', selectedTag);
+    API.get(`/blog?${params}`, { signal })
       .then(({ data }) => {
         if (signal.aborted) return;
         setBlogs(data.data);
@@ -36,7 +42,7 @@ export default function BlogListPage() {
       })
       .finally(() => { if (!signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [currentPage, selectedCategory]);
+  }, [currentPage, selectedCategory, selectedTag]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -46,17 +52,22 @@ export default function BlogListPage() {
     return () => controller.abort();
   }, []);
 
-  const setCategory = (cat) => setSearchParams(cat ? { category: cat, page: 1 } : {});
-  const goPage      = (p)   => setSearchParams(selectedCategory ? { category: selectedCategory, page: p } : { page: p });
+  const setCategory = (cat) => setSearchParams(cat ? { category: cat } : {});
+  const goPage = (p) => {
+    const params = new URLSearchParams(searchParams);
+    if (p === 1) params.delete('page');
+    else params.set('page', p);
+    setSearchParams(params);
+  };
 
   return (
     <>
       <Helmet>
-        <title>Fashion &amp; Style Blog | SNERA</title>
+        <title>{title} | SNERA</title>
         <meta name="description" content="Discover fashion tips, care guides, style inspiration and behind-the-scenes stories from SNERA." />
         <link rel="canonical" href="https://snera.in/blog" />
-        {(currentPage > 1 || selectedCategory) && <meta name="robots" content="noindex, follow" />}
-        {blogs.length > 0 && (
+        <meta name="robots" content={filtered ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'} />
+        {!filtered && !loading && !failed && blogs.length > 0 && (
           <script type="application/ld+json">{JSON.stringify({
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
@@ -87,9 +98,11 @@ export default function BlogListPage() {
           borderBottom: '1px solid var(--sand, #e8e3db)'
         }}>
           <p style={{ fontSize: '.66rem', letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--stone2, #999)', marginBottom: '.75rem' }}>Journal</p>
-          <h1 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(2.2rem,5vw,3.5rem)', fontWeight: 300, letterSpacing: '.04em', color: 'var(--ink, #1a1a1a)' }}>
-            Stories &amp; Style
+          <h1 style={{ fontFamily: 'var(--serif)', fontSize: 'clamp(2.2rem,5vw,3.5rem)', fontWeight: 300, letterSpacing: '.04em', color: 'var(--ink, #1a1a1a)', overflowWrap: 'anywhere' }}>
+            {title}
           </h1>
+          {selectedTag && selectedCategory && <p>{selectedCategory}</p>}
+          {filtered && <Link to="/blog" style={{ display: 'inline-block', marginTop: '1rem', color: 'inherit' }}>View all posts</Link>}
         </div>
 
         <div style={{ display: 'flex', maxWidth: 1280, margin: '0 auto', padding: 'clamp(1.25rem,4vw,3rem)' }}>
@@ -101,10 +114,10 @@ export default function BlogListPage() {
               style={{
                 display: 'block', width: '100%', textAlign: 'left', padding: '.4rem 0',
                 fontSize: '.7rem', letterSpacing: '.1em', textTransform: 'uppercase',
-                color: !selectedCategory ? 'var(--ink)' : 'var(--stone2,#999)',
-                background: 'none', border: 'none', cursor: 'pointer', borderBottom: !selectedCategory ? '1px solid var(--ink)' : '1px solid transparent'
+                color: !selectedCategory && !selectedTag ? 'var(--ink)' : 'var(--stone2,#999)',
+                background: 'none', border: 'none', cursor: 'pointer', borderBottom: !selectedCategory && !selectedTag ? '1px solid var(--ink)' : '1px solid transparent'
               }}
-            >All Posts ({pagination.count})</button>
+            >All Posts{categories.length > 0 && ` (${allCount})`}</button>
             {categories.map(cat => (
               <button key={cat.name}
                 onClick={() => setCategory(cat.name)}
@@ -120,19 +133,18 @@ export default function BlogListPage() {
           </aside>
 
           {/* Main */}
-          <main style={{ flex: 1 }}>
+          <main style={{ flex: 1, minWidth: 0 }}>
             {loading ? (
               <div className="page-loader"><SneraLoader label="Loading…" compact/></div>
             ) : failed ? (
               <p role="alert">Could not load posts. Please try again.</p>
             ) : blogs.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '4rem' }}>
-                <p style={{ color: 'var(--stone2,#999)', marginBottom: '1rem' }}>No posts found.</p>
-                <button onClick={() => setCategory('')} style={{ fontSize: '.7rem', letterSpacing: '.12em', textTransform: 'uppercase', background: 'none', border: 'none', cursor: 'pointer', borderBottom: '1px solid var(--ink)' }}>View all posts</button>
+                <p style={{ color: 'var(--stone2,#999)', marginBottom: '1rem' }}>{filtered ? 'No posts match this selection.' : 'No posts have been published yet.'}</p>
               </div>
             ) : (
               <>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(280px,1fr))', gap: '2rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(280px,100%),1fr))', gap: '2rem' }}>
                   {blogs.map((blog, index) => (
                     <article key={blog._id} style={{ borderBottom: '1px solid var(--sand,#e8e3db)', paddingBottom: '1.5rem' }}>
                       <Link to={`/blog/${blog.slug}`}>

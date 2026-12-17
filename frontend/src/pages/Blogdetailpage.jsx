@@ -1,6 +1,6 @@
 import SneraLoader from "../components/SneraLoader";
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import API from '../utils/api';
 import { getImageUrl } from '../utils/api';
@@ -8,6 +8,7 @@ import { breadcrumbSchema } from '../hooks/useseo';
 
 export default function BlogDetailPage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const [blog, setBlog]           = useState(null);
   const [related, setRelated]     = useState([]);
   const [failed, setFailed] = useState(false);
@@ -54,6 +55,8 @@ export default function BlogDetailPage() {
   );
 
   const seo = blog.seo || {};
+  const tags = [...new Set((Array.isArray(blog.tags) ? blog.tags : [])
+    .filter(tag => typeof tag === 'string' && tag.trim()).map(tag => tag.trim()))];
   const self = `https://snera.in/blog/${blog.slug}`;
   const image = getImageUrl(seo.ogImage || blog.featuredImage) || 'https://snera.in/images/og-share.jpg';
   const trail = breadcrumbSchema([{ name: 'Home', url: '/' }, { name: 'Blog', url: '/blog' }, { name: blog.title, url: self }]);
@@ -119,15 +122,16 @@ export default function BlogDetailPage() {
             />
 
             {/* Tags */}
-            {blog.tags?.length > 0 && (
+            {tags.length > 0 && (
               <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--sand,#e8e3db)' }}>
-                {blog.tags.map(tag => (
-                  <Link key={tag} to={`/blog?tag=${tag}`} style={{
+                {tags.map(tag => (
+                  <button type="button" key={tag} aria-label={`Filter posts by ${tag}`}
+                    onClick={() => navigate(`/blog?tag=${encodeURIComponent(tag)}`)} style={{
                     display: 'inline-block', marginRight: '.5rem', marginBottom: '.5rem',
                     padding: '.25rem .75rem', border: '1px solid var(--sand,#e8e3db)',
                     fontSize: '.62rem', letterSpacing: '.12em', textTransform: 'uppercase',
-                    color: 'var(--stone2,#999)', textDecoration: 'none'
-                  }}>#{tag}</Link>
+                    color: 'var(--ink,#222)', background: 'none', cursor: 'pointer', overflowWrap: 'anywhere'
+                  }}>#{tag}</button>
                 ))}
               </div>
             )}

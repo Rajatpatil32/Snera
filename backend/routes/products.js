@@ -1,4 +1,6 @@
-const { CARD_FIELDS, card, listingCard } = require('../services/catalogueCards');
+const { CARD_FIELDS, card, listingCard, PUBLIC_FIELDS, publicProduct } = require('../services/catalogueCards');
+const { validateProductUrl, validateProductFields } = require('../services/productUrls');
+const { previousProductSlugs } = require('../services/establishedUrls');
 const router  = require('express').Router();
 const slugify = require('slugify');
 const Product = require('../models/Product');
@@ -123,10 +125,10 @@ router.get('/', async (req, res) => {
     const pageSize = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
     const skip = (pageNum - 1) * pageSize;
     const [products, total] = await Promise.all([
-      Product.find(filter).select(req.query.view === 'card' ? CARD_FIELDS : undefined).sort({ createdAt: -1, _id: 1 }).skip(skip).limit(pageSize).lean(),
+      Product.find(filter).select(req.query.view === 'card' ? CARD_FIELDS : PUBLIC_FIELDS).sort({ createdAt: -1, _id: 1 }).skip(skip).limit(pageSize).lean(),
       Product.countDocuments(filter),
     ]);
-    res.json({ products: req.query.view === 'card' ? products.map(card) : products, total, page: pageNum, pages: Math.ceil(total / pageSize) });
+    res.json({ products: products.map(req.query.view === 'card' ? card : publicProduct), total, page: pageNum, pages: Math.ceil(total / pageSize) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -171,7 +173,7 @@ async function withSeoMeta(product) {
     activeSlugSet(product),
     relatedCards(product),
   ]);
-  const obj = product.toObject();
+  const obj = publicProduct(product.toObject());
   obj.seoMeta = buildProductSeo(obj, { collection, activeSlugs });
   obj.relatedProducts = recommendations;
   return obj;
@@ -183,8 +185,13 @@ async function withSeoMeta(product) {
 router.get('/:slug', async (req, res) => {
   try {
     const { slug } = req.params;
-    let product = await Product.findOne({ slug, isActive: true });
-    if (!product) product = await Product.findOne({ slugHistory: slug, isActive: true });
+    const lookup = filter => Product.findOne({ ...filter, isActive: true }).select(PUBLIC_FIELDS);
+    let product = await lookup({ slug });
+    if (!product) product = await lookup({ slugHistory: slug });
+    if (!product && Object.hasOwn(previousProductSlugs, slug)) {
+      const target = previousProductSlugs[slug];
+      product = await lookup({ $or: [{ slug: target }, { slugHistory: target }] });
+    }
     if (!product) return res.status(404).json({ error: 'Product not found' });
     res.json(await withSeoMeta(product));
   } catch (err) {
@@ -194,14 +201,24 @@ router.get('/:slug', async (req, res) => {
 
 // ─── ADMIN ────────────────────────────────────────────────────────────────────
 
+async function availableSlug(name, custom) {
+  const base = toSlug(custom) || slugify(name, { lower: true, strict: true });
+  validateProductUrl(custom || name, base);
+  let slug = base;
+  let n = 1;
+  while (Object.hasOwn(previousProductSlugs, slug) || await Product.exists({ $or: [{ slug }, { slugHistory: slug }] })) {
+    slug = base + '-' + n++;
+  }
+  return slug;
+}
+
 // POST /api/products — create
 router.post('/', auth, async (req, res) => {
   try {
     const { name } = req.body;
     // Admin may type a custom URL slug; otherwise it is generated from the name.
-    const base = toSlug(req.body.slug) || slugify(name, { lower: true, strict: true });
-    let slug = base; let n = 1;
-    while (await Product.exists({ $or: [{slug}, {slugHistory: slug}] })) slug = `${base}-${n++}`;
+    validateProductFields(req.body);
+    const slug = await availableSlug(name, req.body.slug);
     const product = await Product.create({ ...req.body, slug, slugHistory: [] });
     await bakeDesignColors(product);   // 🎨 compose design onto each selected mockup
     onProductCreated(product);   // 🔁 auto-sync to Google Merchant
@@ -216,19 +233,30 @@ router.put('/:id', auth, async (req, res) => {
   try {
     const update = { ...req.body };
     ['_id', '__v', 'createdAt', 'updatedAt', 'slugHistory', 'seoMeta'].forEach(k => delete update[k]);
+    validateProductFields(update);
 
     // Slug edit: keep the old slug so its URL can 301 to the new one, and never create duplicates.
-    if ('slug' in update) {
-      const existing = await Product.findById(req.params.id).select('slug slugHistory');
+    if ('slug' in update || update.isActive) {
+      const existing = await Product.findById(req.params.id)
+        .select('slug slugHistory isActive images designUrl colorGroups.images designColors.image seo').lean();
       if (!existing) return res.status(404).json({ error: 'Product not found' });
       const next = toSlug(update.slug);
       if (!next || next === existing.slug) {
         delete update.slug;
       } else {
+        validateProductUrl(update.slug, next);
+        if (Object.hasOwn(previousProductSlugs, next)) return res.status(409).json({ error: 'This slug is reserved for an old product link.' });
         const clash = await Product.exists({ $or: [{slug: next}, {slugHistory: next}], _id: { $ne: existing._id } });
         if (clash) return res.status(409).json({ error: `The URL slug "${next}" is already used by another product` });
         update.slug = next;
         update.slugHistory = [...new Set([...(existing.slugHistory || []), existing.slug])].filter(s => s !== next);
+      }
+      // The quick Publish button sends only isActive. Recheck stored URLs
+      // before bringing an archived import back into the public catalogue.
+      if (update.isActive && !existing.isActive) {
+        const slug = update.slug || existing.slug;
+        validateProductUrl(slug, slug);
+        validateProductFields({ ...existing, ...update });
       }
     }
 
@@ -287,9 +315,9 @@ router.post('/admin/bulk-import', auth, async (req, res) => {
     const results = [];
     for (const p of products) {
       try {
-        const base = slugify(p.name, { lower: true, strict: true });
-        let slug = base; let n = 1;
-        while (await Product.exists({ $or: [{slug}, {slugHistory: slug}] })) slug = `${base}-${n++}`;
+        const canonicalUrl = p['seo.canonicalurl'] || p.seo_canonicalurl || '';
+        validateProductFields({ seo: { canonicalUrl } });
+        const slug = await availableSlug(p.name);
 
         const created = await Product.create({
           name:             p.name,
@@ -325,7 +353,7 @@ router.post('/admin/bulk-import', auth, async (req, res) => {
             keywords:        p['seo.keywords']         ? String(p['seo.keywords']).split(',').map(k => k.trim()).filter(Boolean) : [],
             ogTitle:         p['seo.ogtitle']          || p.seo_ogtitle         || '',
             ogDescription:   p['seo.ogdescription']    || p.seo_ogdescription   || '',
-            canonicalUrl:    p['seo.canonicalurl']     || p.seo_canonicalurl    || '',
+            canonicalUrl,
             noIndex:         String(p['seo.noindex'] || p.seo_noindex || 'false').toLowerCase() === 'true',
           },
         });

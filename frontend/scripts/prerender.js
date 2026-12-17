@@ -52,7 +52,8 @@ async function fetchManifest(base) {
   let lastErr;
   for (let attempt = 1; attempt <= 4; attempt += 1) {
     try {
-      const res = await fetch(`${base}/seo/manifest`, { signal: AbortSignal.timeout(70000), headers: { Accept: 'application/json' } });
+      const res = await fetch(`${base}/seo/manifest`, { signal: AbortSignal.timeout(70000),
+        headers: { Accept: 'application/json', 'X-Snera-Prerender': '1' } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await res.json();
     } catch (err) {
@@ -92,9 +93,11 @@ function prepareShell(shell) {
 
 function inject(shell, page) {
   const html = shell.replace('</head>', () => `    ${markTags(page.head)}\n      <noscript><style>#boot-loader{display:none!important}</style></noscript>\n  </head>`);
-  // Snapshot sits beside the boot loader (a fixed white overlay), so visitors see no unstyled
-  // flash; React replaces everything inside #root on mount. Visitors with JS disabled see the
-  // snapshot because the noscript style hides the loader.
+  // A slow or failed script should never obscure a real product with a
+  // full-screen loader. The React app can adopt this same article on boot.
+  if (page.path.startsWith('/product/')) {
+    return html.replace(LOADER, () => '<div id="root"><div class="snera-product-preview">' + page.body + '</div>');
+  }
   return html.replace(LOADER, (m) => m + page.body);
 }
 
@@ -266,6 +269,42 @@ function writeHtaccess(manifest) {
   log(`.htaccess: ${manifest.redirects.length} × 301, ${manifest.gone.length} × 410`);
 }
 
+// Nginx serves `$uri.html` when an exact server redirect is absent. An
+// immediate refresh also works with scripting disabled, without a second
+// copy of the product. Existing server-side 301s take precedence.
+function writeRedirectPages(manifest) {
+  for (const { from, to } of manifest.redirects) {
+    if (/^\/product\/(?:casesafe|carframe)-/i.test(from)) continue;
+    // validateRedirects has checked both paths and the destination page.
+    const file = outFile(from);
+    const canonical = new URL(to, manifest.siteUrl).href;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '<!doctype html><html lang="en-IN"><head><meta charset="utf-8">' +
+      '<title>Product moved | SNERA</title><link rel="canonical" href="' + xmlEscape(canonical) + '">' +
+      '<script>if(location.search||location.hash)location.replace(' + JSON.stringify(to) + '+location.search+location.hash)</script>' +
+      '<meta http-equiv="refresh" content="0;url=' + to + '"></head><body>' +
+      '<p>This product has moved. <a href="' + to + '">View product on SNERA</a></p></body></html>');
+  }
+}
+
+function checkStoreUrls(base, manifest) {
+  const site = 'https://snera.in';
+  if (base !== 'https://api.snera.in/api' && manifest.siteUrl !== site &&
+      process.env.REACT_APP_API_URL !== 'https://api.snera.in/api') return;
+  if (manifest.siteUrl !== site) throw Error('Unexpected public store origin');
+  for (const page of manifest.pages) {
+    if (/^\/product\/(?:casesafe|carframe)-/i.test(page.path) ||
+        /casesafe(?:\.in|[-/])|cdn\.shopify\.com|netraa\.co\.in|onrender\.com/i.test(page.head + page.body)) {
+      throw Error('Unexpected old supplier reference on ' + page.path);
+    }
+    for (const image of page.images || []) {
+      if (!/^https:\/\/(?:(?:cdn|api|www)\.)?snera\.in\//i.test(image)) {
+        throw Error('Unexpected image origin on ' + page.path);
+      }
+    }
+  }
+}
+
 (async () => {
   if (String(process.env.PRERENDER_SKIP).toLowerCase() === 'true') return STRICT ? bail('PRERENDER_SKIP conflicts with strict build') : log('skipped (PRERENDER_SKIP=true)');
   if (!fs.existsSync(path.join(BUILD, 'index.html'))) return bail('build/index.html not found — run `npm run build` first');
@@ -291,6 +330,8 @@ function writeHtaccess(manifest) {
   const custom = customPages(renderer);
   const customPaths = new Set(custom.map((c) => c.path));
   manifest.pages = [...manifest.pages.filter((p) => !customPaths.has(p.path)), ...custom];
+  checkStoreUrls(base, manifest);
+  if (renderer?.attachProductAliases) manifest = renderer.attachProductAliases(manifest);
 
   const paths = new Set();
   for (const page of manifest.pages) {
@@ -315,6 +356,7 @@ function writeHtaccess(manifest) {
     n += 1;
   }
   writeHtaccess(manifest);
+  writeRedirectPages(manifest);
   writeSitemap(manifest.siteUrl, manifest.pages);
   log(`✓ wrote ${n} pre-rendered pages (${manifest.pages.filter((p) => p.path.startsWith('/product/')).length} products)`);
 })().catch((err) => bail(err.stack || err.message));

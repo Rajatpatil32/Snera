@@ -1,6 +1,6 @@
 import SneraLoader from '../components/SneraLoader';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import API from '../utils/api';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
@@ -9,9 +9,21 @@ import { useReveal } from '../hooks/useReveal';
 
 const GENDERS = ['All', 'Men', 'Women', 'Unisex'];
 const SITE = 'https://snera.in';
+// A legacy search template was crawled literally, sometimes encoded twice.
+const templateQuery = /^(?:\{search_term_string\}|%7Bsearch_term_string%7D)$/i;
 
 export default function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { hash, state } = useLocation();
+  if (searchParams.getAll('q').some(value => templateQuery.test(value.trim()))) {
+    const clean = new URLSearchParams([...searchParams].filter(([key, value]) =>
+      key !== 'q' || !templateQuery.test(value.trim())));
+    return <Navigate replace to={{ pathname: '/shop', search: clean.toString(), hash }} state={state}/>;
+  }
+  return <ShopCatalogue searchParams={searchParams} setSearchParams={setSearchParams}/>;
+}
+
+function ShopCatalogue({ searchParams, setSearchParams }) {
   const request = useRef(null);
   const [error,setError]=useState(false);
   const [products, setProducts] = useState([]);
