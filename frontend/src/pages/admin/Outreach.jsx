@@ -31,7 +31,7 @@ function Editor({r,products,run,busy}){
  if(blocked(r)) return <p>Contact blocked. No outreach or reminders.</p>;
  return <>
  <p>{r.phone} {r.email} · {r.proposal?<a href={r.source} target="_blank" rel="noreferrer">Check listing ↗</a>:r.source}</p>
- <p>{r.interest}</p>{r.latest&&<p>Latest enquiry · {r.latest}</p>}
+ <p>{r.segment? r.segment+" · ":""}{r.interest}</p>{r.latest&&<p>Latest enquiry · {r.latest}</p>}
  <form className="gr-row" onSubmit={e=>{e.preventDefault();run(r,Object.fromEntries(new FormData(e.currentTarget)))}}>
  <label>Stage<select name="stage" defaultValue={r.stage}>{['New','Contacted','Interested','Quoted','Closed','Do not contact'].map(x=><option key={x}>{x}</option>)}</select></label>
  <label>Follow up (IST)<input type="date" name="due" defaultValue={r.due}/></label>
@@ -76,9 +76,12 @@ export default function Outreach(){
    }catch(e){warn(e.response?.data?.error||'Could not save. Refresh and try again.')}finally{wait(false)}
  }
  const {rows,products,discovery}=data;
+ const [segment,setSegment]=useState('');
+ const coverage=new Map();
+ for(const p of products)for(const name of p.collections||[])coverage.set(name,(coverage.get(name)||0)+1);
  const [review,setReview]=useState(false);
  const pending=r=>r.proposal&&!r.approvedAt&&r.stage==='New';
- const visible=rows.filter(r=>(!review||pending(r))&&(!only||due(r))&&[r.name,r.phone,r.email,r.stage,r.interest].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(!!due(b))-Number(!!due(a)));
+ const visible=rows.filter(r=>(!segment||r.segment===segment)&&(!review||pending(r))&&(!only||due(r))&&[r.name,r.phone,r.email,r.stage,r.interest,r.segment].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(!!due(b))-Number(!!due(a)));
  const stats=new Map();
  rows.forEach(r=>{const source=r.proposal?"Directory":r.source.startsWith('http')?'Public research':r.source;const x=stats.get(source)||{count:0,paid:0};x.count++;if(r.net)x.paid++;stats.set(source,x)});
  return <section className="gr-box outreach">
@@ -88,9 +91,15 @@ export default function Outreach(){
  {[...stats].sort((a,b)=>b[1].paid-a[1].paid).map(([s,x])=><small key={s}>{s} · {x.paid} linked sales / {x.count} contacts　</small>)}
  <article>
  <h3>Daily discovery</h3>
+ <p>{products.length} eligible products · {coverage.size} groups. Products can appear in multiple groups. New drafts favour groups with fewer previous matches.</p>
+ <label>Filter by collection or category
+ <select value={segment} onChange={e=>{setSegment(e.target.value);select('')}}>
+ <option value="">All collections</option>
+ {[...coverage].map(([name,n])=><option key={name} value={name}>{name} · {n} products · {rows.filter(r=>pending(r)&&r.segment===name).length} pending</option>)}
+ </select></label>
  <p>From 9 AM IST · up to 10 new businesses per day · rotating Indian cities</p>
  <p>{discovery?discovery.day+' · '+discovery.city+' · '+(discovery.status==='complete'?discovery.count+' added':discovery.status==='retry'?'Search unavailable. Retrying in an hour.':'Searching…'):'Waiting for the first scheduled search.'}</p>
- <button aria-pressed={review} onClick={()=>{setReview(!review);filter(false);search('');select('')}}>Review new drafts ({rows.filter(pending).length})</button>
+ <button aria-pressed={review} onClick={()=>{setReview(!review);filter(false);search('');select('')}}>Review new drafts ({rows.filter(r=>pending(r)&&(!segment||r.segment===segment)).length})</button>
  <p><small>Public listings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors (ODbL)</a>. Drafts are local suggestions. No messages are sent automatically.</small></p>
  </article>
  <details><summary>More prospects in Indore</summary>
@@ -104,7 +113,7 @@ export default function Outreach(){
  <button aria-pressed={only} onClick={()=>filter(!only)}>Due today or earlier</button><button disabled={busy} onClick={()=>{select('');load()}}>Refresh</button></div>
  {error&&<p role="alert">{error}</p>}
  {!busy&&!visible.length&&<p>No matching contacts. New website enquiries with a phone number appear here.</p>}
- {visible.map(r=><article key={r._id}><button aria-expanded={focus===r._id} onClick={()=>select(focus===r._id?'':r._id)}>{r.name} · {r.city?r.city+' · ':''}{pending(r)?'Review draft':r.stage} {r.due&&' · '+r.due} {r.net?money(r.net):''}</button>
+ {visible.map(r=><article key={r._id}><button aria-expanded={focus===r._id} onClick={()=>select(focus===r._id?'':r._id)}>{r.name} · {r.city?r.city+' · ':''}{pending(r)?'Review draft':r.stage} {r.segment&&' · '+r.segment} {r.due&&' · '+r.due} {r.net?money(r.net):''}</button>
  {focus===r._id&&<Editor r={r} products={products} run={run} busy={busy}/>}</article>)}
  </section>
 }

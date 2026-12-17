@@ -36,6 +36,7 @@ test('one daily discovery batch, duplicate suppression, failure retry and approv
  t.after(async()=>db.disconnect());
  process.env.GROWTH_ENABLED='true';
  const {discover}=deps('./services/growth/discovery');
+ await deps('./models/Product').collection.insertOne({name:'Photo mug',slug:'photo-mug',price:200,category:'Gifts',isActive:true});
  const day=new Date('2026-12-17T05:00Z');
  const items=Array.from({length:14},(_,i)=>({type:'node',id:i+1,tags:{name:'Fixture '+i,amenity:'cafe',email:'cafe'+i+'@example.org'}}));
  let calls=0;
@@ -50,4 +51,20 @@ test('one daily discovery batch, duplicate suppression, failure retry and approv
  assert.equal((await crm.list()).discovery.status,'retry');
  await discover(new Date(+day+86400000+3700000),lookup);
  assert.equal((await crm.list()).rows.length,14);
+});
+
+test('catalogue rotation across collections, individual items and specialised audiences',()=>{
+ const {rotation}=deps('./services/growth/targeting');
+ const plan=rotation(['Phone Cases & Accessories','Phone Cases & Accessories','Anime','3D Car Frames','New range'].map((name,i)=>({collections:[name],name,slug:'product-'+i})),[]);
+ const rows=['mobile_phone','electronics','books','car','department_store'].map(category=>({category,name:'Test',city:'Indore'}));
+ const results=[];
+ while(rows.length){
+  const lead=plan.choose(rows);
+  assert.ok(lead.proposal.includes('/product/'+lead.productSlug));
+  plan.record(lead);
+  results.push(lead);
+ }
+ assert.equal(new Set(results.slice(0,4).map(x=>x.segment)).size,4);
+ assert.equal(new Set(results.map(x=>x.productSlug)).size,5);
+ assert.equal(results.find(r=>r.category==='car').segment,'3D Car Frames');
 });
