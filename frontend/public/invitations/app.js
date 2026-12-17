@@ -18,7 +18,7 @@ const translations={English:{invite:'YOU ARE CORDIALLY INVITED',date:'SAVE THE D
 function tr(lang){return translations[lang]||translations.English}
 const esc=(x)=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const formatDate=(d)=>{if(!d)return 'Date to be announced'; const n=new Date(d+'T12:00:00');return isNaN(n)?d:n.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}
-const imagePath=(art)=>'assets/'+art+'.webp'+(art.startsWith('pose')?'?v=solid6':art.startsWith('story')?'?v=2':'');
+const imagePath=(art)=>'assets/'+art+'.webp'+(art.startsWith('pose')?'?v=clear7':art.startsWith('story')?'?v=2':'');
 const findTemplate=id=>templates.find(t=>t.id===id)||templates[0]||{id:'royal-vows',name:'Royal Vows',category:'Wedding',art:'royal',style:'Classic',language:'English',names:'Your celebration',bg:'#672936',txt:'#fff3d5'};
 function readProjects(){return window.InviteCommerce?.projects||[]}
 function writeProjects(){return false}
