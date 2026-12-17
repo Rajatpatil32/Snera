@@ -532,7 +532,7 @@ export default function CheckoutPage() {
           <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 'clamp(1.8rem,3vw,2.5rem)', marginBottom: '2.5rem' }}>Checkout</h1>
 
           <form onSubmit={handleSubmit}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 420px', gap: '3rem', alignItems: 'start' }}>
+            <div className="checkout-columns" style={{ display: 'grid', gridTemplateColumns: '1fr 420px', gap: '3rem', alignItems: 'start' }}>
 
               {/* ── LEFT ── */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
@@ -540,7 +540,7 @@ export default function CheckoutPage() {
                 {/* Contact */}
                 <div>
                   <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: '1.4rem', marginBottom: '1.25rem', paddingBottom: '.75rem', borderBottom: '1px solid var(--sand)' }}>Contact</h2>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="checkout-fields" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div style={{ gridColumn: '1 / -1' }}>
                       <Field label="Full Name" name="name" value={form.name} onChange={setField} required placeholder="Aarav Shah" error={errors.name}/>
                     </div>
@@ -552,7 +552,7 @@ export default function CheckoutPage() {
                 {/* Shipping address */}
                 <div>
                   <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: '1.4rem', marginBottom: '1.25rem', paddingBottom: '.75rem', borderBottom: '1px solid var(--sand)' }}>Shipping Address</h2>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="checkout-fields" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div style={{ gridColumn: '1 / -1' }}>
                       <Field label="Address Line 1" name="line1" value={form.line1} onChange={setField} required placeholder="Flat / House / Building" error={errors.line1}/>
                     </div>
@@ -753,8 +753,8 @@ export default function CheckoutPage() {
 
       <style>{`
         @media(max-width:900px){
-          form>div{grid-template-columns:1fr!important}
-          form>div>div:last-child{position:relative!important;top:0!important}
+          .checkout-columns{grid-template-columns:minmax(0,1fr)!important}
+          .checkout-columns>div:last-child{position:relative!important;top:0!important}
         }
         @media(max-width:480px){
           .meas-grid{grid-template-columns:repeat(2,1fr)!important}

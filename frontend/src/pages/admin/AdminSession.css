@@ -105,3 +105,39 @@
   }
   .admin-shell .admin-logout { grid-column: 1/-1; }
 }
+
+.device-tools {
+  grid-column: 1/-1;
+  margin: .75rem;
+  padding: .75rem;
+  display: grid;
+  gap: .45rem;
+  border: 1px solid #ffffff38;
+  border-radius: .65rem;
+  color: #eaf2ec;
+}
+.device-tools button {
+  color: inherit;
+  background: #ffffff12;
+  border: 1px solid #ffffff30;
+  border-radius: .4rem;
+  min-height: 44px;
+  font-size: .83rem;
+}
+.device-tools button:hover { background: #ffffff26; }
+.device-tools small { font-size: .75rem; line-height: 1.45; }
+@media (display-mode: standalone) { .install-admin { display: none; } }
+@media (max-width: 768px) {
+  .admin-layout.admin-shell .admin-sidebar {
+    position: sticky;
+    top: 0;
+    height: auto;
+    max-height: 88dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 50;
+    padding-top: max(.6rem, env(safe-area-inset-top));
+  }
+  .device-tools { grid-template-columns: repeat(2, minmax(0,1fr)); margin: .4rem 0; }
+  .device-tools small { grid-column: 1/-1; }
+}

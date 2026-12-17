@@ -1,3 +1,4 @@
+const { notify } = require('../services/adminAlerts');
 /**
  * enquiries.js — homepage "Tell us what you need" form.
  *
@@ -46,6 +47,7 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'Please type your message' });
   }
 
+  notify('enquiry');
   sendEnquiryNotification(enquiry).catch(() => {});                 // never block or fail the customer
   res.json({ ok: true });
 });

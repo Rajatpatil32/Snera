@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import API, { ADMIN_TOKEN_KEY } from '../../utils/api';
 import './AdminSession.css';
+import DeviceTools, { disableAlerts } from './DeviceTools';
 
 const NAV_ITEMS = [
   {to:"/admin/homepage",label:"Homepage & Banner",icon:<rect x="3" y="3" width="18" height="18" rx="2"/>},
@@ -72,6 +73,7 @@ export default function AdminLayout() {
   }, [attempt]);
 
   function logout() {
+    if (navigator.serviceWorker) disableAlerts().catch(() => {});
     localStorage.removeItem(ADMIN_TOKEN_KEY);
     setSession('signedOut');
   }
@@ -127,6 +129,7 @@ export default function AdminLayout() {
               {item.label}
             </NavLink>
           ))}
+          <DeviceTools/>
           <button type="button" onClick={logout} className="admin-logout">
             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>

@@ -1,3 +1,4 @@
+const { notify } = require('../services/adminAlerts');
 const router  = require('express').Router();
 const Order   = require('../models/Order');
 const Product = require('../models/Product');
@@ -90,6 +91,7 @@ router.post('/payment/verify', async (req, res) => {
       if(current?.payment?.status==='paid' && current.payment.razorpayPaymentId===razorpayPaymentId) return res.json({success:true,order:current});
       return res.status(409).json({error:'Order state changed'});
     }
+    notify('paid');
     sendOrderConfirmation(order).catch(console.error);
     res.json({ success: true, order });
   } catch (err) {
@@ -204,6 +206,7 @@ router.post('/', async (req, res) => {
     });
 
 
+    notify('order');
     // Only COD gets confirmation email immediately
     // WhatsApp → admin manually confirms → email sent from admin panel
     // Razorpay → email sent after payment/verify succeeds
@@ -338,7 +341,7 @@ router.patch('/:id', auth, async (req, res) => {
     return res.status(400).json({ error: 'Check the order fields and try again.' });
   }
   try {
-    const prev = await Order.findById(req.params.id).select('status payment.method updatedAt').lean();
+    const prev = await Order.findById(req.params.id).select('status payment.method payment.status updatedAt').lean();
     if (!prev) return res.status(404).json({ error: 'Order not found' });
     // Include the version the admin actually saw. Old clients still get a
     // compare-and-set on the read above, including the notification transition.
@@ -346,6 +349,8 @@ router.patch('/:id', auth, async (req, res) => {
       updatedAt: expectedUpdatedAt ? new Date(expectedUpdatedAt) : (prev.updatedAt ?? null) };
     const order = await Order.findOneAndUpdate(filter, { $set: update }, { returnDocument: 'after', runValidators: true });
     if (!order) return res.status(409).json({ error: 'Order changed. Reload before saving.' });
+    if (order.status === 'cancelled' && prev.status !== order.status) notify('cancelled');
+    if (order.payment?.status !== prev.payment?.status && ['paid','refunded'].includes(order.payment?.status)) notify(order.payment.status);
     if (status === 'shipped' && prev.status !== 'shipped' && order.trackingId) {
       sendShippingNotification(order).catch(console.error);
     }

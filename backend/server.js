@@ -63,6 +63,7 @@ app.use('/api/orders', requestLimit({limit:90}));
 app.use('/api/enquiries', requestLimit({limit:20}));
 // ─── Routes ───────────────────────────────────────────────────────────────────
 app.use('/api/homepage', require('./routes/homepage'));
+app.use('/api/admin/alerts', requestLimit({limit:30}), require('./routes/adminAlerts'));
 app.use('/api/admin/growth', require('./routes/adminGrowth'));
 app.use('/api/admin/mail', require('./routes/adminMail'));
 app.use('/api/auth',     require('./routes/auth'));

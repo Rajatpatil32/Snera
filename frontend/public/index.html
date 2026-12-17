@@ -63,7 +63,12 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.json" />
+    <script>
+      const manifest = document.createElement('link');
+      manifest.rel = 'manifest';
+      manifest.href = (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) ? '/admin-manifest.json' : '/manifest.json';
+      document.head.appendChild(manifest);
+    </script>
 
     <!-- Site-wide identities remain in the document during client-side navigation. -->
     <script type="application/ld+json">
