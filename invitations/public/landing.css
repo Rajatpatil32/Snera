@@ -119,3 +119,8 @@
  .editor-sidebar .field-row{grid-template-columns:minmax(0,1fr)}
  .editor-sidebar .field-row>*,.editor-sidebar .field-row input{min-width:0}
 }
+
+#occasionToggle{display:inline-flex;align-items:center;gap:.35em}
+#occasionToggle svg{flex:none}
+#occasionToggle[aria-expanded=true] svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:no-preference){#occasionToggle svg{transition:transform .16s ease}}

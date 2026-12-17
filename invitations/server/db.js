@@ -18,7 +18,7 @@ async function initialize(db){
  ['reset_tokens',{expiresAt:1},{expireAfterSeconds:0}],['templates',{id:1},{unique:true}],['templates',{active:1,category:1},{}],
  ['projects',{ownerId:1,updatedAt:-1},{}],['orders',{ownerId:1,createdAt:-1},{}],
  ['orders',{gatewayOrderId:1},{unique:true,partialFilterExpression:{gatewayOrderId:{$type:'string'}}}],['orders',{gatewayPaymentId:1},{unique:true,partialFilterExpression:{gatewayPaymentId:{$type:'string'}}}],
- ['orders',{renderStatus:1,nextRunAt:1,leaseUntil:1},{}],['orders',{ownerId:1,requestKey:1},{unique:true,partialFilterExpression:{requestKey:{$type:'string'}}}],
+ ['orders',{noticeStatus:1,noticeDue:1},{sparse:true}],['orders',{renderStatus:1,nextRunAt:1,leaseUntil:1},{}],['orders',{ownerId:1,requestKey:1},{unique:true,partialFilterExpression:{requestKey:{$type:'string'}}}],
  ['subscriptions',{ownerId:1,createdAt:-1},{}],['subscriptions',{gatewaySubscriptionId:1},{unique:true,partialFilterExpression:{gatewaySubscriptionId:{$type:'string'}}}],
  ['subscriptions',{ownerId:1,open:1},{unique:true,partialFilterExpression:{open:true}}],
  ['webhooks',{status:1,nextRunAt:1},{}],['quotas',{expiresAt:1},{expireAfterSeconds:0}],['audit',{createdAt:-1},{}]
