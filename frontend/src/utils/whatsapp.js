@@ -1,11 +1,17 @@
-// WhatsApp helper — used by the site-wide "Tell us what you need" chat.
-export const WA_NUMBER = '919826992021';
+// Shared by chat, custom orders, checkout, contact and footer links.
+export const WA_LABEL = '+91 83700 60350';
+export const WA_NUMBER = WA_LABEL.replace(/\D/g, '');
+
+export function whatsAppLink(text = '') {
+  const url = `https://wa.me/${WA_NUMBER}`;
+  return text ? `${url}?text=${encodeURIComponent(text)}` : url;
+}
 
 /** wa.me link with the visitor's message pre-filled. `page` (e.g. "/product/x") tells the team where it came from. */
-export function buildWhatsAppUrl(message = '', page = '', number = WA_NUMBER) {
+export function buildWhatsAppUrl(message = '', page = '') {
   const text = String(message).trim().slice(0, 1000);
   const lines = ['Hi SNERA!'];
   if (text) lines.push(text);
   lines.push(`(Sent from snera.in${page && page !== '/' ? page : ''})`);
-  return `https://wa.me/${number}?text=${encodeURIComponent(lines.join('\n'))}`;
+  return whatsAppLink(lines.join('\n'));
 }

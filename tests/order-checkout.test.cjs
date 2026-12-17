@@ -61,6 +61,7 @@ test('checkout waits for the actual SDK, retries on error and passes the server 
     'react-router-dom': { useNavigate: () => () => {}, Link: 'a' },
     '../utils/api': { __esModule: true, default: api, fmt: String },
     '../utils/growth': { ...growth, storefrontConfig: () => api.get('/config') },
+    '../utils/whatsapp': component('utils/whatsapp.js'),
     '../utils/giftItems': { isGiftItem: () => false },
     '../context/CartContext': { useCart: () => ({ items: [item], total: 1000, toast: () => {} }) },
     '../components/ApprovedCatalogue': { useCollections: () => [] },

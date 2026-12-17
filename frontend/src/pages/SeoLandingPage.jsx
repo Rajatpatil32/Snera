@@ -4,10 +4,10 @@ import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
 import NotFoundPage from './NotFoundPage';
 import { SEO_PAGES, SEO_GROUPS } from '../data/seoPages';
+import { whatsAppLink } from '../utils/whatsapp';
 import { trackGrowth } from '../utils/growth';
 
 const SITE = 'https://snera.in';
-const WA_NUMBER = '919826992021';
 
 // FAQs that are true for every page (match the site FAQ / Shipping Policy)
 const SHARED_FAQS = [
@@ -55,7 +55,6 @@ export default function SeoLandingPage() {
     });
   }
 
-  const waLink = text => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
   const card = { border: '1px solid var(--sand)', background: 'var(--white)', padding: '1.25rem 1.4rem', borderRadius: 'var(--radius)' };
 
   return (
@@ -77,7 +76,7 @@ export default function SeoLandingPage() {
             </p>
             <div style={{ display: 'flex', gap: '.8rem', flexWrap: 'wrap', marginTop: '1.6rem' }}>
               <a href="/#concept" className="btn btn-gradient">Start your design</a>
-              <a onClick={() => trackGrowth('whatsapp')} href={waLink(page ? `Hi SNERA, I want to order: ${page.h1}` : 'Hi SNERA, I want to order custom t-shirts')}
+              <a onClick={() => trackGrowth('whatsapp')} href={whatsAppLink(page ? `Hi SNERA, I want to order: ${page.h1}` : 'Hi SNERA, I want to order custom t-shirts')}
                  target="_blank" rel="noopener noreferrer" className="btn btn-outline">Order on WhatsApp</a>
             </div>
           </div>

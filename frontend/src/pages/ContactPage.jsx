@@ -1,28 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
+import { WA_LABEL, whatsAppLink } from '../utils/whatsapp';
+import { trackGrowth } from '../utils/growth';
 
-// CHANGED: added `useState` import (was missing — original file would throw ReferenceError)
-// CHANGED: added useSEO to emit Organization + WebPage structured data on the contact page.
-// This allows Google to show contact info in rich results and confirms the page is part of the site graph.
+const CONTACT_EMAIL = 'contact@snera.in';
 
 export default function ContactPage() {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
-  const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
-
   const handleChange = (e) => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setSubmitted(true);
-      setForm({ name: '', email: '', subject: '', message: '' });
-    }, 1200);
+    const select = e.currentTarget.elements.namedItem('subject');
+    const subject = select.selectedOptions[0].textContent;
+    const body = [form.message.trim(), '', form.name.trim(), form.email.trim()].join('\r\n');
+    // Leave the form intact in case this device has no default mail app.
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
   const schemas = useSEO({
@@ -84,17 +80,27 @@ export default function ContactPage() {
 
       {/* Body */}
       <div className="container" style={{ padding: 'clamp(2.5rem,5vw,4rem) clamp(1.25rem,4vw,3rem)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.6fr', gap: '4rem', alignItems: 'start' }}>
+        <div className="contact-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1.6fr', gap: '4rem', alignItems: 'start' }}>
 
           {/* Left: Contact Info */}
           <div>
             <div style={{ marginBottom: '2.5rem' }}>
               <span className="label">Email</span>
               <p style={{ fontSize: '.9rem', color: 'var(--ink)' }}>
-                <a href="mailto:contact@snera.in" style={{ color: 'var(--accent)' }}>contact@snera.in</a>
+                <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent)' }}>{CONTACT_EMAIL}</a>
               </p>
               <p style={{ fontSize: '.78rem', color: 'var(--stone2)', marginTop: '.35rem' }}>
                 We respond within 24–48 hours on business days.
+              </p>
+            </div>
+
+            <div style={{ marginBottom: '2.5rem' }}>
+              <span className="label">WhatsApp</span>
+              <p style={{ fontSize: '.9rem' }}>
+                <a href={whatsAppLink()} target="_blank" rel="noopener noreferrer"
+                  onClick={() => trackGrowth('whatsapp')} style={{ color: 'var(--accent)' }}>
+                  {WA_LABEL}
+                </a>
               </p>
             </div>
 
@@ -131,96 +137,77 @@ export default function ContactPage() {
 
           {/* Right: Contact Form */}
           <div>
-            {submitted ? (
-              <div style={{
-                background: 'var(--off)', border: '1px solid var(--sand)',
-                padding: '3rem', textAlign: 'center'
-              }}>
-                <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>✓</div>
-                <h3 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: '1.5rem', marginBottom: '.75rem' }}>
-                  Message Sent
-                </h3>
-                <p style={{ fontSize: '.83rem', color: 'var(--stone2)', lineHeight: 1.8 }}>
-                  Thank you for reaching out. We'll get back to you within 24–48 hours.
-                </p>
-                <button
-                  onClick={() => setSubmitted(false)}
-                  className="btn btn-outline"
-                  style={{ marginTop: '1.5rem' }}
-                >
-                  Send Another Message
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                  <div>
-                    <label style={labelStyle}>Name</label>
-                    <input
-                      type="text"
-                      name="name"
-                      value={form.name}
-                      onChange={handleChange}
-                      placeholder="Your name"
-                      required
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Email</label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={form.email}
-                      onChange={handleChange}
-                      placeholder="your@email.com"
-                      required
-                      style={inputStyle}
-                    />
-                  </div>
-                </div>
-
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div className="contact-name-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
-                  <label style={labelStyle}>Subject</label>
-                  <select
-                    name="subject"
-                    value={form.subject}
+                  <label htmlFor="contact-name" style={labelStyle}>Name</label>
+                  <input
+                    type="text"
+                    id="contact-name" name="name"
+                    value={form.name}
                     onChange={handleChange}
+                    placeholder="Your name"
                     required
-                    style={{ ...inputStyle, cursor: 'pointer' }}
-                  >
-                    <option value="">Select a subject</option>
-                    <option value="order">Order Inquiry</option>
-                    <option value="return">Return / Refund</option>
-                    <option value="shipping">Shipping Query</option>
-                    <option value="product">Product Question</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={labelStyle}>Message</label>
-                  <textarea
-                    name="message"
-                    value={form.message}
-                    onChange={handleChange}
-                    placeholder="Tell us how we can help..."
-                    required
-                    rows={6}
-                    style={{ ...inputStyle, resize: 'vertical' }}
+                    style={inputStyle}
                   />
                 </div>
+                <div>
+                  <label htmlFor="contact-email" style={labelStyle}>Email</label>
+                  <input
+                    type="email"
+                    id="contact-email" name="email"
+                    value={form.email}
+                    onChange={handleChange}
+                    placeholder="your@email.com"
+                    required
+                    style={inputStyle}
+                  />
+                </div>
+              </div>
 
-                <button
-                  type="submit"
-                  className="btn btn-dark"
-                  style={{ alignSelf: 'flex-start', minWidth: '140px', justifyContent: 'center' }}
-                  disabled={loading}
+              <div>
+                <label htmlFor="contact-subject" style={labelStyle}>Subject</label>
+                <select
+                  id="contact-subject" name="subject"
+                  value={form.subject}
+                  onChange={handleChange}
+                  required
+                  style={{ ...inputStyle, cursor: 'pointer' }}
                 >
-                  {loading ? 'Sending…' : 'Send Message'}
-                </button>
-              </form>
-            )}
+                  <option value="">Select a subject</option>
+                  <option value="order">Order Inquiry</option>
+                  <option value="return">Return / Refund</option>
+                  <option value="shipping">Shipping Query</option>
+                  <option value="product">Product Question</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="contact-message" style={labelStyle}>Message</label>
+                <textarea
+                  id="contact-message" name="message"
+                  value={form.message}
+                  onChange={handleChange}
+                  placeholder="Tell us how we can help..."
+                  required
+                  rows={6}
+                  style={{ ...inputStyle, resize: 'vertical' }}
+                />
+              </div>
+
+              <p style={{ fontSize: '.82rem', lineHeight: 1.5 }}>
+                This opens a draft in your email app. Review it and press Send.
+                If the app doesn’t open, email {CONTACT_EMAIL} directly.
+              </p>
+              <button
+                type="submit"
+                className="btn btn-dark"
+                style={{ alignSelf: 'flex-start', minWidth: '140px', justifyContent: 'center' }}
+              >
+                Open email draft
+              </button>
+            </form>
           </div>
         </div>
       </div>

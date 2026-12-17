@@ -5,6 +5,7 @@ import SEOHead from '../components/SEOHead';
 import { useCart } from '../context/CartContext';
 import { useCollections } from '../components/ApprovedCatalogue';
 import { isGiftItem, hasInstructions, instructionLine } from '../utils/giftItems';
+import { whatsAppLink } from '../utils/whatsapp';
 import { growthOrderFields, storefrontConfig, trackGrowth, useGrowthExposure } from '../utils/growth';
 
 const FREE_THRESHOLD = 999;
@@ -423,7 +424,6 @@ export default function CheckoutPage() {
   // ── WhatsApp checkout ──────────────────────────────────────────────────────
   // Builds a pre-filled WhatsApp message and opens wa.me deep-link.
   // Order is saved to DB first (status: pending_whatsapp) so owner can see it.
-  const OWNER_WHATSAPP = process.env.REACT_APP_OWNER_WHATSAPP || '919999999999'; // set in .env
 
   const handleWhatsApp = async () => {
     setSubmitting(true);
@@ -460,7 +460,7 @@ export default function CheckoutPage() {
       // Open WhatsApp
       trackGrowth('whatsapp');
       window.open(
-        `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(msg)}`,
+        whatsAppLink(msg),
         '_blank'
       );
       navigate(`/order-success?order=${orderNum}&method=whatsapp`);
@@ -492,7 +492,7 @@ export default function CheckoutPage() {
     ].join('\n');
 
     window.open(
-      `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(msg)}`,
+      whatsAppLink(msg),
       '_blank'
     );
     setShowDiscountOffer(false);

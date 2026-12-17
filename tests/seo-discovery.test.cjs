@@ -110,3 +110,9 @@ test('first release refreshes old snapshots, preserves redirects and fails close
   assert.equal(failed.status, 1);
   assert.match(failed.stderr, /incomplete/);
 });
+
+test('contact details are available in HTML before the storefront loads', () => {
+  const { body } = renderer.buildManifest([], []).pages.find(page => page.path === '/contact');
+  assert.ok(body.includes('href="https://wa.me/918370060350">+91 83700 60350</a>'));
+  assert.ok(body.includes('href="mailto:contact@snera.in">contact@snera.in</a>'));
+});
