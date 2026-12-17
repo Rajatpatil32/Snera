@@ -4,6 +4,8 @@ This module must use the same existing SNERA MongoDB URI and Razorpay merchant a
 
 ## Prerequisites
 
+The installer prefers a dedicated root-owned Node.js distribution at /opt/snera-node24/bin/node with npm alongside it. If absent, it checks the existing store runtime. Keep the store runtime unchanged. On small servers, monitor available memory and worker memory during a full render before enabling sales.
+
 - Node.js >=22, FFmpeg with libx264 + AAC, ffprobe, Linux fontconfig and Noto fonts for Indian scripts. Ubuntu: install ffmpeg fonts-noto-core via the operator's package manager.
 - Existing SNERA MongoDB URI: review the exact existing database name and set INVITES_EXPECTED_DB_NAME in /etc/snera-invitations.env to that name. The backend does not select a different database.
 - Existing Razorpay merchant account. Keep checkout disabled until sandbox validation and digital product refund/terms are approved. Configure auto capture, dedicate a webhook URL /invitations/api/webhooks/razorpay with a distinct secret; event types payment.captured, refund.processed, subscription.charged, subscription.activated, subscription.authenticated, subscription.pending, subscription.halted, subscription.cancelled, subscription.completed, subscription.paused, subscription.resumed, subscription.updated. The same merchant can receive physical orders; unrelated gateway events are ignored.

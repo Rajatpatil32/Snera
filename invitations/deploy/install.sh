@@ -7,10 +7,14 @@ DEST=/var/www/snera/invitations
 [[ -f /root/snera-production.env ]] || { echo "The existing SNERA credential file is missing. Stop; do not create a different database."; exit 1; }
 [[ ! -L "$DEST" ]] || { echo "Unexpected symlink: $DEST"; exit 1; }
 id snera >/dev/null
-NODE="$(systemctl show -p ExecStart --value snera-api.service | sed -nE 's/.*path=([^ ;]+).*/\1/p' | head -1)"
-if [[ -z "$NODE" || ! -x "$NODE" ]]; then NODE="$(command -v node || true)"; fi
+# Prefer a dedicated, root-managed runtime without changing the store's Node.
+NODE=/opt/snera-node24/bin/node
+if [[ ! -x "$NODE" ]]; then
+ NODE="$(systemctl show -p ExecStart --value snera-api.service | sed -nE 's/.*path=([^ ;]+).*/\1/p' | head -1)"
+ if [[ -z "$NODE" || ! -x "$NODE" ]]; then NODE="$(command -v node || true)"; fi
+fi
 [[ -x "$NODE" ]] || { echo "Existing Node runtime not found"; exit 1; }
-"$NODE" -e 'if(+process.versions.node.split(".")[0]<22)process.exit(1)'
+"$NODE" -e 'if(+process.versions.node.split(".")[0]<22){console.error("Install Node 24 under /opt/snera-node24 for invitations");process.exit(1)}'
 NPM="$(dirname "$NODE")/npm"; [[ -x "$NPM" ]] || NPM="$(command -v npm)"
 command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || { echo "Install ffmpeg on the VPS with a package manager before continuing."; exit 1; }
 if ! fc-list :lang=hi | grep . >/dev/null; then echo "Install fonts-noto-core and verify regional fonts before continuing."; exit 1; fi
@@ -19,7 +23,7 @@ STAGE="$(mktemp -d /var/www/snera/.invites-stage.XXXXXX)"
 trap 'rm -rf "$STAGE"' EXIT
 cp -a "$SRC"/{server,public,tests,package.json,package-lock.json} "$STAGE/"
 chown -R snera:snera "$STAGE"; chmod 755 "$STAGE"
-runuser -u snera -- env "PATH=$(dirname "$NODE"):$PATH" bash -c 'cd "$1"; "$2" ci --no-audit --no-fund; "$2" test' _ "$STAGE" "$NPM"
+runuser -u snera -- env MALLOC_ARENA_MAX=2 VIPS_CONCURRENCY=1 "PATH=$(dirname "$NODE"):$PATH" bash -c 'cd "$1"; "$2" ci --no-audit --no-fund; "$2" test' _ "$STAGE" "$NPM"
 if [[ ! -f /etc/snera-invitations.env ]]; then
  install -m 0600 /dev/null /etc/snera-invitations.env
  cat > /etc/snera-invitations.env <<'CONF'

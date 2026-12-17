@@ -22,7 +22,11 @@ ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 PrivateDevices=true
-MemoryMax=1G
+Environment=MALLOC_ARENA_MAX=2
+Environment=VIPS_CONCURRENCY=1
+MemoryHigh=512M
+MemoryMax=640M
+Nice=10
 CPUQuota=100%
 TasksMax=100
 CapabilityBoundingSet=
