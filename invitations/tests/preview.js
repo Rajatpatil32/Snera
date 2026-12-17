@@ -1,0 +1,3 @@
+'use strict';
+// Local development preview — uses in-memory test data; no SNERA DB or Razorpay access.
+const {MemoryDB}=require('./memory-db');const {initialize}=require('../server/db');const {createApp}=require('../server/app');const config=require('../server/config');const bcrypt=require('bcryptjs');(async()=>{const db=new MemoryDB;await initialize(db);await db.collection('admins').insertOne({_id:'local-admin',adminId:'preview-admin',password:await bcrypt.hash('preview-only-password',4)});const app=createApp(db,{...config,publicOrigin:'http://127.0.0.1:4173',basePath:'/',secureCookie:false,enableCheckout:false});app.listen(4173,'127.0.0.1',()=>console.log('Local QA preview running at http://127.0.0.1:4173/'))})();

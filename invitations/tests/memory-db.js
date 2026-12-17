@@ -1,0 +1,26 @@
+'use strict';
+// Strict, test-only in-memory Mongo-like adapter. Production code always uses Mongo.
+const eq=(a,b)=>a instanceof Date||b instanceof Date?+a===+b:JSON.stringify(a)===JSON.stringify(b);
+const get=(o,k)=>k.split('.').reduce((x,p)=>x?.[p],o);
+function matches(doc,q={}){return Object.entries(q).every(([k,v])=>{if(k==='$or')return v.some(x=>matches(doc,x));if(k==='$and')return v.every(x=>matches(doc,x));const d=get(doc,k);if(v&&typeof v==='object'&&!Array.isArray(v)&&!(v instanceof Date)){return Object.entries(v).every(([op,a])=>op==='$in'?a.some(x=>eq(d,x)):op==='$lt'?d<a:op==='$lte'?d<=a:op==='$gt'?d>a:op==='$gte'?d>=a:op==='$ne'?!eq(d,a):op==='$type'?typeof d===a:op==='$exists'?(d!==undefined)===a:false)}return eq(d,v)})}
+function set(o,k,v){const s=k.split('.'),last=s.pop();let x=o;for(const p of s)x=x[p]||=( {} );x[last]=structuredClone(v)}
+function unset(o,k){const s=k.split('.'),last=s.pop();const x=s.reduce((a,p)=>a?.[p],o);if(x)delete x[last]}
+function update(doc,u,insert=false){for(const[k,v] of Object.entries(u)){if(k==='$set'||(k==='$setOnInsert'&&insert))for(const [p,x] of Object.entries(v))set(doc,p,x);if(k==='$unset')for(const p of Object.keys(v))unset(doc,p);if(k==='$inc')for(const[p,x] of Object.entries(v))set(doc,p,(get(doc,p)||0)+x);if(k==='$max')for(const[p,x] of Object.entries(v))if(get(doc,p)==null||get(doc,p)<x)set(doc,p,x);if(k==='$addToSet')for(const[p,x] of Object.entries(v)){const a=get(doc,p)||[];set(doc,p,a.some(y=>eq(x,y))?a:[...a,x])}}return doc}
+function projection(d,p){const a=structuredClone(d);if(!p)return a;const inc=Object.values(p).some(v=>v===1);if(inc){const r={};if(p._id!==0&&a._id!==undefined)r._id=a._id;for(const [k,v]of Object.entries(p))if(v===1&&get(a,k)!==undefined)set(r,k,get(a,k));return r}for(const[k,v]of Object.entries(p))if(v===0)unset(a,k);return a}
+class Cursor{constructor(rows,projection){this.rows=rows;this.projection=projection;this.start=0;this.end=Infinity}sort(keys){this.rows.sort((a,b)=>{for(const[k,d]of Object.entries(keys)){const x=get(a,k),y=get(b,k);if(x<y)return -d;if(x>y)return d}return 0});return this}skip(n){this.start=n;return this}limit(n){this.end=n;return this}async toArray(){return this.rows.slice(this.start,this.start+this.end).map(x=>projection(x,this.projection))}}
+function duplicate(){return Object.assign(Error('duplicate'),{code:11000})}
+class Collection{constructor(){this.rows=[];this.indexes=[]}async createIndex(k,o={}){if(o.unique)this.indexes.push([k,o]);return Object.keys(k).join('_')}unique(doc,ignore){for(const r of this.rows){if(r===ignore)continue;if(eq(r._id,doc._id))throw duplicate();for(const [k,o]of this.indexes){if(o.partialFilterExpression&&(!matches(doc,o.partialFilterExpression)||!matches(r,o.partialFilterExpression)))continue;if(Object.keys(k).every(p=>eq(get(r,p),get(doc,p))))throw duplicate()}}}
+ async insertOne(doc){const x=structuredClone(doc);if(x._id===undefined)x._id=require('node:crypto').randomUUID();this.unique(x);this.rows.push(x);return {insertedId:x._id}}
+ async findOne(q={},opts={}){const a=this.rows.find(x=>matches(x,q));return a?projection(a,opts.projection):null}
+ find(q={},opts={}){return new Cursor(this.rows.filter(x=>matches(x,q)),opts.projection)}
+ async countDocuments(q={}){return this.rows.filter(x=>matches(x,q)).length}
+ async updateOne(q,u,o={}){const x=this.rows.find(x=>matches(x,q));if(!x){if(!o.upsert)return {matchedCount:0,modifiedCount:0};const d={};for(const[k,v]of Object.entries(q))if(!k.startsWith('$')&&(typeof v!=='object'||v instanceof Date||v===null))set(d,k,v);update(d,u,true);await this.insertOne(d);return{matchedCount:0,modifiedCount:0,upsertedCount:1}}const a=update(structuredClone(x),u);this.unique(a,x);Object.assign(x,a);for(const k of Object.keys(x))if(!Object.hasOwn(a,k))delete x[k];return {matchedCount:1,modifiedCount:1}}
+ async updateMany(q,u){let n=0;for(const x of this.rows.filter(x=>matches(x,q))){const a=update(structuredClone(x),u);this.unique(a,x);for(const k of Object.keys(x))delete x[k];Object.assign(x,a);n++}return{matchedCount:n,modifiedCount:n}}
+ async findOneAndUpdate(q,u,o={}){const xs=this.rows.filter(x=>matches(x,q));if(o.sort)new Cursor(xs).sort(o.sort);const x=xs[0];if(!x)return null;const old=structuredClone(x),a=update(structuredClone(x),u);this.unique(a,x);for(const k of Object.keys(x))delete x[k];Object.assign(x,a);return structuredClone(o.returnDocument==='after'?x:old)}
+ async deleteOne(q){const i=this.rows.findIndex(x=>matches(x,q));if(i<0)return{deletedCount:0};this.rows.splice(i,1);return{deletedCount:1}}
+ async deleteMany(q){const n=this.rows.length;this.rows=this.rows.filter(x=>!matches(x,q));return {deletedCount:n-this.rows.length}}
+ async findOneAndDelete(q){const x=await this.findOne(q);if(x)await this.deleteOne({_id:x._id});return x}
+ aggregate(p){let rows=this.rows.map(x=>structuredClone(x));for(const x of p){if(x.$match)rows=rows.filter(r=>matches(r,x.$match));if(x.$group){const val=x.$group.total.$sum.slice(1);rows=rows.length?[{_id:null,total:rows.reduce((a,r)=>a+(get(r,val)||0),0)}]:[]}}return new Cursor(rows)}
+}
+class MemoryDB{constructor(){this.collections=new Map()}collection(n){if(!this.collections.has(n))this.collections.set(n,new Collection());return this.collections.get(n)}async command(){return{ok:1}}}
+module.exports={MemoryDB};

@@ -39,7 +39,10 @@ export default function ProductCard({ product, index = 0, showFlip = false }) {
     setFlipped(false);
   }, []);
 
-  const go = () => setQuickOpen(true);
+  const go = () => {
+    if (product.productType === 'digital-invitation' || product.slug === 'personalized-video-invitation') { window.location.assign('/product/' + product.slug); return; }
+    setQuickOpen(true);
+  };
 
   const handleMouseEnter = () => { if (showFlip && secondaryImage) setFlipped(true); };
   const handleMouseLeave = () => { if (showFlip) setFlipped(false); };

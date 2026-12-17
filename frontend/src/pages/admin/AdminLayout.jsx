@@ -133,6 +133,7 @@ export default function AdminLayout() {
               {item.label}
             </NavLink>
           ))}
+          <a href="/invitations/#admin" onClick={() => setMenuOpen(false)}><svg aria-hidden="true" viewBox="0 0 24 24" style={{width:15,height:15,stroke:'currentColor',fill:'none',strokeWidth:1.5}}><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 8l5 4-5 4z"/></svg>Digital invitations</a>
           <DeviceTools/>
           <button type="button" onClick={logout} className="admin-logout">
             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -150,3 +151,4 @@ export default function AdminLayout() {
     </div>
   );
 }
+

@@ -1,0 +1,34 @@
+[Unit]
+Description=SNERA digital invitation payment and FFmpeg rendering worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=snera
+Group=snera
+WorkingDirectory=/var/www/snera/invitations
+LoadCredential=production.env:/root/snera-production.env
+EnvironmentFile=/etc/snera-invitations.env
+Environment=NODE_ENV=production
+ExecStart=__NODE__ --max-old-space-size=256 server/worker.js
+Restart=on-failure
+RestartSec=8
+TimeoutStopSec=300
+UMask=0077
+StateDirectory=snera-invitations
+StateDirectoryMode=0700
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+MemoryMax=1G
+CPUQuota=100%
+TasksMax=100
+CapabilityBoundingSet=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

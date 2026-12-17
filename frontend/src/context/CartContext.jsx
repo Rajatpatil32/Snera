@@ -22,6 +22,7 @@ function cartReducer(state, action) {
   switch (action.type) {
     case 'ADD': {
       const { product, size, qty = 1, colour, price } = action.payload;
+      if (product.productType === 'digital-invitation' || product.slug === 'personalized-video-invitation') return state; // digital purchase has its own fulfillment flow
       // Key includes colour so same product in different colours = separate line items
       const colourKey = colour?.name || '';
       const key = `${product._id}_${size}_${colourKey}`;
@@ -139,3 +140,4 @@ export function CartProvider({ children }) {
 }
 
 export const useCart = () => useContext(CartContext);
+

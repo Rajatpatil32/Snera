@@ -50,7 +50,9 @@ export default function ProductQuickView({ product, initialColour = 0, onClose }
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [onClose]);
 
+  const digitalInvitation = product.productType === 'digital-invitation' || product.slug === 'personalized-video-invitation';
   const addToCart = () => {
+    if (digitalInvitation) { window.location.assign('/invitations/#templates'); return; }
     if (requiresSize && !selSize) return;
     dispatch({
       type: 'ADD',
@@ -152,14 +154,14 @@ export default function ProductQuickView({ product, initialColour = 0, onClose }
           )}
 
           <div style={{ display: 'flex', gap: '.8rem', alignItems: 'center', marginBottom: '1rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', border: '1px solid var(--sand)' }}>
+            {!digitalInvitation && <div style={{ display: 'flex', alignItems: 'center', border: '1px solid var(--sand)' }}>
               <button type="button" onClick={() => qty > 1 && setQty(q => q - 1)} style={{ width: 34, height: 40, background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>−</button>
               <span style={{ width: 38, textAlign: 'center', fontSize: '.83rem', fontWeight: 500 }}>{qty}</span>
               <button type="button" onClick={() => qty < 10 && setQty(q => q + 1)} style={{ width: 34, height: 40, background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>+</button>
-            </div>
+            </div>}
             <button type="button" className="btn btn-gradient" onClick={addToCart} disabled={requiresSize && !selSize}
               style={{ flex: 1, justifyContent: 'center', padding: '.95rem', opacity: requiresSize && !selSize ? .5 : 1 }}>
-              Add to Cart
+              {digitalInvitation ? 'Customize invitation' : 'Add to Cart'}
             </button>
           </div>
 
@@ -180,3 +182,4 @@ export default function ProductQuickView({ product, initialColour = 0, onClose }
     document.body
   );
 }
+

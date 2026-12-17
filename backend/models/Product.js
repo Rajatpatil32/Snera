@@ -18,6 +18,7 @@ const productSchema = new mongoose.Schema({
   // Previous slugs of this product (appended automatically when the slug is edited in Admin).
   // Used to answer old URLs with a 301 to the current one instead of a 404.
   slugHistory:  { type: [String], default: [], index: true },
+  productType:  { type: String, enum: ['physical', 'digital-invitation'], default: 'physical' },
   category:     { type: String, required: true }, // now free-form — validated against Collection names in the admin UI
   gender:       { type: String, enum: ['Men', 'Women', 'Unisex'], default: 'Unisex' },
   price:        { type: Number, required: true },

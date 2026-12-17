@@ -184,7 +184,7 @@ router.post('/', async (req, res) => {
     // Prices, shipping and the total are computed HERE from the database — whatever the browser sent is ignored.
     const ids = [...new Set(items.map(i => String(i?.productId || '')).filter(id => /^[a-f\d]{24}$/i.test(id)))];
     const products = ids.length ? await Product.find({ _id: { $in: ids } })
-      .select('name slug slugHistory category isActive price sizes sizePricing soldSizes colorGroups designMode designColors images')
+      .select('name slug slugHistory productType category isActive price sizes sizePricing soldSizes colorGroups designMode designColors images')
       .lean() : [];
     const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
     const collections = categories.length ? await Collection.find({ name: { $in: categories }, isActive: true }).select('name group').lean() : [];
@@ -367,3 +367,4 @@ router.patch('/:id', auth, async (req, res) => {
 });
 
 module.exports = router;
+

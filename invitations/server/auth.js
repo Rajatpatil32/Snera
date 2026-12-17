@@ -1,0 +1,15 @@
+'use strict';
+const crypto=require('node:crypto');const bcrypt=require('bcryptjs');const {collection:c}=require('./db');const {digest,safeText,error,email,password}=require('./validation');
+const cookieName='snera_invite_session';
+function cookieToken(req){const raw=req.headers.cookie||'';const found=raw.split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='));return found?.slice(cookieName.length+1)||''}
+function cookieAttrs(config){return {httpOnly:true,secure:config.secureCookie,sameSite:'lax',path:config.basePath,maxAge:7*86400000}}
+async function newSession(db,config,res,user,role){const ttl=role==='admin'?8*3600000:7*86400000;const token=crypto.randomBytes(32).toString('hex');await c(db,'sessions').insertOne({_id:digest(token),accountId:String(user._id),role,createdAt:new Date(),expiresAt:new Date(Date.now()+ttl)});res.cookie(cookieName,token,{...cookieAttrs(config),maxAge:ttl});return {id:String(user._id),role,name:user.name||user.adminId,email:user.email}}
+async function getSession(db,req){const token=cookieToken(req);if(!/^[0-9a-f]{64}$/.test(token))return null;const s=await c(db,'sessions').findOne({_id:digest(token),expiresAt:{$gt:new Date()}});if(!s)return null;return {id:s.accountId,role:s.role}}
+function middleware(db,role){return async (req,res,next)=>{try{const user=await getSession(db,req);if(!user)return next(error(401,'Sign in to continue'));if(role&&user.role!==role)return next(error(403,'Not authorized'));req.user=user;next()}catch(e){next(e)}}}
+async function register(db,config,req,res){const name=safeText(req.body?.name,80),address=email(req.body?.email),pass=password(req.body?.password);if(!name)throw error(400,'Enter your name');const hash=await bcrypt.hash(pass,12);const user={_id:crypto.randomUUID(),name,email:address,passwordHash:hash,createdAt:new Date()};
+ try{await c(db,'users').insertOne(user)}catch(e){if(e.code===11000)throw error(409,'An account already exists. Sign in instead.');throw e}return newSession(db,config,res,user,'customer')}
+const dummy='$2a$12$fpVDqhqJFGW0V.xL3P5UD.JkW/ihi2tES7XNGtsodx2z9THx427Ae';
+async function login(db,config,req,res,role){let query,users;if(role==='admin'){const id=safeText(req.body?.adminId,100);if(!id)throw error(400,'Enter admin ID');users=db.collection('admins');query={adminId:id}}else{users=c(db,'users');query={email:email(req.body?.email)}}
+ const pass=req.body?.password;if(typeof pass!=='string'||Buffer.byteLength(pass)>72)throw error(401,'Invalid credentials');const user=await users.findOne(query);const valid=await bcrypt.compare(pass,(role==='admin'?user?.password:user?.passwordHash)||dummy);if(!user||!valid)throw error(401,'Invalid credentials');return newSession(db,config,res,user,role)}
+async function logout(db,config,req,res){const token=cookieToken(req);if(token)await c(db,'sessions').deleteOne({_id:digest(token)});const {maxAge,...opts}=cookieAttrs(config);res.clearCookie(cookieName,opts)}
+module.exports={newSession,getSession,middleware,register,login,logout};
