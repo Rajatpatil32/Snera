@@ -1,10 +1,11 @@
+import Outreach from './Outreach';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import API from '../../utils/api';
 import { Overview, Research, Agents, when } from './GrowthReports';
 import { TaskList, Review, Receipt } from './GrowthTasks';
 import './AdminGrowth.css';
 
-const tabs = ['Overview', 'Tasks', 'Calendar', 'Search & market', 'Agents'];
+const tabs = ['Overview', 'Outreach', 'Tasks', 'Calendar', 'Search & market', 'Agents'];
 const endpoint = '/admin/growth';
 const errors = {
   403: 'Your admin ID needs Growth access. Ask the store owner to enable it.',
@@ -127,12 +128,13 @@ export default function AdminGrowthPage() {
       {notice && <div role="status" className="gr-box gr-row">{notice}<button onClick={() => setNotice('')}>Dismiss</button></div>}
       {data && <>
         <nav className="gr-nav" aria-label="Growth sections">
-          {tabs.map(name => <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => setTab(name)}>
+          {tabs.filter(name => name !== 'Outreach' || canApprove).map(name => <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => setTab(name)}>
             {name}{name === 'Tasks' && pending > 0 && <span aria-label={pending + ' pending'}>{pending}</span>}
           </button>)}
         </nav>
         {lastError && <p role="alert">{lastError} {lastSuccess && 'Last successful audit · ' + when(lastSuccess)}</p>}
         {running && <p className="gr-note" role="status">The audit is in progress. This page refreshes automatically.</p>}
+        {tab === 'Outreach' && canApprove && <Outreach/>}
         {tab === 'Agents' && nextAt && <p className="gr-note">Next audit · {when(nextAt)}</p>}
         {tab === 'Overview' && <>
           {report

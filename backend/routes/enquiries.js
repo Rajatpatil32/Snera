@@ -48,6 +48,7 @@ router.post('/', async (req, res) => {
   }
 
   notify('enquiry');
+  require('../services/growth/outreach').capture(enquiry).catch(() => console.warn('Growth enquiry capture unavailable'));
   sendEnquiryNotification(enquiry).catch(() => {});                 // never block or fail the customer
   res.json({ ok: true });
 });

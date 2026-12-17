@@ -1,0 +1,100 @@
+import React,{useEffect,useState} from 'react';
+import API from '../../utils/api';
+
+const root='/admin/growth/outreach';
+const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
+const suggestions=[
+ ['Empire Events Expo','ashok@empireeventsexpo.com','Corporate event team T-shirts','https://empireeventsexpo.com/contact/'],
+ ['PremiAura','contact@premiaura.com','Personalised wedding gifts','https://premiaura.com/contact-us/'],
+ ['Arihant Events','arihanteventsindore@gmail.com','Wedding gifts and custom mugs','https://arihantevent.com/'],
+ ['Goldmine Events','eventsgoldmine@gmail.com','Event team T-shirts','https://goldmineevents.in/contact.html']
+];
+const money=n=>'₹'+(n/100).toLocaleString('en-IN');
+const due=r=>r.due && r.due<=today();
+const blocked=r=>r.stage==='Do not contact';
+const normal=s=>s.toLowerCase().replace(/t[- ]?shirts?/g,'tshirt').replace(/[^a-z0-9]+/g,' ').trim();
+export function matches(r,products){
+ const terms=new Set(normal(r.latest||r.interest).split(' ').filter(x=>x.length>2&&!['and','the','for','want','with','custom'].includes(x)));
+ return products.map(p=>({p,score:[...terms].filter(w=>normal(p.name).includes(w.replace(/s$/,''))).length}))
+   .filter(x=>x.score).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.p);
+}
+function Editor({r,products,run,busy}){
+ const picks=matches(r,products);
+ const draftFor=p=>'Hi '+r.name+', '+(r.source==='Website'?'thanks for contacting SNERA. ':'I’m reaching out from SNERA. ')+
+  (p?'Would '+p.name+' suit your plans? https://snera.in/product/'+encodeURIComponent(p.slug)+' ':'We offer personalised gifts and custom apparel. ')+
+  (r.stage==='New'?'May I share options and a quote for your preferred quantity and date?':'Would you like a revised quote or any changes to the design?')+'\nSNERA · https://snera.in';
+ const [draft,write]=useState(draftFor(picks[0]));
+ const [channel,choose]=useState(r.email?'email':'phone');
+ const [permission,allow]=useState(false);
+ const [link,open]=useState('');
+ const clear=()=>{open('');allow(false)};
+ if(blocked(r)) return <p>Contact blocked. No outreach or reminders.</p>;
+ return <>
+ <p>{r.phone} {r.email} · {r.source}</p>
+ <p>{r.interest}</p>{r.latest&&<p>Latest enquiry · {r.latest}</p>}
+ <form className="gr-row" onSubmit={e=>{e.preventDefault();run(r,Object.fromEntries(new FormData(e.currentTarget)))}}>
+ <label>Stage<select name="stage" defaultValue={r.stage}>{['New','Contacted','Interested','Quoted','Closed','Do not contact'].map(x=><option key={x}>{x}</option>)}</select></label>
+ <label>Follow up (IST)<input type="date" name="due" defaultValue={r.due}/></label>
+ <label>Verified order<input name="orderNumber" placeholder="SNR…" defaultValue={r.orderNumber}/></label>
+ <label>Notes<input name="notes" maxLength={500} defaultValue={r.notes}/></label>
+ <button disabled={busy}>Save progress</button></form>
+ <small>Do not contact permanently blocks outreach. Link an order only if you confirmed the sale came from this contact.</small>
+ <h3>Review message</h3>
+ <p>Catalogue matches by keyword. Choose one to replace the draft.</p>
+ <div className="gr-buttons">{picks.map(p=><button disabled={busy} key={p.slug} onClick={()=>{clear();write(draftFor(p))}}>{p.name} · ₹{p.price}</button>)}
+ <button disabled={busy} onClick={()=>{clear();write(draftFor(null))}}>General introduction</button></div>
+ <textarea disabled={busy} aria-label="Message draft" rows={6} value={draft} maxLength={1200} onChange={e=>{clear();write(e.target.value)}}/>
+ <div className="gr-row"><select disabled={busy} aria-label="Channel" value={channel} onChange={e=>{clear();choose(e.target.value)}}>
+ {r.email&&<option value="email">Email</option>}{r.phone&&<option value="phone">WhatsApp</option>}</select>
+ <label><input type="checkbox" disabled={busy} checked={permission} onChange={e=>{open('');allow(e.target.checked)}}/> I have permission to contact this recipient on this channel.</label>
+ <button disabled={busy||!permission||!draft.trim()} onClick={()=>run(r,{action:'approve',permission,channel,draft},open)}>Approve draft</button>
+ {link&&<a href={link} target="_blank" rel="noreferrer">Open {channel==='email'?'email':'WhatsApp'} draft ↗</a>}</div>
+ <small>Send manually in your app, then save the stage as Contacted. Approval alone sends nothing.</small>
+ </>;
+}
+export default function Outreach(){
+ const [data,set]=useState({rows:[],products:[]});
+ const [busy,wait]=useState(false),[error,warn]=useState(''),[query,search]=useState(''),[focus,select]=useState(''),[seed,fill]=useState([]),[only,filter]=useState(false);
+ async function load(){
+   wait(true);warn('');
+   try{set((await API.get(root)).data)}catch{warn('Could not load outreach. Refresh to retry.')}finally{wait(false)}
+ }
+ useEffect(()=>{load()},[]);
+ async function run(r,body,open){
+   wait(true);warn('');
+   try{
+     const {data:res}=await API.post(root+(r?'/'+r._id:''),{...body,version:r?.version});
+     if(open){
+       set(old=>({...old,rows:old.rows.map(item=>item._id===r._id?{...item,version:res.version}:item)}));
+       const msg=encodeURIComponent(res.draft);
+       open(res.channel==='email'?'mailto:'+res.email+'?subject=SNERA&body='+msg:'https://wa.me/91'+res.phone+'?text='+msg);
+     }else{
+       if(!r){fill([]);search('');filter(false)}
+       select('');await load();
+     }
+   }catch(e){warn(e.response?.data?.error||'Could not save. Refresh and try again.')}finally{wait(false)}
+ }
+ const {rows,products}=data;
+ const visible=rows.filter(r=>(!only||due(r))&&[r.name,r.phone,r.email,r.stage,r.interest].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(!!due(b))-Number(!!due(a)));
+ const stats=new Map();
+ rows.forEach(r=>{const source=r.source.startsWith('http')?'Public research':r.source;const x=stats.get(source)||{count:0,paid:0};x.count++;if(r.net)x.paid++;stats.set(source,x)});
+ return <section className="gr-box outreach">
+ <h2>Customer outreach</h2>
+ <p>{rows.length} contacts · {rows.filter(due).length} due · {rows.filter(r=>r.net).length} verified linked orders · {money(rows.reduce((s,r)=>s+r.net,0))} net</p>
+ {data.more&&<p>Showing the latest 500 contacts only.</p>}
+ {[...stats].sort((a,b)=>b[1].paid-a[1].paid).map(([s,x])=><small key={s}>{s} · {x.paid} linked sales / {x.count} contacts　</small>)}
+ <details><summary>Find prospects in Indore</summary>
+ <p>Public leads to research. Check the source and permission before reaching out. No buying interest confirmed.</p>
+ {suggestions.filter(s=>!rows.some(r=>r.email===s[1])).map(s=><div className="gr-row" key={s[0]}><a href={s[3]} target="_blank" rel="noreferrer">{s[0]} ↗</a><button onClick={()=>fill(s)}>Review prospect</button></div>)}
+ <a href="https://www.google.com/maps/search/corporate+event+organisers+Indore" target="_blank" rel="noreferrer">Research more organisers ↗</a></details>
+ <form className="gr-row" key={seed[0]||rows.length} onSubmit={e=>{e.preventDefault();run(null,Object.fromEntries(new FormData(e.currentTarget)))}}>
+ {['name','email','interest','source','phone'].map((k,i)=><label key={k}>{['Name','Email','Product interest','Source','Phone'][i]}<input name={k} required={!i} type={k==='email'?'email':'text'} defaultValue={seed[i]||''}/></label>)}
+ <button className="gr-main" disabled={busy}>Add contact</button></form>
+ <div className="gr-row"><input type="search" placeholder="Search contacts" aria-label="Search contacts" value={query} onChange={e=>search(e.target.value)}/>
+ <button aria-pressed={only} onClick={()=>filter(!only)}>Due today or earlier</button><button disabled={busy} onClick={()=>{select('');load()}}>Refresh</button></div>
+ {error&&<p role="alert">{error}</p>}
+ {!busy&&!visible.length&&<p>No matching contacts. New website enquiries with a phone number appear here.</p>}
+ {visible.map(r=><article key={r._id}><button aria-expanded={focus===r._id} onClick={()=>select(focus===r._id?'':r._id)}>{r.name} · {r.stage} {r.due&&' · '+r.due} {r.net?money(r.net):''}</button>
+ {focus===r._id&&<Editor r={r} products={products} run={run} busy={busy}/>}</article>)}
+ </section>
+}

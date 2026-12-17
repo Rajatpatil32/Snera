@@ -28,6 +28,13 @@ function handle(fn) {
   return (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 }
 
+const outreach = require('../services/growth/outreach');
+router.get('/outreach', handle(async (req,res)=>{
+  if (!req.growth.canApprove) throw problem(403,'Operator only.');
+  res.set('Cache-Control','no-store').json(await outreach.list());
+}));
+router.post('/outreach', handle(async (req,res)=>{await outreach.add(req.body); res.sendStatus(201);}));
+router.post('/outreach/:id', handle(async (req,res)=>res.json(await outreach.change(req.params.id,req.body,req.admin.adminId))));
 const taskFields = 'agent kind title reason priority payload scheduledFor mode target metric status createdAt updatedAt expiresAt approvedAt completedAt result.message outcome';
 router.get('/', handle(async (req, res) => {
   const restricted = req.growth.canApprove ? {} : { kind: { $ne: 'receipt' } };
