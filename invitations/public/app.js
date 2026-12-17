@@ -29,7 +29,9 @@ function closeModal(){$('#modalRoot').innerHTML=''}
 function headModal(title){return '<div class="modal-head"><h2>'+esc(title)+'</h2><button class="icon-button" data-close aria-label="Close">×</button></div>'}
 function cardDesign(t, project=null, classes=''){
  const n=subjects[t.id];
- const portrait=project&&illustrated(t)?'<span style="position:absolute;bottom:3%;left:22%;width:56%;aspect-ratio:1;background:url('+imagePath(sheet(t))+') '+(n<0?'center/contain':n<4?n%2*100+'% '+Math.floor(n/2)*100+'%/200% 200%':n%4*100/3+'% '+Math.floor(n%16/4)*100/3+'%/400% 400%')+' no-repeat"></span>':'';
+ const {grid,index}=figure(t);
+ const pos=grid===1?'center/contain':(index%grid)*100/(grid-1)+'% '+Math.floor(index/grid)*100/(grid-1)+'%/'+grid*100+'% '+grid*100+'%';
+ const portrait=project&&illustrated(t)?'<span style="position:absolute;bottom:1%;left:22%;width:56%;aspect-ratio:1;background:url('+imagePath(sheet(t))+') '+pos+' no-repeat"></span>':'';
  const names=project?.names||t.names;const lang=project?.language||t.language;
  return `<div class="design ${classes}" style="--bgc:${t.bg};--txt:${esc(project?.color||t.txt)}"><img src="${imagePath(backdrop(t))}" alt="" loading="lazy"><div class="design-words" ${portrait?'style="transform:translateY(-17%)"':''}><span class="ornament">✦</span><span class="tiny">${esc(tr(lang).invite)}</span><span class="names">${esc(names)}</span><span class="date">${esc(project?formatDate(project.date):'26 • 01 • 2027')}</span></div>${project?portrait:'<canvas aria-hidden="true" data-motion="'+esc(t.id)+'" width="1" height="1" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none"></canvas>'}</div>`
 }
@@ -252,28 +254,35 @@ const subjects={
  "reception-luxe": 7
 };
 const illustrated=t=>Object.hasOwn(subjects,t.id);
-const sheet=t=>subjects[t.id]<0?'pair':subjects[t.id]<4?'story4':'story'+Math.floor(subjects[t.id]/16);
+const fullFigures=[0,1,2,3,20,21,23,27,28,29,30,34,35,37,38,40,41,42,43,45,46,51,52,63,62,24,56];
+function figure(t){
+ const n=subjects[t.id],i=fullFigures.indexOf(n);
+ if(i>=0)return {key:'story'+(5+Math.floor(i/9)),grid:3,index:i%9};
+ return n<0?{key:'pair',grid:1,index:0}:{key:'story'+Math.floor(n/16),grid:4,index:n%16}
+}
+const sheet=t=>figure(t).key;
 const backdrop=t=>subjects[t.id]<0?'court':t.id==='house'?'festival':t.art==='garden'?'christian':t.art;
 const ready=t=>illustrated(t)&&assetCache[sheet(t)]&&assetCache[backdrop(t)];
 const productPath=t=>(t.category.includes('Wedding')?'wedding/':'design/')+t.id;
+function travelWidth(n){return [22,55,36,56].includes(n)?.89:.976}
 function storyScene(g,w,h,t,sec,wide){
- const n=subjects[t.id],img=assetCache[sheet(t)],grid=n<4?2:4,cell=img.width/grid;
+ const n=subjects[t.id],img=assetCache[sheet(t)],{grid,index}=figure(t),cell=img.width/grid;
  const angle=sec*Math.PI/6, S=Math.min(w,h);
- const size=Math.min(w*(wide?.465:.975),h*(wide?.8:.534))*(1+.018*Math.sin(angle));
+ const size=Math.min(w*(wide?.45:travelWidth(n)),h*(wide?.8:.534))*(1+.018*Math.sin(angle));
  const travel=[22,55].includes(n),rock=[36,56].includes(n);
  const cx=w*(wide?.736:.5)+size*(travel?.045*Math.sin(angle):rock?.04*Math.sin(2*angle):0);
- const foot=h*(wide?.9:.965);
- ellipse(g,cx,foot-size*.01,size*.32,size*.028,'#38150540');
+ const foot=h*(wide?.925:.984);
+ g.save();g.translate(cx,foot-size*.018);g.scale(size*.46,size*.036);
+ const shadow=g.createRadialGradient(0,0,0,0,0,1);
+ shadow.addColorStop(0,'#37140588');shadow.addColorStop(1,'#37140500');
+ g.fillStyle=shadow;g.fillRect(-1,-1,2,2);g.restore();
  g.save();g.translate(cx,foot);
  if(rock)g.rotate(.055*Math.sin(2*angle));
  if(travel)g.translate(0,-size*.006*Math.abs(Math.sin(12*angle)));
- if([24,27,28,29,30,34,35,37,38,40,41,42,43,46,51,52,62,63].includes(n)){
-  g.beginPath();g.ellipse(0,-size*.54,size*.52,size*.54,0,0,tau);g.clip()
- }
- const inset=cell*(n<4?.017:.009);
+ const inset=grid===3?0:cell*.002;
  g.imageSmoothingEnabled=true;
  g.imageSmoothingQuality='high';
- g.drawImage(img,n%grid*cell+inset,Math.floor(n%16/grid)*cell+inset,cell-inset*2,cell-inset*2,-size/2,-size,size,size);
+ g.drawImage(img,index%grid*cell+inset,Math.floor(index/grid)*cell+inset,cell-inset*2,cell-inset*2,-size/2,-size,size,size);
  g.restore();
  for(let i=0;i<18;i++){
   const phase=(sec/6+i*.618)%1;
@@ -322,9 +331,9 @@ function palaceFrame(g,w,h,t,p,time){
  const palace=subjects[t.id]<0;
  if(!palace)storyScene(g,w,h,t,sec,wide);else{
  const settle=still?1:smooth((sec-.08)/1.85)*smooth((12-sec)/1.35);
- const drift=(1-settle)*S*.17;
+ const drift=(1-settle)*S*.055;
  const size=Math.min(w*(wide?.41:.93),h*(wide?.73:compact?.5:.51))*(1+.035*Math.sin(sec*Math.PI/6));
- const cx=wide?w*.7:w*.5,foot=h*.945;
+ const cx=wide?w*.7:w*.5,foot=h*.98;
  const hand=cx,neck=foot-size*.665;
  for(const side of [-1,1]){
   const isLeft=side<0,dx=side*(drift-size*.044);
@@ -378,7 +387,7 @@ function palaceProduct(t){
  chosenTrack="none";
  document.title=t.name+' · SNERA video invitation';
  const p=fresh(t);
- app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">${esc(t.category)} invitation</p><h1>${esc(t.name)}</h1><p>${esc(t.style)} · ${esc(t.language)}. Add your names, date, venue and a personal message, then preview all four scenes with music.</p><label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><p class="smalltext muted">12 seconds · Four scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{position:absolute;right:12px;bottom:12px}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
+ app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">${esc(t.category)} invitation</p><h1>${esc(t.name)}</h1><p>${esc(t.style)} · ${esc(t.language)}. Add your names, date, venue and a personal message, then preview all four scenes with music.</p><label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><p class="smalltext muted">12 seconds · Four scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{display:block;margin:8px auto}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
  const el=$('#film'),g=el.getContext('2d'),button=$('#filmPlay'),track=$('#track');
  let running=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,begin=performance.now(),at=0,cycle=0;
  function audio(){stopAudio();if(track.value!=='none')playSound(track.value)}
