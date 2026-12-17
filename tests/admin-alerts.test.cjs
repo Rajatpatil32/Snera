@@ -30,7 +30,9 @@ test('admin-only push registration, encrypted test, removal and expired device c
   const server = app.listen(0,'127.0.0.1');
   await require('node:events').once(server,'listening');
   t.after(() => server.close());
-  const token = deps('jsonwebtoken').sign({adminId:'test'},process.env.JWT_SECRET,{expiresIn:'1h'});
+  const owner = new db.Types.ObjectId();
+  await db.connection.collection('admins').insertOne({_id:owner,adminId:'test'});
+  const token = deps('jsonwebtoken').sign({adminId:'test',id:String(owner)},process.env.JWT_SECRET,{expiresIn:'1h'});
   const url = 'http://127.0.0.1:'+server.address().port;
   const call = (path,method='GET',body) => fetch(url+path,{method, headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
   assert.equal((await fetch(url+'/key')).status,401);
@@ -43,7 +45,7 @@ test('admin-only push registration, encrypted test, removal and expired device c
   const push = deps('web-push');
   let expired = false;
   t.mock.method(push,'sendNotification',async (device,body,opts) => {
-    assert.deepEqual(JSON.parse(body),{topic:'test'});
+    assert.ok(['test','order'].includes(JSON.parse(body).topic));
     assert.ok(push.generateRequestDetails(device,body,opts).body.length);
     if (expired) throw Object.assign(Error(),{statusCode:410});
   });
@@ -51,6 +53,18 @@ test('admin-only push registration, encrypted test, removal and expired device c
   assert.equal((await call('/device/'+id,'DELETE')).status,204);
   assert.equal(await devices.countDocuments(),0);
   await call('/device','POST',sub);
+  assert.ok((await devices.findById(id)).expires);
+  assert.equal((await call('/device','POST',{...sub,persistent:true})).status,200);
+  const record=await devices.findById(id).lean();
+  assert.equal(record.expires,undefined);
+  assert.equal(String(record.owner),String(owner));
+  const send = deps('./services/adminAlerts').broadcast;
+  const sent = push.sendNotification.mock.calls.length;
+  await send('order');
+  assert.equal(push.sendNotification.mock.calls.length,sent+1);
+  await db.connection.collection('admins').deleteOne({_id:owner});
+  await send('order');
+  assert.equal(push.sendNotification.mock.calls.length,sent+1);
   expired=true;
   await assert.rejects(deliver(await devices.findById(id).lean(),'test'));
   assert.equal(await devices.countDocuments(),0);

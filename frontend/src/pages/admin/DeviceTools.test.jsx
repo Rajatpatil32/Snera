@@ -42,7 +42,8 @@ test('only requests permission after a tap, tests only the selected device and c
   fireEvent.click(screen.getByText('Turn off alerts'));
   await waitFor(() => expect(sub.unsubscribe).toHaveBeenCalled());
   expect(API.delete).toHaveBeenCalledWith('/admin/alerts/device/device', expect.anything());
-  expect(localStorage.getItem('snera_alert_device')).toBeNull();
+  expect(API.post).toHaveBeenCalledWith('/admin/alerts/device', expect.objectContaining({ persistent: true }));
+  expect(localStorage.getItem('snera_background_alert_device')).toBeNull();
 });
 
 test('denying notifications does not register a device', async () => {

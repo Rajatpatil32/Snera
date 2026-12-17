@@ -23,9 +23,11 @@ API.interceptors.request.use(config => {
   const base = new URL(API_BASE, window.location.origin);
   const target = new URL(API.getUri(config), window.location.origin);
   const root = base.pathname.replace(/\/$/, '') + '/';
-  if (target.origin !== base.origin || !target.pathname.startsWith(root) || target.pathname === root + 'auth/login') {
+  if (target.origin !== base.origin || !target.pathname.startsWith(root)) {
     return config;
   }
+  config.withCredentials = true;
+  if (target.pathname === root + 'auth/login') return config;
   const token = localStorage.getItem(ADMIN_TOKEN_KEY);
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;

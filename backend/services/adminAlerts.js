@@ -4,7 +4,7 @@ const push = require('web-push');
 const { createHash, ECDH } = require('node:crypto');
 
 const devices = mongoose.model('AdminPushDevice', new mongoose.Schema({
-  _id: String, admin: String, subscription: Object,
+  _id: String, admin: String, owner: mongoose.Schema.Types.ObjectId, subscription: Object,
   expires: { type: Date, expires: 0 },
 }));
 const keys = mongoose.model('PushSigningKey', new mongoose.Schema({
@@ -40,14 +40,22 @@ async function deliver(device, topic) {
       vapidDetails: await signingKey(), TTL: 300, timeout: 7000, urgency: 'high',
     });
   } catch (e) {
-    if ([404,410].includes(e.statusCode)) await devices.deleteOne({ _id: device._id, expires: device.expires });
+    if ([404,410].includes(e.statusCode)) await devices.deleteOne({ _id: device._id, 'subscription.keys.auth': device.subscription.keys.auth });
     throw e;
   }
 }
 
 async function broadcast(topic) {
   if (!topics.has(topic) || mongoose.connection.readyState !== 1) return;
-  const rows = await devices.find({ expires: { $gt: new Date() } }).limit(100).lean();
+  const candidates = await devices.find({ $or: [
+    { expires: { $gt: new Date() } },
+    { expires: { $exists: false }, owner: { $exists: true } },
+  ] }).limit(100).lean();
+  if (!candidates.length) return;
+  const admins = await require('../models/Admin').find({ _id: { $in: candidates.map(d => d.owner).filter(Boolean) } }).select('adminId').lean();
+  const rows = candidates.filter(d => d.owner
+    ? admins.some(a => String(a._id) === String(d.owner) && a.adminId === d.admin)
+    : d.expires > new Date());
   for (let i=0; i<rows.length; i+=5) {
     const results = await Promise.allSettled(rows.slice(i,i+5).map(row => deliver(row,topic)));
     if (results.some(r => r.status === 'rejected')) console.warn('Some admin alerts could not be delivered');
@@ -56,4 +64,4 @@ async function broadcast(topic) {
 function notify(topic) {
   broadcast(topic).catch(() => console.warn('Admin alerts unavailable'));
 }
-module.exports = { devices, signingKey, deviceId, subscription, notify, deliver };
+module.exports = { devices, signingKey, deviceId, subscription, notify, deliver, broadcast };

@@ -36,7 +36,7 @@ export default function AdminLoginPage() {
     setLoading(true);
     setVisible(false);
     try {
-      const { data } = await API.post('/auth/login', { adminId, password: form.get('password') },
+      const { data } = await API.post('/auth/login', { adminId, password: form.get('password'), ...(form.has('remember') ? { remember: true } : {}) },
         { signal: controller.signal, timeout: 15000 });
       if (controller.signal.aborted) return;
       if (typeof data?.token !== 'string' || !data.token) {
@@ -83,6 +83,10 @@ export default function AdminLoginPage() {
                 </button>
               </div>
             </div>
+            <label style={{display:'flex', gap:'.6rem', alignItems:'center', minHeight:44, fontSize:'.88rem'}}>
+              <input type="checkbox" name="remember" style={{width:18,height:18}}/>
+              Keep me signed in for 30 days on this personal device
+            </label>
             <button type="submit" className="btn btn-dark" disabled={loading}>
               {loading ? 'Signing in…' : 'Sign In'}
             </button>

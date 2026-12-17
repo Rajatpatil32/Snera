@@ -1,4 +1,6 @@
 'use strict';
+const { randomBytes } = require('node:crypto');
+const cookie = { httpOnly: true, secure: true, sameSite: 'strict', path: '/' };
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -19,15 +21,23 @@ router.post('/login', async (req, res) => {
     if (!admin || !(await bcrypt.compare(password, admin.password))) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
+    const device = req.body.remember === true ? 'device.' + randomBytes(32).toString('hex') : null;
     const token = jwt.sign(
-      { id: admin._id, adminId: admin.adminId },
+      { id: admin._id, adminId: admin.adminId, ...(device ? { device } : {}) },
       key,
-      { algorithm: 'HS256', expiresIn: '24h' }
+      { algorithm: 'HS256', expiresIn: device ? '30d' : '24h' }
     );
-    res.json({ token, adminId: admin.adminId });
+    if (device) res.cookie('__Host-snera-admin', token, { ...cookie, maxAge: 30 * 86400000 });
+    else res.clearCookie('__Host-snera-admin', cookie);
+    res.json({ token: device || token, adminId: admin.adminId });
   } catch {
     res.status(503).json({ error: 'Admin authentication is unavailable.' });
   }
+});
+
+router.post('/logout', auth, (req,res) => {
+  res.clearCookie('__Host-snera-admin', cookie);
+  res.sendStatus(204);
 });
 
 // GET /api/auth/verify

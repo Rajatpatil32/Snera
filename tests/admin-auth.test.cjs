@@ -36,7 +36,7 @@ async function setup(t) {
     assert.equal(response.headers.get('cache-control'), 'private, no-store');
     return response.json();
   }
-  return { lookup, call };
+  return { lookup, call, base: "http://127.0.0.1:" + server.address().port };
 }
 
 test('admin sign-in issues the existing 24-hour token and verifies it with no caching', async t => {
@@ -86,4 +86,25 @@ test('verification requires a Bearer token with the expected algorithm and admin
   for (const adminId of [undefined, ' ', []]) {
     await call(403, null, 'Bearer ' + jwt.sign({ adminId }, secret));
   }
+});
+
+test('trusted device requires both browser marker and secure session cookie for 30 days', async t => {
+  const {base}=await setup(t);
+  const result=await fetch(base+'/auth/login',{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...login,remember:true}) });
+  const {token}=await result.json();
+  assert.match(token,/^device\.[a-f0-9]{64}$/);
+  const set=result.headers.get('set-cookie');
+  for (const part of ['__Host-snera-admin=', 'HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/', 'Max-Age=2592000']) assert.ok(set.includes(part));
+  const cookie=set.split(';')[0];
+  const signed=cookie.split('=')[1];
+  const claims=jwt.verify(signed,secret);
+  assert.equal(claims.exp-claims.iat,30*86400);
+  const headers={Cookie:cookie,Authorization:'Bearer '+token};
+  for (const h of [{Cookie:cookie},{Authorization:headers.Authorization},{Authorization:'Bearer '+signed},{...headers,Authorization:headers.Authorization+'x'}]) {
+    assert.equal((await fetch(base+'/auth/verify',{headers:h})).status,401);
+  }
+  assert.equal((await fetch(base+'/auth/verify',{headers})).status,200);
+  const logout=await fetch(base+'/auth/logout',{method:'POST',headers});
+  assert.equal(logout.status,204);
+  assert.match(logout.headers.get('set-cookie'),/1970/);
 });

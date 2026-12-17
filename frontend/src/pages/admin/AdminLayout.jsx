@@ -73,6 +73,10 @@ export default function AdminLayout() {
   }, [attempt]);
 
   function logout() {
+    const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+    if (token?.startsWith('device.')) {
+      API.post('/auth/logout', {}, { headers: { Authorization: 'Bearer ' + token } }).catch(() => {});
+    }
     if (navigator.serviceWorker) disableAlerts().catch(() => {});
     localStorage.removeItem(ADMIN_TOKEN_KEY);
     setSession('signedOut');

@@ -20,7 +20,15 @@ function authMiddleware(req, res, next) {
 
   let claims;
   try {
-    claims = jwt.verify(bearer[1], key, { algorithms: ['HS256'] });
+    // A remembered session requires both the HttpOnly cookie and this browser's marker.
+    const remembered = bearer[1].startsWith('device.');
+    const signed = remembered
+      ? /(?:^|;\s*)__Host-snera-admin=([^;]+)/.exec(req.get('cookie') || '')?.[1]
+      : bearer[1];
+    claims = jwt.verify(signed, key, { algorithms: ['HS256'] });
+    if (remembered ? claims.device !== bearer[1] : claims.device !== undefined) {
+      return res.status(401).json({ error: 'Sign in to continue.' });
+    }
   } catch {
     return res.status(401).json({ error: 'Invalid or expired token' });
   }

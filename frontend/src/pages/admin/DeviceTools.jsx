@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import API, { ADMIN_TOKEN_KEY } from '../../utils/api';
 
-const key = 'snera_alert_device';
+const key = 'snera_background_alert_device';
+const legacy = 'snera_alert_device';
 const path = '/admin/alerts/device';
 const available = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 let installPrompt;
@@ -17,9 +18,10 @@ function worker() {
     .then(() => navigator.serviceWorker.ready);
 }
 export async function disableAlerts() {
-  const id = localStorage.getItem(key);
+  const id = localStorage.getItem(key) || localStorage.getItem(legacy);
   if (!id) return;
   localStorage.removeItem(key);
+  localStorage.removeItem(legacy);
   const remote = API.delete(path + '/' + id, { headers: { Authorization: 'Bearer ' + localStorage.getItem(ADMIN_TOKEN_KEY) } });
   const local = navigator.serviceWorker.getRegistration('/').then(async registration => {
     const device = await registration?.pushManager.getSubscription();
@@ -31,11 +33,12 @@ export async function disableAlerts() {
 async function save(device) {
   const session = localStorage.getItem(ADMIN_TOKEN_KEY);
   if (!session) throw Error();
-  const { data } = await API.post(path, device.toJSON());
+  const { data } = await API.post(path, { ...device.toJSON(), persistent: true });
   if (session !== localStorage.getItem(ADMIN_TOKEN_KEY)) {
     await device.unsubscribe();
     throw Error();
   }
+  localStorage.removeItem(legacy);
   localStorage.setItem(key, data.id);
 }
 
@@ -102,7 +105,7 @@ export default function DeviceTools() {
     {enabled && <button type="button" onClick={() => API.post(path+'/'+localStorage.getItem(key)+'/test')
       .then(() => setNote('Test sent. Check your notifications.'))
       .catch(() => setNote('Test failed. Reconnect alerts.'))}>Test alert</button>}
-    <small>Orders, payment changes and enquiries on this device while signed in.</small>
+    <small>Orders, payments and enquiries even when the app is closed or your session expires. Use a personal device. Logout stops alerts.</small>
     {note && <small role="status">{note}</small>}
   </section>;
 }
