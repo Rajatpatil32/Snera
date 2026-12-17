@@ -103,7 +103,7 @@ async function renderOrder(order,config){
  const filter=Array.from({length:count},(_,i)=>
   '['+i+':v]scale='+w*2+':'+h*2+':flags=bilinear,format=yuv420p,'+
   'zoompan=z=1+0.022*(1-on/'+(enter-1)+')^2:x=iw/2-iw/zoom/2:y=ih/2-ih/zoom/2:d='+enter+':s='+w+'x'+h+':fps='+fps+
-  ',setsar=1,tpad=stop_mode=clone:stop='+hold+',fade=t=in:st=0:d=0.65,fade=t=out:st='+(seconds-.65)+':d=0.65[v'+i+']'
+  ',setsar=1,tpad=stop_mode=clone:stop='+hold+',setpts=N/(30*TB),fade=t=in:st=0:d=0.65,fade=t=out:st='+(seconds-.65)+':d=0.65[v'+i+']'
  ).join(';')+';'+tracks+'concat=n='+count+':v=1:a=0[v]';
  const args=['-hide_banner','-loglevel','error','-nostdin','-y','-filter_complex_threads','1',...inputs,'-filter_complex',filter,'-map','[v]',...(audio?['-map',count+':a:0','-c:a','aac','-b:a','128k']:['-an']),'-t',String(duration),'-c:v','libx264','-preset','superfast','-crf','20','-pix_fmt','yuv420p','-threads','1','-movflags','+faststart',partial];
  await run(config.ffmpeg,args,config.renderTimeout);const info=await fs.stat(partial);if(info.size<10000)throw Error('Rendered file is empty');await fs.chmod(partial,0o600);await fs.rename(partial,dest);return {bytes:info.size,width:w,height:h,duration}
