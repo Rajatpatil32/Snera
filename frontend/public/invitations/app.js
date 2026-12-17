@@ -28,10 +28,12 @@ function modal(html,{dismiss=true}={}){const root=$('#modalRoot');root.innerHTML
 function closeModal(){$('#modalRoot').innerHTML=''}
 function headModal(title){return '<div class="modal-head"><h2>'+esc(title)+'</h2><button class="icon-button" data-close aria-label="Close">×</button></div>'}
 function cardDesign(t, project=null, classes=''){
+ const n=subjects[t.id];
+ const portrait=project&&illustrated(t)?'<span style="position:absolute;bottom:3%;left:22%;width:56%;aspect-ratio:1;background:url('+imagePath(sheet(t))+') '+(n<0?'center/contain':n%4*100/3+'% '+Math.floor(n%16/4)*100/3+'%/400% 400%')+' no-repeat"></span>':'';
  const names=project?.names||t.names;const lang=project?.language||t.language;
- return `<div class="design ${classes}" style="--bgc:${t.bg};--txt:${esc(project?.color||t.txt)}"><img src="${imagePath(t.art)}" alt="" loading="lazy"><div class="design-words"><span class="ornament">✦</span><span class="tiny">${esc(tr(lang).invite)}</span><span class="names">${esc(names)}</span><span class="date">${esc(project?formatDate(project.date):'26 • 01 • 2027')}</span></div>${project?'':'<canvas aria-hidden="true" data-motion="'+esc(t.id)+'" width="1" height="1" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none"></canvas>'}</div>`
+ return `<div class="design ${classes}" style="--bgc:${t.bg};--txt:${esc(project?.color||t.txt)}"><img src="${imagePath(backdrop(t))}" alt="" loading="lazy"><div class="design-words" ${portrait?'style="transform:translateY(-17%)"':''}><span class="ornament">✦</span><span class="tiny">${esc(tr(lang).invite)}</span><span class="names">${esc(names)}</span><span class="date">${esc(project?formatDate(project.date):'26 • 01 • 2027')}</span></div>${project?portrait:'<canvas aria-hidden="true" data-motion="'+esc(t.id)+'" width="1" height="1" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none"></canvas>'}</div>`
 }
-function card(t){return `<article class="template"><button class="art" data-preview="${t.id}" aria-label="Preview ${esc(t.name)}">${cardDesign(t)}<span class="tag">${esc(t.style)}</span><span class="playbtn" aria-hidden="true">▶</span></button><div class="template-meta"><h3>${esc(t.name)}</h3><div class="metadata"><span>${esc(t.category)} · ${esc(t.language)}</span><span>12 sec</span></div><a class="btn outline" href="#${bridal(t)?'wedding':'editor'}/${t.id}">${bridal(t)?'View invitation':'Customize template'}</a></div></article>`}
+function card(t){return `<article class="template"><button class="art" data-preview="${t.id}" aria-label="Preview ${esc(t.name)}">${cardDesign(t)}<span class="tag">${esc(t.style)}</span><span class="playbtn" aria-hidden="true">▶</span></button><div class="template-meta"><h3>${esc(t.name)}</h3><div class="metadata"><span>${esc(t.category)} · ${esc(t.language)}</span><span>12 sec</span></div><a class="btn outline" href="#${illustrated(t)?productPath(t):'editor/'+t.id}">${illustrated(t)?'View invitation':'Customize template'}</a></div></article>`}
 function categoryList(){return occasions.map(([cat,art,s])=>`<a class="category" href="#${cat==='More occasions'?'templates':'category/'+encodeURIComponent(cat)}"><span class="cat-img"><img src="${imagePath(art)}" alt=""></span><span>${esc(cat)}</span><small>${cat==='More occasions'?'Explore all':templates.filter(t=>t.category===cat).length+' designs'}</small></a>`).join('')}
 function section(category,count=4){const data=templates.filter(t=>t.category===category).slice(0,count);return `<section class="section"><div class="section-head"><div><h2>${esc(category)} invitations</h2><p>${category==='Wedding'?'Celebrate your forever with a design that feels like you.':category==='Birthday'?'A little extra magic for their special day.':category==='Engagement'?'Share the beginning of a beautiful chapter.':'Make every milestone unforgettable.'}</p></div><a class="text-link" href="#category/${encodeURIComponent(category)}">View all</a></div><div class="grid">${data.map(card).join('')}</div></section>`}
 function home(){return `<div class="wrap"><section class="hero"><div class="hero-copy"><div class="eyebrow">Your celebration, your story</div><h1>Invite with<br> <em>a little magic.</em></h1><p>Make every beginning memorable. Personalize beautifully animated invitation videos for weddings, birthdays and all of life's celebrations.</p><div class="hero-actions"><a class="btn" href="#templates">Find your template</a><button class="btn outline" data-preview="rajput-saga">▶ &nbsp; Watch Palace of Promises</button></div><div class="hero-note"><span>Edit in minutes</span><span>Personalize with photos & music</span><span>Preview your animation</span></div></div><div class="hero-visual"><div class="hero-card">${cardDesign(templates[1])}</div><div class="hero-card main">${cardDesign(findTemplate("rajput-saga"))}</div><div class="hero-card right">${cardDesign(findTemplate('little-miracle'))}</div></div></section><section class="section"><div class="section-head"><div><h2>What are we celebrating?</h2><p>Find a design for every occasion.</p></div><a href="#templates" class="text-link">Browse all</a></div><div class="categories">${categoryList()}</div></section>${section('Wedding')}${section('Engagement')}${section('Birthday')}${section('Baby Shower')}<section class="section"><div class="section-head"><div><h2>From template to treasured memory.</h2><p>Three simple steps. Your story, beautifully told.</p></div></div><div class="steps"><div class="step"><div class="step-icon">✳</div><h3>Choose your design</h3><p>Browse hand-crafted invitation styles for your occasion and language.</p></div><div class="step"><div class="step-icon">✎</div><h3>Make it personal</h3><p>Add your details, photos, event schedule and a soundtrack. Preview it as you edit.</p></div><div class="step"><div class="step-icon">▷</div><h3>Preview your creation</h3><p>Play your personalized animation and save a still image. Paid MP4 delivery will be enabled after launch checks.</p></div></div></section><section class="section"><div class="bottom-banner"><div><h2>Every celebration starts here.</h2><p>Create something lovely today. No design experience needed.</p></div><a class="btn light" href="#templates">Create my invitation</a></div></section></div>`}
@@ -49,7 +51,7 @@ function pricing(){return `<div class="wrap page"><div class="page-heading" styl
 function legal(type){return `<div class="wrap page"><div class="page-heading"><h1>${type==='privacy'?'Privacy':'Terms of use'}</h1></div><div class="faq"><p>${type==='privacy'?'Your invitation data, photos, music and saved drafts are processed in your browser. Saved projects are stored locally on this device. Clearing browser storage may remove them. No payment information is collected. Sharing or downloading a file is an action you control.':'Utsav is a demonstration invitation studio. You may use the included original artwork and your own uploaded material to create personal invitations. Upload only media you have permission to use. Plans shown are illustrative and are not purchasable. Availability of video formats depends on your browser.'}</p><a href="#home" class="btn outline" style="margin-top:20px">Back to home</a></div></div>`}
 // Editor
 let draft=null,activeTemplate=null,editorTab='details',canvas=null,ctx=null,renderId=0,playing=false,recording=false,startAt=0,elapsed=0,previewAudio=null,previewAudioCtx=null,assetCache={},photoCache={};
-function fresh(t){const now=new Date();now.setDate(now.getDate()+30);return {id:'p-'+(crypto.randomUUID?crypto.randomUUID():Date.now()),templateId:t.id,names:t.names,headline:t.category,date:now.toISOString().slice(0,10),time:'18:00',venue:'Your celebration venue',hosts:'Together with our families',message:'Your presence will make our celebration truly special.',rsvp:'',language:t.language,color:t.txt,format:'portrait',music:bridal(t)?chosenTrack:'grace',photo:'',musicData:'',events:[],updated:Date.now()}}
+function fresh(t){const now=new Date();now.setDate(now.getDate()+30);return {id:'p-'+(crypto.randomUUID?crypto.randomUUID():Date.now()),templateId:t.id,names:t.names,headline:t.category===t.names||t.names.startsWith(t.category)||t.category.startsWith(t.names)||t.category==='Festivals & Pooja'?'With family and friends':t.category,date:now.toISOString().slice(0,10),time:'18:00',venue:'Your celebration venue',hosts:'Together with our families',message:'Your presence will make our celebration truly special.',rsvp:'',language:t.language,color:t.txt,format:'portrait',music:illustrated(t)?chosenTrack:'grace',photo:'',musicData:'',events:[],updated:Date.now()}}
 function openEditor(id,project=false,serverProject=null){let p=serverProject||(project?readProjects().find(x=>x.id===id):null);if(project&&!p){toast('Project not found');location.hash='projects';return}
  activeTemplate=findTemplate(p?.templateId||id);draft=p?{...fresh(activeTemplate),...p}:fresh(activeTemplate);editorTab='details';elapsed=0;app.innerHTML=editorHTML();bindEditor();const initial=draft;loadAssets(activeTemplate,draft).then(()=>{if(draft!==initial||playing||elapsed!==0)return;drawFrame(0);if(window.matchMedia&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)startPreview(true)});}
 function editorHTML(){return `<div class="wrap page"><div class="breadcrumb"><a href="#templates">Templates</a> / <a href="#category/${encodeURIComponent(activeTemplate.category)}">${esc(activeTemplate.category)}</a> / <span>${esc(activeTemplate.name)}</span></div><div class="section-head"><div><h2>Make it yours</h2><p>${esc(activeTemplate.name)} · Live preview</p></div><button class="btn outline small" id="saveTop">Keep draft</button></div><div class="editor"><div class="editor-left"><canvas class="editor-canvas" id="previewCanvas" aria-label="Animated invitation preview" width="720" height="1280"></canvas><div class="timeline"><div class="timeline-fill" id="timelineFill"></div></div><div class="scene-tabs" aria-label="Preview scenes"><button class="pill active" data-scene="0">Cover</button><button class="pill" data-scene="3.6">Event details</button><button class="pill" data-scene="6.6">Schedule</button><button class="pill" data-scene="9.6">Closing</button></div><div class="canvas-toolbar"><button class="btn small" id="playPreview">▶ Play preview</button><span id="timeCode" class="smalltext muted">0:00 / 0:12</span><button class="btn outline small" id="restartPreview">Reset</button></div></div><aside class="editor-sidebar"><div class="editor-tabs"><button data-editor-tab="details" class="active">Details</button><button data-editor-tab="style">Style</button><button data-editor-tab="media">Media</button></div><div id="editorFields"></div><div class="actions-panel"><button id="downloadVideo" class="btn primary">MP4 delivery coming soon</button><button id="downloadStill" class="btn outline small">Save PNG</button><button id="saveProject" class="btn outline small">Keep draft</button></div><p class="smalltext muted" style="margin-top:12px">Preview is instant and runs on this device. Paid MP4 delivery is not available during this preview.</p></aside></div></div>`}
@@ -65,7 +67,7 @@ function bindEditor(){canvas=$('#previewCanvas');ctx=canvas.getContext('2d');res
 function fileToData(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(file)})}
 async function photoToData(file){const data=await fileToData(file),im=await loadImage(data);const c=document.createElement('canvas'),scale=Math.min(1,800/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
 function loadImage(src){return new Promise((res,rej)=>{const i=new Image;i.onload=()=>res(i);i.onerror=rej;i.src=src})}
-async function loadAssets(t,p){if(bridal(t))await Promise.all([prepareArt("pair"),prepareArt("court")]);if(!assetCache[t.art])try{assetCache[t.art]=await loadImage(imagePath(t.art))}catch{}if(p.photo&&!photoCache[p.photo])try{photoCache[p.photo]=await loadImage(p.photo)}catch{}}
+async function loadAssets(t,p){if(illustrated(t))await Promise.all([prepareArt(sheet(t)),prepareArt(backdrop(t))]);if(!illustrated(t)&&!assetCache[t.art])try{assetCache[t.art]=await loadImage(imagePath(t.art))}catch{}if(p.photo&&!photoCache[p.photo])try{photoCache[p.photo]=await loadImage(p.photo)}catch{}}
 function resizeCanvas(){if(!canvas)return;const [w,h]=draft.format==='square'?[900,900]:draft.format==='landscape'?[1280,720]:[720,1280];canvas.width=w;canvas.height=h;drawFrame(elapsed)}
 function cover(g,im,w,h,zoom=1){const scale=Math.max(w/im.width,h/im.height)*zoom;g.drawImage(im,(w-im.width*scale)/2,(h-im.height*scale)/2,im.width*scale,im.height*scale)}
 function wrapLines(g,text,maxWidth,maxLines=4){const words=String(text||'').trim().split(/\s+/),lines=[];let line='';for(let i=0;i<words.length;i++){const word=words[i],test=line?line+' '+word:word;if(g.measureText(test).width>maxWidth&&line){lines.push(line);line=word;if(lines.length===maxLines-1){line=words.slice(i).join(' ');break}}else line=test}if(line)lines.push(line);return lines.slice(0,maxLines)}
@@ -174,22 +176,132 @@ function shower(g,w,h,t,sec,kind){
  g.globalAlpha=1
 }
 
-const palaceIDs=new Set(['rajput-saga','royal-vows','heritage-wedding']);
-const bridal=t=>palaceIDs.has(t.id);
+const subjects={
+ "royal-vows": -1,
+ "blush-bloom": 0,
+ "emerald-elegance": 1,
+ "heritage-wedding": 2,
+ "garden-wedding": 3,
+ "nikah": 4,
+ "ring-affair": 5,
+ "golden-promise": 6,
+ "enchanted-rings": 7,
+ "birthday-dream": 16,
+ "little-party": 17,
+ "birthday-royal": 18,
+ "little-miracle": 19,
+ "moon-and-stars": 20,
+ "godh-bharai": 21,
+ "date-in-bloom": 22,
+ "mark-the-date": 23,
+ "divine-light": 58,
+ "festive-glow": 62,
+ "reception": 24,
+ "mehndi": 25,
+ "haldi": 26,
+ "roka": 27,
+ "anniversary": 28,
+ "naming": 29,
+ "house": 30,
+ "mundan": 31,
+ "thread": 32,
+ "inauguration": 33,
+ "retirement": 34,
+ "annaprashan": 35,
+ "cradle": 36,
+ "rajput-saga": -1,
+ "bengali-shubho": 8,
+ "punjabi-phulkari": 9,
+ "tamil-temple": 10,
+ "south-indian": 11,
+ "christian-garden": 12,
+ "nikah-noor": 13,
+ "hindi-royal": 15,
+ "gujarati-ganesh": 2,
+ "marathi-mangal": 3,
+ "buddhist-mandala": 14,
+ "hindu-mandap": 15,
+ "mayra": 37,
+ "chandla": 38,
+ "kanku": 39,
+ "jal": 40,
+ "sakharpuda": 41,
+ "gol-dhana": 42,
+ "baat-pakki": 43,
+ "seemantham": 44,
+ "simant": 45,
+ "godh": 46,
+ "ear-piercing": 47,
+ "half-saree": 48,
+ "announcement": 49,
+ "dhoti": 50,
+ "dhund": 51,
+ "chhathi": 52,
+ "upnayan": 53,
+ "janmashtami": 54,
+ "rath-yatra": 55,
+ "teej": 56,
+ "onam": 57,
+ "ganesh": 58,
+ "mata": 59,
+ "akhand": 60,
+ "pooja": 61,
+ "diwali": 62,
+ "anniversary-gold": 63,
+ "roka-punjabi": 9,
+ "reception-luxe": 7
+};
+const illustrated=t=>Object.hasOwn(subjects,t.id);
+const sheet=t=>subjects[t.id]<0?'pair':'story'+Math.floor(subjects[t.id]/16);
+const backdrop=t=>subjects[t.id]<0?'court':t.id==='house'?'festival':t.art==='garden'?'christian':t.art;
+const ready=t=>illustrated(t)&&assetCache[sheet(t)]&&assetCache[backdrop(t)];
+const productPath=t=>(t.category.includes('Wedding')?'wedding/':'design/')+t.id;
+function storyScene(g,w,h,t,sec,wide){
+ const n=subjects[t.id],img=assetCache[sheet(t)],cell=img.width/4;
+ const angle=sec*Math.PI/6, S=Math.min(w,h);
+ const size=Math.min(w*(wide?.42:.83),h*(wide?.7:.435))*(1+.018*Math.sin(angle));
+ const travel=[22,55].includes(n),rock=[36,56].includes(n);
+ const cx=w*(wide?.736:.5)+size*(travel?.135*Math.sin(angle):rock?.04*Math.sin(2*angle):0);
+ const foot=h*(wide?.86:.946);
+ ellipse(g,cx,foot-size*.01,size*.32,size*.028,'#38150540');
+ g.save();g.translate(cx,foot);
+ if(rock)g.rotate(.055*Math.sin(2*angle));
+ if(travel)g.translate(0,-size*.006*Math.abs(Math.sin(12*angle)));
+ if([24,27,28,29,30,34,35,37,38,40,41,42,43,46,51,52,62,63].includes(n)){
+  g.beginPath();g.ellipse(0,-size*.54,size*.52,size*.54,0,0,tau);g.clip()
+ }
+ const inset=cell*.009;
+ g.drawImage(img,n%4*cell+inset,Math.floor(n%16/4)*cell+inset,cell-inset*2,cell-inset*2,-size/2,-size,size,size);
+ g.restore();
+ for(let i=0;i<18;i++){
+  const phase=(sec/6+i*.618)%1;
+  const x=w*(.5+(i%2?-1:1)*(.392+.069*Math.cos(i+phase*tau)));
+  if(n>=16&&n<=18||n===33||n===51){
+   g.save();g.translate(x,phase*h);g.rotate(i+phase*13);
+   g.fillStyle=['#fdc04b','#ed6286','#4dbab7'][i%3];g.fillRect(0,0,S*.012,S*.025);g.restore()
+  }else if(n>=54&&n<=62||[19,20,29,36,52].includes(n)){
+   star(g,x,(1-phase)*h,S*.017*Math.sin(phase*Math.PI),'#ffdd7c')
+  }else{
+   ellipse(g,x,phase*h,S*.006,S*.013,n===26?'#ed9000bb':'#cd446294',phase*tau+i)
+  }
+ }
+}
 const waitingArt={};
 function prepareArt(key){
  return waitingArt[key] ||= loadImage(imagePath(key)).then(img=>assetCache[key]=img).catch(()=>{delete waitingArt[key]})
 }
 let chosenTrack='grace';
 function palaceFrame(g,w,h,t,p,time){
- const pair=assetCache.pair,court=assetCache.court;
+ const pair=assetCache.pair;
  const sec=time%12,beat=Math.floor(sec/3),u=sec%3,wide=w>h,compact=w/h>.68;
  const S=Math.min(w,h),gold='#a56923';
  g.save();g.clearRect(0,0,w,h);
  const lens=1+.035*(1-Math.cos(sec*Math.PI/6));
  const width=w*lens,height=h*lens;
- g.drawImage(court,(w-width)/2,(h-height)*.58,width,height);
+ g.drawImage(assetCache[backdrop(t)],(w-width)/2,(h-height)*.58,width,height);
  const still=time===0;
+ const palace=subjects[t.id]<0;
+ if(!palace)storyScene(g,w,h,t,sec,wide);else{
  const settle=still?1:smooth((sec-.08)/1.85)*smooth((12-sec)/1.35);
  const drift=(1-settle)*S*.17;
  const size=Math.min(w*(wide?.39:.82),h*(wide?.68:compact?.49:.46))*(1+.035*Math.sin(sec*Math.PI/6));
@@ -207,6 +319,7 @@ function palaceFrame(g,w,h,t,p,time){
   g.closePath();g.clip();g.drawImage(pair,-size*.5,-size,size,size);g.restore()
  }
  if(settle>.96)star(g,hand,neck,size*(.013+.009*Math.sin(sec*5)),'#fff6bf');
+ }
  const words=tr(p.language),events=(p.events||[]).filter(e=>e.title||e.when||e.where);
  const blocks=[
   [words.invite,p.names,p.headline],
@@ -217,13 +330,19 @@ function palaceFrame(g,w,h,t,p,time){
  const tx=wide?w*.31:w*.5,ty=h*(wide?.46:compact?.343:.345),tw=w*(wide?.4:.69);
  const lines=blocks[beat].filter(Boolean),limit=h*(wide?.38:compact?.304:.305);
  const selected=beat===2&&events.length?-1:1;
+ const light=parseInt(p.color.slice(1,3),16)>185&&parseInt(p.color.slice(3,5),16)>160;
+ const ink=p.color;
+ g.save();g.translate(tx,ty);g.scale(tw*.89,limit*.96);
+ const glow=g.createRadialGradient(0,0,0,0,0,1);
+ const shade=light?'#1c0f20':'#fff5df';
+ glow.addColorStop(0,shade+'df');glow.addColorStop(.57,shade+'c3');glow.addColorStop(1,shade+'00');
+ g.fillStyle=glow;g.fillRect(-1,-1,2,2);g.restore();
  if(p.photo&&photoCache[p.photo]&&beat===2){
   const r=S*.076;g.save();g.beginPath();g.arc(tx,ty-limit*.37,r,0,tau);g.clip();
   const pic=photoCache[p.photo],k=2*r/Math.min(pic.width,pic.height);
   g.drawImage(pic,tx-pic.width*k/2,ty-limit*.37-pic.height*k/2,pic.width*k,pic.height*k);g.restore()
  }
  const hasPhoto=beat===2&&p.photo&&photoCache[p.photo];
- const ink=['#fff3d5','#ffffff'].includes(p.color)?'#76243b':p.color;
  let rows=lines.map((line,i)=>{
   const large=i===selected&&beat!==2;
   let fs=Math.min(S*(large?.089:beat===2?.046:.039),limit*(large?.32:.155));
@@ -240,30 +359,31 @@ function palaceFrame(g,w,h,t,p,time){
   const show=still?1:smooth((u-i*.105)/.46)*smooth((3-u)/.3);
   g.save();g.globalAlpha=show;g.translate(tx,y+(1-show)*S*.045);
   g.font=(large?'italic ':'')+fs+'px '+family;g.textAlign='center';g.textBaseline='top';
-  g.fillStyle=large?ink:'#672437';g.shadowColor='#ffefd9';g.shadowBlur=5;
+  g.fillStyle=large?ink:light?'#fff5de':'#672437';g.shadowColor=light?'#281128':'#ffefd9';g.shadowBlur=5;
   pieces.forEach((piece,j)=>g.fillText(piece,0,j*fs*1.19,tw));
   g.restore();y+=fs*(1.19*pieces.length+.45)
  });
- for(let i=0;i<25;i++){
+ if(palace)for(let i=0;i<25;i++){
   const q=(sec*(i%2?1/6:1/12)+i*.618)%1,angle=i*3.49+q*tau;
   const x=w*(.5+(i%2?-1:1)*(.4+.085*Math.cos(angle))+.035*Math.sin(i+q*12));
   ellipse(g,x,(q*1.14-.07)*h,S*(.003+.004*Math.abs(Math.cos(angle))),S*.013,i%3?'#c12b548f':'#f0958299',angle)
  }
- if(!still&&sec<1.05)doors(g,w,h,smooth(sec/1.05),t);
- if(!still&&sec>11.45)doors(g,w,h,smooth((12-sec)/.55),t);
+ if(palace&&!still&&sec<1.05)doors(g,w,h,smooth(sec/1.05),t);
+ if(palace&&!still&&sec>11.45)doors(g,w,h,smooth((12-sec)/.55),t);
  g.restore()
 }
 function palaceProduct(t){
- document.title=t.name+' · SNERA wedding video';
+ chosenTrack="none";
+ document.title=t.name+' · SNERA video invitation';
  const p=fresh(t);
- app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated wedding invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">Royal wedding invitation</p><h1>${esc(t.name)}</h1><p>Watch the palace doors open as the bride and groom meet under a flower-lined arch. Personalize the names, date, venue and wedding schedule.</p><label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><p class="smalltext muted">12 seconds · Four scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{position:absolute;right:12px;bottom:12px}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
+ app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">${esc(t.category)} invitation</p><h1>${esc(t.name)}</h1><p>${esc(t.style)} · ${esc(t.language)}. Add your names, date, venue and a personal message, then preview all four scenes with music.</p><label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><p class="smalltext muted">12 seconds · Four scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{position:absolute;right:12px;bottom:12px}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
  const el=$('#film'),g=el.getContext('2d'),button=$('#filmPlay'),track=$('#track');
  let running=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,begin=performance.now(),at=0,cycle=0;
  function audio(){stopAudio();if(track.value!=='none')playSound(track.value)}
  function loop(now){
   if(!el.isConnected)return;
   if(running){at=(now-begin)/1000;if(Math.floor(at/12)>cycle){cycle=Math.floor(at/12);audio()}}
-  if(assetCache.pair&&assetCache.court)palaceFrame(g,720,1280,t,p,at);
+  paintFrame(g,720,1280,t,p,at);
   if(running)sampleFrame=requestAnimationFrame(loop)
  }
  function restart(){running=true;begin=performance.now();cycle=at=0;button.textContent='Pause';audio();cancelAnimationFrame(sampleFrame);sampleFrame=requestAnimationFrame(loop)}
@@ -274,7 +394,7 @@ function palaceProduct(t){
 }
 
 function paintFrame(g,w,h,t,p,seconds=0){
- if(bridal(t)&&assetCache.pair&&assetCache.court)return palaceFrame(g,w,h,t,p,seconds);
+ if(ready(t))return palaceFrame(g,w,h,t,p,seconds);
 
  const sec=Math.max(0,Math.min(11.999,seconds)),phase=Math.min(3,Math.floor(sec/3)),local=sec-phase*3,land=w>h,scale=Math.min(w,h)/720,base=land?h:w,words=tr(p.language),im=assetCache[t.art];g.save();g.clearRect(0,0,w,h);g.fillStyle=t.bg;g.fillRect(0,0,w,h);const kind=themeFor(t);if(im)cover(g,im,w,h,1.05+.05*Math.sin(sec*Math.PI/6));const dark=p.color==='#ffffff'||p.color==='#fff3d5'||t.art==='royal'||t.art==='emerald';let grad=g.createRadialGradient(w/2,h*.48,1,w/2,h*.48,Math.max(w,h)*.57);grad.addColorStop(0,dark?'#22160e77':'#fff9edb0');grad.addColorStop(.72,dark?'#22160e0c':'#fff9ed00');grad.addColorStop(1,'#00000000');g.fillStyle=grad;g.fillRect(0,0,w,h);
  g.strokeStyle=p.color||t.txt;g.globalAlpha=.65;g.lineWidth=1.5*scale;g.strokeRect(24*scale,24*scale,w-48*scale,h-48*scale);g.strokeRect(31*scale,31*scale,w-62*scale,h-62*scale);g.globalAlpha=1;
@@ -320,11 +440,11 @@ function synth(ac,dest,style){const notes=melodies[style]||melodies.grace,interv
 async function playSound(style){if(style==='none')return;try{if(style==='upload'&&draft.musicData){previewAudio=new Audio(draft.musicData);previewAudio.volume=.7;previewAudio.play().catch(()=>{});return}previewAudioCtx=new (window.AudioContext||window.webkitAudioContext)();await previewAudioCtx.resume();synth(previewAudioCtx,previewAudioCtx.destination,style)}catch{}}
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function safeName(){return (draft.names||'invitation').normalize('NFKD').replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'invitation'}
-function downloadStill(){pausePreview();if(bridal(activeTemplate)&&assetCache.pair&&assetCache.court){const pic=document.createElement("canvas");pic.width=canvas.width;pic.height=canvas.height;palaceFrame(pic.getContext("2d"),pic.width,pic.height,activeTemplate,{...draft,headline:[draft.headline,formatDate(draft.date),timeLabel(draft.time),draft.venue].filter(Boolean).join(" · ")},0);pic.toBlob(b=>{if(b)downloadBlob(b,safeName()+".png")},"image/png");return}const out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;const g=out.getContext('2d'),w=out.width,h=out.height,t=activeTemplate,p=draft,sc=Math.min(w,h)/720,tw=w*.8,xx=w/2,words=tr(p.language);g.fillStyle=t.bg;g.fillRect(0,0,w,h);const im=assetCache[t.art];if(im)cover(g,im,w,h);g.fillStyle=p.color==='#fff3d5'||p.color==='#ffffff'?'#21160e55':'#fff7e77a';g.fillRect(0,0,w,h);g.fillStyle=p.color;g.strokeStyle=p.color;g.lineWidth=2*sc;g.strokeRect(27*sc,27*sc,w-54*sc,h-54*sc);let y=h*.18;y=drawText(g,words.invite,xx,y,22*sc,tw,'center',2,'Arial')+14*sc;y=drawText(g,p.names,xx,y,55*sc,tw,'center',2)+7*sc;y=drawText(g,p.headline,xx,y,29*sc,tw,'center',2)+21*sc;y=drawText(g,formatDate(p.date)+' · '+timeLabel(p.time),xx,y,27*sc,tw,'center',2,'Arial')+15*sc;y=drawText(g,p.venue,xx,y,30*sc,tw,'center',2)+14*sc;if(p.rsvp)drawText(g,'RSVP: '+p.rsvp,xx,y,22*sc,tw,'center',2,'Arial');out.toBlob(b=>{if(b){downloadBlob(b,safeName()+'.png');toast('Invitation image downloaded')}else toast('Could not export image')},'image/png')}
-let sampleFrame=0;function previewTemplate(id){if(bridal(findTemplate(id))){location.hash="wedding/"+id;return}cancelAnimationFrame(sampleFrame);let t=findTemplate(id),p=fresh(t);modal(headModal(t.name)+`<div style="display:flex;justify-content:center;background:#eee6dc;padding:14px;border-radius:12px"><canvas id="sampleCanvas" width="540" height="960" style="height:min(45vh,390px);max-width:100%;border-radius:8px"></canvas></div><p>${esc(t.category)} · ${esc(t.style)} · 12-second animated invite</p><div class="modal-actions"><button class="btn outline" id="sampleReplay">Replay preview</button><a class="btn" href="#editor/${t.id}" id="sampleEdit">Customize this design</a></div>`);const can=$('#sampleCanvas');let g=can.getContext('2d');let start=performance.now();function animate(now){if(!can.isConnected)return;let s=(now-start)/1000;s=s%12;paintFrame(g,540,960,t,p,s);sampleFrame=requestAnimationFrame(animate)}loadAssets(t,p).then(()=>{if(can.isConnected){start=performance.now();sampleFrame=requestAnimationFrame(animate)}});$('#sampleReplay').onclick=()=>{cancelAnimationFrame(sampleFrame);start=performance.now();sampleFrame=requestAnimationFrame(animate)};$('#sampleEdit').onclick=closeModal}
+function downloadStill(){pausePreview();if(ready(activeTemplate)){const pic=document.createElement("canvas");pic.width=canvas.width;pic.height=canvas.height;palaceFrame(pic.getContext("2d"),pic.width,pic.height,activeTemplate,{...draft,headline:[draft.headline,formatDate(draft.date),timeLabel(draft.time),draft.venue].filter(Boolean).join(" · ")},0);pic.toBlob(b=>{if(b)downloadBlob(b,safeName()+".png")},"image/png");return}const out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;const g=out.getContext('2d'),w=out.width,h=out.height,t=activeTemplate,p=draft,sc=Math.min(w,h)/720,tw=w*.8,xx=w/2,words=tr(p.language);g.fillStyle=t.bg;g.fillRect(0,0,w,h);const im=assetCache[t.art];if(im)cover(g,im,w,h);g.fillStyle=p.color==='#fff3d5'||p.color==='#ffffff'?'#21160e55':'#fff7e77a';g.fillRect(0,0,w,h);g.fillStyle=p.color;g.strokeStyle=p.color;g.lineWidth=2*sc;g.strokeRect(27*sc,27*sc,w-54*sc,h-54*sc);let y=h*.18;y=drawText(g,words.invite,xx,y,22*sc,tw,'center',2,'Arial')+14*sc;y=drawText(g,p.names,xx,y,55*sc,tw,'center',2)+7*sc;y=drawText(g,p.headline,xx,y,29*sc,tw,'center',2)+21*sc;y=drawText(g,formatDate(p.date)+' · '+timeLabel(p.time),xx,y,27*sc,tw,'center',2,'Arial')+15*sc;y=drawText(g,p.venue,xx,y,30*sc,tw,'center',2)+14*sc;if(p.rsvp)drawText(g,'RSVP: '+p.rsvp,xx,y,22*sc,tw,'center',2,'Arial');out.toBlob(b=>{if(b){downloadBlob(b,safeName()+'.png');toast('Invitation image downloaded')}else toast('Could not export image')},'image/png')}
+let sampleFrame=0;function previewTemplate(id){if(illustrated(findTemplate(id))){location.hash=productPath(findTemplate(id));return}cancelAnimationFrame(sampleFrame);let t=findTemplate(id),p=fresh(t);modal(headModal(t.name)+`<div style="display:flex;justify-content:center;background:#eee6dc;padding:14px;border-radius:12px"><canvas id="sampleCanvas" width="540" height="960" style="height:min(45vh,390px);max-width:100%;border-radius:8px"></canvas></div><p>${esc(t.category)} · ${esc(t.style)} · 12-second animated invite</p><div class="modal-actions"><button class="btn outline" id="sampleReplay">Replay preview</button><a class="btn" href="#editor/${t.id}" id="sampleEdit">Customize this design</a></div>`);const can=$('#sampleCanvas');let g=can.getContext('2d');let start=performance.now();function animate(now){if(!can.isConnected)return;let s=(now-start)/1000;s=s%12;paintFrame(g,540,960,t,p,s);sampleFrame=requestAnimationFrame(animate)}loadAssets(t,p).then(()=>{if(can.isConnected){start=performance.now();sampleFrame=requestAnimationFrame(animate)}});$('#sampleReplay').onclick=()=>{cancelAnimationFrame(sampleFrame);start=performance.now();sampleFrame=requestAnimationFrame(animate)};$('#sampleEdit').onclick=closeModal}
 function globalSearch(){modal(headModal('Find an invitation')+'<div class="search" style="max-width:none"><input id="modalSearch" aria-label="Search templates" placeholder="Try wedding, birthday, floral…"></div><div class="search-results" id="searchResults"></div>');const inp=$('#modalSearch');function results(){const s=inp.value.trim().toLowerCase();const data=templates.filter(t=>[t.name,t.category,t.style,t.language].some(v=>v.toLowerCase().includes(s))).slice(0,8);$('#searchResults').innerHTML=data.length?data.map(t=>`<a href="#editor/${t.id}" class="search-result"><img src="${imagePath(t.art)}" alt=""><div><strong>${esc(t.name)}</strong><small>${esc(t.category)} · ${esc(t.language)}</small></div></a>`).join(''):'<p>No matching designs.</p>';$$('.search-result').forEach(a=>a.onclick=closeModal)}inp.oninput=results;results();inp.focus()}
-function route(){pausePreview();canvas=ctx=null;draft=null;activeTemplate=null;closeModal();$('#mainnav').classList.remove('open');$('#occasionMenu').hidden=true;let h=location.hash.slice(1)||'home',parts=h.split('/'),page=parts[0],id;try{id=decodeURIComponent(parts[1]||'')}catch{id=''}
- if(page==='wedding'&&templates.some(t=>t.id===id&&bridal(t))){palaceProduct(findTemplate(id));window.scrollTo(0,0);return}if(page==='editor'){if(!templates.some(t=>t.id===id)){app.innerHTML='<div class="wrap page empty"><h2>Template unavailable</h2><a class="btn" href="#templates">Explore templates</a></div>';return}openEditor(id);document.title='Customize your invitation · SNERA';window.scrollTo(0,0);return}if(page==='project'){window.InviteCommerce.openProject(id);return}if(['account','orders','admin','reset','projects','pricing','privacy','terms'].includes(page)){window.InviteCommerce.renderPage(page,id);window.scrollTo(0,0);return}
+function route(){cancelAnimationFrame(sampleFrame);pausePreview();canvas=ctx=null;draft=null;activeTemplate=null;closeModal();$('#mainnav').classList.remove('open');$('#occasionMenu').hidden=true;let h=location.hash.slice(1)||'home',parts=h.split('/'),page=parts[0],id;try{id=decodeURIComponent(parts[1]||'')}catch{id=''}
+ if(['wedding','design'].includes(page)&&templates.some(t=>t.id===id&&illustrated(t))){palaceProduct(findTemplate(id));window.scrollTo(0,0);return}if(page==='editor'){if(!templates.some(t=>t.id===id)){app.innerHTML='<div class="wrap page empty"><h2>Template unavailable</h2><a class="btn" href="#templates">Explore templates</a></div>';return}openEditor(id);document.title='Customize your invitation · SNERA';window.scrollTo(0,0);return}if(page==='project'){window.InviteCommerce.openProject(id);return}if(['account','orders','admin','reset','projects','pricing','privacy','terms'].includes(page)){window.InviteCommerce.renderPage(page,id);window.scrollTo(0,0);return}
  app.innerHTML=page==='home'?home():page==='templates'?catalog():page==='category'?catalog(id):page==='projects'?projects():page==='pricing'?pricing():page==='help'?faq():page==='privacy'||page==='terms'?legal(page):home();if(page==='templates'||page==='category')bindCatalog();document.title=(page==='home'?'Invitations made for your story':page==='category'?id+' invitations':page.charAt(0).toUpperCase()+page.slice(1))+' · SNERA Invitations';window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-preview],[data-duplicate],[data-delete],[data-billing],[data-plan]');if(!el)return;if(el.dataset.preview)previewTemplate(el.dataset.preview);if(el.dataset.duplicate)window.InviteCommerce.duplicate(el.dataset.duplicate);if(el.dataset.delete)window.InviteCommerce.removeProject(el.dataset.delete);if(el.dataset.billing){billing=el.dataset.billing;window.InviteCommerce.renderPage('pricing')}if(el.dataset.plan)window.InviteCommerce.buyPlan(el.dataset.plan)});
 $('#occasionMenu').innerHTML=allCats.slice(1).map(c=>`<a href="#category/${encodeURIComponent(c)}">${esc(c)}</a>`).join('');$('#occasionToggle').onclick=()=>$('#occasionMenu').hidden=!$('#occasionMenu').hidden;$('#mobileMenu').onclick=()=>$('#mainnav').classList.toggle('open');$('#searchOpen').onclick=globalSearch;window.addEventListener('hashchange',route);window.addEventListener('pagehide',pausePreview);window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!recording)closeModal()});window.addEventListener('DOMContentLoaded',()=>window.InviteCommerce.init());
@@ -345,7 +465,7 @@ function installMotion(){
    last=now;
    for(const [el,item] of visible){
     if(!el.isConnected){visible.delete(el);continue}
-    if(!assetCache[item.t.art]||(bridal(item.t)&&(!assetCache.pair||!assetCache.court)))continue;
+    if(illustrated(item.t)?!ready(item.t):!assetCache[item.t.art])continue;
     const seconds=((now-item.start)/1000+item.offset)%12;
     paintFrame(item.g,el.width,el.height,item.t,item.p,seconds);
     el.style.opacity='1'
@@ -364,7 +484,10 @@ function installMotion(){
    el.width=360;el.height=Math.round(360*(ratio.height/ratio.width||1.5));
    const offset=el.closest('.hero-card.main')?0:(t.variant%4)*.35;
    visible.set(el,{t,p,offset,start:performance.now(),g:el.getContext('2d')});
-   loadAssets(t,p).then(wake)
+   loadAssets(t,p).then(()=>{
+    if(!visible.has(el))return;
+    paintFrame(el.getContext('2d'),el.width,el.height,t,p,0);el.style.opacity='1';wake()
+   })
   }
   wake()
  },{threshold:.08});
