@@ -78,6 +78,10 @@ function priceOrder({ items, products = [], collections = [], clientTotal } = {}
     const line = raw && typeof raw === 'object' ? raw : {};
     const product = byId.get(String(line.productId));
     if (!product || product.isActive === false) { fail('An item in your cart is no longer available. Please remove it and try again.'); continue; }
+    // Digital invitations require a personalized render; never sell via physical cart/shipping.
+    if (product.productType === 'digital-invitation' || product.slug === 'personalized-video-invitation') {
+      fail('Digital video invitations must be customized in the invitation studio.'); continue;
+    }
     const name = clean(product.name);
 
     const qty = Number(line.qty);
@@ -146,3 +150,4 @@ function priceOrder({ items, products = [], collections = [], clientTotal } = {}
 }
 
 module.exports = { priceOrder, sanitizeInstructions, sanitizeMeasurements, isCustomisedGift, MAX_QTY, MAX_ITEMS, MAX_CUSTOMISATION };
+

@@ -1,0 +1,33 @@
+[Unit]
+Description=SNERA digital invitation API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=snera
+Group=snera
+WorkingDirectory=/var/www/snera/invitations
+LoadCredential=production.env:/root/snera-production.env
+EnvironmentFile=/etc/snera-invitations.env
+Environment=NODE_ENV=production
+Environment=INVITES_TRUST_PROXY=true
+ExecStart=__NODE__ --max-old-space-size=384 server/index.js
+Restart=on-failure
+RestartSec=8
+UMask=0077
+StateDirectory=snera-invitations
+StateDirectoryMode=0700
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+MemoryMax=650M
+TasksMax=80
+CapabilityBoundingSet=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

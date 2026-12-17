@@ -139,6 +139,8 @@ function mapProduct(product) {
 // ─── Service methods ──────────────────────────────────────────────────────────
 
 async function syncProduct(product) {
+  // Digital service fulfillment is handled by the invitation studio, not Shopping feeds.
+  if (product.productType === 'digital-invitation' || product.slug === 'personalized-video-invitation') return { success: true, skipped: true };
   try {
     let mapped;
     try { mapped = mapProduct(product); }
@@ -194,7 +196,7 @@ async function deleteProduct(productId) {
 }
 
 async function syncAllProducts(products) {
-  const active = products.filter(p => p.isActive);
+  const active = products.filter(p => p.isActive && p.productType !== 'digital-invitation' && p.slug !== 'personalized-video-invitation');
   log('info', 'Bulk sync started', { total: products.length, active: active.length });
 
   const results = [];

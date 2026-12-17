@@ -26,6 +26,7 @@ export default function AdminLayout() {
   const [session, setSession] = useState('checking');
   const [attempt, setAttempt] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [invitationsReady, setInvitationsReady] = useState(false);
   const menuButton = useRef(null);
 
   useEffect(() => {
@@ -71,6 +72,24 @@ export default function AdminLayout() {
       window.removeEventListener('storage', storageChanged);
     };
   }, [attempt]);
+
+  // The invitation service deploys independently. Never show a broken admin link
+  // while the storefront release is already live but the invitation API is offline.
+  useEffect(() => {
+    if (session !== 'verified' || typeof fetch !== 'function') return;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    fetch('/invitations/api/health', { signal: controller.signal, cache: 'no-store', headers: { Accept: 'application/json' } })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setInvitationsReady(data?.service === 'SNERA Invitations' && data?.status === 'ok');
+        }
+      })
+      .catch(() => {})
+      .finally(() => clearTimeout(timeout));
+    return () => { clearTimeout(timeout); controller.abort(); };
+  }, [session]);
 
   function logout() {
     const token = localStorage.getItem(ADMIN_TOKEN_KEY);
@@ -133,6 +152,7 @@ export default function AdminLayout() {
               {item.label}
             </NavLink>
           ))}
+          {invitationsReady && <a href="/invitations/#admin" onClick={() => setMenuOpen(false)}><svg aria-hidden="true" viewBox="0 0 24 24" style={{width:15,height:15,stroke:'currentColor',fill:'none',strokeWidth:1.5}}><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 8l5 4-5 4z"/></svg>Digital invitations</a>}
           <DeviceTools/>
           <button type="button" onClick={logout} className="admin-logout">
             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -150,3 +170,4 @@ export default function AdminLayout() {
     </div>
   );
 }
+

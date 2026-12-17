@@ -70,10 +70,34 @@ function ProductRoute({ slug }) {
   // A renamed product must retain variant and campaign parameters.
   if (product.slug && product.slug !== slug) return <Navigate replace to={`/product/${product.slug}${search}`}/>;
 
+  if (product.productType === 'digital-invitation' || product.slug === 'personalized-video-invitation') return <InvitationProduct product={product}/>;
+
   // Changing a variant via a deep link does not need to fetch the product again.
   const colour = searchParams.get('colour');
   const size = searchParams.get('size');
   return <ProductView key={JSON.stringify([colour, size])} product={product} colour={colour} size={size}/>;
+}
+
+function InvitationProduct({ product }) {
+  const image = getImageUrl(product.images?.[0]);
+  return (
+    <main style={{maxWidth:1120,margin:'0 auto',padding:'calc(var(--nav-h) + 2rem) 1.25rem 4rem'}}>
+      <SEOHead title={product.seo?.metaTitle || product.name + ' | SNERA'} description={product.seo?.metaDescription || product.description} url={`https://snera.in/product/${product.slug}`} image={image}/>
+      <nav aria-label="Breadcrumb" style={{marginBottom:'1.5rem'}}><Link to="/shop">Shop</Link> / Digital invitations</nav>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',gap:'2rem',alignItems:'center'}}>
+        {image && <img src={image} alt="Original wedding and celebration video invitation examples" style={{width:'100%',maxWidth:520,aspectRatio:'1/1',objectFit:'cover',borderRadius:12}}/>}
+        <div>
+          <p style={{color:'var(--accent)',fontSize:'.8rem',fontWeight:600,letterSpacing:'.12em',textTransform:'uppercase'}}>Digital product · No shipping</p>
+          <h1 style={{fontFamily:'var(--serif)',fontSize:'clamp(2rem, 5vw, 3.5rem)',fontWeight:400,margin:'1rem 0'}}>{product.name}</h1>
+          <p style={{fontSize:'1.3rem',fontWeight:600,marginBottom:'1rem'}}>From {fmt(product.price)}</p>
+          <p style={{lineHeight:1.75,marginBottom:'1rem'}}>{product.description}</p>
+          <ul style={{paddingLeft:'1.2rem',lineHeight:1.9,marginBottom:'1.4rem'}}><li>Regional and occasion-based invitation designs</li><li>Personalize names, dates, venue, photos and soundtrack</li><li>Preview before paying. Download your professionally rendered MP4.</li></ul>
+          <a className="btn btn-dark" href="/invitations/#templates" style={{display:'inline-flex',padding:'1rem 1.5rem'}}>Customize invitation</a>
+          <p style={{marginTop:'1rem',fontSize:'.85rem',color:'var(--stone)'}}>Pay securely with Razorpay in the invitation studio. This digital product is not added to the shipping cart.</p>
+        </div>
+      </div>
+    </main>
+  );
 }
 
 // Matches the order pricing service. An empty per-colour list falls back
@@ -528,3 +552,4 @@ function ProductView({ product, colour, size }) {
     </>
   );
 }
+

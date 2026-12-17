@@ -110,6 +110,7 @@ function buildGoogleFeed(products) {
   const skipped = [];
   const activeSlugs = new Set(products.filter(p => p.isActive !== false && !p.seo?.noIndex).map(p => p.slug));
   for (const p of products) {
+    if (p.productType === 'digital-invitation' || p.slug === 'personalized-video-invitation') continue;
     if (p.isActive === false || p.seo?.noIndex || !p.slug || !Number.isFinite(Number(p.price)) || !(Number(p.price) > 0)) { skipped.push({ id: String(p._id), reason: 'missing slug or price' }); continue; }
     if (seo.resolveCanonical(p, {activeSlugs}) !== seo.absUrl(seo.productPath(p.slug))) { skipped.push({id:String(p._id),reason:'alternate canonical'}); continue; }
     if (!seo.clean(p.name)) { skipped.push({ id: String(p._id), reason: 'missing name' }); continue; }
@@ -129,3 +130,4 @@ function buildGoogleFeed(products) {
 }
 
 module.exports = { buildGoogleFeed, googleCategory };
+
