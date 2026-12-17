@@ -30,7 +30,7 @@ function headModal(title){return '<div class="modal-head"><h2>'+esc(title)+'</h2
 function cardDesign(t, project=null, classes=''){
  const n=subjects[t.id];
  const {grid,index}=figure(t);
- const pos=grid===1?'center/contain':(index%grid)*100/(grid-1)+'% '+Math.floor(index/grid)*100/(grid-1)+'%/'+grid*100+'% '+grid*100+'%';
+ const pos=(index*100/3)+'% 0%/400% 300%';
  const portrait=project&&illustrated(t)?'<span style="position:absolute;bottom:1%;left:22%;width:56%;aspect-ratio:1;background:url('+imagePath(sheet(t))+') '+pos+' no-repeat"></span>':'';
  const names=project?.names||t.names;const lang=project?.language||t.language;
  return `<div class="design ${classes}" style="--bgc:${t.bg};--txt:${esc(project?.color||t.txt)}"><img src="${imagePath(backdrop(t))}" alt="" loading="lazy"><div class="design-words" ${portrait?'style="transform:translateY(-17%)"':''}><span class="ornament">✦</span><span class="tiny">${esc(tr(lang).invite)}</span><span class="names">${esc(names)}</span><span class="date">${esc(project?formatDate(project.date):'26 • 01 • 2027')}</span></div>${project?portrait:'<canvas aria-hidden="true" data-motion="'+esc(t.id)+'" width="1" height="1" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none"></canvas>'}</div>`
@@ -69,7 +69,7 @@ function bindEditor(){canvas=$('#previewCanvas');ctx=canvas.getContext('2d');res
 function fileToData(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(file)})}
 async function photoToData(file){const data=await fileToData(file),im=await loadImage(data);const c=document.createElement('canvas'),scale=Math.min(1,800/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
 function loadImage(src){return new Promise((res,rej)=>{const i=new Image;i.onload=()=>res(i);i.onerror=rej;i.src=src})}
-async function loadAssets(t,p){if(illustrated(t))await Promise.all([prepareArt(sheet(t)),prepareArt(backdrop(t)),...(grand(t)?[...new Set([...settings(t),...(t.id==='heritage-wedding'||['haldi','mehndi','reception'].includes(t.id)?['utsav',...locations]:[])])].map(prepareArt):[])]);if(!illustrated(t)&&!assetCache[t.art])try{assetCache[t.art]=await loadImage(imagePath(t.art))}catch{}if(p.photo&&!photoCache[p.photo])try{photoCache[p.photo]=await loadImage(p.photo)}catch{}}
+async function loadAssets(t,p){if(illustrated(t))await Promise.all([prepareArt(sheet(t)),prepareArt(backdrop(t)),...(grand(t)?[...new Set([...settings(t),...(t.id==='heritage-wedding'?locations:[])])].map(prepareArt):[])]);if(!illustrated(t)&&!assetCache[t.art])try{assetCache[t.art]=await loadImage(imagePath(t.art))}catch{}if(p.photo&&!photoCache[p.photo])try{photoCache[p.photo]=await loadImage(p.photo)}catch{}}
 function resizeCanvas(){if(!canvas)return;const [w,h]=draft.format==='square'?[900,900]:draft.format==='landscape'?[1280,720]:[720,1280];canvas.width=w;canvas.height=h;drawFrame(elapsed)}
 function cover(g,im,w,h,zoom=1){const scale=Math.max(w/im.width,h/im.height)*zoom;g.drawImage(im,(w-im.width*scale)/2,(h-im.height*scale)/2,im.width*scale,im.height*scale)}
 function wrapLines(g,text,maxWidth,maxLines=4){const words=String(text||'').trim().split(/\s+/),lines=[];let line='';for(let i=0;i<words.length;i++){const word=words[i],test=line?line+' '+word:word;if(g.measureText(test).width>maxWidth&&line){lines.push(line);line=word;if(lines.length===maxLines-1){line=words.slice(i).join(' ');break}}else line=test}if(line)lines.push(line);return lines.slice(0,maxLines)}
@@ -254,11 +254,23 @@ const subjects={
  "reception-luxe": 7
 };
 const illustrated=t=>Object.hasOwn(subjects,t.id);
-const fullFigures=[0,1,2,3,20,21,23,27,28,29,30,34,35,37,38,40,41,42,43,45,46,51,52,63,62,24,56];
+// Each design owns one column. Its three rows are painted as a single character study.
+const portraits={"royal-vows":[0,0],"blush-bloom":[18,1],"emerald-elegance":[0,2],"heritage-wedding":[0,3],"garden-wedding":[1,0],"nikah":[1,1],"ring-affair":[1,2],"golden-promise":[1,3],"enchanted-rings":[2,0],"birthday-dream":[2,1],"little-party":[2,2],"birthday-royal":[2,3],"little-miracle":[3,0],"moon-and-stars":[18,2],"godh-bharai":[3,2],"date-in-bloom":[3,3],"mark-the-date":[4,0],"reception":[4,1],"mehndi":[4,2],"haldi":[4,3],"roka":[18,3],"anniversary":[5,1],"naming":[5,2],"house":[5,3],"mundan":[6,0],"thread":[6,1],"inauguration":[6,2],"retirement":[6,3],"annaprashan":[7,0],"cradle":[7,1],"rajput-saga":[7,2],"bengali-shubho":[7,3],"punjabi-phulkari":[8,0],"tamil-temple":[8,1],"south-indian":[8,2],"christian-garden":[8,3],"nikah-noor":[9,0],"hindi-royal":[9,1],"gujarati-ganesh":[9,2],"marathi-mangal":[9,3],"buddhist-mandala":[10,0],"hindu-mandap":[19,3],"mayra":[10,2],"chandla":[10,3],"kanku":[19,0],"jal":[19,1],"sakharpuda":[11,2],"gol-dhana":[11,3],"baat-pakki":[12,0],"seemantham":[12,1],"simant":[12,2],"godh":[12,3],"ear-piercing":[13,0],"half-saree":[13,1],"announcement":[13,2],"dhoti":[13,3],"dhund":[19,2],"chhathi":[14,1],"upnayan":[14,2],"anniversary-gold":[14,3],"roka-punjabi":[15,0],"reception-luxe":[15,1],"divine-light":[15,2],"festive-glow":[15,3],"janmashtami":[16,0],"rath-yatra":[16,1],"teej":[16,2],"onam":[16,3],"ganesh":[17,0],"mata":[17,1],"akhand":[17,2],"pooja":[17,3],"diwali":[18,0]};
 function figure(t){
- const n=subjects[t.id],i=fullFigures.indexOf(n);
- if(i>=0)return {key:'story'+(5+Math.floor(i/9)),grid:3,index:i%9};
- return n<0?{key:'pair',grid:1,index:0}:{key:'story'+Math.floor(n/16),grid:4,index:n%16}
+ const [book,index]=portraits[t.id];
+ return {key:'pose'+book,index,grid:4}
+}
+function poseFor(t,p,i){
+ if(i===0)return 0;
+ const event=p.events[i-2];
+ if(rituals(t).includes('Haldi')){
+  if(i===1)return p.events.some(v=>/haldi|mehndi|pithi|हल्दी|मेहंदी/i.test(v.title))?2:1;
+  if(i===chapters(p).length-1)return 2;
+  if(!event&&i===p.events.length+2)return 0;
+  if(/sangeet|dance|संगीत/i.test(event?.title))return 2;
+  if(/haldi|pithi|हल्दी|meh[n]?di|henna|मेहंदी/i.test(event?.title))return 1;
+ }
+ return i%3
 }
 const sheet=t=>figure(t).key;
 const backdrop=t=>t.id==='roka-punjabi'?'christian':t.id==='diwali'?'royal':t.id==='divine-light'?'south':t.id==='rajput-saga'?'rajasthani':subjects[t.id]<0?'court':t.id==='house'?'festival':t.art==='garden'?'christian':t.art;
@@ -269,7 +281,7 @@ function cameraProgress(sec){
  return .5-.5*Math.cos(Math.PI*sec/6)
 }
 function travelWidth(n){return [22,55,36,56].includes(n)?.89:.976}
-function storyScene(g,w,h,t,sec,wide){
+function storyScene(g,w,h,t,sec,wide,pose=0){
  const n=subjects[t.id],img=assetCache[sheet(t)],{grid,index}=figure(t),cell=img.width/grid;
  const S=Math.min(w,h),progress=cameraProgress(sec);
  const size=Math.min(w*(wide?.45:travelWidth(n)),h*(wide?.8:.534))*(.974+.026*progress);
@@ -292,10 +304,10 @@ function storyScene(g,w,h,t,sec,wide){
  shadow.addColorStop(0,'#37140588');shadow.addColorStop(1,'#37140500');
  g.fillStyle=shadow;g.fillRect(-1,-1,2,2);g.restore();
  g.save();g.translate(cx,foot);
- const inset=grid===3?0:cell*.002;
+ const inset=1;
  g.imageSmoothingEnabled=true;
  g.imageSmoothingQuality='high';
- g.drawImage(img,index%grid*cell+inset,Math.floor(index/grid)*cell+inset,cell-inset*2,cell-inset*2,-size/2,-size,size,size);
+ g.drawImage(img,index%grid*cell+inset,pose*cell+inset,cell-inset*2,cell-inset*2,-size/2,-size,size,size);
  g.restore();
 
 }
@@ -402,7 +414,11 @@ function settings(t){
  'marathi-mangal':['rajasthani','festival','rajasthani','festival'],
  'hindu-mandap':['festival','bengali','festival','south']
  };
- if(custom[t.id])return custom[t.id];
+ if(custom[t.id]){
+  const palettes={'royal-vows':'emerald','blush-bloom':'court','emerald-elegance':'royal','garden-wedding':'rajasthani','rajput-saga':'court','hindi-royal':'court','gujarati-ganesh':'rajasthani','marathi-mangal':'south'};
+  if(palettes[t.id])custom[t.id][3]=palettes[t.id];
+  return custom[t.id]
+ }
  const first=backdrop(t);
  if(t.id==='heritage-wedding')return [first,'court','royal','rajasthani'];
  const options={
@@ -426,7 +442,7 @@ function stage(t,p,i){
   else if(i===4&&/sangeet|dance|संगीत/i.test(title))kind=2;
   else if(!e&&i===2+p.events.length)kind=familiar?3:({haldi:0,mehndi:1,reception:2})[t.id]
  }
- const bg=kind>=0?locations[kind]:e&&rituals(t).includes("Haldi")?sets[0]:sets[i===0?0:i===1?1:i===last?3:e?(i%3)+1:i===last-1&&separateVenue(t)?1:2];
+ const bg=kind>=0?locations[kind]:sets[i===0?0:i===1?1:i===last?3:e?(i%3)+1:i===last-1&&separateVenue(t)?1:2];
  return {kind,bg,last,e}
 }
 function sceneEffects(g,w,h,t,s){
@@ -489,95 +505,6 @@ function syncChapters(){
  pausePreview();elapsed=0;
  $('.scene-tabs').innerHTML=chapterTabs(draft);bindScenes();updateTimeline(0);drawFrame(0)
 }
-// Reserve nine chapters per product, including the four optional event slots.
-const castIds=[...direction.keys()].sort();
-const fabrics=['#aa2148','#17586a','#ee9562','#6d3770','#d54b55','#236455','#38447e','#e4a12c','#873149','#577c91','#c35780','#306874','#ba552b','#594581','#a52d32','#478b77'];
-function costume(t,i,j){
- const id=27*castIds.indexOf(t.id)+3*i+j;
- const code=(id*3917+391)%7200;
- return {id,cloth:code%16,trim:(Math.floor(code/16)%15+1+code%16)%16,skin:Math.floor(code/240)%6,hair:Math.floor(code/1440)%5,face:(code>>3)%7,hat:(code>>6)%4,female:(i+j+castIds.indexOf(t.id))%2===0}
-}
-function guest(g,t,i,j,u,x,y,size,alpha,event){
- const c=costume(t,i,j),A=fabrics[c.cloth],B=fabrics[c.trim],gold='#ffda83',line='#402031',hair=['#251b28','#3d2526','#522932','#1e202c','#38242e'][c.hair],skin=['#f4b586','#c27b53','#a86146','#ffcea2','#d49061','#edac76'][c.skin];
- const girl=c.female,phase=c.id*1.83,beat=u*Math.PI*2+phase;
- const dance=/dance|sangeet|party|संगीत/i.test(event)||t.category==='Birthday';
- const move=dance?1:.36,lean=Math.sin(beat*.5)*move;
- const oval=(a,b,r,l,color,angle=0)=>ellipse(g,a,b,r,l,color,angle);
- function path(points,color,width=0){
-  g.beginPath();g.moveTo(...points[0]);
-  for(const p of points.slice(1))if(p.length===2)g.lineTo(...p);else if(p.length===4)g.quadraticCurveTo(...p);else g.bezierCurveTo(...p);
-  if(width){g.strokeStyle=color;g.lineWidth=width;g.stroke()}else{g.closePath();g.fillStyle=color;g.fill()}
- }
- g.save();g.globalAlpha=alpha;g.translate(x,y);g.scale(size/180,size/180);g.lineCap='round';g.lineJoin='round';
- oval(0,-1,39,4,'#37152940');
- const child=(/baby|birthday|naming|cradle|mundan|annaprashan|ear-piercing/i.test(t.id)&&j===1);
- for(const side of [-1,1]){
-  const lift=Math.max(0,Math.sin(beat)*side)*move*5;
-  path([[side*9,-57],[side*13+lean*3,-30],[side*12,-7-lift]],'#fbdeb1',12);
-  oval(side*14,-5-lift,10,4,B,side*-.1);oval(side*19,-7-lift,4,1.6,gold)
- }
- g.translate(0,-66);g.rotate(lean*.043);g.translate(0,66);
- if(girl){
-  const skirt=42+lean*3;
-  path([[-14,-78],[-21,-53,-skirt,-15],[0,-3,skirt,-15],[21,-53,14,-78]],A);
-  for(let n=-3;n<=3;n++){
-   path([[n*4,-72],[n*10,-28,n*11,-16]],'#ffedbb66',1.25);
-   star(g,n*10,-27-n*n*.25,3.2,gold)
-  }
-  path([[-skirt,-16],[0,-5,skirt,-16]],gold,3.5);path([[-39,-20],[0,-10,39,-20]],B,3)
- }else{
-  path([[-18,-98],[18,-98],[25,-39],[0,-31,-25,-39]],A);
-  path([[-24,-41],[0,-33,24,-41]],gold,2.4)
- }
- g.translate(0,move*1.4*Math.sin(beat));
- if(girl)oval(0,-114,25,38,hair);
- for(const side of [-1,1]){
-  g.save();g.translate(side*15,-104);
-  const wave=side===(j===2?-1:1)||dance&&j===1;
-  g.rotate(-side*(.42+move*.18*Math.sin(beat)+ (dance?.65:0)));
-  path([[0,0],[0,25]],A,13);oval(0,19,6.7,2,gold);
-  g.translate(0,25);g.rotate(-side*(wave?1.94+.32*Math.sin(beat):.33+.15*Math.sin(beat)));
-  path([[0,0],[0,19]],skin,8);
-  for(const k of [12,15,17])oval(0,k,5,1.25,k===15?B:gold);
-  oval(0,23,4.8,7,skin);oval(side*4,22,2,4,skin,side*.4);
-  if(wave&&!dance)blossom(g,0,30,6.5,beat*.15,B);
-  g.restore()
- }
- path([[-19,-108],[0,-118,19,-108],[15,-70],[-15,-70]],A);
- path([[-14,-108],[0,-81,14,-108]],gold,2.3);
- if(girl){path([[-14,-109],[2,-79,17,-76]],B,10);path([[-18,-108],[0,-74,16,-72]],gold,1.6);oval(0,-72,17,2,gold)}
- else{for(let n=0;n<5;n++)oval(0,-91+n*10,1.6,1.6,gold);path([[14,-107],[21,-80,15,-47]],B,8);oval(15,-48,5,2,gold)}
- oval(0,-111,6,7,skin);
- g.translate(0,-131);g.rotate(lean*.095+(1-j)*.07);
- if(child)g.scale(1.12,1.12);
- const R=18+c.face*.6;
- if(girl&&c.hat===3)for(const side of [-1,1])oval(side*19,-12,9,11,hair);
- if(girl&&c.hat%2===0)oval(-9,-21,13,12,hair);
- oval(0,-4,R+3,24,hair);
- for(const side of [-1,1])oval(side*R,3,3,5,skin);
- oval(0,0,R,22,skin);
- path([[-R,3],[-R-8,-29,12,-33,R+1,-11],[R,2],[R-4,-2,6,-9,4,-15],[-1,-9,-R,-8,-R,3]],hair);
- if(!girl&&c.hat===2)for(let z=-2;z<=2;z++)oval(z*7,-17-Math.cos(z)*3,7,7,hair);
- if(!girl&&c.hat===1){oval(0,-17,24,12,B);path([[-22,-13],[0,-12,18,-24]],gold,2.4);star(g,4,-14,5,gold)}
- const blink=smooth((Math.cos(u*2.09+phase)-.98)/.02);
- for(const side of [-1,1]){
-  const a=side*R*.42;
-  path([[a-4,-5],[a,-8-c.face*.2,a+4,-5]],hair,1.5);
-  oval(a,1,3.1,3.8*(1-blink)+.35,line);
-  if(blink<.7)oval(a+.9,0,1,1,'#fff');
-  oval(a*1.35,7,4,2,'#d84b5145');
-  if(girl){oval(side*R,9,2,4,gold);oval(side*R,13,2.5,2.5,B)}
- }
- path([[-4,11],[0,14+Math.sin(beat)*.6,4,11]],'#912e40',1.7);
- if(c.face===2||c.face===5){
-  g.strokeStyle='#593b37';g.lineWidth=1;
-  for(const side of [-1,1]){g.beginPath();g.arc(side*R*.42,1,5.6,0,tau);g.stroke()}
-  path([[-3,0],[3,0]],'#593b37',1)
- }
- if(girl){oval(0,-7,1.4,1.6,B);if(c.hat%2)blossom(g,-18,-13,7,0,gold)}
- else if(!child&&c.hat===3)path([[-7,10],[0,5,7,10]],hair,2.2);
- g.restore()
-}
 function flock(g,w,h,u,dark,i){
  const S=Math.min(w,h),dir=i%2?-1:1;
  for(let j=0;j<5;j++){
@@ -613,33 +540,9 @@ function heritageFilm(g,w,h,t,p,time){
   if(kind===2||i===1)star(g,px,h*(1-q),S*.014*Math.sin(Math.PI*q),'#ffe391');
   else ellipse(g,px,h*q,S*.006,S*.014,kind===0?'#ef9400bf':'#d84b7199',a)
  }
- const img=assetCache.utsav;
- // Keep each painted portrait exclusive to one opening. Other chapters have their own cast.
- const painted=(i===0&&!['rajput-saga','gujarati-ganesh','marathi-mangal','hindu-mandap','ganesh','diwali','roka-punjabi','reception-luxe'].includes(t.id))||kind>=0&&t.id==='heritage-wedding';
- const poster=painted?(time===0?1:1-smooth((u-2.05)/.78)):0;
- if(poster>0){
- g.save();g.globalAlpha=poster;
- if(kind<0||!img)storyScene(g,w,h,t,s,wide);
- else{
-  const [sx,sy,sw,sh]=[[0,0,635,566],[640,0,614,566],[0,568,661,686],[669,568,585,686]][kind];
-  const k=Math.min(w*(wide?.45:.935)/sw,h*(wide?.78:.554)/sh)*(.972+.028*progress);
-  const cx=w*(wide?.74:.5),base=h*.975;
-  ellipse(g,cx,base-S*.01,sw*k*.44,S*.021,'#33120c48');
-  g.drawImage(img,sx,sy,sw,sh,cx-sw*k/2,base-sh*k,sw*k,sh*k)
- }
- g.restore()
- }
- const baseTime=painted?2.83:0,center=w*(wide?.74:.5),span=Math.min(w*(wide?.47:.94),h*(wide?.88:.85));
- for(const j of [0,2,1]){
-  const enter=time===0?1:smooth((u-baseTime-.11*Math.abs(j-1))/.66);
-  const alpha=time===0?1:enter*smooth((6-u)/.72);
-  if(alpha<=0)continue;
-  const small=j===1&&/baby|birthday|naming|cradle|mundan|annaprashan|ear-piercing/i.test(t.id);
-  const height=Math.min(h*(wide?.78:.495),span*.62)*(small?.75:j===1?1:.88);
-  const px=center+(j-1)*span*(.316+.05*(1-enter)),py=h*((wide?.93:.967)-.022*Math.abs(j-1));
-  guest(g,t,i,j,u,px,py,height,alpha,e?.title||'')
- }
+ const pose=poseFor(t,p,i);
  flock(g,w,h,u,!daylight,i);
+ storyScene(g,w,h,t,s,wide,pose);
  chapterDecor(g,w,h,t,i,u,scene);
  const photo=i===1&&photoCache[p.photo],max=Math.min(w*(wide?.39:.59),S*.58);
  if(photo){
@@ -919,7 +822,7 @@ function installMotion(){
    for(const [el,item] of visible){
     if(!el.isConnected){visible.delete(el);continue}
     if(illustrated(item.t)?!ready(item.t):!assetCache[item.t.art])continue;
-    const seconds=Math.max(0,(now-item.start)/1000+item.offset*.23)%6;
+    const seconds=3-1.58*Math.cos((now-item.start)*.00065+item.offset);
     paintFrame(item.g,el.width,el.height,item.t,item.p,seconds);
     el.style.opacity='1'
    }
