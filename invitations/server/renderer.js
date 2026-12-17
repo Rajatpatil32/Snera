@@ -75,7 +75,10 @@ async function illustratedFrame(w,h,t,p,i,{book,column,row,bg,e,last},dst){
   layers.push({input,left:Math.round(cx-diameter/2),top:Math.round(photoY)});
  }
  const size=Math.floor(Math.min(w*(wide?.43:.94),h*(wide?.77:.53)));
- const input=await sharp(path.join(assets,'pose'+book+'.webp')).extract({left:362*column+1,top:362*row+1,width:360,height:360}).resize(size,size).png().toBuffer();
+ const uploaded=p.characterImages?.length?p.characterImages[row%p.characterImages.length]:null;
+ const input=uploaded?await sharp(decodeData(uploaded,'image').bytes,{limitInputPixels:20000000,failOn:'error'}).rotate()
+  .resize(size,size,{fit:'contain',position:'south',background:{r:0,g:0,b:0,alpha:0}}).png().toBuffer()
+  :await sharp(path.join(assets,'pose'+book+'.webp')).extract({left:362*column+1,top:362*row+1,width:360,height:360}).resize(size,size).png().toBuffer();
  layers.push({input,left:Math.round(w*(wide?.736:.5)-size/2),top:Math.floor(h*(wide?.91:.966))-size});
  await sharp(path.join(assets,bg+'.webp')).resize(w,h,{fit:'fill'}).composite(layers).png().toFile(dst);
 }

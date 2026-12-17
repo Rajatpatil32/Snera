@@ -35,8 +35,17 @@ function project(input,template){
  const date=safeText(input.date,10);if(date&&(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))throw error(400,'Invalid event date');
  const time=safeText(input.time,5);if(time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw error(400,'Invalid event time');
  const photo=input.photo||'',musicData=input.musicData||'';decodeData(photo,'image');decodeData(musicData,'audio');
+ if(photo.length+musicData.length+(input.characterImages&&Array.isArray(input.characterImages)?input.characterImages.reduce((sum,s)=>sum+(typeof s==='string'?s.length:0),0):0)>7100000)throw error(400,'Use smaller photos or a shorter song');
  const lang=languages.has(input.language)?input.language:template.language;
  const out={templateId:template.id,names,headline:safeText(input.headline,60)||template.category,date,time,venue:safeText(input.venue,100),hosts:safeText(input.hosts,95),message:safeText(input.message,180),rsvp:safeText(input.rsvp,80),language:lang,color:/^#[0-9a-f]{6}$/i.test(input.color||'')?input.color:template.txt,format:['portrait','square','landscape'].includes(input.format)?input.format:'portrait',music:['none','grace','festive','dream','upload'].includes(input.music)?input.music:'grace',photo,musicData,events:[]};
+ if(input.characterImages!=null){
+  const list=input.characterImages;
+  if(!Array.isArray(list)||list.length>3||!require('./scenes').grand(template))throw error(400,'Choose up to three character images');
+  for(const image of list){
+   if(!image||decodeData(image,'image').bytes.length>450000)throw error(400,'Character image too large');
+  }
+  out.characterImages=list;
+ }
  if(input.characterId!=null){
   if(typeof input.characterId!=='string'||!require('./scenes').grand({id:input.characterId})||!require('./scenes').grand(template))throw error(400,'Invalid character');
   out.characterId=input.characterId;
