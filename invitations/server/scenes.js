@@ -74,7 +74,7 @@ function scenePlan(t,p){
  if(events.length>4)throw Error('Too many events');
  const data={...p,events};
  return Array.from({length:duration(t,data)/6},(_,i)=>{
-  const [book,column]=portraits[t.id];
+  const [book,column]=portraits[Object.hasOwn(portraits,p.characterId)?p.characterId:t.id];
   const {bg,e,last}=stage(t,data,i);
   return {book,column,row:poseFor(t,data,i),bg,e,last};
  });

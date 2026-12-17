@@ -37,6 +37,10 @@ function project(input,template){
  const photo=input.photo||'',musicData=input.musicData||'';decodeData(photo,'image');decodeData(musicData,'audio');
  const lang=languages.has(input.language)?input.language:template.language;
  const out={templateId:template.id,names,headline:safeText(input.headline,60)||template.category,date,time,venue:safeText(input.venue,100),hosts:safeText(input.hosts,95),message:safeText(input.message,180),rsvp:safeText(input.rsvp,80),language:lang,color:/^#[0-9a-f]{6}$/i.test(input.color||'')?input.color:template.txt,format:['portrait','square','landscape'].includes(input.format)?input.format:'portrait',music:['none','grace','festive','dream','upload'].includes(input.music)?input.music:'grace',photo,musicData,events:[]};
+ if(input.characterId!=null){
+  if(typeof input.characterId!=='string'||!require('./scenes').grand({id:input.characterId})||!require('./scenes').grand(template))throw error(400,'Invalid character');
+  out.characterId=input.characterId;
+ }
  if(out.music==='upload'&&!musicData)out.music='none';
  if(Array.isArray(input.events))out.events=input.events.slice(0,4).map(e=>({title:safeText(e?.title,50),when:safeText(e?.when,65),where:safeText(e?.where,65)})).filter(e=>e.title||e.when||e.where);
  return out;

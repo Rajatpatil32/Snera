@@ -23,8 +23,19 @@ function svgScene(w,h,t,p,index,photoSize=0){
 async function pngScene(w,h,t,p,i,dst){const art=artNames.has(t.art)?t.art:'royal';const original=path.resolve(__dirname,'../public/assets',art+'.webp');let bg=sharp(original).resize(w,h,{fit:'cover'});const overlays=[];let ps=0;
  if(i===0&&p.photo){try{const media=decodeData(p.photo,'image');const n=Math.floor(Math.min(w,h)*.23);const round=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="'+n+'" height="'+n+'"><circle cx="'+n/2+'" cy="'+n/2+'" r="'+n/2+'" fill="white"/></svg>');const photo=await sharp(media.bytes,{limitInputPixels:20_000_000,failOn:'error'}).rotate().resize(n,n,{fit:'cover'}).composite([{input:round,blend:'dest-in'}]).png().toBuffer();overlays.push({input:photo,left:Math.round((w-n)/2),top:Math.round(h*.13)});ps=n}catch{throw Error('Invalid uploaded photo; please update the project')}}
  overlays.unshift({input:svgScene(w,h,t,p,i,ps),left:0,top:0});await bg.composite(overlays).png().toFile(dst)}
-const melodies={grace:[60,64,67,72,69,67,64,62,60,64,67,72,74,72,69,67],festive:[60,64,67,64,69,67,72,69,67,64,62,65,69,65,67,72],dream:[72,76,79,84,81,79,76,74,72,79,76,84,81,76,79,72]};
-function wav(style,seconds=12){const rate=44100,count=rate*seconds,b=Buffer.alloc(44+count*2);b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(count*2,40);const notes=melodies[style]||melodies.grace;for(let i=0;i<count;i++){const t=i/rate,n=Math.floor(t/.68),dt=t-n*.68,f=440*2**((notes[n%notes.length]-69)/12);const env=Math.min(1,dt/.035)*Math.exp(-4.5*dt)*Math.min(1,(seconds-t)/.25);const sample=style==='festive'?Math.sin(2*Math.PI*f*t)+.2*Math.sin(4*Math.PI*f*t):Math.sin(2*Math.PI*f*t);b.writeInt16LE(Math.round(sample*env*4600),44+2*i)}return b}
+const invitationScore=require('../public/score');
+function wav(style,seconds=12){const rate=44100,count=rate*seconds,b=Buffer.alloc(44+count*2);b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(count*2,40);
+ const mix=new Float32Array(count);
+ for(const [at,hz,length,volume] of invitationScore(style,seconds)){
+  const first=Math.round(at*rate),end=Math.min(first+Math.floor(length*rate),count);
+  for(let i=first;i<end;i++){
+   const t=(i-first)/rate;
+   const env=t<.012?t/.012:Math.exp(-5.52*(t-.012)/(length-.012));
+   mix[i]+=Math.sin(2*Math.PI*hz*t)*volume*env;
+  }
+ }
+ for(let i=0;i<count;i++)b.writeInt16LE(Math.round(Math.max(-1,Math.min(1,mix[i]))*32767*Math.min(1,(count-i)/(rate*.25))),44+2*i);
+ return b}
 function run(bin,args,timeout){return new Promise((resolve,reject)=>{const child=spawn(bin,args,{stdio:['ignore','ignore','pipe'],shell:false});let out='';child.stderr.on('data',b=>{out=(out+b.toString()).slice(-3000)});let done=false;const timer=setTimeout(()=>{child.kill('SIGKILL');if(!done){done=true;reject(Error('Video rendering timed out'))}},timeout);child.on('error',e=>{clearTimeout(timer);if(!done){done=true;reject(e)}});child.on('exit',(code)=>{clearTimeout(timer);if(!done){done=true;if(code===0)resolve();else reject(Error('FFmpeg render failed: '+out.slice(-300)))}})})}
 const {grand,scenePlan,separateVenue}=require('./scenes');
 const assets=path.resolve(__dirname,'../public/assets');
