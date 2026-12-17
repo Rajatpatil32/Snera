@@ -18,7 +18,7 @@ const translations={English:{invite:'YOU ARE CORDIALLY INVITED',date:'SAVE THE D
 function tr(lang){return translations[lang]||translations.English}
 const esc=(x)=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const formatDate=(d)=>{if(!d)return 'Date to be announced'; const n=new Date(d+'T12:00:00');return isNaN(n)?d:n.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}
-const imagePath=(art)=>'assets/'+art+'.webp';
+const imagePath=(art)=>'assets/'+art+'.webp'+(art.startsWith('story')?'?v=2':'');
 const findTemplate=id=>templates.find(t=>t.id===id)||templates[0]||{id:'royal-vows',name:'Royal Vows',category:'Wedding',art:'royal',style:'Classic',language:'English',names:'Your celebration',bg:'#672936',txt:'#fff3d5'};
 function readProjects(){return window.InviteCommerce?.projects||[]}
 function writeProjects(){return false}
@@ -29,7 +29,7 @@ function closeModal(){$('#modalRoot').innerHTML=''}
 function headModal(title){return '<div class="modal-head"><h2>'+esc(title)+'</h2><button class="icon-button" data-close aria-label="Close">×</button></div>'}
 function cardDesign(t, project=null, classes=''){
  const n=subjects[t.id];
- const portrait=project&&illustrated(t)?'<span style="position:absolute;bottom:3%;left:22%;width:56%;aspect-ratio:1;background:url('+imagePath(sheet(t))+') '+(n<0?'center/contain':n%4*100/3+'% '+Math.floor(n%16/4)*100/3+'%/400% 400%')+' no-repeat"></span>':'';
+ const portrait=project&&illustrated(t)?'<span style="position:absolute;bottom:3%;left:22%;width:56%;aspect-ratio:1;background:url('+imagePath(sheet(t))+') '+(n<0?'center/contain':n<4?n%2*100+'% '+Math.floor(n/2)*100+'%/200% 200%':n%4*100/3+'% '+Math.floor(n%16/4)*100/3+'%/400% 400%')+' no-repeat"></span>':'';
  const names=project?.names||t.names;const lang=project?.language||t.language;
  return `<div class="design ${classes}" style="--bgc:${t.bg};--txt:${esc(project?.color||t.txt)}"><img src="${imagePath(backdrop(t))}" alt="" loading="lazy"><div class="design-words" ${portrait?'style="transform:translateY(-17%)"':''}><span class="ornament">✦</span><span class="tiny">${esc(tr(lang).invite)}</span><span class="names">${esc(names)}</span><span class="date">${esc(project?formatDate(project.date):'26 • 01 • 2027')}</span></div>${project?portrait:'<canvas aria-hidden="true" data-motion="'+esc(t.id)+'" width="1" height="1" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none"></canvas>'}</div>`
 }
@@ -252,17 +252,17 @@ const subjects={
  "reception-luxe": 7
 };
 const illustrated=t=>Object.hasOwn(subjects,t.id);
-const sheet=t=>subjects[t.id]<0?'pair':'story'+Math.floor(subjects[t.id]/16);
+const sheet=t=>subjects[t.id]<0?'pair':subjects[t.id]<4?'story4':'story'+Math.floor(subjects[t.id]/16);
 const backdrop=t=>subjects[t.id]<0?'court':t.id==='house'?'festival':t.art==='garden'?'christian':t.art;
 const ready=t=>illustrated(t)&&assetCache[sheet(t)]&&assetCache[backdrop(t)];
 const productPath=t=>(t.category.includes('Wedding')?'wedding/':'design/')+t.id;
 function storyScene(g,w,h,t,sec,wide){
- const n=subjects[t.id],img=assetCache[sheet(t)],cell=img.width/4;
+ const n=subjects[t.id],img=assetCache[sheet(t)],grid=n<4?2:4,cell=img.width/grid;
  const angle=sec*Math.PI/6, S=Math.min(w,h);
- const size=Math.min(w*(wide?.42:.83),h*(wide?.7:.435))*(1+.018*Math.sin(angle));
+ const size=Math.min(w*(wide?.465:.975),h*(wide?.8:.534))*(1+.018*Math.sin(angle));
  const travel=[22,55].includes(n),rock=[36,56].includes(n);
- const cx=w*(wide?.736:.5)+size*(travel?.135*Math.sin(angle):rock?.04*Math.sin(2*angle):0);
- const foot=h*(wide?.86:.946);
+ const cx=w*(wide?.736:.5)+size*(travel?.045*Math.sin(angle):rock?.04*Math.sin(2*angle):0);
+ const foot=h*(wide?.9:.965);
  ellipse(g,cx,foot-size*.01,size*.32,size*.028,'#38150540');
  g.save();g.translate(cx,foot);
  if(rock)g.rotate(.055*Math.sin(2*angle));
@@ -270,8 +270,10 @@ function storyScene(g,w,h,t,sec,wide){
  if([24,27,28,29,30,34,35,37,38,40,41,42,43,46,51,52,62,63].includes(n)){
   g.beginPath();g.ellipse(0,-size*.54,size*.52,size*.54,0,0,tau);g.clip()
  }
- const inset=cell*.009;
- g.drawImage(img,n%4*cell+inset,Math.floor(n%16/4)*cell+inset,cell-inset*2,cell-inset*2,-size/2,-size,size,size);
+ const inset=cell*(n<4?.017:.009);
+ g.imageSmoothingEnabled=true;
+ g.imageSmoothingQuality='high';
+ g.drawImage(img,n%grid*cell+inset,Math.floor(n%16/grid)*cell+inset,cell-inset*2,cell-inset*2,-size/2,-size,size,size);
  g.restore();
  for(let i=0;i<18;i++){
   const phase=(sec/6+i*.618)%1;
@@ -300,12 +302,29 @@ function palaceFrame(g,w,h,t,p,time){
  const width=w*lens,height=h*lens;
  g.drawImage(assetCache[backdrop(t)],(w-width)/2,(h-height)*.58,width,height);
  const still=time===0;
+ const words=tr(p.language),events=(p.events||[]).filter(e=>e.title||e.when||e.where);
+ const blocks=[
+  [words.invite,p.names,p.headline],
+  [words.date,formatDate(p.date),timeLabel(p.time),p.venue],
+  events.length?events.slice(0,4).map(e=>[e.title,e.when,e.where].filter(Boolean).join(' · ')):[p.hosts,p.message],
+  [words.rsvp,p.names,p.rsvp?'RSVP · '+p.rsvp:'We look forward to celebrating with you.']
+ ];
+ const tx=wide?w*.31:w*.5,ty=h*(wide?.46:compact?.263:.264),tw=w*(wide?.4:.69);
+ const lines=blocks[beat].filter(Boolean),limit=h*(wide?.38:compact?.278:.28);
+ const selected=beat===2&&events.length?-1:1;
+ const light=parseInt(p.color.slice(1,3),16)>185&&parseInt(p.color.slice(3,5),16)>160;
+ const ink=p.color;
+ g.save();g.translate(tx,ty);g.scale(tw*.89,limit*.96);
+ const glow=g.createRadialGradient(0,0,0,0,0,1);
+ const shade=light?'#1c0f20':'#fff5df';
+ glow.addColorStop(0,shade+'df');glow.addColorStop(.57,shade+'c3');glow.addColorStop(1,shade+'00');
+ g.fillStyle=glow;g.fillRect(-1,-1,2,2);g.restore();
  const palace=subjects[t.id]<0;
  if(!palace)storyScene(g,w,h,t,sec,wide);else{
  const settle=still?1:smooth((sec-.08)/1.85)*smooth((12-sec)/1.35);
  const drift=(1-settle)*S*.17;
- const size=Math.min(w*(wide?.39:.82),h*(wide?.68:compact?.49:.46))*(1+.035*Math.sin(sec*Math.PI/6));
- const cx=wide?w*.7:w*.5,foot=h*.918;
+ const size=Math.min(w*(wide?.41:.93),h*(wide?.73:compact?.5:.51))*(1+.035*Math.sin(sec*Math.PI/6));
+ const cx=wide?w*.7:w*.5,foot=h*.945;
  const hand=cx,neck=foot-size*.665;
  for(const side of [-1,1]){
   const isLeft=side<0,dx=side*(drift-size*.044);
@@ -320,23 +339,6 @@ function palaceFrame(g,w,h,t,p,time){
  }
  if(settle>.96)star(g,hand,neck,size*(.013+.009*Math.sin(sec*5)),'#fff6bf');
  }
- const words=tr(p.language),events=(p.events||[]).filter(e=>e.title||e.when||e.where);
- const blocks=[
-  [words.invite,p.names,p.headline],
-  [words.date,formatDate(p.date),timeLabel(p.time),p.venue],
-  events.length?events.slice(0,4).map(e=>[e.title,e.when,e.where].filter(Boolean).join(' · ')):[p.hosts,p.message],
-  [words.rsvp,p.names,p.rsvp?'RSVP · '+p.rsvp:'We look forward to celebrating with you.']
- ];
- const tx=wide?w*.31:w*.5,ty=h*(wide?.46:compact?.343:.345),tw=w*(wide?.4:.69);
- const lines=blocks[beat].filter(Boolean),limit=h*(wide?.38:compact?.304:.305);
- const selected=beat===2&&events.length?-1:1;
- const light=parseInt(p.color.slice(1,3),16)>185&&parseInt(p.color.slice(3,5),16)>160;
- const ink=p.color;
- g.save();g.translate(tx,ty);g.scale(tw*.89,limit*.96);
- const glow=g.createRadialGradient(0,0,0,0,0,1);
- const shade=light?'#1c0f20':'#fff5df';
- glow.addColorStop(0,shade+'df');glow.addColorStop(.57,shade+'c3');glow.addColorStop(1,shade+'00');
- g.fillStyle=glow;g.fillRect(-1,-1,2,2);g.restore();
  if(p.photo&&photoCache[p.photo]&&beat===2){
   const r=S*.076;g.save();g.beginPath();g.arc(tx,ty-limit*.37,r,0,tau);g.clip();
   const pic=photoCache[p.photo],k=2*r/Math.min(pic.width,pic.height);
@@ -481,7 +483,7 @@ function installMotion(){
    }
    const t=findTemplate(el.dataset.motion),p=fresh(t);
    const ratio=el.parentElement.getBoundingClientRect();
-   el.width=360;el.height=Math.round(360*(ratio.height/ratio.width||1.5));
+   el.width=Math.max(360,Math.min(720,Math.round(ratio.width*(window.devicePixelRatio||1))));el.height=Math.round(el.width*(ratio.height/ratio.width||1.5));
    const offset=el.closest('.hero-card.main')?0:(t.variant%4)*.35;
    visible.set(el,{t,p,offset,start:performance.now(),g:el.getContext('2d')});
    loadAssets(t,p).then(()=>{
