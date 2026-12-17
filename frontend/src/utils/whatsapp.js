@@ -1,5 +1,5 @@
 // Shared by chat, custom orders, checkout, contact and footer links.
-export const WA_LABEL = '+91 83700 60350';
+export const WA_LABEL = '+91 90096 51839';
 export const WA_NUMBER = WA_LABEL.replace(/\D/g, '');
 
 export function whatsAppLink(text = '') {

@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 3;
+const SNAPSHOT_VERSION = 4;
 
 const esc = (v) =>
   String(v == null ? '' : v)
@@ -256,7 +256,7 @@ const STATIC_PAGES = [
   { path: '/size-guide', h1: 'SNERA Size Guide', title: 'SNERA Size Guide | Clothing Size Chart — Men & Women', description: 'Official SNERA size chart. Find your correct size for SNERA tops, bottoms, and outerwear. Chest, waist, hip measurements in inches and centimetres.' },
   { path: '/care-guide', h1: 'SNERA Care Guide', title: 'SNERA Care Guide | How to Wash & Care for SNERA Clothes', description: 'Official SNERA care guide. How to wash, dry, iron and store SNERA garments by fabric type. Keep your SNERA clothes looking new.' },
   { path: '/contact', h1: 'Contact Us', title: 'Contact Us | SNERA', description: "Get in touch with SNERA's team. We respond within 24–48 hours, Monday–Saturday.", details: '<p>Email <a href="mailto:contact@snera.in">contact@snera.in</a>.</p>' +
-      '<p>WhatsApp <a href="https://wa.me/918370060350">+91 83700 60350</a>.</p>' },
+      '<p>WhatsApp <a href="https://wa.me/919009651839">+91 90096 51839</a>.</p>' },
   { path: '/shipping-policy', h1: 'Shipping Policy', title: 'Shipping Policy | SNERA', description: 'SNERA offers standard and express delivery across India. Free shipping above ₹999.' },
   { path: '/refund-policy', h1: 'Refund & Return Policy', title: 'Refund & Return Policy | SNERA', description: 'SNERA accepts returns within 7 days of delivery. Read our full refund and exchange policy.' },
   { path: '/privacy-policy', h1: 'Privacy Policy', title: 'Privacy Policy | SNERA', description: "Read SNERA's Privacy Policy — how we collect, use, and protect your personal information." },
