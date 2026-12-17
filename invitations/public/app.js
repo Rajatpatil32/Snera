@@ -723,37 +723,74 @@ function palaceProduct(t){
  chosenTrack=null;
  document.title=t.name+' · SNERA video invitation';
  const p=fresh(t);
- app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">${esc(t.category)} invitation</p><h1>${esc(t.name)}</h1><p>${esc(t.style)} · ${esc(t.language)}. ${t.id==='heritage-wedding'?'Follow the celebrations from Haldi to the wedding garlands. Choose a scene or select music to play the full invitation.':'Choose a scene to preview it. Customize your message, photo, event schedule and music.'}</p>${grand(t)?'<div class="scene-tabs" style="justify-content:flex-start;margin-bottom:14px">'+chapters(p).map((label,i)=>'<button class="pill" data-jump="'+i+'">'+esc(label)+'</button>').join('')+'</div>':''}<label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><a class="btn outline small" style="margin-top:10px" href="#editor/${t.id}">Upload characters &amp; choose music</a>${customEnquiry(t)}<p class="smalltext muted">${duration(t,p)} seconds · ${chapters(p).length} scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{display:block;margin:8px auto}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
- const el=$('#film'),g=el.getContext('2d'),button=$('#filmPlay'),track=$('#track');
- let running=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,begin=performance.now(),at=0,cycle=0;
- function audio(){stopAudio();if(track.value!=='none')playSound(track.value,duration(t,p))}
+ const labels=chapters(p),length=duration(t,p);
+ const icon=path=>`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${path}"/></svg>`;
+ const arrow=icon('M4 12h16m-6-6 6 6-6 6');
+ const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+ const price=t.pricePaise??window.InviteCommerce?.config?.singlePricePaise;
+ app.innerHTML=`<section class="showcase" aria-labelledby="designName">
+ <a class="sc-back" href="#templates">${icon('M20 12H4m6-6-6 6 6 6')} All templates</a>
+ <div class="sc-stage"><div class="sc-player">
+ <canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas>
+ <div class="sc-controls"><button id="filmPlay" disabled aria-label="Play preview"></button>
+ <span id="filmTime">0:00</span><input id="filmSeek" aria-label="Preview position" type="range" value="0" min="0" max="${length}" step=".1" disabled><span>${clock(length)}</span></div>
+ </div></div>
+ <div class="sc-heading"><div class="sc-type">${esc(t.category)} invitation</div>
+ <h1 id="designName">${esc(t.name)}</h1>
+ <div class="sc-facts"><span>${esc(t.style)}</span><span>${esc(t.language)}</span><span>${length} sec</span><span>HD MP4</span></div></div>
+ <div class="sc-settings">
+ <div class="sc-section"><h2>Preview scenes</h2><span id="filmChapter"></span></div>
+ <div class="sc-scenes">${labels.map((label,i)=>`<button disabled data-jump="${i}"><canvas aria-hidden="true" width="192" height="96"></canvas><span>${esc(label)}</span></button>`).join('')}</div>
+ <div class="sc-track">${icon('M9 18V5l12-3v13M9 9l12-3M9 18a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M21 15a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0')}
+ <label for="track">Preview music</label><select id="track" disabled><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select>${icon('M6 9l6 6 6-6')}</div>
+ </div>
+ <div class="sc-buy"><a id="editFilm" href="#editor/${t.id}">Customize this invitation ${arrow}</a>
+ <p>Edit for free${price?' · ₹'+(price/100).toLocaleString('en-IN')+' per video':''}</p></div>
+ <div class="sc-links"><a href="#editor/${t.id}/media">${icon('M12 16V3M7 8l5-5 5 5M4 15v5h16v-5')} Upload characters &amp; music</a>${customEnquiry(t)}</div>
+ </section>`;
+ const el=$('#film'),g=el.getContext('2d'),button=$('#filmPlay'),track=$('#track'),seek=$('#filmSeek'),jump=$$('[data-jump]');
+ let running=!matchMedia('(prefers-reduced-motion: reduce)').matches,begin=0,at=0,current=-1;
+ function audio(){stopAudio();if(running&&track.value!=='none')playSound(track.value,length)}
+ function control(){
+  button.innerHTML=running?icon('M8 5v14M16 5v14'):icon('M6 4l13 8-13 8z');
+  button.setAttribute('aria-label',running?'Pause preview':'Play preview')
+ }
  function loop(now){
   if(!el.isConnected)return;
-  if(running){at=Math.max(0,now-begin)/1000;if(Math.floor(at/duration(t,p))>cycle){cycle=Math.floor(at/duration(t,p));audio()}}
-  if(grand(t))for(const b of jump)b.classList.toggle('active',Number(b.dataset.jump)===Math.floor(at%duration(t,p)/6));
+  if(running){
+   at=Math.max(0,now-begin)/1000;
+   if(at>=length){at%=length;begin=now-at*1000;audio()}
+  }
+  const index=Math.min(labels.length-1,Math.floor(at/6));
+  if(index!==current){
+   current=index;
+   $('#filmChapter').textContent=(index+1)+' of '+labels.length;
+   jump.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+  }
+  seek.value=at;seek.style.setProperty('--progress',100*at/length+'%');
+  $('#filmTime').textContent=clock(at);
   paintFrame(g,720,1280,t,p,at);
   if(running)sampleFrame=requestAnimationFrame(loop)
  }
- function restart(){running=true;begin=performance.now();cycle=at=0;button.textContent='Pause';audio();cancelAnimationFrame(sampleFrame);sampleFrame=requestAnimationFrame(loop)}
- const jump=$$('[data-jump]');
- jump.forEach(b=>{b.disabled=true;b.onclick=()=>{
-  cancelAnimationFrame(sampleFrame);stopAudio();running=false;
-  const start=Number(b.dataset.jump)*6;
-  at=start+1.4;button.textContent='Replay';
-  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){loop(performance.now());return}
-  const origin=performance.now();
-  function excerpt(now){
-   if(!el.isConnected)return;
-   at=start+.6+Math.max(0,now-origin)/1000;
-   if(at>=start+5.4){at=start+5.3;loop(now);return}
-   loop(now);sampleFrame=requestAnimationFrame(excerpt)
-  }
-  excerpt(origin)
- }});
- button.onclick=()=>{if(running){running=false;stopAudio();button.textContent='Replay'}else restart()};
- track.onchange=()=>{chosenTrack={id:t.id,value:track.value};restart()};
- if(!running)button.textContent='Play';
- loadAssets(t,p).then(()=>{if(!el.isConnected)return;jump.forEach(b=>b.disabled=false);cancelAnimationFrame(sampleFrame);begin=performance.now();loop(begin)})
+ function move(seconds){
+  cancelAnimationFrame(sampleFrame);at=Math.min(length-.1,seconds);
+  const now=performance.now();begin=now-at*1000;loop(now)
+ }
+ jump.forEach((b,i)=>b.onclick=()=>move(i*6+(running?.7:1.5)));
+ seek.oninput=()=>move(Number(seek.value));
+ button.onclick=()=>{running=!running;control();audio();move(at)};
+ track.onchange=()=>{chosenTrack={id:t.id,value:track.value};running=true;control();audio();move(at)};
+ control();
+ loadAssets(t,p).then(()=>{
+  if(!el.isConnected)return;
+  const frame=document.createElement('canvas');frame.width=216;frame.height=384;
+  jump.forEach((b,i)=>{
+   drawPreviewScene(frame.getContext('2d'),216,384,t,p,i*6+2);
+   b.querySelector('canvas').getContext('2d').drawImage(frame,0,176,216,108,0,0,192,96);
+   b.disabled=false
+  });
+  button.disabled=seek.disabled=track.disabled=false;move(0)
+ })
 }
 
 function paintFrame(g,w,h,t,p,seconds=0){
@@ -821,7 +858,7 @@ async function playSound(style,len=duration(activeTemplate,draft)){if(style==='n
 let sampleFrame=0;function previewTemplate(id){if(illustrated(findTemplate(id))){location.hash=productPath(findTemplate(id));return}cancelAnimationFrame(sampleFrame);let t=findTemplate(id),p=fresh(t);modal(headModal(t.name)+`<div style="display:flex;justify-content:center;background:#eee6dc;padding:14px;border-radius:12px"><canvas id="sampleCanvas" width="540" height="960" style="height:min(45vh,390px);max-width:100%;border-radius:8px"></canvas></div><p>${esc(t.category)} · ${esc(t.style)} · 12-second animated invite</p><div class="modal-actions"><button class="btn outline" id="sampleReplay">Replay preview</button><a class="btn" href="#editor/${t.id}" id="sampleEdit">Customize this design</a></div>`);const can=$('#sampleCanvas');let g=can.getContext('2d');let start=performance.now();function animate(now){if(!can.isConnected)return;let s=(now-start)/1000;s=s%12;paintFrame(g,540,960,t,p,s);sampleFrame=requestAnimationFrame(animate)}loadAssets(t,p).then(()=>{if(can.isConnected){start=performance.now();sampleFrame=requestAnimationFrame(animate)}});$('#sampleReplay').onclick=()=>{cancelAnimationFrame(sampleFrame);start=performance.now();sampleFrame=requestAnimationFrame(animate)};$('#sampleEdit').onclick=closeModal}
 function globalSearch(){modal(headModal('Find an invitation')+'<div class="search" style="max-width:none"><input id="modalSearch" aria-label="Search templates" placeholder="Try wedding, birthday, floral…"></div><div class="search-results" id="searchResults"></div>');const inp=$('#modalSearch');function results(){const data=templates.filter(invitationMatcher(inp.value)).slice(0,8);$('#searchResults').innerHTML=data.length?data.map(t=>`<a href="#editor/${t.id}" class="search-result"><img src="${imagePath(t.art)}" alt=""><div><strong>${esc(t.name)}</strong><small>${esc(t.category)} · ${esc(t.language)}</small></div></a>`).join(''):'<p>No matching designs.</p>';$$('.search-result').forEach(a=>a.onclick=closeModal)}inp.oninput=results;results();inp.focus()}
 function route(){cancelAnimationFrame(sampleFrame);pausePreview();canvas=ctx=null;draft=null;activeTemplate=null;closeModal();$('#mainnav').classList.remove('open');setOccasions(false);let h=location.hash.slice(1)||'home',parts=h.split('/'),page=parts[0],id;try{id=decodeURIComponent(parts[1]||'')}catch{id=''}
- if(['wedding','design'].includes(page)&&templates.some(t=>t.id===id&&illustrated(t))){palaceProduct(findTemplate(id));window.scrollTo(0,0);return}if(page==='editor'){if(!templates.some(t=>t.id===id)){app.innerHTML='<div class="wrap page empty"><h2>Template unavailable</h2><a class="btn" href="#templates">Explore templates</a></div>';return}openEditor(id);document.title='Customize your invitation · SNERA';window.scrollTo(0,0);return}if(page==='project'){window.InviteCommerce.openProject(id);return}if(['account','orders','admin','reset','projects','pricing','privacy','terms'].includes(page)){window.InviteCommerce.renderPage(page,id);window.scrollTo(0,0);return}
+ if(['wedding','design'].includes(page)&&templates.some(t=>t.id===id&&illustrated(t))){palaceProduct(findTemplate(id));window.scrollTo(0,0);return}if(page==='editor'){if(!templates.some(t=>t.id===id)){app.innerHTML='<div class="wrap page empty"><h2>Template unavailable</h2><a class="btn" href="#templates">Explore templates</a></div>';return}openEditor(id);if(parts[2]==='media')document.querySelector('[data-editor-tab=media]')?.click();document.title='Customize your invitation · SNERA';window.scrollTo(0,0);return}if(page==='project'){window.InviteCommerce.openProject(id);return}if(['account','orders','admin','reset','projects','pricing','privacy','terms'].includes(page)){window.InviteCommerce.renderPage(page,id);window.scrollTo(0,0);return}
  if(landingNode&&!['templates','category','help'].includes(page)){if(landingNode.parentNode!==app)app.replaceChildren(landingNode);document.title=landingTitle;window.scrollTo(0,0);return}
  app.innerHTML=page==='help'?faq():page==='category'?catalog(id):catalog();if(page!=='help')bindCatalog();document.title=(page==='home'?'Invitations made for your story':page==='category'?id+' invitations':page.charAt(0).toUpperCase()+page.slice(1))+' · SNERA Invitations';window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-preview],[data-duplicate],[data-delete],[data-billing],[data-plan]');if(!el)return;if(el.dataset.preview)previewTemplate(el.dataset.preview);if(el.dataset.duplicate)window.InviteCommerce.duplicate(el.dataset.duplicate);if(el.dataset.delete)window.InviteCommerce.removeProject(el.dataset.delete);if(el.dataset.billing){billing=el.dataset.billing;window.InviteCommerce.renderPage('pricing')}if(el.dataset.plan)window.InviteCommerce.buyPlan(el.dataset.plan)});
