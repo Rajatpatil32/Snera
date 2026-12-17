@@ -770,7 +770,7 @@ function buildCollectionSeo(collection, products = []) {
 }
 
 // The homepage hero image (LCP). KEEP IN SYNC with the hero <img src> in frontend/src/pages/HomePage.jsx.
-const HERO_IMAGE = process.env.HERO_IMAGE_URL || `${SITE_URL}/snera-banner.webp`;
+const HERO_IMAGE = process.env.HERO_IMAGE_URL || `${SITE_URL}/snera-be-you.webp`;
 
 const HOME = {
   path: '/',

@@ -59,21 +59,17 @@ export default function HomePage() {
     <div className="ap-wrap">
       <SEOHead title={title} description={description} url="https://snera.in/" schemas={schemas}/>
       <section className="ap-home-hero">
-        {banner !== defaultBanner && (
-          <div className="ap-hero">
-            <Link to="/shop" aria-label="Shop all SNERA products"><img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/></Link>
-          </div>
-        )}
+        <h1 className="sn-campaign">
+          <Link to="/shop">
+            {banner === defaultBanner ? (
+              <>
+                <img className="sn-campaign-main" src="/snera-be-you.webp" alt="SNERA — Be different. Be you. Shop now" width="2172" height="724" fetchpriority="high"/>
+                <img className="sn-campaign-products" src="/snera-be-you.webp" alt="" width="2172" height="724"/>
+              </>
+            ) : <img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/>}
+          </Link>
+        </h1>
         <div className="sn-edit">
-          <div className="sn-edit-copy">
-            <span className="sn-edit-label">The SNERA collection</span>
-            <h1>Wear it. Frame it.{' '}<br/>Gift it. <em>Make it yours.</em></h1>
-            <Link to="/shop" className="sn-edit-cta">Shop all
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 12h17m-7-7 7 7-7 7"/>
-              </svg>
-            </Link>
-          </div>
           {status === 'loading' ? <div className="sn-edit-wait"><SneraLoader label="Loading collections…" skeleton/></div> : (
             <nav className="sn-edit-grid" aria-label="Shop by collection">
               {shelves.map(({ c, products, featureImage }) => {
