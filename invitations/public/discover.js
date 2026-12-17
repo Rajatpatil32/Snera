@@ -6,20 +6,18 @@
     const lang = document.getElementById('find-language');
     const count = document.getElementById('design-count');
     const groups = Array.from(document.querySelectorAll('.lookup-group'));
-    const synonyms = {shaadi:'wedding', shadi:'wedding', vivah:'wedding', marriage:'wedding',
-      griha:'house', pravesh:'warming', housewarming:'house warming', nikkah:'nikah', mehendi:'mehndi',
-      sagai:'engagement', शादी:'wedding', जन्मदिन:'birthday', हल्दी:'haldi', मेहंदी:'mehndi'};
     const update = () => {
-      const terms = query.value.toLowerCase().split(/\s+/)
-        .filter(part => part && !/^(invitation|invitations|invite|video|online|maker|for|cards?|templates?|का|की|निमंत्रण|वीडियो)$/.test(part))
-        .map(x=>Object.hasOwn(synonyms,x)?synonyms[x]:x);
+      const matches = invitationMatcher(query.value);
       let visible = 0;
       for (const group of groups) {
         let matched = 0;
         for (const card of group.querySelectorAll('.sample')) {
-          const words = (card.textContent + ' ' + card.dataset.style + ' ' + card.getAttribute('href').slice(7,-5).replaceAll('-',' ')).toLowerCase();
-          card.hidden = !(terms.every(part=>words.includes(part)) &&
-            (!lang.value || card.dataset.lang===lang.value));
+          const design = {
+            id:card.getAttribute('href').slice(7,-5), name:card.querySelector('strong').textContent,
+            category:card.querySelector('small').textContent.split(' · ')[0],
+            language:card.dataset.lang, style:card.dataset.style
+          };
+          card.hidden = !matches(design) || (!!lang.value && design.language!==lang.value);
           if (!card.hidden) matched++;
         }
         group.hidden = !matched;

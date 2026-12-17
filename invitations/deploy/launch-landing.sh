@@ -1,63 +1,146 @@
 #!/bin/bash
-# Apply the studio landing release to a VPS running the existing character-upload release.
+# Publish only the Invitation Studio pages and their storefront links.
 set -euo pipefail
-src=$(cd "$(dirname "$0")/.." && pwd)
-cd /var/www/snera/invitations
-node=/opt/snera-node24/bin/node
-test -x "$node"
-test -f public/customize.js
-cmp -s package-lock.json "$src/package-lock.json" || { echo "Dependency versions differ. Use the full installer."; exit 1; }
+umask 022
+[[ $EUID == 0 ]] || { echo "Run as root." >&2; exit 1; }
+exec 9>>/run/snera-invitations-release.lock
+flock -n 9 || { echo "Invitation deployment in progress." >&2; exit 1; }
+if [[ -d /root/snera-deploy ]]; then
+  exec 8>>/root/snera-deploy/lock
+  flock -n 8 || { echo "Store deployment in progress. Retry shortly." >&2; exit 1; }
+fi
+src=$(cd "$(dirname "$0")/.." && pwd -P)
 base=/var/www/snera
+node=/opt/snera-node24/bin/node
+cd "$base"
+[[ $(pwd -P) == "$base" && -x "$node" ]]
+for dir in invitations{,/public,/public/covers,/server,/tests} frontend{,/product,/collection}; do
+  [[ -d $dir && ! -L $dir && $(stat -c %d "$dir") == $(stat -c %d .) ]] || { echo "Unexpected directory $dir" >&2; exit 1; }
+done
+test -f invitations/public/customize.js
+test -f invitations/tests/memory-db.js
+cmp -s invitations/package-lock.json "$src/package-lock.json" || { echo "Dependency versions differ. Use the full installer."; exit 1; }
+health(){
+  curl -fsS --max-time 3 --retry 25 --retry-delay 2 --retry-connrefused http://127.0.0.1:5201/api/health |
+    "$node" -e 'const h=JSON.parse(require("node:fs").readFileSync(0,"utf8"));if(h.status!=="ok"||typeof h.checkoutEnabled!=="boolean")process.exit(1);console.log(h.checkoutEnabled)'
+}
+checkout=$(health)
+echo "Current checkoutEnabled=$checkout"
 backup=$(mktemp -d "$base/.studio-release-backup-XXXXXX")
-echo "Studio backup $backup"
-stage=$(mktemp -d /var/tmp/snera-home-XXXXXX)
-trap 'rm -rf "$stage"' EXIT
+echo "Studio and store backup $backup"
+stage=$(mktemp -d "$base/.studio-release-stage-XXXXXX")
+changed=()
+restart=0
+finish(){
+  local status=$? f failed=0
+  trap - EXIT
+  trap '' INT TERM HUP
+  set +e
+  if ((status && ${#changed[@]})); then
+    echo "Rolling back this release" >&2
+    local i
+    for ((i=${#changed[@]}-1;i>=0;i--)); do
+      f=${changed[i]}
+      if [[ ! -L $f && ! -e $f && ! -e "$backup/$f" ]]; then continue; fi
+      if [[ -f "$backup/$f" && ! -L $f ]] && cmp -s "$f" "$backup/$f"; then continue; fi
+      if [[ -L $f || ! -f $f ]] || ! cmp -s "$f" "$stage/$f"; then
+        echo "Check $f manually, it changed during deployment." >&2
+        failed=1
+      elif [[ -f "$backup/$f" ]]; then
+        cp -p "$backup/$f" "$backup/swap" && mv -fT "$backup/swap" "$f" || failed=1
+      else
+        rm -f "$f" || failed=1
+      fi
+    done
+    if ((restart)); then
+      systemctl restart snera-invitations-api && [[ $(health) == "$checkout" ]] || failed=1
+    fi
+    if ((failed)); then echo "Rollback incomplete. Inspect $backup" >&2; else echo "Previous files restored." >&2; fi
+  fi
+  rm -rf "$stage"
+  exit "$status"
+}
+# An EXIT trap catches failed checks inside functions as well as at top level.
+trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+# Run the renderer tests and both storefront helpers off the live paths.
+chmod 711 "$stage"
 mkdir -p "$stage"/{invitations/deploy,frontend/public,frontend/src/components}
+cp -R "$src"/{public,server,tests} "$stage/invitations/"
 cp "$src"/deploy/{refresh-home,refresh-invitation-store}.cjs "$stage/invitations/deploy/"
 cp "$src/../frontend/public/llms.txt" "$stage/frontend/public/"
 cp "$src"/../frontend/src/components/InvitationFeature.{jsx,css} "$stage/frontend/src/components/"
-chmod -R a+rX "$stage"
-files=(public/{app.js,discover.js,index.html,landing.css,flourish.svg,store-feature.js} server/{landing.js,app.js,discovery.js,design-copy.js,guide-copy.js} tests/landing.test.js)
-store_backup=''
-store_helper="$stage/invitations/deploy/refresh-invitation-store.cjs"
-for f in "$src"/public/covers/*.webp;do files+=("public/covers/$(basename "$f")");done
-for f in "${files[@]}";do
- test -s "$src/$f"
- if [[ -f $f ]];then cp --parents -p "$f" "$backup";fi
+chmod -R a+rX "$stage"/{invitations,frontend}
+ln -s "$base/invitations/node_modules" "$stage/invitations/node_modules"
+for f in public/{app,discover,commerce}.js server/app.js; do
+  runuser -u snera -- "$node" --check "$stage/invitations/$f"
 done
-restore(){
- trap - ERR
- if [[ -n "$store_backup" ]]; then
-  runuser -u snera -- "$node" "$store_helper" "$base/frontend" --restore "$store_backup" || echo "Check store backup $store_backup"
- fi
- echo "Restoring previous studio"
- for f in "${files[@]}";do
-  if [[ -f "$backup/$f" ]];then cp -p "$backup/$f" "$f";else rm -f "$f";fi
- done
- systemctl restart snera-invitations-api
- exit 1
+runuser -u snera -- "$node" --test "$stage/invitations/tests/landing.test.js"
+
+studio=(invitations/public/{app.js,commerce.js,discover.js,index.html,landing.css,flourish.svg,store-feature.js}
+        invitations/server/{landing,app,discovery,design-copy,guide-copy}.js invitations/tests/landing.test.js)
+for f in "$stage"/invitations/public/covers/*.webp; do studio+=("${f#"$stage/"}"); done
+store=(frontend/{index.html,robots.txt,llms.txt,product/personalized-video-invitation.html,collection/digital-video-invitations.html})
+for f in "${studio[@]}" "${store[@]}"; do
+  [[ ! -L $f && ( -f $f || ! -e $f ) ]] || { echo "Unexpected target $f" >&2; exit 1; }
+  if [[ -f $f ]]; then cp --parents -p "$f" "$backup"; fi
+done
+install -d -m 700 -o snera -g snera "$stage"/work{,/frontend,/frontend/product,/frontend/collection}
+for f in "${store[@]}"; do install -T -m 600 -o snera -g snera "$backup/$f" "$stage/work/$f"; done
+runuser -u snera -- "$node" - "$stage/invitations/deploy" "$stage/work/frontend" <<'NODE'
+const [tools,root]=process.argv.slice(2);
+require(tools+'/refresh-invitation-store.cjs').update(root);
+require(tools+'/refresh-home.cjs')(root);
+NODE
+# Freeze the rendered files outside the helper's writable directory.
+mv "$stage/frontend" "$stage/inputs"
+mkdir -p "$stage/frontend"/{product,collection}
+for f in "${store[@]}"; do
+  runuser -u snera -- cat "$stage/work/$f" > "$stage/$f"
+done
+
+publish(){
+  local f
+  for f in "$@"; do
+    [[ -s "$stage/$f" && ! -L "$stage/$f" && ! -L $f ]]
+    if [[ -f "$backup/$f" ]]; then
+      cmp -s "$f" "$backup/$f" || { echo "Concurrent change to $f" >&2; return 1; }
+      if cmp -s "$stage/$f" "$f"; then continue; fi
+    else
+      [[ ! -e $f ]]
+    fi
+    install -T -m 644 -o snera -g snera "$stage/$f" "$stage/swap"
+    changed+=("$f")
+    mv -fT "$stage/swap" "$f"
+  done
 }
-trap restore ERR
-install -d -m 755 -o snera -g snera public/covers
-for f in "${files[@]}";do install -m 644 -o snera -g snera "$src/$f" "$f";done
-runuser -u snera -- "$node" --check public/discover.js
-runuser -u snera -- "$node" --check public/app.js
-runuser -u snera -- "$node" --check server/app.js
-runuser -u snera -- "$node" --test tests/landing.test.js
-systemctl restart snera-invitations-api
-curl -fsS --max-time 3 --retry 25 --retry-delay 2 --retry-connrefused http://127.0.0.1:5201/api/health
-echo
 check_url(){
- curl --fail --silent --show-error --location --max-time 20 --retry 2 "https://snera.in/$1" | grep -F "$2" >/dev/null
+  local code
+  echo "Checking /$1"
+  code=$(curl -fsS --max-time 20 --retry 2 -H 'Cache-Control: no-cache' -o "$stage/response" -w '%{http_code}' "https://snera.in/$1?studio=$nonce")
+  [[ $code == 200 ]] && grep -Fq -- "$2" "$stage/response" || { echo "Unexpected response for /$1" >&2; return 1; }
 }
-check_url 'invitations/index.html?studio=11' 'invitation-templates.html'
-check_url 'invitations/invitation-templates.html?studio=11' 'lookup-controls'
-check_url 'invitations/hindi-invitation-maker.html?studio=11' 'lang="hi-IN"'
-check_url 'invitations/sitemap.xml?studio=11' 'whatsapp-invitation-message.html'
-store_backup=$(runuser -u snera -- "$node" "$store_helper" "$base/frontend")
-if [[ -n "$store_backup" ]]; then echo "Product and collection backup $store_backup"; fi
-check_url 'product/personalized-video-invitation?studio=11' '/invitations/invitation-templates.html'
-check_url 'collection/digital-video-invitations?studio=11' '/invitations/invitation-templates.html'
-runuser -u snera -- "$node" "$stage/invitations/deploy/refresh-home.cjs"
-trap - ERR
+nonce=$(date +%s%N)
+publish "${studio[@]}"
+if ((${#changed[@]})); then
+  restart=1
+  systemctl restart snera-invitations-api
+fi
+[[ $(health) == "$checkout" ]] || { echo "API health or checkout state changed." >&2; exit 1; }
+check_url invitations/index.html 'invitation-templates.html'
+check_url invitations/invitation-templates.html 'lookup-controls'
+for guide in wedding-invitation-wording birthday-invitation-wording whatsapp-invitation-message hindi-invitation-maker; do
+  check_url "invitations/$guide.html" "rel=\"canonical\" href=\"https://snera.in/invitations/$guide.html\""
+  grep -Fq 'class="invite-guide"' "$stage/response"
+done
+check_url invitations/sitemap.xml '<loc>https://snera.in/invitations/whatsapp-invitation-message.html</loc>'
+grep -Fq '<image:loc>' "$stage/response"
+publish "${store[@]}"
+check_url product/personalized-video-invitation '/invitations/invitation-templates.html'
+check_url collection/digital-video-invitations '/invitations/invitation-templates.html'
+check_url robots.txt 'Sitemap: https://snera.in/invitations/sitemap.xml'
+check_url llms.txt '/invitations/invitation-templates.html'
+check_url invitations/api/health "\"checkoutEnabled\":$checkout"
 echo "Studio and storefront updated"

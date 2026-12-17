@@ -114,3 +114,8 @@
  .wording blockquote{font-size:17px}
 }
 .motion-library{display:inline-block;margin-top:16px;color:#8b4029;text-decoration:underline;text-underline-offset:4px;font-weight:600}
+/* Native date and time controls need room on small screens and in the tablet sidebar. */
+@media(max-width:410px),(min-width:761px) and (max-width:1050px){
+ .editor-sidebar .field-row{grid-template-columns:minmax(0,1fr)}
+ .editor-sidebar .field-row>*,.editor-sidebar .field-row input{min-width:0}
+}

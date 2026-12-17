@@ -21,8 +21,10 @@ function patch(html, index) {
   assert.equal(snapshots.length, 1, 'Missing or ambiguous storefront snapshot');
   const old = snapshots[0][1];
   assert(!/<script\b/i.test(old), 'Unexpected script in snapshot');
-  const linked = old.includes('href="' + studio + '"') && old.includes('href="' + directory + '"');
-  let body = old;
+  // The normal storefront can deploy before the isolated invitation service.
+  // Preserve its entire product snapshot when upgrading the catalogue link.
+  let body = old.replace('href="' + studio + '#templates"', 'href="' + directory + '"');
+  const linked = body.includes('href="' + studio + '"') && body.includes('href="' + directory + '"');
   if (index === 0) {
     let product;
     html = html.replace(/(<script data-prerender="1" type="application\/ld\+json">)([\s\S]*?)<\/script>/g,

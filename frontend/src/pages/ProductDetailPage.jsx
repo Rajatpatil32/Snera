@@ -104,8 +104,8 @@ function InvitationProduct({ product }) {
           <p style={{fontSize:'1.3rem',fontWeight:600,marginBottom:'1rem'}}>From {fmt(product.price)}</p>
           <p style={{lineHeight:1.75,marginBottom:'1rem'}}>{product.description}</p>
           <ul style={{paddingLeft:'1.2rem',lineHeight:1.9,marginBottom:'1.4rem'}}><li>Regional and occasion-based invitation designs</li><li>Personalize names, dates, venue, photos and soundtrack</li><li>Preview before paying. Download your professionally rendered MP4.</li></ul>
-          <a className="btn btn-dark" href="/invitations/invitation-templates.html" style={{display:'inline-flex',padding:'1rem 1.5rem'}}>Choose an invitation template</a>
-          <p style={{marginTop:'1rem'}}><a href="/invitations/index.html" style={{textDecoration:'underline'}}>Explore the online invitation maker</a></p>
+          <a className="btn btn-dark" href="/invitations/index.html#templates" style={{display:'inline-flex',padding:'1rem 1.5rem'}}>Choose an invitation template</a>
+          <p style={{marginTop:'1rem'}}><a href="/invitations/index.html" style={{textDecoration:'underline'}}>Explore the online invitation maker</a> · <a href="/invitation-guides/whatsapp-invitation-message.html" style={{textDecoration:'underline'}}>Invitation messages</a></p>
           <p style={{marginTop:'1rem',fontSize:'.85rem',color:'var(--stone)'}}>Pay securely with Razorpay in the invitation studio. This digital product is not added to the shipping cart.</p>
         </div>
       </div>

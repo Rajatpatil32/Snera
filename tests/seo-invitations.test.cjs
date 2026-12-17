@@ -22,7 +22,9 @@ test('the digital product and collection link directly to the studio and templat
   for (const { head, body, indexable } of [page, list]) {
     assert.equal(indexable, true);
     assert.match(body, /href="\/invitations\/index\.html"/);
-    assert.match(body, /href="\/invitations\/invitation-templates\.html"/);
+    assert.match(body, /href="\/invitations\/index\.html#templates"/);
+    assert.match(body, /href="\/invitation-guides\/whatsapp-invitation-message\.html"/);
+    assert.doesNotMatch(body, /href="\/invitations\/invitation-templates\.html"/);
     assert.match(body, /₹249/);
     assert.doesNotMatch(head + body, /Unisex|standard shipping|before shipping|business days|shipping-policy|at checkout|shippingDetails|MerchantReturnPolicy/i);
   }

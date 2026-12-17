@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 5;
+const SNAPSHOT_VERSION = 6;
 
 const esc = (v) =>
   String(v == null ? '' : v)
@@ -74,7 +74,7 @@ function wrap(inner) {
 }
 
 const invitationLinks = '<p><a href="/invitations/index.html">Create a video invitation online</a> · ' +
-  '<a href="/invitations/invitation-templates.html">Browse invitation templates</a></p>';
+  '<a href="/invitations/index.html#templates">Browse invitation templates</a> · <a href="/invitation-guides/whatsapp-invitation-message.html">Invitation messages</a></p>';
 
 function renderProductBody(p, s, related = []) {
   const parts = [breadcrumbNav(s.breadcrumbs), '<main><article>'];

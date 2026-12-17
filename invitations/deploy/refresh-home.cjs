@@ -11,7 +11,7 @@ function update(root){
  assert(index.includes('</body>')&&index.includes('</head>')&&index.includes('id="root"'),'Unrecognised store homepage');
  const raw=read(root,'robots.txt'),llms=read(root,'llms.txt');
  let home=index;
- if(!index.includes('sn-invite-feature')){
+ if(!index.includes('sn-invite-feature')&&!index.includes('href="/invitations/index.html"')){
   const block='<template id="sn-invite-feature">'+feature+'</template><script defer src="/invitations/store-feature.js?v=10"></script>';
   home=index.replace('</head>','<style>'+css+'</style></head>').replace('</body>',block+'</body>');
   if(!home.includes('href="/invitations/index.html"'))throw Error('Missing invitation route');
@@ -21,7 +21,11 @@ function update(root){
  if(!robots.includes('Disallow: /invitations/api/'))robots=robots.replace('Disallow: /api/','Disallow: /api/\nDisallow: /invitations/api/');
  if(!robots.includes('https://snera.in/invitations/sitemap.xml'))robots+='\nSitemap: https://snera.in/invitations/sitemap.xml\n';
  const intro=read(source,'public/llms.txt').split('## Personalised video invitations')[1].split('## Orders and support')[0];
- const section='## Personalised video invitations'+intro;
+ // Upgrade the optional store links only in the staged snapshot.
+ const section=('## Personalised video invitations'+intro)
+   .replace('[Browse animated invitation templates](https://snera.in/invitations/index.html#templates)',
+     '[Invitation templates by occasion and language](https://snera.in/invitations/invitation-templates.html)')
+   .replaceAll('https://snera.in/invitation-guides/', 'https://snera.in/invitations/');
  const info=llms.includes('## Personalised video invitations')
   ? llms.replace(/## Personalised video invitations[\s\S]*?(?=\n## |$)/,()=>section.trimEnd()+'\n')
   : llms+'\n'+section;
