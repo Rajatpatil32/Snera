@@ -68,3 +68,21 @@ test('catalogue rotation across collections, individual items and specialised au
  assert.equal(new Set(results.map(x=>x.productSlug)).size,5);
  assert.equal(results.find(r=>r.category==='car').segment,'3D Car Frames');
 });
+
+test('operator can search another collection on the same day without reusing contacts',{skip:process.env.SNERA_LOCAL_MONGO_TESTS!=='true'},async t=>{
+ await db.connect('mongodb://127.0.0.1:28947/manual_fixture');
+ t.after(async()=>db.disconnect());
+ process.env.GROWTH_ENABLED='true';
+ const {discover}=deps('./services/growth/discovery');
+ await deps('./models/Product').collection.insertMany(['Gifts','3D Car Frames'].map((category,i)=>({category,name:'Sample '+i,slug:'sample-'+i,price:500,isActive:true})));
+ const day=new Date('2026-12-17T05:00Z');
+ const sample=(id,shop)=>({type:'node',id,tags:{name:'Company '+id,shop,email:'group'+id+'@example.org'}});
+ await discover(day,async()=>[sample(1,'gift')]);
+ await discover(day,async()=>[sample(2,'gift'),sample(3,'car')],'3D Car Frames');
+ for(let i=0;i<80&&(await crm.list()).discovery.status==='searching';i++)await new Promise(r=>setTimeout(r,20));
+ const {rows,discovery}=await crm.list();
+ assert.equal(rows.length,2);
+ assert.deepEqual(discovery.groups,['3D Car Frames']);
+ assert.equal(discovery.scheduledDay,'2026-12-17');
+ await assert.rejects(discover(day,async()=>[],''),{status:429});
+});

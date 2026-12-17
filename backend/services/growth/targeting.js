@@ -30,14 +30,16 @@ async function catalogue(){
     collections:[...new Set([category,...(extra.get(String(_id))||[])].filter(Boolean))]}));
 }
 function rotation(products,history){
+ const batch=new Map();
  const counts=new Map();
  const uses=new Map();
- function record(r){
+ function record(r,current=true){
   if(!r.segment||!r.productSlug)return;
+  if(current) batch.set(r.segment,(batch.get(r.segment)||0)+1);
   counts.set(r.segment,(counts.get(r.segment)||0)+1);
   uses.set(r.productSlug,(uses.get(r.productSlug)||0)+1);
  }
- history.forEach(record);
+ history.forEach(r=>record(r,false));
  const pairs=products.flatMap(p=>p.collections.map(segment=>{
   const rule=groups.find(([pattern])=>pattern.test(p.productType==='digital-invitation'?'invitation':segment)) ;
   const [,audience,pitch]=rule===groups.at(-1)?groups.find(([pattern])=>pattern.test(p.name)):rule;
@@ -46,7 +48,7 @@ function rotation(products,history){
  function choose(rows){
   const available=new Set(rows.map(r=>r.category));
   const options=pairs.filter(o=>o.audience.some(a=>available.has(a)));
-  options.sort((a,b)=>(uses.get(a.p.slug)||0)-(uses.get(b.p.slug)||0)||
+  options.sort((a,b)=>(batch.get(a.segment)||0)-(batch.get(b.segment)||0)||(uses.get(a.p.slug)||0)-(uses.get(b.p.slug)||0)||
    (counts.get(a.segment)||0)-(counts.get(b.segment)||0));
   if(!options.length)return;
   const {p,segment,audience,pitch}=options[0];
@@ -56,6 +58,6 @@ function rotation(products,history){
   return {...row,segment,productSlug:p.slug,interest:p.name,
    proposal:'Hi '+row.name+' team, I’m Rajat from SNERA. Would '+p.name+' be a fit for '+pitch+' in '+row.city+'? Here’s the product: '+url+'\nMay I share options and pricing based on your requirements?'};
  }
- return {record,choose};
+ return {record,choose,audiences:new Set(pairs.flatMap(p=>p.audience))};
 }
 module.exports={catalogue,rotation,types};

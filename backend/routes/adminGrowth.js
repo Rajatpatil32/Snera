@@ -34,6 +34,11 @@ router.get('/outreach', handle(async (req,res)=>{
   res.set('Cache-Control','no-store').json(await outreach.list());
 }));
 router.post('/outreach', handle(async (req,res)=>{await outreach.add(req.body); res.sendStatus(201);}));
+router.post('/outreach/discover', handle(async (req,res)=>{
+  if(typeof req.body?.segment!=='string')throw problem(400,'Choose a collection.');
+  await require('../services/growth/discovery').discover(new Date(),undefined,req.body.segment);
+  res.sendStatus(202);
+}));
 router.post('/outreach/:id', handle(async (req,res)=>res.json(await outreach.change(req.params.id,req.body,req.admin.adminId))));
 const taskFields = 'agent kind title reason priority payload scheduledFor mode target metric status createdAt updatedAt expiresAt approvedAt completedAt result.message outcome';
 router.get('/', handle(async (req, res) => {

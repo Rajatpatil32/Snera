@@ -3,12 +3,6 @@ import API from '../../utils/api';
 
 const root='/admin/growth/outreach';
 const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
-const suggestions=[
- ['Empire Events Expo','ashok@empireeventsexpo.com','Corporate event team T-shirts','https://empireeventsexpo.com/contact/'],
- ['PremiAura','contact@premiaura.com','Personalised wedding gifts','https://premiaura.com/contact-us/'],
- ['Arihant Events','arihanteventsindore@gmail.com','Wedding gifts and custom mugs','https://arihantevent.com/'],
- ['Goldmine Events','eventsgoldmine@gmail.com','Event team T-shirts','https://goldmineevents.in/contact.html']
-];
 const money=n=>'₹'+(n/100).toLocaleString('en-IN');
 const due=r=>r.due && r.due<=today();
 const blocked=r=>r.stage==='Do not contact';
@@ -55,7 +49,7 @@ function Editor({r,products,run,busy}){
 }
 export default function Outreach(){
  const [data,set]=useState({rows:[],products:[]});
- const [busy,wait]=useState(false),[error,warn]=useState(''),[query,search]=useState(''),[focus,select]=useState(''),[seed,fill]=useState([]),[only,filter]=useState(false);
+ const [busy,wait]=useState(false),[error,warn]=useState(''),[query,search]=useState(''),[focus,select]=useState(''),[only,filter]=useState(false);
  async function load(){
    wait(true);warn('');
    try{set((await API.get(root)).data)}catch{warn('Could not load outreach. Refresh to retry.')}finally{wait(false)}
@@ -66,22 +60,36 @@ export default function Outreach(){
    try{
      const {data:res}=await API.post(root+(r?'/'+r._id:''),{...body,version:r?.version});
      if(open){
-       set(old=>({...old,rows:old.rows.map(item=>item._id===r._id?{...item,version:res.version}:item)}));
+       set(old=>({...old,rows:old.rows.map(item=>item._id===r._id?{...item,version:res.version,approvedAt:res.approvedAt}:item)}));
        const msg=encodeURIComponent(res.draft);
        open(res.channel==='email'?'mailto:'+res.email+'?subject=SNERA&body='+msg:'https://wa.me/91'+res.phone+'?text='+msg);
      }else{
-       if(!r){fill([]);search('');filter(false);setReview(false)}
+       if(!r){search('');filter(false);setReview(false)}
        select('');await load();
      }
    }catch(e){warn(e.response?.data?.error||'Could not save. Refresh and try again.')}finally{wait(false)}
  }
  const {rows,products,discovery}=data;
  const [segment,setSegment]=useState('');
+ const searching=discovery?.status==='searching';
+ useEffect(()=>{
+   if(!searching)return;
+   const timer=setTimeout(load,5000);
+   return ()=>clearTimeout(timer);
+ },[data,searching]);
+ async function find(){
+   wait(true);warn('');select('');search('');filter(false);setReview(true);
+   try{
+     await API.post(root+'/discover',{segment},{timeout:20000});
+     await load();
+   }catch(e){warn(e.response?.data?.error||'Search could not start. Refresh to check.')}
+   finally{wait(false)}
+ }
  const coverage=new Map();
  for(const p of products)for(const name of p.collections||[])coverage.set(name,(coverage.get(name)||0)+1);
  const [review,setReview]=useState(false);
  const pending=r=>r.proposal&&!r.approvedAt&&r.stage==='New';
- const visible=rows.filter(r=>(!segment||r.segment===segment)&&(!review||pending(r))&&(!only||due(r))&&[r.name,r.phone,r.email,r.stage,r.interest,r.segment].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(!!due(b))-Number(!!due(a)));
+ const visible=rows.filter(r=>(!segment||r.segment===segment)&&(!review||pending(r)||focus===r._id)&&(!only||due(r))&&[r.name,r.phone,r.email,r.stage,r.interest,r.segment].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(!!due(b))-Number(!!due(a)));
  const stats=new Map();
  rows.forEach(r=>{const source=r.proposal?"Directory":r.source.startsWith('http')?'Public research':r.source;const x=stats.get(source)||{count:0,paid:0};x.count++;if(r.net)x.paid++;stats.set(source,x)});
  return <section className="gr-box outreach">
@@ -92,22 +100,27 @@ export default function Outreach(){
  <article>
  <h3>Daily discovery</h3>
  <p>{products.length} eligible products · {coverage.size} groups. Products can appear in multiple groups. New drafts favour groups with fewer previous matches.</p>
- <label>Filter by collection or category
+ <label>Choose a collection to search or filter
  <select value={segment} onChange={e=>{setSegment(e.target.value);select('')}}>
  <option value="">All collections</option>
  {[...coverage].map(([name,n])=><option key={name} value={name}>{name} · {n} products · {rows.filter(r=>pending(r)&&r.segment===name).length} pending</option>)}
  </select></label>
  <p>From 9 AM IST · up to 10 new businesses per day · rotating Indian cities</p>
- <p>{discovery?discovery.day+' · '+discovery.city+' · '+(discovery.status==='complete'?discovery.count+' added':discovery.status==='retry'?'Search unavailable. Retrying in an hour.':'Searching…'):'Waiting for the first scheduled search.'}</p>
+ <button className="gr-main" disabled={busy||searching} onClick={find}>{searching?'Searching…':'Find new prospects'}</button>
+ <p>Search uses public listings and catalogue matching. Refresh only reloads saved contacts.</p>
+ {discovery?<div role="status">
+ <strong>{discovery.segment||'All collections'} · {discovery.city}</strong>
+ <p>{new Date(discovery.started).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
+ {searching?'Checking the directory…':discovery.status==='retry'?'Search failed. Automatic retry in one hour.':discovery.status==='failed'?'Directory or import unavailable. Try again later.':
+ discovery.checked===undefined?'Previous search · '+discovery.count+' added':
+ discovery.checked+' suitable listings · '+discovery.duplicates+' duplicates · '+discovery.count+' new drafts'}
+ {discovery.groups?.length>0&&<p>New drafts for {discovery.groups.join(', ')}</p>}
+ </div>:<p>Waiting for the first scheduled search.</p>}
  <button aria-pressed={review} onClick={()=>{setReview(!review);filter(false);search('');select('')}}>Review new drafts ({rows.filter(r=>pending(r)&&(!segment||r.segment===segment)).length})</button>
  <p><small>Public listings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors (ODbL)</a>. Drafts are local suggestions. No messages are sent automatically.</small></p>
  </article>
- <details><summary>More prospects in Indore</summary>
- <p>Public leads to research. Check the source and permission before reaching out. No buying interest confirmed.</p>
- {suggestions.filter(s=>!rows.some(r=>r.email===s[1])).map(s=><div className="gr-row" key={s[0]}><a href={s[3]} target="_blank" rel="noreferrer">{s[0]} ↗</a><button onClick={()=>fill(s)}>Review prospect</button></div>)}
- <a href="https://www.google.com/maps/search/corporate+event+organisers+Indore" target="_blank" rel="noreferrer">Research more organisers ↗</a></details>
- <form className="gr-row" key={seed[0]||rows.length} onSubmit={e=>{e.preventDefault();run(null,Object.fromEntries(new FormData(e.currentTarget)))}}>
- {['name','email','interest','source','phone'].map((k,i)=><label key={k}>{['Name','Email','Product interest','Source','Phone'][i]}<input name={k} required={!i} type={k==='email'?'email':'text'} defaultValue={seed[i]||''}/></label>)}
+ <form className="gr-row" key={rows.length} onSubmit={e=>{e.preventDefault();run(null,Object.fromEntries(new FormData(e.currentTarget)))}}>
+ {['name','email','interest','source','phone'].map((k,i)=><label key={k}>{['Name','Email','Product interest','Source','Phone'][i]}<input name={k} required={!i} type={k==='email'?'email':'text'}/></label>)}
  <button className="gr-main" disabled={busy}>Add contact</button></form>
  <div className="gr-row"><input type="search" placeholder="Search contacts" aria-label="Search contacts" value={query} onChange={e=>search(e.target.value)}/>
  <button aria-pressed={only} onClick={()=>filter(!only)}>Due today or earlier</button><button disabled={busy} onClick={()=>{select('');load()}}>Refresh</button></div>

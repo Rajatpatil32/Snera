@@ -1,6 +1,6 @@
 'use strict';
 const db = require('mongoose');
-const { enabled } = require('./access');
+const { enabled,problem } = require('./access');
 const { add, paid } = require('./outreach');
 const runs = db.connection.collection('growthdiscovery');
 const contacts = db.connection.collection('growthleads');
@@ -24,18 +24,32 @@ function prospect(item,city){
  if(/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/.test(email)&&email.length<=180)row.email=email;
  return (row.email||row.phone)?row:null;
 }
-async function search(box){
- const query='[out:json][timeout:20];nwr('+box+')[name][~"^(email|contact:email|phone|contact:phone)$"~"."][~"^(amenity|leisure|tourism|craft|office|shop)$"~"^('+[...types].join('|')+')$"];out tags 400;';
- for(const host of ['overpass-api.de','maps.mail.ru/osm/tools/overpass']){
+async function search(box, audiences){
+ const fields={shop:'mobile_phone electronics computer department_store car car_repair car_parts motorcycle comics games books toys clothes gift stationery florist boutique sports bridal',amenity:'car_wash college cafe restaurant events_venue',leisure:'fitness_centre sports_centre',tourism:'hotel',craft:'photographer',office:'event_management'};
+ const clauses=Object.entries(fields).map(([key,list])=>{
+  const allowed=list.split(' ').filter(type=>audiences.has(type));
+  return allowed.length?'nwr('+box+')["'+key+'"~"^('+allowed.join('|')+')$"][name][~"^(email|contact:email|phone|contact:phone)$"~"."];':'';
+ }).join('');
+ if(!clauses)return [];
+ const query='[out:json][timeout:22];('+clauses+');out tags 800;';
+ const fallback=['shop','amenity','leisure','tourism','craft','office'].filter(key=>fields[key].split(' ').some(t=>audiences.has(t))).slice(0,2);
+ const queries=[query,...fallback.map(key=>'[out:json][timeout:20];nwr('+box+')[name][~"^(email|contact:email|phone|contact:phone)$"~"."]["'+key+'"~"^('+fields[key].split(' ').filter(t=>audiences.has(t)).join('|')+')$"];out tags 150;')];
+ const found=new Map();let responded=false;
+ for(const [index,data] of queries.entries()){
+  const host=index?'maps.mail.ru/osm/tools/overpass':'overpass-api.de';
   try{
-   const compact='[out:json][timeout:20];node('+box+')[~"^(amenity|leisure|tourism|craft|office|shop)$"~"^('+[...types].join('|')+')$"][name][~"^(email|contact:email|phone|contact:phone)$"~"."];out tags 150;';
-   const response=await fetch('https://'+host+'/api/interpreter?'+new URLSearchParams({data:host.startsWith("maps.")?compact:query}),{
-    redirect:'error',signal:AbortSignal.timeout(35000),headers:{'User-Agent':'SneraOutreach/1.0 (contact@snera.in)'}});
+   const response=await fetch('https://'+host+'/api/interpreter?'+new URLSearchParams({data}),{
+    redirect:'error',signal:AbortSignal.timeout(30000),headers:{'User-Agent':'SneraOutreach/1.0 (contact@snera.in)'}});
    if(!response.ok)continue;
    const body=await response.json();
-   if(!body.remark&&Array.isArray(body.elements))return body.elements;
+   if(!body.remark&&Array.isArray(body.elements)){
+    responded=true;
+    if(index===0&&body.elements.length)return body.elements;
+    for(const item of body.elements)found.set(item.type+':'+item.id,item);
+   }
   }catch{}
  }
+ if(responded)return [...found.values()];
  throw Error('Directory unavailable');
 }
 // Beta-binomial estimate of conversions per reviewed prospect. Unreviewed
@@ -54,34 +68,66 @@ async function rank(rows){
  const score=r=>{const [wins,n]=rates.get(r.category)||[1,10];return wins/n};
  return rows.sort((a,b)=>score(b)-score(a)||Number(!!b.email)-Number(!!a.email));
 }
-async function discover(now=new Date(),lookup=search){
- if(!enabled()||process.env.GROWTH_WORKER_DISABLED==='true'||process.env.GROWTH_DISCOVERY_DISABLED==='true')return;
+async function discover(now=new Date(),lookup=search,manual=null){
+ const requested=manual!==null;
+ if(!enabled()||process.env.GROWTH_WORKER_DISABLED==='true'||process.env.GROWTH_DISCOVERY_DISABLED==='true'){
+  if(requested)throw problem(503,'Discovery is disabled on the server.');
+  return;
+ }
  const local=new Date(+now+19800000);
  const day=local.toISOString().slice(0,10);
  const last=await runs.findOne({_id:'daily'});
- if(last?.day===day&&last.status==='complete'||last?.next>now||local.getUTCHours()<9&&last?.status==='complete')return;
- const cursor=last?.cursor||0;
- const [city,box]=cities[cursor%cities.length];
- const lease=require('node:crypto').randomUUID();
- try{
-  const claim=await runs.updateOne({_id:'daily',...(last?{lease:last.lease}:{lease:{$exists:false}})},
-   {$set:{day,lease,city,status:'searching',next:new Date(+now+600000),started:now}}, {upsert:!last});
-  if(!claim.modifiedCount&&!claim.upsertedCount)return;
- }catch(e){if(e.code===11000)return;throw e}
- try{
-  const rows=await rank((await lookup(box)).map(i=>prospect(i,city)).filter(Boolean));
-  const plan=rotation(await catalogue(),await contacts.find({segment:{$exists:true}},{projection:{segment:1,productSlug:1}}).toArray());
-  let count=0;
-  while(rows.length){
-   const row=plan.choose(rows);
-   if(!row)break;
-   if(await contacts.findOne({$or:[{source:row.source},{name:row.name,city}]},{projection:{_id:1}}))continue;
-   try{await add(row,false,true);plan.record(row);count++}catch(e){if(e.status!==409)throw e}
-   if(count===10)break;
-  }
-  await runs.updateOne({_id:'daily',lease},{$set:{status:'complete',count,cursor:cursor+1,next:now}});
- }catch{
-  await runs.updateOne({_id:'daily',lease},{$set:{status:'retry',next:new Date(+now+3600000)}});
+ if(last?.status==='searching'&&last.next>now){
+  if(requested)throw problem(409,'Search already running. Refresh to see progress.');
+  return;
  }
+ if(requested && last?.manualAfter>now)throw problem(429,'Please wait two minutes between searches.');
+ if(!requested&&(last?.scheduledDay===day||last?.next>now||local.getUTCHours()<9&&last))return;
+ const segment=requested?manual:'';
+ const products=(await catalogue()).map(p=>({...p,collections:p.collections.filter(c=>!segment||segment===c)})).filter(p=>p.collections.length);
+ if(!products.length&&requested)throw problem(400,'No eligible products in this group.');
+ const cursor=last?.cursor||0;
+ const lease=require('node:crypto').randomUUID();
+ const state={day,lease,status:'searching',next:new Date(+now+600000),started:now,segment,count:0,duplicates:0,checked:0,groups:[],city:cities[cursor%cities.length][0]};
+ if(requested)state.manualAfter=new Date(+now+120000);
+ let claim;
+ try{
+  claim=await runs.updateOne({_id:'daily',...(last?{lease:last.lease}:{lease:{$exists:false}})},{$set:state},{upsert:!last});
+ }catch(e){if(e.code!==11000)throw e}
+ if(!claim?.modifiedCount&&!claim?.upsertedCount){
+  if(requested)throw problem(409,'Another search just started.');
+  return;
+ }
+ const execute=async()=>{
+  const stats={count:0,duplicates:0,checked:0,groups:[],cursor};
+  const searched=[];
+  try{
+   const plan=rotation(products,await contacts.find({segment:{$exists:true}},{projection:{segment:1,productSlug:1}}).toArray());
+   const limit=requested?2:1;
+   for(let n=0;n<limit;n++){
+    const [city,box]=cities[stats.cursor++%cities.length];
+    searched.push(city);
+    stats.city=searched.join(', ');
+    const rows=await rank((await lookup(box,plan.audiences)).map(i=>prospect(i,city)).filter(r=>r&&plan.audiences.has(r.category)));
+    stats.checked+=rows.length;
+    while(rows.length){
+     const row=plan.choose(rows);
+     if(!row)break;
+     if(await contacts.findOne({$or:[{source:row.source},{name:row.name,city}]},{projection:{_id:1}})){stats.duplicates++;continue}
+     try{await add(row,false,true)}catch(e){if(e.status!==409)throw e;stats.duplicates++;continue}
+     plan.record(row);
+     stats.count++;
+     if(!stats.groups.includes(row.segment))stats.groups.push(row.segment);
+     if(stats.count===10)break;
+    }
+    if(stats.count)break;
+   }
+   await runs.updateOne({_id:'daily',lease},{$set:{...stats,status:'complete',next:now,...(!requested?{scheduledDay:day}:{})}});
+  }catch{
+   await runs.updateOne({_id:'daily',lease},{$set:{...stats,status:requested?'failed':'retry',next:requested?now:new Date(+now+3600000)}});
+  }
+ };
+ if(requested){setImmediate(()=>execute().catch(()=>console.warn('Discovery result unavailable')));return}
+ await execute();
 }
 module.exports={discover,prospect};
