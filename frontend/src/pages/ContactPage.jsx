@@ -1,24 +1,68 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
 import { WA_LABEL, whatsAppLink } from '../utils/whatsapp';
 import { trackGrowth } from '../utils/growth';
+import API from '../utils/api';
 
 const CONTACT_EMAIL = 'contact@snera.in';
+const emptyForm = { name: '', email: '', subject: '', message: '' };
+const subjectLabel = element => element.elements.namedItem('subject').selectedOptions[0].textContent;
 
 export default function ContactPage() {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
-  const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
-  const handleChange = (e) => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  const [form, setForm] = useState(emptyForm);
+  const [status, setStatus] = useState('idle');
+  const [error, setError] = useState('');
+  const pending = status === 'pending';
+  const inFlight = useRef(false);
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm(prev => ({ ...prev, [name]: value }));
+    setStatus('idle');
+    setError('');
+  };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const select = e.currentTarget.elements.namedItem('subject');
-    const subject = select.selectedOptions[0].textContent;
+  const openDraft = (element) => {
+    if (inFlight.current || !element.reportValidity()) return;
+    const subject = subjectLabel(element);
     const body = [form.message.trim(), '', form.name.trim(), form.email.trim()].join('\r\n');
     // Leave the form intact in case this device has no default mail app.
     window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (inFlight.current) return;
+    if (e.nativeEvent.submitter?.value === 'draft') return openDraft(e.currentTarget);
+    const name = form.name.trim();
+    const email = form.email.trim();
+    const message = form.message.trim();
+    if (name.length < 2 || name.length > 80) return setError('Enter a name with 2 to 80 characters.');
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Enter a valid email address.');
+    if (!form.subject) return setError('Choose a subject.');
+    if (message.length < 2 || message.length > 1000) return setError('Enter a message with 2 to 1,000 characters.');
+
+    inFlight.current = true;
+    setStatus('pending');
+    setError('');
+    try {
+      const { data } = await API.post('/enquiries', {
+        source: 'contact', name, email, interest: subjectLabel(e.currentTarget),
+        message, page: '/contact', website: '',
+      }, { timeout: 25000 });
+      if (data?.ok !== true) throw new Error('Enquiry unconfirmed');
+      setForm(emptyForm);
+      setStatus('received');
+    } catch {
+      setStatus('idle');
+      setError('We couldn’t confirm your enquiry. Your message is still here. Try again or open an email draft.');
+      return;
+    } finally {
+      inFlight.current = false;
+    }
+    trackGrowth('enquiry');
   };
 
   const schemas = useSEO({
@@ -38,11 +82,10 @@ export default function ContactPage() {
     border: '1px solid var(--sand)',
     padding: '.85rem 1rem',
     fontFamily: 'var(--sans)',
-    fontSize: '.83rem',
+    fontSize: '1rem',
     fontWeight: 300,
     background: 'var(--white)',
     color: 'var(--ink)',
-    outline: 'none',
     transition: 'border-color var(--t)',
   };
 
@@ -144,6 +187,7 @@ export default function ContactPage() {
                   <input
                     type="text"
                     id="contact-name" name="name"
+                    autoComplete="name" maxLength={80} disabled={pending}
                     value={form.name}
                     onChange={handleChange}
                     placeholder="Your name"
@@ -156,6 +200,7 @@ export default function ContactPage() {
                   <input
                     type="email"
                     id="contact-email" name="email"
+                    autoComplete="email" maxLength={254} disabled={pending}
                     value={form.email}
                     onChange={handleChange}
                     placeholder="your@email.com"
@@ -169,6 +214,7 @@ export default function ContactPage() {
                 <label htmlFor="contact-subject" style={labelStyle}>Subject</label>
                 <select
                   id="contact-subject" name="subject"
+                  disabled={pending}
                   value={form.subject}
                   onChange={handleChange}
                   required
@@ -187,6 +233,7 @@ export default function ContactPage() {
                 <label htmlFor="contact-message" style={labelStyle}>Message</label>
                 <textarea
                   id="contact-message" name="message"
+                  maxLength={1000} disabled={pending}
                   value={form.message}
                   onChange={handleChange}
                   placeholder="Tell us how we can help..."
@@ -197,25 +244,35 @@ export default function ContactPage() {
               </div>
 
               <p style={{ fontSize: '.82rem', lineHeight: 1.5 }}>
-                This opens a draft in your email app. Review it and press Send.
-                If the app doesn’t open, email {CONTACT_EMAIL} directly.
+                Send directly from this page, or open a draft in your email app and press Send there.
               </p>
-              <button
-                type="submit"
-                className="btn btn-dark"
-                style={{ alignSelf: 'flex-start', minWidth: '140px', justifyContent: 'center' }}
-              >
-                Open email draft
-              </button>
+              {error && <p role="alert">{error}</p>}
+              {status === 'received' && <p role="status">SNERA received your enquiry. We’ll reply by email.</p>}
+              <div className="contact-actions">
+                <button type="submit" className="btn btn-dark" disabled={pending}>
+                  {pending ? 'Sending…' : 'Send to SNERA'}
+                </button>
+                <button type="submit" value="draft" className="btn btn-outline" disabled={pending}
+                  onClick={event => {
+                    // Keep drafts separate even on browsers without SubmitEvent.submitter.
+                    event.preventDefault();
+                    openDraft(event.currentTarget.form);
+                  }}>
+                  Open email draft
+                </button>
+              </div>
             </form>
           </div>
         </div>
       </div>
 
       <style>{`
+        .contact-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+        .contact-actions .btn { min-height: 46px; justify-content: center; padding-inline: 1rem; }
+        .contact-actions .btn:disabled { opacity: .65; cursor: wait; }
         @media (max-width: 768px) {
-          .contact-grid { grid-template-columns: 1fr !important; }
-          .contact-name-grid { grid-template-columns: 1fr !important; }
+          .contact-grid, .contact-name-grid { grid-template-columns: minmax(0, 1fr) !important; }
+          .contact-actions { flex-direction: column; }
         }
       `}</style>
     </div>

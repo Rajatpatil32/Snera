@@ -15,12 +15,26 @@ import { trackGrowth } from '../utils/growth';
 const HIDDEN_ON = ['/checkout', '/order-success'];   // never distract from paying
 const TEASER_KEY = 'snera-chat-teaser';
 
+async function submitEnquiry(message, page) {
+  try {
+    // Start before switching apps. A small form body avoids a cross-origin preflight.
+    const response = await fetch(API.getUri({ url: '/enquiries' }), {
+      method: 'POST', keepalive: true, credentials: 'omit', redirect: 'error',
+      referrerPolicy: 'no-referrer', body: new URLSearchParams({ message, page, website: '' }),
+    });
+    return response.ok && (await response.json())?.ok === true;
+  } catch {
+    return false;
+  }
+}
+
 export default function EnquiryChat() {
   const { pathname } = useLocation();
   const [open, setOpen]     = useState(false);
   const [teaser, setTeaser] = useState(false);
   const [text, setText]     = useState('');
-  const [sent, setSent]     = useState(false);
+  const [status, setStatus] = useState('idle');
+  const inFlight = useRef(false);
   const inputRef = useRef(null);
 
   // Open from anywhere (e.g. the homepage "Can't find it? Ask us" link)
@@ -52,21 +66,30 @@ export default function EnquiryChat() {
 
   if (HIDDEN_ON.includes(pathname)) return null;
 
+  const message = text.trim();
+  const canSend = message.length >= 2 && status !== 'pending';
   const send = (e) => {
-    if (e) e.preventDefault();
-    const message = text.trim();
-    if (!message) return;
-    // window.open runs inside the tap so mobile browsers allow it; the inbox copy never blocks.
-    window.open(buildWhatsAppUrl(message, pathname), '_blank', 'noopener');
-    trackGrowth('whatsapp');
-    API.post('/enquiries', { message, page: pathname, website: '' })
-      .then(({ data }) => { if (data?.ok) trackGrowth('enquiry'); }).catch(() => {});
-    setSent(true);
-    setText('');
+    e.preventDefault();
+    if (!canSend || inFlight.current) return;
+    inFlight.current = true;
+    setStatus('pending');
+    submitEnquiry(message, pathname).then(accepted => {
+      inFlight.current = false;
+      setStatus(accepted ? 'received' : 'unconfirmed');
+      if (accepted) {
+        setText('');
+        trackGrowth('enquiry');
+      }
+    });
+    // Keep the handoff synchronous with the tap. A website-only retry must not reopen WhatsApp.
+    if (status !== 'unconfirmed') {
+      window.open(buildWhatsAppUrl(message, pathname), '_blank', 'noopener,noreferrer');
+      trackGrowth('whatsapp');
+    }
   };
 
   const onKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) send(e);   // Enter sends, Shift+Enter = new line
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !e.repeat) send(e);
   };
 
   return (
@@ -119,20 +142,24 @@ export default function EnquiryChat() {
             <div style={{ maxWidth: '88%', padding: '.6rem .85rem', fontSize: '.85rem', lineHeight: 1.45, borderRadius: '14px 14px 14px 2px', background: 'var(--white, #fff)', border: '1px solid var(--sand, #eee)', color: 'var(--ink, #111)' }}>
               Hi! 👋 Tell us what you’re looking for — a custom T-shirt, a personalised gift, a bulk order — and we’ll continue the chat with you on WhatsApp.
             </div>
-            {sent && (
+            {status !== 'idle' && (
               <div role="status" style={{ maxWidth: '88%', padding: '.6rem .85rem', fontSize: '.8rem', lineHeight: 1.45, borderRadius: '14px 14px 14px 2px', background: 'var(--white, #fff)', border: '1px solid var(--sand, #eee)', color: 'var(--ink, #111)' }}>
-                WhatsApp should have opened with your message — press <b>Send</b> there to start the chat. 💬
+                {status === 'pending' && 'Sending a copy to SNERA…'}
+                {status === 'received' && 'SNERA received your enquiry. Press Send in WhatsApp to start the chat.'}
+                {status === 'unconfirmed' && 'We couldn’t confirm the website copy. If you sent your message in WhatsApp, no need to retry.'}
               </div>
             )}
           </div>
 
           <form onSubmit={send} style={{ padding: '.8rem 1rem', borderTop: '1px solid var(--sand, #eee)', display: 'grid', gap: '.6rem' }}>
-            <textarea ref={inputRef} value={text} onChange={e => setText(e.target.value)} onKeyDown={onKeyDown} rows={3}
+            <textarea ref={inputRef} value={text} onChange={e => { setText(e.target.value); setStatus('idle'); }} onKeyDown={onKeyDown} rows={3}
+              maxLength={1000} minLength={2} readOnly={status === 'pending'}
               aria-label="Your message" placeholder="Type your message… e.g. I want 20 mugs with our logo"
               className="form-textarea" style={{ resize: 'none' }} />
-            <button type="submit" className="btn" disabled={!text.trim()}
-              style={{ background: '#25D366', color: '#fff', justifyContent: 'center', opacity: text.trim() ? 1 : .55 }}>
-              Send on WhatsApp →
+            {message.length === 1 && <small role="status">Please type at least 2 characters.</small>}
+            <button type="submit" className="btn" disabled={!canSend}
+              style={{ background: '#25D366', color: '#fff', justifyContent: 'center', opacity: canSend ? 1 : .55 }}>
+              {status === 'unconfirmed' ? 'Retry website copy only' : 'Send on WhatsApp →'}
             </button>
           </form>
         </section>

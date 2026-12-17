@@ -89,3 +89,15 @@ test('no copy recipients are added when the store is also the buyer', async t =>
   await mail.sendOrderConfirmation({ ...order, customer: { ...order.customer, email: process.env.MAILBOX_ADDRESS } });
   assert.equal(brevo[0].bcc, undefined);
 });
+
+test('the contact form sends the reply address in the staff copy only', async t => {
+  const { brevo } = capture(t);
+  process.env.BREVO_API_KEY = 'dummy';
+  const email = 'customer@example.invalid';
+  assert.equal(await mail.sendEnquiryNotification({ name: 'Test', message: 'Contact us', email }), true);
+  assert.match(brevo[0].htmlContent, /customer@example\.invalid/);
+  assert.match(brevo[0].htmlContent, /contact form/);
+  assert.doesNotMatch(brevo[0].htmlContent, /WhatsApp/);
+  assert.equal(brevo[0].to.length, 1);
+  assert.notEqual(brevo[0].to[0].email, email);
+});

@@ -98,7 +98,7 @@ test('a temporary failure can be retried, navigation reuses verification and log
   fireEvent.click(within(screen.getByRole('navigation')).getByText('Orders'));
   expect(await screen.findByText('/admin/orders')).toBeInTheDocument();
   expect(menu).toHaveAttribute('aria-expanded', 'false');
-  expect(API.get).toHaveBeenCalledTimes(2);
+  expect(API.get.mock.calls.filter(([path]) => path === '/auth/verify')).toHaveLength(2);
   fireEvent.click(menu);
   fireEvent.click(screen.getByRole('button', { name: 'Logout' }));
   expect(await screen.findByLabelText('Admin ID')).toBeInTheDocument();

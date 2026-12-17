@@ -6,7 +6,7 @@ const { notify } = require('../services/adminAlerts');
  *
  * The storefront's chat box opens WhatsApp itself; this endpoint only makes sure the lead reaches the SNERA
  * inbox as well (a wa.me link merely pre-fills a chat — the customer still has to press Send).
- * No database model is involved. Basic abuse protection: honeypot field + per-IP rate limit.
+ * The alert log contains no enquiry content. Basic abuse protection: honeypot field + per-IP rate limit.
  */
 const router = require('express').Router();
 const { sendEnquiryNotification } = require('../services/email');
@@ -47,9 +47,23 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'Please type your message' });
   }
 
-  notify('enquiry');
-  require('../services/growth/outreach').capture(enquiry).catch(() => console.warn('Growth enquiry capture unavailable'));
-  sendEnquiryNotification(enquiry).catch(() => {});                 // never block or fail the customer
+  if (b.source === 'contact') {
+    // This form has no WhatsApp copy. Keep the draft on screen if delivery fails.
+    const email = typeof b.email === 'string' ? b.email.trim() : '';
+    if (email.length > 254 || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email) ||
+        typeof b.name !== 'string' || b.name.length > 80 || enquiry.name.length < 2 ||
+        typeof b.message !== 'string' || b.message.length > 1000 || enquiry.message.length < 2) {
+      return res.status(400).json({ error: 'Please check your contact details and message.' });
+    }
+    enquiry.email = email;
+    enquiry.page = '/contact';
+    const accepted = await sendEnquiryNotification(enquiry).catch(() => false);
+    if (!accepted) return res.status(503).json({ error: 'Email could not be confirmed. Your draft has been kept.' });
+  } else {
+    require('../services/growth/outreach').capture(enquiry).catch(() => console.warn('Growth enquiry capture unavailable'));
+    sendEnquiryNotification(enquiry).catch(() => {});
+  }
+  await notify('enquiry'); // Wait for the durable record, never for a phone or push provider.
   res.json({ ok: true });
 });
 

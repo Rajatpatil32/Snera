@@ -66,7 +66,7 @@ app.use('/api/orders', requestLimit({limit:90}));
 app.use('/api/enquiries', requestLimit({limit:20}));
 // ─── Routes ───────────────────────────────────────────────────────────────────
 app.use('/api/homepage', require('./routes/homepage'));
-app.use('/api/admin/alerts', requestLimit({limit:30}), require('./routes/adminAlerts'));
+app.use('/api/admin/alerts', require('./routes/adminAlerts'));
 app.use('/api/admin/growth', require('./routes/adminGrowth'));
 app.use('/api/admin/mail', require('./routes/adminMail'));
 app.use('/api/auth',     require('./routes/auth'));
@@ -140,6 +140,7 @@ const mongoOptions = isVps ? { autoIndex: false, autoCreate: false, serverSelect
 mongoose.connect(mongoUri, mongoOptions)
   .then(() => {
     console.log('✓ MongoDB connected');
+    require('./services/adminAlerts').start();
     if (growth.enabled()) require('./services/growth/runner').start();
     if (!isVps) seedAdmin();
     require('./services/designModel').retrain(require('./models/DesignQuery')).catch(console.error);

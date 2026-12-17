@@ -60,3 +60,19 @@ test('denying notifications does not register a device', async () => {
   expect(API.post).not.toHaveBeenCalled();
   expect(reg.pushManager.subscribe).not.toHaveBeenCalled();
 });
+
+test('repair replaces only this device and automatically sends one real push test', async () => {
+  localStorage.setItem('snera_background_alert_device', 'old');
+  API.post.mockImplementation(async (url) => ({ data: { id: url.endsWith('/test') ? undefined : (sub.unsubscribe.mock.calls.length ? 'new' : 'old') } }));
+  render(<DeviceTools/>);
+  await waitFor(() => expect(API.post).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getByText('Repair alerts'));
+  await waitFor(() => expect(API.post).toHaveBeenCalledWith('/admin/alerts/device/new/test'));
+  expect(sub.unsubscribe).toHaveBeenCalledTimes(1);
+  expect(API.delete).toHaveBeenCalledWith('/admin/alerts/device/old');
+  expect(reg.pushManager.subscribe).toHaveBeenCalledTimes(1);
+  expect(API.post).toHaveBeenCalledWith('/admin/alerts/device', expect.objectContaining({ persistent:true, receipts:true }));
+  expect(localStorage.getItem('snera_background_alert_device')).toBe('new');
+  expect(reg.showNotification).not.toHaveBeenCalled();
+  expect(screen.getByText(/Waiting for Chrome/)).toBeTruthy();
+});

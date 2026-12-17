@@ -14,7 +14,7 @@ window.addEventListener('beforeinstallprompt', event => {
 });
 
 function worker() {
-  return navigator.serviceWorker.register('/snera-worker.js', { scope: '/' })
+  return navigator.serviceWorker.register('/snera-worker.js', { scope: '/', updateViaCache: 'none' })
     .then(() => navigator.serviceWorker.ready);
 }
 export async function disableAlerts() {
@@ -30,14 +30,15 @@ export async function disableAlerts() {
   const results = await Promise.allSettled([remote, local]);
   if (results.every(r => r.status === 'rejected')) throw Error();
 }
-async function save(device) {
+async function save(device, expected = localStorage.getItem(key)) {
   const session = localStorage.getItem(ADMIN_TOKEN_KEY);
-  if (!session) throw Error();
-  const { data } = await API.post(path, { ...device.toJSON(), persistent: true });
+  if (!session || expected !== localStorage.getItem(key)) throw Error();
+  const { data } = await API.post(path, { ...device.toJSON(), persistent: true, receipts: true });
   if (session !== localStorage.getItem(ADMIN_TOKEN_KEY)) {
     await device.unsubscribe();
     throw Error();
   }
+  if (expected !== localStorage.getItem(key) && data.id !== localStorage.getItem(key)) return;
   localStorage.removeItem(legacy);
   localStorage.setItem(key, data.id);
 }
@@ -55,6 +56,7 @@ export default function DeviceTools() {
       if (event.data?.type !== 'snera-test-shown' || !pending.current) return;
       clearTimeout(pending.current);
       pending.current = null;
+      window.dispatchEvent(new Event('snera-alert-refresh'));
       setNote('Chrome received the test. No banner? Check device notification settings and Do Not Disturb.');
     };
     navigator.serviceWorker?.addEventListener?.('message', received);
@@ -62,10 +64,11 @@ export default function DeviceTools() {
     if (available()) {
       worker().then(async reg => {
         if (!mounted || !localStorage.getItem(key) || Notification.permission !== 'granted') return;
+        const expected = localStorage.getItem(key);
         const sub = await reg.pushManager.getSubscription();
-        if (!mounted || !localStorage.getItem(key)) return;
-        if (!sub) { setEnabled(false); return; }
-        await save(sub);
+        if (!mounted || expected !== localStorage.getItem(key)) return;
+        if (!sub) { setEnabled(false); setNote('Chrome lost this subscription. Tap Enable alerts.'); return; }
+        await save(sub, expected);
       }).catch(() => {
         if (mounted) setNote('Check your connection and reconnect alerts.');
       });
@@ -78,13 +81,13 @@ export default function DeviceTools() {
       window.removeEventListener('snera-install', update);
     };
   }, []);
-  async function toggle() {
+  async function toggle(repair = false) {
     setBusy(true);
     clearTimeout(pending.current);
     pending.current = null;
     setNote('');
     try {
-      if (enabled) {
+      if (enabled && !repair) {
         await disableAlerts();
         setEnabled(false);
         return;
@@ -95,11 +98,20 @@ export default function DeviceTools() {
       }
       const registration = await worker();
       const { data } = await API.get('/admin/alerts/key');
+      if (repair) {
+        const previous = localStorage.getItem(key);
+        const old = await registration.pushManager.getSubscription();
+        if (old) await old.unsubscribe();
+        setEnabled(false);
+        localStorage.removeItem(key);
+        if (previous) await API.delete(path + '/' + previous).catch(() => {});
+      }
       const sub = await registration.pushManager.subscribe({
         userVisibleOnly: true, applicationServerKey: data.publicKey,
       });
       await save(sub);
       setEnabled(true);
+      if (repair) await test(false);
     } catch {
       setNote('Could not change alerts. Check your connection and Chrome permissions.');
     } finally { setBusy(false); }
@@ -125,17 +137,20 @@ export default function DeviceTools() {
       await save(sub);
       setNote('Waiting for Chrome to receive the test…');
       pending.current = setTimeout(() => {
-        pending.current = null;
-        setNote('No push confirmation yet. Try Test device to check local notifications.');
+        setNote('Chrome hasn’t confirmed the push. Check Alerts for updates or tap Repair alerts.');
       }, 15000);
-      await API.post(path+'/'+localStorage.getItem(key)+'/test');
+      const result = await API.post(path+'/'+localStorage.getItem(key)+'/test');
+      window.dispatchEvent(new Event('snera-alert-refresh'));
+      if (result?.status === 202 && pending.current) {
+        setNote('Push service unavailable. Retrying automatically. Check Alerts for updates.');
+      }
     } catch (err) {
       clearTimeout(pending.current);
       pending.current = null;
       const status = err.response?.status;
       setNote(status === 429 ? 'Too many attempts. Wait before testing again.'
         : local || Notification.permission !== 'granted' ? 'Check notification permissions for snera.in and Chrome in device settings.'
-        : 'Push test failed. Turn off alerts, then enable them again.');
+        : 'Push test failed. Tap Repair alerts to reconnect this phone.');
     } finally { setBusy(false); }
   }
   async function install() {
@@ -146,12 +161,13 @@ export default function DeviceTools() {
   }
   return <section className="device-tools" aria-label="App and alerts">
     <button type="button" className="install-admin" onClick={install}>Install app</button>
-    {available() ? <button type="button" disabled={busy} onClick={toggle}>
+    {available() ? <button type="button" disabled={busy} onClick={() => toggle()}>
       {busy ? 'Connecting…' : enabled ? 'Turn off alerts' : 'Enable alerts'}
     </button> : <span>Use Chrome for push alerts.</span>}
     {enabled && <>
       <button type="button" disabled={busy} onClick={() => test(false)}>Test alert</button>
       <button type="button" disabled={busy} onClick={() => test(true)}>Test device</button>
+      <button type="button" disabled={busy} onClick={() => toggle(true)}>Repair alerts</button>
     </>}
     <small>Orders, payments and enquiries even when the app is closed or your session expires. Use a personal device. Logout stops alerts.</small>
     {note && <small role="status">{note}</small>}

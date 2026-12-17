@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import API, { ADMIN_TOKEN_KEY } from '../../utils/api';
 import './AdminSession.css';
 import DeviceTools, { disableAlerts } from './DeviceTools';
+import AlertHistory from './AlertHistory';
 
 const NAV_ITEMS = [
   {to:"/admin/homepage",label:"Homepage & Banner",icon:<rect x="3" y="3" width="18" height="18" rx="2"/>},
@@ -165,6 +166,7 @@ export default function AdminLayout() {
         </nav>
       </aside>
       <main className="admin-main">
+        <AlertHistory />
         <Outlet />
       </main>
     </div>

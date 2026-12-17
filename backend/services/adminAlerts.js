@@ -4,7 +4,7 @@ const push = require('web-push');
 const { createHash, ECDH } = require('node:crypto');
 
 const devices = mongoose.model('AdminPushDevice', new mongoose.Schema({
-  _id: String, admin: String, owner: mongoose.Schema.Types.ObjectId, subscription: Object,
+  _id: String, admin: String, owner: mongoose.Schema.Types.ObjectId, subscription: Object, receipts: Boolean,
   expires: { type: Date, expires: 0 },
 }));
 const keys = mongoose.model('PushSigningKey', new mongoose.Schema({
@@ -34,10 +34,10 @@ function subscription(input) {
   return { endpoint, keys: { p256dh, auth } };
 }
 
-async function deliver(device, topic) {
+async function deliver(device, topic, receipt, ttl = 3600) {
   try {
-    await push.sendNotification(device.subscription, JSON.stringify({ topic }), {
-      vapidDetails: await signingKey(), TTL: 300, timeout: 7000, urgency: 'high',
+    await push.sendNotification(device.subscription, JSON.stringify({ topic, receipt }), {
+      vapidDetails: await signingKey(), TTL: ttl, timeout: 7000, urgency: 'high',
     });
   } catch (e) {
     if ([404,410].includes(e.statusCode)) await devices.deleteOne({ _id: device._id, 'subscription.keys.auth': device.subscription.keys.auth });
@@ -45,23 +45,17 @@ async function deliver(device, topic) {
   }
 }
 
-async function broadcast(topic) {
-  if (!topics.has(topic) || mongoose.connection.readyState !== 1) return;
-  const candidates = await devices.find({ $or: [
+async function eligible(ids) {
+  const candidates = await devices.find({ ...(ids ? { _id: { $in: ids } } : {}), $or: [
     { expires: { $gt: new Date() } },
     { expires: { $exists: false }, owner: { $exists: true } },
   ] }).limit(100).lean();
-  if (!candidates.length) return;
+  if (!candidates.length) return [];
   const admins = await require('../models/Admin').find({ _id: { $in: candidates.map(d => d.owner).filter(Boolean) } }).select('adminId').lean();
-  const rows = candidates.filter(d => d.owner
+  return candidates.filter(d => d.owner
     ? admins.some(a => String(a._id) === String(d.owner) && a.adminId === d.admin)
     : d.expires > new Date());
-  for (let i=0; i<rows.length; i+=5) {
-    const results = await Promise.allSettled(rows.slice(i,i+5).map(row => deliver(row,topic)));
-    if (results.some(r => r.status === 'rejected')) console.warn('Some admin alerts could not be delivered');
-  }
 }
-function notify(topic) {
-  broadcast(topic).catch(() => console.warn('Admin alerts unavailable'));
-}
-module.exports = { devices, signingKey, deviceId, subscription, notify, deliver, broadcast };
+
+const queue = require('./alertQueue')({ topics, eligible, deliver });
+module.exports = { devices, signingKey, deviceId, subscription, deliver, ...queue };

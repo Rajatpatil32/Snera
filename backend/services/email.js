@@ -371,10 +371,10 @@ async function sendShippingNotification(order) {
 // press Send. This email makes sure the lead is never lost if they don't.
 async function sendEnquiryNotification(enquiry) {
   const to = process.env.ENQUIRY_TO || 'contact@snera.in';
-  const rows = [['Name', enquiry.name], ['Phone', enquiry.phone], ['Interested in', enquiry.interest], ['Quantity', enquiry.quantity], ['Message', enquiry.message], ['Page', enquiry.page]]
+  const rows = [['Name', enquiry.name], ['Email', enquiry.email], ['Phone', enquiry.phone], ['Interested in', enquiry.interest], ['Quantity', enquiry.quantity], ['Message', enquiry.message], ['Page', enquiry.page]]
     .filter(([, v]) => v)
     .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#777">${k}</td><td>${esc(v)}</td></tr>`).join('');
-  const html = `<h3>New website enquiry</h3><table>${rows}</table><p style="color:#777">Sent from the snera.in chat box. The customer was also redirected to WhatsApp.</p>`;
+  const html = `<h3>New website enquiry</h3><table>${rows}</table><p style="color:#777">Sent from the snera.in ${enquiry.email ? 'contact form' : 'website chat'}.</p>`;
   const subject = `New website enquiry — ${enquiry.name || String(enquiry.message ?? '').slice(0, 40)}`;
 
   if (process.env.BREVO_API_KEY) {

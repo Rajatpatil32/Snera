@@ -7,19 +7,60 @@ const alerts = {
   enquiry: ['New website enquiry', '/admin/mail'],
   test: ['Test alert received', '/admin/dashboard'],
 };
-self.addEventListener('push', event => {
-  let topic;
-  try { topic = event.data.json().topic; } catch { return; }
-  if (!Object.prototype.hasOwnProperty.call(alerts, topic)) return;
-  event.waitUntil(Promise.resolve(self.registration.showNotification('SNERA', {
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+
+const valid = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const pending = new Map();
+
+async function acknowledge(receipt, via) {
+  const origin = self.location.origin;
+  const api = ['https://snera.in', 'https://www.snera.in'].includes(origin) ? 'https://api.snera.in' : origin;
+  try {
+    await fetch(api + '/api/admin/alerts/receipt', {
+      method: 'POST', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
+      body: new URLSearchParams({ receipt, via }),
+    });
+  } catch { /* A network failure must never prevent display. */ }
+}
+
+async function display(topic, receipt, via) {
+  const tag = receipt ? 'snera-' + receipt.slice(0, 24) : null;
+  // A delayed push may arrive after the foreground catch-up. Keep one drawer entry.
+  await self.registration.showNotification('SNERA', {
     body: alerts[topic][0], data: topic, icon: '/logo192.png',
-  })).then(async () => {
-    if (topic !== 'test') return;
+    ...(tag ? { tag, renotify: false } : {}),
+  });
+  if (receipt) await acknowledge(receipt, via);
+  if (topic === 'test') {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of windows) {
       if (new URL(client.url).pathname.startsWith('/admin/')) client.postMessage({ type: 'snera-test-shown' });
     }
-  }));
+  }
+}
+
+function handle(event, data, via) {
+  const { topic, receipt } = data || {};
+  if (typeof topic !== 'string' || !Object.hasOwn(alerts, topic)) return;
+  if (via === 'fallback' && (!valid(receipt) || topic === 'test')) return;
+  if (!valid(receipt)) return event.waitUntil(display(topic, null, via)); // legacy push
+  if (!pending.has(receipt)) {
+    pending.set(receipt, display(topic, receipt, via).finally(() => pending.delete(receipt)));
+  }
+  event.waitUntil(pending.get(receipt));
+}
+
+self.addEventListener('push', event => {
+  let data;
+  try { data = event.data.json(); } catch { return; }
+  handle(event, data, 'push');
+});
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'snera-catchup' || !event.source?.url) return;
+  const sender = new URL(event.source.url);
+  if (sender.origin !== self.location.origin || !sender.pathname.startsWith('/admin/')) return;
+  handle(event, event.data, 'fallback');
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
