@@ -23,14 +23,14 @@ function Editor({r,products,run,busy}){
  const draftFor=p=>'Hi '+r.name+', '+(r.source==='Website'?'thanks for contacting SNERA. ':'I’m reaching out from SNERA. ')+
   (p?'Would '+p.name+' suit your plans? https://snera.in/product/'+encodeURIComponent(p.slug)+' ':'We offer personalised gifts and custom apparel. ')+
   (r.stage==='New'?'May I share options and a quote for your preferred quantity and date?':'Would you like a revised quote or any changes to the design?')+'\nSNERA · https://snera.in';
- const [draft,write]=useState(draftFor(picks[0]));
+ const [draft,write]=useState(r.proposal||draftFor(picks[0]));
  const [channel,choose]=useState(r.email?'email':'phone');
  const [permission,allow]=useState(false);
  const [link,open]=useState('');
  const clear=()=>{open('');allow(false)};
  if(blocked(r)) return <p>Contact blocked. No outreach or reminders.</p>;
  return <>
- <p>{r.phone} {r.email} · {r.source}</p>
+ <p>{r.phone} {r.email} · {r.proposal?<a href={r.source} target="_blank" rel="noreferrer">Check listing ↗</a>:r.source}</p>
  <p>{r.interest}</p>{r.latest&&<p>Latest enquiry · {r.latest}</p>}
  <form className="gr-row" onSubmit={e=>{e.preventDefault();run(r,Object.fromEntries(new FormData(e.currentTarget)))}}>
  <label>Stage<select name="stage" defaultValue={r.stage}>{['New','Contacted','Interested','Quoted','Closed','Do not contact'].map(x=><option key={x}>{x}</option>)}</select></label>
@@ -40,6 +40,7 @@ function Editor({r,products,run,busy}){
  <button disabled={busy}>Save progress</button></form>
  <small>Do not contact permanently blocks outreach. Link an order only if you confirmed the sale came from this contact.</small>
  <h3>Review message</h3>
+ {r.proposal&&<><p>Suggested offer only. Verify the listing and permission before contact.</p><button disabled={busy} onClick={()=>{clear();write(r.proposal)}}>Restore tailored draft</button></>}
  <p>Catalogue matches by keyword. Choose one to replace the draft.</p>
  <div className="gr-buttons">{picks.map(p=><button disabled={busy} key={p.slug} onClick={()=>{clear();write(draftFor(p))}}>{p.name} · ₹{p.price}</button>)}
  <button disabled={busy} onClick={()=>{clear();write(draftFor(null))}}>General introduction</button></div>
@@ -69,21 +70,30 @@ export default function Outreach(){
        const msg=encodeURIComponent(res.draft);
        open(res.channel==='email'?'mailto:'+res.email+'?subject=SNERA&body='+msg:'https://wa.me/91'+res.phone+'?text='+msg);
      }else{
-       if(!r){fill([]);search('');filter(false)}
+       if(!r){fill([]);search('');filter(false);setReview(false)}
        select('');await load();
      }
    }catch(e){warn(e.response?.data?.error||'Could not save. Refresh and try again.')}finally{wait(false)}
  }
- const {rows,products}=data;
- const visible=rows.filter(r=>(!only||due(r))&&[r.name,r.phone,r.email,r.stage,r.interest].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(!!due(b))-Number(!!due(a)));
+ const {rows,products,discovery}=data;
+ const [review,setReview]=useState(false);
+ const pending=r=>r.proposal&&!r.approvedAt&&r.stage==='New';
+ const visible=rows.filter(r=>(!review||pending(r))&&(!only||due(r))&&[r.name,r.phone,r.email,r.stage,r.interest].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(!!due(b))-Number(!!due(a)));
  const stats=new Map();
- rows.forEach(r=>{const source=r.source.startsWith('http')?'Public research':r.source;const x=stats.get(source)||{count:0,paid:0};x.count++;if(r.net)x.paid++;stats.set(source,x)});
+ rows.forEach(r=>{const source=r.proposal?"Directory":r.source.startsWith('http')?'Public research':r.source;const x=stats.get(source)||{count:0,paid:0};x.count++;if(r.net)x.paid++;stats.set(source,x)});
  return <section className="gr-box outreach">
  <h2>Customer outreach</h2>
  <p>{rows.length} contacts · {rows.filter(due).length} due · {rows.filter(r=>r.net).length} verified linked orders · {money(rows.reduce((s,r)=>s+r.net,0))} net</p>
  {data.more&&<p>Showing the latest 500 contacts only.</p>}
  {[...stats].sort((a,b)=>b[1].paid-a[1].paid).map(([s,x])=><small key={s}>{s} · {x.paid} linked sales / {x.count} contacts　</small>)}
- <details><summary>Find prospects in Indore</summary>
+ <article>
+ <h3>Daily discovery</h3>
+ <p>From 9 AM IST · up to 10 new businesses per day · rotating Indian cities</p>
+ <p>{discovery?discovery.day+' · '+discovery.city+' · '+(discovery.status==='complete'?discovery.count+' added':discovery.status==='retry'?'Search unavailable. Retrying in an hour.':'Searching…'):'Waiting for the first scheduled search.'}</p>
+ <button aria-pressed={review} onClick={()=>{setReview(!review);filter(false);search('');select('')}}>Review new drafts ({rows.filter(pending).length})</button>
+ <p><small>Public listings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors (ODbL)</a>. Drafts are local suggestions. No messages are sent automatically.</small></p>
+ </article>
+ <details><summary>More prospects in Indore</summary>
  <p>Public leads to research. Check the source and permission before reaching out. No buying interest confirmed.</p>
  {suggestions.filter(s=>!rows.some(r=>r.email===s[1])).map(s=><div className="gr-row" key={s[0]}><a href={s[3]} target="_blank" rel="noreferrer">{s[0]} ↗</a><button onClick={()=>fill(s)}>Review prospect</button></div>)}
  <a href="https://www.google.com/maps/search/corporate+event+organisers+Indore" target="_blank" rel="noreferrer">Research more organisers ↗</a></details>
@@ -94,7 +104,7 @@ export default function Outreach(){
  <button aria-pressed={only} onClick={()=>filter(!only)}>Due today or earlier</button><button disabled={busy} onClick={()=>{select('');load()}}>Refresh</button></div>
  {error&&<p role="alert">{error}</p>}
  {!busy&&!visible.length&&<p>No matching contacts. New website enquiries with a phone number appear here.</p>}
- {visible.map(r=><article key={r._id}><button aria-expanded={focus===r._id} onClick={()=>select(focus===r._id?'':r._id)}>{r.name} · {r.stage} {r.due&&' · '+r.due} {r.net?money(r.net):''}</button>
+ {visible.map(r=><article key={r._id}><button aria-expanded={focus===r._id} onClick={()=>select(focus===r._id?'':r._id)}>{r.name} · {r.city?r.city+' · ':''}{pending(r)?'Review draft':r.stage} {r.due&&' · '+r.due} {r.net?money(r.net):''}</button>
  {focus===r._id&&<Editor r={r} products={products} run={run} busy={busy}/>}</article>)}
  </section>
 }

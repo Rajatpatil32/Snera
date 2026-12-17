@@ -30,3 +30,24 @@ test('outreach deduplication, permission, suppression and verified net receipts'
  await crm.change(id,{stage:'Do not contact',version:r.version+2},'tester');
  await assert.rejects(crm.change(id,{...approve,version:r.version+3,permission:true},'tester'),{status:409});
 });
+
+test('one daily discovery batch, duplicate suppression, failure retry and approval boundaries',{skip:process.env.SNERA_LOCAL_MONGO_TESTS!=='true'},async t=>{
+ await db.connect('mongodb://127.0.0.1:28947/discovery_fixture');
+ t.after(async()=>db.disconnect());
+ process.env.GROWTH_ENABLED='true';
+ const {discover}=deps('./services/growth/discovery');
+ const day=new Date('2026-12-17T05:00Z');
+ const items=Array.from({length:14},(_,i)=>({type:'node',id:i+1,tags:{name:'Fixture '+i,amenity:'cafe',email:'cafe'+i+'@example.org'}}));
+ let calls=0;
+ const lookup=async()=>{calls++;return items};
+ await Promise.all([discover(day,lookup),discover(day,lookup)]);
+ await discover(day,lookup);
+ assert.equal(calls,1);
+ const result=await crm.list();
+ assert.equal(result.rows.length,10);
+ assert.ok(result.rows.every(x=>x.proposal.includes(x.name)&&x.proposal.includes('Indore')&&!x.approvedAt));
+ await discover(new Date(+day+86400000),async()=>{throw Error()});
+ assert.equal((await crm.list()).discovery.status,'retry');
+ await discover(new Date(+day+86400000+3700000),lookup);
+ assert.equal((await crm.list()).rows.length,14);
+});

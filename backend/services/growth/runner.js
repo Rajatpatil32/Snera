@@ -152,5 +152,9 @@ function start() {
   loop = setInterval(tick, MINUTE);
   loop.unref();
   setImmediate(tick);
+  // Directory timeouts must never hold up the approval queue.
+  const findLeads = () => require('./discovery').discover().catch(() => console.warn('Prospect search unavailable'));
+  setInterval(findLeads, 5 * MINUTE).unref();
+  setImmediate(findLeads);
 }
 module.exports = { start, tick, requestRun, ensureJob, auditIfDue, windows, spendFor };

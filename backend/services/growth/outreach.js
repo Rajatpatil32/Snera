@@ -12,14 +12,14 @@ function ready(){
     leads.createIndex({[k]:1},{unique:true,sparse:true})
   )).catch(e=>{indexes=null;throw e});
 }
-async function add(body, inbound=false){
+async function add(body, inbound=false, discovered=false){
   const phone=clean(body.phone).replace(/[ +()-]/g,'').replace(/^91(?=\d{10}$)/,'');
   const email=clean(body.email,180).toLowerCase();
   const name=clean(body.name) || (inbound?'Website enquiry':'');
   if(!name || (!phone&&!email) || (phone&&!/^[6-9]\d{9}$/.test(phone)) ||
      (email&&!/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/.test(email))) throw problem(400,'Enter a name and valid Indian phone or email.');
   const interest=clean(body.interest,300);
-  const row={name,interest,source:inbound?'Website':clean(body.source,200)||'Manual',stage:'New',version:0,updated:new Date(),
+  const row={name,interest,...(discovered?{category:body.category,city:body.city,proposal:body.proposal}:{}),source:inbound?'Website':clean(body.source,200)||'Manual',stage:'New',version:0,updated:new Date(),
     ...(phone?{phone}:{}),...(email?{email}:{})};
   await ready();
   try {await leads.insertOne(row)}
@@ -83,6 +83,7 @@ async function list(){
   if(more) rows.pop();
   const amounts=await paid(rows.map(r=>r.orderNumber).filter(Boolean));
   const products=await Product.find({isActive:true,price:{$gt:0}}).select('name slug price').limit(1500).lean();
-  return {more,products,rows:rows.map(r=>({...r,net:amounts.get(r.orderNumber)||0}))};
+  const discovery=await db.connection.collection("growthdiscovery").findOne({_id:"daily"},{projection:{lease:0}});
+  return {more,discovery,products,rows:rows.map(r=>({...r,net:amounts.get(r.orderNumber)||0}))};
 }
-module.exports={add,change,list,capture};
+module.exports={add,change,list,capture,paid};
