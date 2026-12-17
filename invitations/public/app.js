@@ -295,7 +295,7 @@ function prepareArt(key){
 let chosenTrack='grace';
 function palaceFrame(g,w,h,t,p,time){
  const pair=assetCache.pair;
- const sec=time%12,beat=Math.floor(sec/3),u=sec%3,wide=w>h,compact=w/h>.68;
+ const sec=Math.max(0,time)%12,beat=Math.floor(sec/3),u=sec%3,wide=w>h,compact=w/h>.68;
  const S=Math.min(w,h),gold='#a56923';
  g.save();g.clearRect(0,0,w,h);
  const lens=1+.035*(1-Math.cos(sec*Math.PI/6));
@@ -384,7 +384,7 @@ function palaceProduct(t){
  function audio(){stopAudio();if(track.value!=='none')playSound(track.value)}
  function loop(now){
   if(!el.isConnected)return;
-  if(running){at=(now-begin)/1000;if(Math.floor(at/12)>cycle){cycle=Math.floor(at/12);audio()}}
+  if(running){at=Math.max(0,now-begin)/1000;if(Math.floor(at/12)>cycle){cycle=Math.floor(at/12);audio()}}
   paintFrame(g,720,1280,t,p,at);
   if(running)sampleFrame=requestAnimationFrame(loop)
  }
