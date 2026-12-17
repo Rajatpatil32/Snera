@@ -1,3 +1,4 @@
+const reminders = require('../services/checkoutReminders');
 const { notify } = require('../services/adminAlerts');
 const router  = require('express').Router();
 const Order   = require('../models/Order');
@@ -17,6 +18,14 @@ const SUMMARY_FIELDS = [
 // ─────────────────────────────────────────────────────────────────────────────
 // PAYMENT ROUTES  (must be BEFORE /:id to avoid param conflict)
 // ─────────────────────────────────────────────────────────────────────────────
+
+// A random per-checkout token can only postpone or cancel a follow-up.
+router.post('/checkout-activity', async (req, res) => {
+  try {
+    const active = await reminders.touch(req.body?.token, req.body?.stop === true);
+    res.set('Cache-Control','no-store').json({ expired:!active });
+  } catch { res.sendStatus(503); }
+});
 
 // POST /api/orders/payment/create
 router.post('/payment/create', async (req, res) => {
@@ -38,6 +47,7 @@ router.post('/payment/create', async (req, res) => {
     // be used to mark a different (more expensive) order as paid.
     const saved=await Order.findOneAndUpdate({_id:order._id,'payment.razorpayOrderId':{$in:[null,'']},'payment.status':{$in:['pending','failed']},status:{$ne:'cancelled'}},{$set:{'payment.razorpayOrderId':rzpOrder.id}},{new:true});
     if(!saved){const current=await Order.findById(order._id);if(current?.payment?.razorpayOrderId && ['pending','failed'].includes(current.payment.status) && current.status!=='cancelled')return res.json({id:current.payment.razorpayOrderId,amount:Math.round(current.total*100),currency:'INR',key:process.env.RAZORPAY_KEY_ID});return res.status(409).json({error:'Order state changed'});}
+    await reminders.arm(saved).catch(reminders.warn);
     res.json({
       id:       rzpOrder.id,
       amount:   rzpOrder.amount,
@@ -91,6 +101,7 @@ router.post('/payment/verify', async (req, res) => {
       if(current?.payment?.status==='paid' && current.payment.razorpayPaymentId===razorpayPaymentId) return res.json({success:true,order:current});
       return res.status(409).json({error:'Order state changed'});
     }
+    await reminders.cancel(order.customer || {}).catch(reminders.warn);
     notify('paid');
     sendOrderConfirmation(order).catch(console.error);
     res.json({ success: true, order });
@@ -176,6 +187,15 @@ router.post('/', async (req, res) => {
 
     const method = payment?.method || 'razorpay';
 
+    // Older checkout tabs used to save an order just to open a WhatsApp draft.
+    // Existing WhatsApp orders remain available for manual review.
+    if (method === 'whatsapp') {
+      return res.status(409).json({ error: 'WhatsApp is for enquiries. Refresh checkout to chat. No order was placed.' });
+    }
+    if (!['cod', 'razorpay'].includes(method)) {
+      return res.status(400).json({ error: 'Invalid payment method.' });
+    }
+
     // COD can be toggled off from backend/.env (COD_ENABLED) without a redeploy —
     // reject here too in case a stale frontend still shows the option.
     if (method === 'cod' && String(process.env.COD_ENABLED).toLowerCase() !== 'true')
@@ -200,21 +220,22 @@ router.post('/', async (req, res) => {
       total:       priced.total,
       payment:     { method, status: 'pending' },
       // cod = confirmed immediately (pay on delivery)
-      // whatsapp = pending until admin confirms payment received on WhatsApp
       // razorpay = pending until Razorpay verify callback
       status: method === 'cod' ? 'confirmed' : 'pending',
     });
 
 
+    const reminderToken = await reminders.schedule({
+      kind:method, customer, order, requested:method === 'razorpay' && reminders.requested(req),
+    }).catch(reminders.warn);
     notify('order');
     // Only COD gets confirmation email immediately
-    // WhatsApp → admin manually confirms → email sent from admin panel
     // Razorpay → email sent after payment/verify succeeds
     if (method === 'cod') {
       await sendOrderConfirmation(order);
     }
 
-    res.status(201).json({ success: true, order, priceAdjusted: priced.priceAdjusted });
+    res.set('Cache-Control', 'no-store').status(201).json({ success: true, order, reminderToken, priceAdjusted: priced.priceAdjusted });
   } catch (err) {
     res.status(400).json({ error: err.message }); 
     

@@ -5,6 +5,8 @@ import SEOHead from '../components/SEOHead';
 import { useCart } from '../context/CartContext';
 import { useCollections } from '../components/ApprovedCatalogue';
 import { isGiftItem, hasInstructions, instructionLine } from '../utils/giftItems';
+import { rememberCheckoutActivity, clearCheckoutActivity, cancelCheckoutReminder } from '../utils/checkoutActivity';
+import { submitEnquiry } from '../utils/enquiry';
 import { whatsAppLink } from '../utils/whatsapp';
 import { growthOrderFields, storefrontConfig, trackGrowth, useGrowthExposure } from '../utils/growth';
 
@@ -277,6 +279,19 @@ export default function CheckoutPage() {
   const [payMethod,  setPayMethod]  = useState('razorpay');
   const [submitting, setSubmitting] = useState(false);
   const [errors,     setErrors]     = useState({});
+  const [reminder, setReminder] = useState(() => {
+    try { return sessionStorage.getItem('snera_skip_reminder') !== 'yes'; } catch { return true; }
+  });
+  const changeReminder = async event => {
+    const on = event.target.checked;
+    setReminder(on);
+    try { sessionStorage.setItem('snera_skip_reminder', on ? 'no' : 'yes'); } catch { /* optional */ }
+    if (!on) {
+      try { await cancelCheckoutReminder(); }
+      catch { toast('Could not stop an earlier reminder. Please check your connection and try again.'); }
+    }
+  };
+  const [enquiryNote, setEnquiryNote] = useState('');
   const [showWaConfirm, setShowWaConfirm] = useState(false); // WhatsApp confirm modal
   const [showDiscountOffer, setShowDiscountOffer] = useState(false); // pre-Razorpay discount nudge
   const [codEnabled, setCodEnabled] = useState(false); // toggled via backend/.env COD_ENABLED
@@ -320,6 +335,7 @@ export default function CheckoutPage() {
 
   const buildOrderPayload = (method) => ({
     ...growthOrderFields(),
+    checkoutReminder: method === 'razorpay' && reminder,
     customer: { name: form.name, email: form.email, phone: form.phone },
     address:  { line1: form.line1, line2: form.line2, city: form.city, state: form.state, pincode: form.pincode },
     items:    items.map(i => ({
@@ -346,9 +362,15 @@ export default function CheckoutPage() {
     setSubmitting(true);
     try {
       const r = await API.post('/orders', buildOrderPayload('cod'));
+      const order = r.data?.order;
+      if (!r.data?.success || !order?.orderNumber || order.status !== 'confirmed' || order.payment?.method !== 'cod') {
+        toast('Order status unclear. Please check your orders before trying again.');
+        return;
+      }
+      clearCheckoutActivity();
       dispatch({ type: 'CLEAR' });
       toast('Order placed!');
-      navigate(`/order-success?order=${r.data.order.orderNumber}`);
+      navigate(`/order-success?order=${encodeURIComponent(order.orderNumber)}`, { state: { confirmedOrder: order.orderNumber } });
     } catch (err) {
       toast(err.response?.data?.error || 'Something went wrong. Please try again.');
     } finally { setSubmitting(false); }
@@ -369,6 +391,7 @@ export default function CheckoutPage() {
       }
       const orderRes  = await API.post('/orders', buildOrderPayload('razorpay'));
       createdOrder    = orderRes.data.order;
+      rememberCheckoutActivity(orderRes.data.reminderToken);
       if (orderRes.data.priceAdjusted) toast(`Prices were updated — your total is ${fmt(createdOrder.total)}.`);
       // The amount charged is the total stored on the order; the browser never sends it.
       const rzpRes    = await API.post('/orders/payment/create', { orderId: createdOrder._id, receipt: createdOrder.orderNumber });
@@ -401,10 +424,14 @@ export default function CheckoutPage() {
               razorpaySignature: response.razorpay_signature,
               orderId:           createdOrder._id,
             });
-            if (vRes.data.success) {
+            const verified = vRes.data?.order;
+            if (vRes.data?.success && verified?.orderNumber && verified.orderNumber === createdOrder.orderNumber &&
+                verified.payment?.method === 'razorpay' && verified.payment.status === 'paid' &&
+                ['confirmed', 'processing', 'shipped', 'delivered'].includes(verified.status)) {
+              clearCheckoutActivity();
               dispatch({ type: 'CLEAR' });
               toast('Payment successful!');
-              navigate(`/order-success?order=${createdOrder.orderNumber}`);
+              navigate(`/order-success?order=${encodeURIComponent(verified.orderNumber)}`, { state: { confirmedOrder: verified.orderNumber } });
             } else { toast('Verification failed. Contact support.'); }
           } catch { toast('Verification failed. Order: ' + createdOrder.orderNumber); }
           finally { setSubmitting(false); }
@@ -421,87 +448,60 @@ export default function CheckoutPage() {
     }
   };
 
-  // ── WhatsApp checkout ──────────────────────────────────────────────────────
-  // Builds a pre-filled WhatsApp message and opens wa.me deep-link.
-  // Order is saved to DB first (status: pending_whatsapp) so owner can see it.
-
-  const handleWhatsApp = async () => {
-    setSubmitting(true);
-    try {
-      const payload = buildOrderPayload('whatsapp');
-      const r = await API.post('/orders', { ...payload, payment: { method: 'whatsapp', status: 'pending' } });
-      const orderNum = r.data.order.orderNumber;
-
-      const itemLines = items
-        .map(i => `• ${i.name}${[i.size, i.colour].filter(Boolean).length ? ` (${[i.size, i.colour].filter(Boolean).join(', ')})` : ''} × ${i.qty} — ${fmt(i.price * i.qty)}${instructionLine(i) ? '\n' + instructionLine(i) : ''}`)
-        .join('\n');
-
-      const msg = [
-        `Hi SNERA! I'd like to place an order 🛍️`,
-        ``,
-        `*Order Ref: ${orderNum}*`,
-        ``,
-        itemLines,
-        ``,
-        `Subtotal: ${fmt(total)}`,
-        `Shipping: ${shipping === 0 ? 'Free' : fmt(shipping)}`,
-        `*Total: ${fmt(grandTotal)}*`,
-        ``,
-        `*Delivery to:*`,
-        `${form.name}`,
-        `${form.line1}${form.line2 ? ', ' + form.line2 : ''}`,
-        `${form.city}, ${form.state} — ${form.pincode}`,
-        `Phone: ${form.phone}`,
-        ``,
-        `Please confirm availability and payment details. Thank you!`,
-      ].join('\n');
-
-      dispatch({ type: 'CLEAR' });
-      // Open WhatsApp
-      trackGrowth('whatsapp');
-      window.open(
-        whatsAppLink(msg),
-        '_blank'
-      );
-      navigate(`/order-success?order=${orderNum}&method=whatsapp`);
-    } catch (err) {
-      toast(err.response?.data?.error || 'Something went wrong. Please try again.');
-      setSubmitting(false);
-    }
-  };
-
-  // ── Discount-offer WhatsApp redirect ──────────────────────────────────────
-  // Shown right before the Razorpay popup. Doesn't place an order — just
-  // opens WhatsApp with the cart pre-filled so the team can quote a deal.
-  const handleDiscountWhatsApp = () => {
-    trackGrowth('whatsapp');
-    const itemLines = items
-      .map(i => `• ${i.name}${[i.size, i.colour].filter(Boolean).length ? ` (${[i.size, i.colour].filter(Boolean).join(', ')})` : ''} × ${i.qty} — ${fmt(i.price * i.qty)}${instructionLine(i) ? '\n' + instructionLine(i) : ''}`)
-      .join('\n');
-
-    const msg = [
-      `Hi SNERA! I'm about to check out and wanted to ask about a discount 🙂`,
-      ``,
-      itemLines,
-      ``,
-      `Subtotal: ${fmt(total)}`,
-      `Shipping: ${shipping === 0 ? 'Free' : fmt(shipping)}`,
-      `*Total: ${fmt(grandTotal)}*`,
-      ``,
-      `Could you offer a better price on this order?`,
+  // Opening a WhatsApp draft is an enquiry, even if no message is sent.
+  // Only send the disclosed website copy. Never put a shipping address in a link.
+  const handleWhatsApp = (discount = false) => {
+    if (submitting) return;
+    const lines = items.map(i => {
+      const variant = [i.size, i.colour].filter(Boolean).join(', ');
+      return [`• ${i.name}${variant ? ' (' + variant + ')' : ''} × ${i.qty}`, instructionLine(i)].filter(Boolean).join('\n');
+    });
+    const message = [
+      discount ? 'Hi SNERA! Could you offer a better price for these items?'
+        : 'Hi SNERA! Can you check availability and pricing for these items?',
+      ...lines, '', `Estimated total: ${fmt(grandTotal)}`,
     ].join('\n');
-
-    window.open(
-      whatsAppLink(msg),
-      '_blank'
-    );
+    const details = {
+      name: form.name.trim(), phone: form.phone.trim(), page: '/checkout',
+      source:'checkout', email:form.email.trim(), checkoutReminder:reminder,
+      interest: 'WhatsApp cart enquiry', message,
+    };
+    setShowWaConfirm(false);
     setShowDiscountOffer(false);
+    setSubmitting(true);
+    setEnquiryNote('Sending your enquiry…');
+    // Start the small, keepalive request before Android switches apps. Open
+    // WhatsApp in the original tap so the browser need not allow async popups.
+    submitEnquiry(details, rememberCheckoutActivity).then(accepted => {
+      setSubmitting(false);
+      setEnquiryNote(accepted
+        ? 'Enquiry received. Press Send in WhatsApp to chat. Your bag is saved and no order was placed.'
+        : 'We couldn’t verify the website copy. Press Send in WhatsApp to reach us. Your bag is saved and no order was placed.');
+      if (accepted) trackGrowth('enquiry');
+    });
+    window.open(whatsAppLink(message), '_blank', 'noopener,noreferrer');
+    trackGrowth('whatsapp');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    if (payMethod === 'whatsapp') {
+      const errors = {};
+      if (!form.name.trim()) errors.name = 'Full name is required';
+      if ((reminder || form.email.trim()) && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(form.email.trim())) {
+        errors.email = 'Enter your email for the reminder or switch it off below.';
+      }
+      if (!/^[6-9]\d{9}$/.test(form.phone.trim())) errors.phone = 'Enter a valid mobile number';
+      setErrors(errors);
+      if (Object.keys(errors).length) {
+        e.currentTarget.elements.namedItem(Object.keys(errors)[0])?.focus();
+        return;
+      }
+      setShowWaConfirm(true);
+      return;
+    }
     if (!validate()) return;
-    if (payMethod === 'whatsapp') { setShowWaConfirm(true); return; }
     if (payMethod === 'razorpay') {
       loadRazorpay(); // Start downloading while the customer considers the offer.
       setShowDiscountOffer(true);
@@ -531,7 +531,7 @@ export default function CheckoutPage() {
 
           <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 'clamp(1.8rem,3vw,2.5rem)', marginBottom: '2.5rem' }}>Checkout</h1>
 
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} noValidate={payMethod === 'whatsapp'}>
             <div className="checkout-columns" style={{ display: 'grid', gridTemplateColumns: '1fr 420px', gap: '3rem', alignItems: 'start' }}>
 
               {/* ── LEFT ── */}
@@ -615,8 +615,8 @@ export default function CheckoutPage() {
                         sub: ['UPI','Visa','Mastercard','RuPay','Wallets'],
                       },
                       {
-                        val: 'whatsapp', title: 'Order via WhatsApp', badge: 'Chat with us',
-                        desc: 'Discuss size, customisation, or bulk queries directly with the SNERA team before paying.',
+                        val: 'whatsapp', title: 'Ask on WhatsApp', badge: 'Enquiry only',
+                        desc: 'Ask about sizes, customisation or bulk pricing. No delivery address needed.',
                         sub: null,
                         icon: (
                           <svg viewBox="0 0 24 24" style={{ width:15, height:15, fill:'#25D366', flexShrink:0, marginTop:3 }}>
@@ -637,7 +637,7 @@ export default function CheckoutPage() {
                         border: `1px solid ${payMethod===val ? (val==='whatsapp'?'#25D366':'var(--ink)') : 'var(--sand)'}`,
                         cursor: 'pointer', background: payMethod===val ? (val==='whatsapp'?'#f0fdf4':'var(--off)') : 'var(--white)', transition: 'all var(--t)',
                       }}>
-                        <input type="radio" name="payMethod" value={val} checked={payMethod===val} onChange={() => setPayMethod(val)} style={{ marginTop: 3, accentColor: val==='whatsapp'?'#25D366':'var(--ink)', flexShrink: 0 }}/>
+                        <input type="radio" name="payMethod" value={val} checked={payMethod===val} onChange={() => { setPayMethod(val); setErrors({}); setEnquiryNote(''); }} style={{ marginTop: 3, accentColor: val==='whatsapp'?'#25D366':'var(--ink)', flexShrink: 0 }}/>
                         {icon || null}
                         <div style={{ flex: 1 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', marginBottom: '.3rem' }}>
@@ -715,6 +715,16 @@ export default function CheckoutPage() {
                     </div>
                   </div>
 
+                  {payMethod !== 'cod' && (
+                    <label style={{display:'flex',alignItems:'flex-start',gap:'.55rem',padding:'0 1.5rem 1rem',fontSize:'.78rem',lineHeight:1.55}}>
+                      <input type="checkbox" aria-label="Checkout email reminder" checked={reminder}
+                        disabled={submitting} onChange={changeReminder} style={{marginTop:3, accentColor:'var(--accent)'}}/>
+                      Email me once if checkout is unfinished after 30 minutes of inactivity. Copy the SNERA team.
+                    </label>
+                  )}
+                  {enquiryNote && (
+                    <p role="status" style={{ marginBottom: '1rem', fontSize: '.85rem', lineHeight: 1.5 }}>{enquiryNote}</p>
+                  )}
                   {/* CTA */}
                   <div style={{ padding: '0 1.5rem 1.5rem' }}>
                     <button
@@ -733,7 +743,7 @@ export default function CheckoutPage() {
                     <p style={{ fontSize: '.62rem', color: 'var(--stone)', textAlign: 'center', marginTop: '.75rem' }}>
                       {payMethod === 'razorpay'  && '🔒 Secured by Razorpay · SSL encrypted'}
                       {payMethod === 'cod'       && '📦 Pay on delivery · No advance required'}
-                      {payMethod === 'whatsapp'  && '💬 Your order details will be sent to our team'}
+                      {payMethod === 'whatsapp'  && 'Your bag stays saved. No order will be placed.'}
                     </p>
                   </div>
                 </div>
@@ -767,18 +777,18 @@ export default function CheckoutPage() {
           position:'fixed', inset:0, background:'rgba(28,27,24,.55)', backdropFilter:'blur(4px)',
           zIndex:200, display:'flex', alignItems:'center', justifyContent:'center', padding:'1rem',
         }}>
-          <div style={{ background:'var(--white)', maxWidth:420, width:'100%', padding:'2rem', border:'1px solid var(--sand)' }}>
+          <div style={{ background:'var(--white)', maxWidth:420, maxHeight:'90dvh', overflowY:'auto', overflowWrap:'anywhere', width:'100%', padding:'clamp(1rem, 5vw, 2rem)', border:'1px solid var(--sand)' }}>
             <div style={{ display:'flex', alignItems:'center', gap:'.75rem', marginBottom:'1rem' }}>
               <svg viewBox="0 0 24 24" style={{ width:28, height:28, fill:'#25D366', flexShrink:0 }}>
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
                 <path d="M12 0C5.373 0 0 5.373 0 12c0 2.125.555 4.122 1.528 5.855L.057 23.882l6.162-1.616A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.898 0-3.67-.522-5.181-1.427l-.371-.22-3.851 1.01 1.028-3.748-.242-.386A9.944 9.944 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
               </svg>
-              <h3 style={{ fontFamily:'var(--serif)', fontWeight:300, fontSize:'1.2rem' }}>Order via WhatsApp</h3>
+              <h3 style={{ fontFamily:'var(--serif)', fontWeight:300, fontSize:'1.2rem' }}>WhatsApp enquiry</h3>
             </div>
 
             <p style={{ fontSize:'.8rem', color:'var(--stone2)', lineHeight:1.75, marginBottom:'1.25rem' }}>
-              Your cart and delivery details will be sent as a WhatsApp message to our team. We'll confirm availability,
-              discuss any customisation, and share payment instructions — usually within a few minutes.
+              SNERA will receive your contact and bag details, including customisation notes.
+              Press Send in WhatsApp to start the chat. No order will be placed.
             </p>
 
             {/* Order preview */}
@@ -791,7 +801,7 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            <div style={{ display:'flex', gap:'.75rem' }}>
+            <div style={{ display:'flex', flexWrap:'wrap', gap:'.75rem' }}>
               <button
                 className="btn btn-ghost"
                 style={{ flex:1, fontSize:'.7rem' }}
@@ -802,10 +812,10 @@ export default function CheckoutPage() {
               <button
                 className="btn btn-dark"
                 style={{ flex:2, fontSize:'.7rem', background:'#25D366', borderColor:'#25D366', justifyContent:'center' }}
-                onClick={async () => { setShowWaConfirm(false); await handleWhatsApp(); }}
+                onClick={() => handleWhatsApp()}
                 disabled={submitting}
               >
-                {submitting ? 'Saving…' : 'Open WhatsApp →'}
+                Open WhatsApp →
               </button>
             </div>
           </div>
@@ -817,17 +827,17 @@ export default function CheckoutPage() {
           position:'fixed', inset:0, background:'rgba(28,27,24,.55)', backdropFilter:'blur(4px)',
           zIndex:200, display:'flex', alignItems:'center', justifyContent:'center', padding:'1rem',
         }}>
-          <div style={{ background:'var(--white)', maxWidth:420, width:'100%', padding:'2rem', border:'1px solid var(--sand)' }}>
+          <div style={{ background:'var(--white)', maxWidth:420, maxHeight:'90dvh', overflowY:'auto', overflowWrap:'anywhere', width:'100%', padding:'clamp(1rem, 5vw, 2rem)', border:'1px solid var(--sand)' }}>
             <div style={{ display:'flex', alignItems:'center', gap:'.75rem', marginBottom:'1rem' }}>
               <span style={{ fontSize:'1.6rem' }}>🎁</span>
               <h3 style={{ fontFamily:'var(--serif)', fontWeight:300, fontSize:'1.2rem' }}>Get it at a discounted price!</h3>
             </div>
 
             <p style={{ fontSize:'.8rem', color:'var(--stone2)', lineHeight:1.75, marginBottom:'1.5rem' }}>
-              Before you pay, want to chat with our team on WhatsApp? We can often offer a better price on your order.
+              Ask about pricing on WhatsApp? SNERA will receive your contact and bag details. Your bag will stay saved and no order will be placed.
             </p>
 
-            <div style={{ display:'flex', gap:'.75rem' }}>
+            <div style={{ display:'flex', flexWrap:'wrap', gap:'.75rem' }}>
               <button
                 className="btn btn-ghost"
                 style={{ flex:1, fontSize:'.7rem' }}
@@ -838,7 +848,7 @@ export default function CheckoutPage() {
               <button
                 className="btn btn-dark"
                 style={{ flex:2, fontSize:'.7rem', background:'#25D366', borderColor:'#25D366', justifyContent:'center' }}
-                onClick={handleDiscountWhatsApp}
+                onClick={() => handleWhatsApp(true)}
               >
                 Yes, chat on WhatsApp →
               </button>

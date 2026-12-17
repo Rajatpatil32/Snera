@@ -91,7 +91,12 @@ function createRouter({mailbox=createMailbox(),adminModel=Admin}={}) {
     }
     const promise=mailbox.send(data);
     attempts.set(requestId,{fingerprint,promise,until:Date.now()+15*60000});
-    try {return await promise;}
+    try {
+      const sent = await promise;
+      const reminders = require('../services/checkoutReminders');
+      await reminders.cancel({email:data.to}).catch(reminders.warn);
+      return sent;
+    }
     catch(e) {
       if(!e.uncertain) attempts.delete(requestId);
       throw e;

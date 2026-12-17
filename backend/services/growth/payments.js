@@ -150,6 +150,36 @@ async function webhook(req, res) {
   }
 }
 
+// Reminders require stronger evidence than the absence of a captured receipt.
+// A browser may close while an authorisation is still being processed.
+async function isUnpaidForReminder(order) {
+  const payment = order?.payment;
+  const id = payment?.razorpayOrderId;
+  if (!paymentReadiness().reconciliation || order?.status !== 'pending' ||
+      payment?.method !== 'razorpay' || !['pending', 'failed'].includes(payment.status) ||
+      payment.razorpayPaymentId || !isOrder(id) || !Number.isFinite(order.total) ||
+      typeof order.orderNumber !== 'string' || !order.orderNumber.trim()) return false;
+  try {
+    const remote = await gateway('orders/' + id);
+    if (!live(remote) || remote.id !== id || remote.receipt !== order.orderNumber ||
+        remote.currency !== 'INR' || !validAmount(order, remote.amount) ||
+        remote.amount_paid !== 0 || remote.amount_due !== remote.amount ||
+        !Number.isSafeInteger(remote.attempts) || remote.attempts < 0 ||
+        remote.status !== (remote.attempts === 0 ? 'created' : 'attempted')) return false;
+
+    const list = await gateway('orders/' + id + '/payments');
+    if (!live(list) || !Array.isArray(list.items) || list.count !== list.items.length ||
+        list.count !== remote.attempts || new Set(list.items.map(p => p.id)).size !== list.count) return false;
+    return list.items.every(p => live(p) && isPayment(p.id) && p.order_id === id &&
+      p.currency === 'INR' && p.amount === remote.amount && p.status === 'failed' &&
+      p.captured === false && (p.amount_refunded === undefined || p.amount_refunded === 0) &&
+      p.refund_status == null);
+  } catch {
+    // A timeout, unreadable response or gateway outage cannot establish non-payment.
+    return false;
+  }
+}
+
 async function checkOrder(order) {
   const { razorpayOrderId, razorpayPaymentId } = order.payment;
   if (!isOrder(razorpayOrderId)) throw problem(400, 'Missing provider order.');
@@ -196,4 +226,4 @@ async function reconcile() {
   return result;
 }
 
-module.exports = { paymentReadiness, webhook, reconcile, verifyOffline };
+module.exports = { paymentReadiness, webhook, reconcile, verifyOffline, isUnpaidForReminder };

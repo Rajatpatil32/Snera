@@ -141,6 +141,8 @@ mongoose.connect(mongoUri, mongoOptions)
   .then(() => {
     console.log('✓ MongoDB connected');
     require('./services/adminAlerts').start();
+    const reminders = require('./services/checkoutReminders');
+    reminders.start().catch(reminders.warn);
     if (growth.enabled()) require('./services/growth/runner').start();
     if (!isVps) seedAdmin();
     require('./services/designModel').retrain(require('./models/DesignQuery')).catch(console.error);

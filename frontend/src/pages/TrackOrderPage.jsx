@@ -5,7 +5,7 @@ import SEOHead from '../components/SEOHead';
 
 const STATUS_STEPS = ['pending','confirmed','processing','shipped','delivered'];
 const STATUS_LABELS = {
-  pending:    'Order Placed',
+  pending:    'Pending',
   confirmed:  'Order Confirmed',
   processing: 'Being Prepared',
   shipped:    'Shipped',

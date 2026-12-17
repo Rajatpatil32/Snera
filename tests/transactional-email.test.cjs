@@ -42,6 +42,17 @@ test('shipping uses one SMTP submission with implicit TLS and safe tracking link
   assert.doesNotMatch(message.html, /<two>/);
 });
 
+test('order confirmation labels the total as paid only when payment status is paid', () => {
+  for (const method of ['whatsapp', 'cod', 'razorpay']) {
+    for (const status of ['pending', 'failed', 'refunded', 'paid']) {
+      const html = mail.buildOrderConfirmationHTML({ ...order, status: 'confirmed', payment: { method, status } });
+      assert.equal(html.includes('>Total Paid</td>'), status === 'paid', method + ' ' + status);
+      assert.equal(html.includes('>Order total</td>'), status !== 'paid', method + ' ' + status);
+    }
+  }
+  assert.match(mail.buildOrderConfirmationHTML(order), />Order total<\/td>/);
+});
+
 test('SMTP order confirmation uses STARTTLS and hides staff recipients', async t => {
   const { smtp } = capture(t);
   process.env.SMTP_PORT = '587';
@@ -100,4 +111,73 @@ test('the contact form sends the reply address in the staff copy only', async t 
   assert.doesNotMatch(brevo[0].htmlContent, /WhatsApp/);
   assert.equal(brevo[0].to.length, 1);
   assert.notEqual(brevo[0].to[0].email, email);
+});
+
+test('WhatsApp reminder uses only Brevo, the customer and the single visible store CC', async t => {
+  const { smtp, brevo } = capture(t);
+  process.env.BREVO_API_KEY = 'dummy';
+  process.env.ORDER_BCC = 'another@example.invalid';
+  const email = 'buyer+checkout@example.invalid';
+  assert.equal(await mail.sendCheckoutReminder({ email, kind: 'whatsapp', cc: 'extra@example.invalid' }), true);
+  assert.equal(brevo.length, 1);
+  assert.equal(smtp.length, 0);
+  const [sent] = brevo;
+  assert.deepEqual(sent.to, [{ email }]);
+  assert.deepEqual(sent.cc, [{ email: 'snera.store@gmail.com' }]);
+  assert.equal(sent.bcc, undefined);
+  assert.match(sent.subject, /WhatsApp enquiry/);
+  for (const body of [sent.textContent, sent.htmlContent]) {
+    assert.match(body, /https:\/\/snera\.in\/checkout(?:\s|")/);
+    assert.match(body, /already paid/i);
+    assert.doesNotMatch(body, /example\.invalid|order confirmed|payment failed/i);
+  }
+});
+
+test('Razorpay reminder via SMTP is a single message with plain text, HTML and visible CC', async t => {
+  const { smtp, brevo } = capture(t);
+  const email = order.customer.email;
+  assert.equal(await mail.sendCheckoutReminder({ email, kind: 'razorpay' }), true);
+  assert.equal(brevo.length, 0);
+  assert.equal(smtp.length, 1);
+  const [{ message }] = smtp;
+  assert.equal(message.to, email);
+  assert.equal(message.cc, 'snera.store@gmail.com');
+  assert.equal(message.bcc, undefined);
+  assert.match(message.text, /help with your payment/);
+  assert.match(message.html, /href="https:\/\/snera\.in\/checkout"/);
+  assert.doesNotMatch(message.text, /order confirmed|payment failed/i);
+});
+
+test('reminders reject header injection, multiple addresses and CC aliases before transport', async t => {
+  const { smtp, brevo } = capture(t);
+  const invalid = ['buyer@example.invalid\r\nBcc: bad@example.invalid', 'a@b.in,c@d.in', 'a@b.in;c@d.in',
+    '<buyer@example.invalid>', 'bad..address@example.invalid', ['a@b.in'], undefined,
+    'SNERA.Store@gmail.com', 'snerastore+tag@googlemail.com'];
+  for (const email of invalid) {
+    await assert.rejects(mail.sendCheckoutReminder({ email, kind: 'whatsapp' }), /Invalid checkout reminder/);
+  }
+  await assert.rejects(mail.sendCheckoutReminder({ email: order.customer.email, kind: 'cod' }), /Invalid checkout reminder/);
+  assert.equal(brevo.length + smtp.length, 0);
+});
+
+test('an uncertain Brevo result never retries on SMTP or exposes provider details', async t => {
+  const { smtp } = capture(t);
+  process.env.BREVO_API_KEY = 'dummy';
+  const api = fromBackend('sib-api-v3-sdk').ApiClient.instance;
+  api.callApi.mock.mockImplementationOnce(async () => { throw new Error('private provider error'); });
+  await assert.rejects(mail.sendCheckoutReminder({ email: order.customer.email, kind: 'razorpay' }),
+    { message: 'Checkout reminder delivery unconfirmed' });
+  assert.equal(api.callApi.mock.callCount(), 1);
+  assert.equal(smtp.length, 0);
+});
+
+test('SMTP partial reminder acceptance is reported without retry', async t => {
+  const { brevo } = capture(t);
+  const transporter = fromBackend('nodemailer').createTransport;
+  const send = t.mock.fn(async () => ({ rejected: [order.customer.email] }));
+  transporter.mock.mockImplementationOnce(() => ({ sendMail: send }));
+  await assert.rejects(mail.sendCheckoutReminder({ email: order.customer.email, kind: 'whatsapp' }),
+    { message: 'Checkout reminder delivery unconfirmed' });
+  assert.equal(send.mock.callCount(), 1);
+  assert.equal(brevo.length, 0);
 });

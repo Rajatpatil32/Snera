@@ -1,3 +1,4 @@
+const reminders = require('../services/checkoutReminders');
 const { notify } = require('../services/adminAlerts');
 /**
  * enquiries.js — homepage "Tell us what you need" form.
@@ -47,6 +48,7 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'Please type your message' });
   }
 
+  let reminderToken;
   if (b.source === 'contact') {
     // This form has no WhatsApp copy. Keep the draft on screen if delivery fails.
     const email = typeof b.email === 'string' ? b.email.trim() : '';
@@ -59,12 +61,29 @@ router.post('/', async (req, res) => {
     enquiry.page = '/contact';
     const accepted = await sendEnquiryNotification(enquiry).catch(() => false);
     if (!accepted) return res.status(503).json({ error: 'Email could not be confirmed. Your draft has been kept.' });
+    await reminders.cancel({email}).catch(reminders.warn);
   } else {
-    require('../services/growth/outreach').capture(enquiry).catch(() => console.warn('Growth enquiry capture unavailable'));
+    const checkout = b.source === 'checkout' && enquiry.page === '/checkout' && enquiry.phone && enquiry.name;
+    if (checkout) {
+      const email = typeof b.email === 'string' ? b.email.trim() : '';
+      if (email && !reminders.validRecipient(email)) return res.status(400).json({error:'Check your email address.'});
+      enquiry.email = email;
+      enquiry.interest = 'WhatsApp cart enquiry';
+    }
+    const captured = require('../services/growth/outreach').capture(enquiry)
+      .then(() => true).catch(() => { console.warn('Growth enquiry capture unavailable'); return false; });
     sendEnquiryNotification(enquiry).catch(() => {});
+    if (checkout) {
+      const recorded = await captured;
+      reminderToken = await reminders.schedule({
+        kind:'whatsapp', customer:enquiry, requested:recorded && reminders.requested(req),
+      }).catch(reminders.warn);
+    } else if (enquiry.phone) {
+      await reminders.cancel(enquiry).catch(reminders.warn);
+    }
   }
   await notify('enquiry'); // Wait for the durable record, never for a phone or push provider.
-  res.json({ ok: true });
+  res.set('Cache-Control','no-store').json({ ok:true, reminderToken });
 });
 
 module.exports = router;

@@ -11,6 +11,7 @@ import Footer      from './components/Footer';
 import CartDrawer  from './components/CartDrawer';
 import EnquiryChat from './components/EnquiryChat';
 import GrowthConsent from './utils/growthConsent';
+import { useCheckoutActivity } from './utils/checkoutActivity';
 import Toast       from './components/Toast';
 
 // Keep the home screen in the entry bundle. Load other screens when visited.
@@ -93,6 +94,7 @@ function InvitationStudioEntry() {
 }
 
 function StoreLayout() {
+  useCheckoutActivity();
   return (
     <div className="approved-store">
       <Navbar />

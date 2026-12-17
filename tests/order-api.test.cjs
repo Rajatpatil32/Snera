@@ -210,3 +210,13 @@ test('order detail recovers older photos without persisting them and rejects sta
   const changes = write.mock.calls[1].arguments[1].$set;
   assert.deepEqual(Object.keys(changes).sort(), ['notes', 'trackingId', 'updatedAt']);
 });
+
+test('old WhatsApp checkout clients cannot create an order, even with a claimed confirmation', async t => {
+  const save = t.mock.method(Order, 'createForCheckout', async () => { throw Error('unexpected order'); });
+  const lookup = t.mock.method(Product, 'find', () => { throw Error('unexpected catalogue request'); });
+  const response = await request('', 409, { customer, address, items, status:'confirmed',
+    payment: { method:'whatsapp', status:'paid' } });
+  assert.match(response.error, /No order was placed/);
+  assert.equal(save.mock.callCount(), 0);
+  assert.equal(lookup.mock.callCount(), 0);
+});

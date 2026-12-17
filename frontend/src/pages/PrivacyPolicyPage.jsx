@@ -53,6 +53,7 @@ export default function PrivacyPolicyPage() {
           <ul>
             <li>Process and fulfill your orders</li>
             <li>Send order confirmations and shipping updates</li>
+            <li>When checkout reminders are enabled, we use a temporary browser token to restart a 30-minute timer when you interact with the store. We may send one email about an unfinished checkout and copy the SNERA team. You can switch this off at checkout.</li>
             <li>Respond to your comments, questions, and customer service requests</li>
             <li>Send you marketing communications (with your consent)</li>
             <li>Monitor and analyze trends, usage, and activities on our website</li>

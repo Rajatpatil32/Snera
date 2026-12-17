@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import API from '../utils/api';
+import { submitEnquiry } from '../utils/enquiry';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 import { trackGrowth } from '../utils/growth';
 
@@ -14,19 +14,6 @@ import { trackGrowth } from '../utils/growth';
  */
 const HIDDEN_ON = ['/checkout', '/order-success'];   // never distract from paying
 const TEASER_KEY = 'snera-chat-teaser';
-
-async function submitEnquiry(message, page) {
-  try {
-    // Start before switching apps. A small form body avoids a cross-origin preflight.
-    const response = await fetch(API.getUri({ url: '/enquiries' }), {
-      method: 'POST', keepalive: true, credentials: 'omit', redirect: 'error',
-      referrerPolicy: 'no-referrer', body: new URLSearchParams({ message, page, website: '' }),
-    });
-    return response.ok && (await response.json())?.ok === true;
-  } catch {
-    return false;
-  }
-}
 
 export default function EnquiryChat() {
   const { pathname } = useLocation();
@@ -73,7 +60,7 @@ export default function EnquiryChat() {
     if (!canSend || inFlight.current) return;
     inFlight.current = true;
     setStatus('pending');
-    submitEnquiry(message, pathname).then(accepted => {
+    submitEnquiry({ message, page: pathname }).then(accepted => {
       inFlight.current = false;
       setStatus(accepted ? 'received' : 'unconfirmed');
       if (accepted) {

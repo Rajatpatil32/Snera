@@ -8,8 +8,8 @@ const topics = {
   enquiry: 'New enquiry', test: 'Test alert',
 };
 const statuses = {
-  queued: 'Queued', retry: 'Retrying', accepted: 'Push accepted · awaiting confirmation',
-  confirmed: 'Push confirmed by browser', fallback: 'Shown while admin was open',
+  queued: 'Queued', retry: 'Retrying', accepted: 'Push sent · waiting for browser',
+  confirmed: 'Browser received alert', fallback: 'Shown while admin was open',
   failed: 'Push failed', expired: 'Push expired', unregistered: 'Reconnect alerts',
   no_devices: 'No devices enabled', inactive: 'Device inactive',
 };
@@ -109,7 +109,7 @@ export default function AlertHistory() {
         <p>Latest 30 alerts · Last 7 days · India time</p>
         {unavailable && <p>Check your connection. Alerts will refresh automatically.</p>}
         {events?.length > 0 && <>
-          <p>“Accepted” means the push service has the alert. “Confirmed” means Chrome requested a notification on this device.</p>
+          <p>These labels show notification delivery only. Check Orders for payment and order status.</p>
           <ol aria-label="Recent alerts">
             {events.map(({ id, topic, at, status }) => (
               <li key={id}>

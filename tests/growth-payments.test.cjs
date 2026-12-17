@@ -8,7 +8,7 @@ const deps = require('node:module').createRequire(require('node:path').resolve(_
 const express = deps('express');
 const Order = deps('./models/Order');
 const Receipt = deps('./models/GrowthReceipt');
-const { paymentReadiness, webhook, reconcile, verifyOffline } = deps('./services/growth/payments');
+const { paymentReadiness, webhook, reconcile, verifyOffline, isUnpaidForReminder } = deps('./services/growth/payments');
 const { ObjectId } = deps('mongoose').Types;
 const orderId = new ObjectId();
 const order = {
@@ -42,7 +42,7 @@ function setup(t) {
     assert.ok(options.signal);
     assert.ok(options.headers.Authorization.startsWith('Basic '));
     if (state.failure) throw Error('Private API response');
-    return { ok: true, json: async () => state.payment };
+    return { ok: true, json: async () => url.endsWith('/orders/order_123') ? state.providerOrder : state.payment };
   });
   t.mock.method(Order.collection, 'findOne', async (_, opts) => {
     assert.equal(opts.projection.customer, undefined);
@@ -171,6 +171,79 @@ test('scheduled reconciliation covers a missed browser callback, repeats and una
   state.failure = true;
   assert.equal((await reconcile()).errors, 1);
   assert.equal(state.receipt.netPaise, 15000);
+});
+
+function reminderFixture(t) {
+  const state = setup(t);
+  state.order.orderNumber = 'SNR01234';
+  state.providerOrder = {
+    id: 'order_123', receipt: state.order.orderNumber, currency: 'INR', status: 'created',
+    amount: 19995, amount_paid: 0, amount_due: 19995, attempts: 0,
+  };
+  state.payment = { count: 0, items: [] };
+  return state;
+}
+
+test('reminders require live unpaid order and matching complete failed attempts, independent of webhooks', async t => {
+  const state = reminderFixture(t);
+  delete process.env.RAZORPAY_WEBHOOK_SECRET;
+  delete process.env.RAZORPAY_ACCOUNT_ID;
+  const original = JSON.stringify(state.order);
+  assert.equal(await isUnpaidForReminder(state.order), true);
+  assert.deepEqual(state.calls, [
+    'https://api.razorpay.com/v1/orders/order_123',
+    'https://api.razorpay.com/v1/orders/order_123/payments',
+  ]);
+  assert.equal(JSON.stringify(state.order), original);
+  state.order.payment.status = 'failed';
+  Object.assign(state.providerOrder, { attempts: 1, status: 'attempted' });
+  const failed = { ...payment, captured: false, status: 'failed' };
+  state.payment = { count: 1, items: [failed] };
+  assert.equal(await isUnpaidForReminder(state.order), true);
+  for (const change of [
+    { status: 'authorized' }, { status: 'created' }, { status: 'captured', captured: true },
+    { status: 'refunded' }, { captured: true }, { amount_refunded: 1 }, { refund_status: 'partial' },
+    { order_id: 'order_other' }, { amount: 1 }, { currency: 'USD' }, { id: '' }, { mode: 'test' },
+  ]) {
+    state.payment.items = [{ ...failed, ...change }];
+    assert.equal(await isUnpaidForReminder(state.order), false, JSON.stringify(change));
+  }
+  state.payment = { count: 0, items: [] };
+  assert.equal(await isUnpaidForReminder(state.order), false);
+  state.payment = { count: 1, items: [failed, payment] };
+  assert.equal(await isUnpaidForReminder(state.order), false);
+  state.providerOrder.attempts = 2;
+  state.payment = { count: 2, items: [failed, failed] };
+  assert.equal(await isUnpaidForReminder(state.order), false);
+  assert.equal(state.receipt, undefined);
+});
+
+test('reminders fail closed on mismatched provider orders, API errors, and ineligible checkouts', async t => {
+  const state = reminderFixture(t);
+  const remote = state.providerOrder;
+  for (const change of [
+    { amount_paid: 1 }, { amount_due: 1 }, { amount: 1 }, { status: 'paid' },
+    { currency: 'USD' }, { livemode: false }, { id: 'order_other' }, { receipt: 'other' },
+  ]) {
+    state.providerOrder = { ...remote, ...change };
+    assert.equal(await isUnpaidForReminder(state.order), false, JSON.stringify(change));
+  }
+  state.providerOrder = remote;
+  state.failure = true;
+  assert.equal(await isUnpaidForReminder(state.order), false);
+  state.calls.length = 0;
+  for (const status of ['confirmed', 'cancelled', 'shipped', 'delivered']) {
+    assert.equal(await isUnpaidForReminder({ ...state.order, status }), false);
+  }
+  for (const change of [
+    { method: 'cod' }, { method: 'whatsapp' }, { status: 'paid' }, { status: 'refunded' },
+    { razorpayPaymentId: 'pay_123' }, { razorpayOrderId: '' }, { razorpayOrderId: 'order_bad/other' },
+  ]) {
+    assert.equal(await isUnpaidForReminder({ ...state.order, payment: { ...state.order.payment, ...change } }), false);
+  }
+  process.env.RAZORPAY_KEY_ID = 'rzp_test_fixture';
+  assert.equal(await isUnpaidForReminder(state.order), false);
+  assert.equal(state.calls.length, 0);
 });
 
 test('offline receipts need a matching order, exact amount, payment time and admin, with no duplicate credit', async t => {

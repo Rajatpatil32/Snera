@@ -165,7 +165,7 @@ function buildOrderConfirmationHTML(order) {
                 <td style="padding:10px 16px;font-size:12px;color:#7A776F;text-align:right;border-top:1px solid #F2F0EB;">${order.shippingFee === 0 ? '<span style="color:#3D7A56;">Free</span>' : fmtINR(order.shippingFee)}</td>
               </tr>
               <tr style="background:#F8F7F4;">
-                <td style="padding:14px 16px;font-size:14px;font-weight:600;color:#1C1B18;border-top:2px solid #E8E4DC;">Total Paid</td>
+                <td style="padding:14px 16px;font-size:14px;font-weight:600;color:#1C1B18;border-top:2px solid #E8E4DC;">${order.payment?.status === 'paid' ? 'Total Paid' : 'Order total'}</td>
                 <td style="padding:14px 16px;font-size:14px;font-weight:600;color:#1C1B18;text-align:right;border-top:2px solid #E8E4DC;">${fmtINR(order.total)}</td>
               </tr>
             </table>
@@ -347,6 +347,58 @@ async function sendOrderConfirmation(order) {
   }
 }
 
+const REMINDER_CC = 'snera.store@gmail.com';
+const CHECKOUT_URL = 'https://snera.in/checkout';
+
+function reminderRecipient(email) {
+  // Accept one bare mailbox, never display names, headers or recipient lists.
+  if (typeof email !== 'string' || email.length > 254 || /[^!-~]/.test(email)) return false;
+  const parts = email.toLowerCase().split('@');
+  const [local, domain] = parts;
+  if (parts.length !== 2 || local.length > 64 || !/^[a-z0-9_+%-]+(?:\.[a-z0-9_+%-]+)*$/.test(local) ||
+      !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)) return false;
+  // A Gmail +tag or a different placement of dots still reaches the CC mailbox.
+  if (['gmail.com', 'googlemail.com'].includes(domain) &&
+      local.split('+')[0].replace(/\./g, '') === REMINDER_CC.split('@')[0].replace(/\./g, '')) return false;
+  return true;
+}
+
+async function sendCheckoutReminder({ email, kind } = {}) {
+  if (!reminderRecipient(email) || !['whatsapp', 'razorpay'].includes(kind) || !process.env.EMAIL_FROM) {
+    throw new Error('Invalid checkout reminder');
+  }
+  const subject = kind === 'whatsapp' ? 'Your WhatsApp enquiry with SNERA' : 'Need help with your SNERA checkout?';
+  const introduction = kind === 'whatsapp'
+    ? 'Thanks for your enquiry. If you have questions about sizes, pricing or customisation, reply to this email.'
+    : 'If you need help with your payment or would like us to check its status, reply to this email.';
+  const notice = 'If you’ve already paid or your account was debited, please don’t pay again.';
+  const resume = 'To continue, open checkout on the same browser and device you used earlier.';
+  const text = [introduction, notice, resume, CHECKOUT_URL, 'The SNERA team'].join('\n\n');
+  const html = `<div style="max-width:520px;margin:auto;padding:24px;color:#1c1b18;font:16px/1.6 Arial,sans-serif">
+    <div style="font:24px Georgia,serif;letter-spacing:4px">SNERA</div>
+    <p>${introduction}</p><p><strong>${notice}</strong></p><p>${resume}</p>
+    <a style="display:inline-block;background:#1c1b18;color:#fff;padding:12px 20px;text-decoration:none" href="${CHECKOUT_URL}">Return to checkout</a>
+    <p>The SNERA team</p></div>`;
+  try {
+    // One submission only. A failed response may follow successful delivery.
+    if (process.env.BREVO_API_KEY) {
+      await getBrevo().sendTransacEmail({
+        sender: { email: process.env.EMAIL_FROM, name: 'SNERA' },
+        to: [{ email }], cc: [{ email: REMINDER_CC }], subject, textContent: text, htmlContent: html,
+      });
+    } else {
+      if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) throw new Error();
+      const result = await createTransporter().sendMail({
+        from: process.env.EMAIL_FROM, to: email, cc: REMINDER_CC, subject, text, html,
+      });
+      if (result?.rejected?.length || result?.pending?.length) throw new Error();
+    }
+    return true;
+  } catch {
+    throw new Error('Checkout reminder delivery unconfirmed');
+  }
+}
+
 async function sendShippingNotification(order) {
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
     console.log('⚠ Email not configured — skipping shipping email');
@@ -374,7 +426,7 @@ async function sendEnquiryNotification(enquiry) {
   const rows = [['Name', enquiry.name], ['Email', enquiry.email], ['Phone', enquiry.phone], ['Interested in', enquiry.interest], ['Quantity', enquiry.quantity], ['Message', enquiry.message], ['Page', enquiry.page]]
     .filter(([, v]) => v)
     .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#777">${k}</td><td>${esc(v)}</td></tr>`).join('');
-  const html = `<h3>New website enquiry</h3><table>${rows}</table><p style="color:#777">Sent from the snera.in ${enquiry.email ? 'contact form' : 'website chat'}.</p>`;
+  const html = `<h3>New website enquiry</h3><table>${rows}</table><p style="color:#777">Sent from the snera.in ${enquiry.page === '/checkout' ? 'WhatsApp checkout enquiry' : enquiry.email ? 'contact form' : 'website chat'}.</p>`;
   const subject = `New website enquiry — ${enquiry.name || String(enquiry.message ?? '').slice(0, 40)}`;
 
   if (process.env.BREVO_API_KEY) {
@@ -391,6 +443,7 @@ async function sendEnquiryNotification(enquiry) {
 }
 
 module.exports = {
+  sendCheckoutReminder,
   sendEnquiryNotification,
   sendOrderConfirmation,
   sendShippingNotification,
