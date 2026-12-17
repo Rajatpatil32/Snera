@@ -13,7 +13,7 @@ This module must use the same existing SNERA MongoDB URI and Razorpay merchant a
 ## Deployment sequence
 
 1. Review and merge the SNERA PR. Deploy the existing storefront and backend changes using the established SNERA release/rebuild process, including the digital-product guard and product detail link. Do not expose the product yet.
-2. On the VPS, from the merged repository root:
+2. On the VPS, set INVITES_EXPECTED_DB_NAME in /etc/snera-invitations.env using the exact database name already used by SNERA. A first install with no settings file creates a disabled configuration and exits before switching services. Run the installer from the merged repository root after configuration.
 
     sudo bash invitations/deploy/install.sh
 

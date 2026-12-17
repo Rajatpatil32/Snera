@@ -24,6 +24,7 @@ if [[ ! -f /etc/snera-invitations.env ]]; then
  install -m 0600 /dev/null /etc/snera-invitations.env
  cat > /etc/snera-invitations.env <<'CONF'
 INVITES_CHECKOUT_ENABLED=false
+INVITES_EXPECTED_DB_NAME=
 INVITES_PUBLIC_ORIGIN=https://snera.in
 INVITES_BASE_PATH=/invitations/
 INVITES_PORT=5201
@@ -32,13 +33,19 @@ INVITES_DATA_DIR=/var/lib/snera-invitations
 CONF
 fi
 chmod 600 /etc/snera-invitations.env
+if ! grep -Eq '^INVITES_EXPECTED_DB_NAME=[[:alnum:]_-][[:alnum:]_.-]*$' /etc/snera-invitations.env; then
+ echo 'Set INVITES_EXPECTED_DB_NAME in /etc/snera-invitations.env to the existing SNERA database name and rerun. No services changed.'
+ exit 1
+fi
+cp -a "$SRC/deploy" "$STAGE/deploy"
+
 for unit in snera-invitations-api snera-invitations-worker; do
  if systemctl is-active --quiet "$unit"; then systemctl stop "$unit"; fi
 done
 BACKUP="/var/www/snera/.invites-backup-$(date +%s)"
 mv "$DEST" "$BACKUP"; mv "$STAGE" "$DEST"; chown -R snera:snera "$DEST"
 for unit in snera-invitations-api snera-invitations-worker; do
- sed "s|__NODE__|$NODE|g" "$SRC/deploy/$unit.service" > "/etc/systemd/system/$unit.service"
+ sed "s|__NODE__|$NODE|g" "$DEST/deploy/$unit.service" > "/etc/systemd/system/$unit.service"
 done
 systemctl daemon-reload
 if ! systemctl enable --now snera-invitations-api.service snera-invitations-worker.service; then

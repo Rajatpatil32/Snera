@@ -24,18 +24,70 @@ async function pngScene(w,h,t,p,i,dst){const art=artNames.has(t.art)?t.art:'roya
  if(i===0&&p.photo){try{const media=decodeData(p.photo,'image');const n=Math.floor(Math.min(w,h)*.23);const round=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="'+n+'" height="'+n+'"><circle cx="'+n/2+'" cy="'+n/2+'" r="'+n/2+'" fill="white"/></svg>');const photo=await sharp(media.bytes,{limitInputPixels:20_000_000,failOn:'error'}).rotate().resize(n,n,{fit:'cover'}).composite([{input:round,blend:'dest-in'}]).png().toBuffer();overlays.push({input:photo,left:Math.round((w-n)/2),top:Math.round(h*.13)});ps=n}catch{throw Error('Invalid uploaded photo; please update the project')}}
  overlays.unshift({input:svgScene(w,h,t,p,i,ps),left:0,top:0});await bg.composite(overlays).png().toFile(dst)}
 const melodies={grace:[60,64,67,72,69,67,64,62,60,64,67,72,74,72,69,67],festive:[60,64,67,64,69,67,72,69,67,64,62,65,69,65,67,72],dream:[72,76,79,84,81,79,76,74,72,79,76,84,81,76,79,72]};
-function wav(style){const rate=44100,seconds=12,count=rate*seconds,b=Buffer.alloc(44+count*2);b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(count*2,40);const notes=melodies[style]||melodies.grace;for(let i=0;i<count;i++){const t=i/rate,n=Math.floor(t/.68),dt=t-n*.68,f=440*2**((notes[n%notes.length]-69)/12);const env=Math.min(1,dt/.035)*Math.exp(-4.5*dt)*Math.min(1,(12-t)/.25);const sample=style==='festive'?Math.sin(2*Math.PI*f*t)+.2*Math.sin(4*Math.PI*f*t):Math.sin(2*Math.PI*f*t);b.writeInt16LE(Math.round(sample*env*4600),44+2*i)}return b}
+function wav(style,seconds=12){const rate=44100,count=rate*seconds,b=Buffer.alloc(44+count*2);b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(count*2,40);const notes=melodies[style]||melodies.grace;for(let i=0;i<count;i++){const t=i/rate,n=Math.floor(t/.68),dt=t-n*.68,f=440*2**((notes[n%notes.length]-69)/12);const env=Math.min(1,dt/.035)*Math.exp(-4.5*dt)*Math.min(1,(seconds-t)/.25);const sample=style==='festive'?Math.sin(2*Math.PI*f*t)+.2*Math.sin(4*Math.PI*f*t):Math.sin(2*Math.PI*f*t);b.writeInt16LE(Math.round(sample*env*4600),44+2*i)}return b}
 function run(bin,args,timeout){return new Promise((resolve,reject)=>{const child=spawn(bin,args,{stdio:['ignore','ignore','pipe'],shell:false});let out='';child.stderr.on('data',b=>{out=(out+b.toString()).slice(-3000)});let done=false;const timer=setTimeout(()=>{child.kill('SIGKILL');if(!done){done=true;reject(Error('Video rendering timed out'))}},timeout);child.on('error',e=>{clearTimeout(timer);if(!done){done=true;reject(e)}});child.on('exit',(code)=>{clearTimeout(timer);if(!done){done=true;if(code===0)resolve();else reject(Error('FFmpeg render failed: '+out.slice(-300)))}})})}
+const {grand,scenePlan,separateVenue}=require('./scenes');
+const assets=path.resolve(__dirname,'../public/assets');
+async function illustratedFrame(w,h,t,p,i,{book,column,row,bg,e,last},dst){
+ if(bg!=='court'&&!artNames.has(bg))throw Error('Invalid background');
+ const words=dict[p.language]||dict.English;
+ const wide=w>h,S=Math.min(w,h),cx=Math.round(w*(wide?.265:.5)),cy=Math.round(h*(wide?.48:.254));
+ const dark=['royal','emerald','nikah','punjabi'].includes(bg);
+ const ink=dark?'#fff1cf':'#65243a',paper=dark?'#200e1d':'#fff1d9';
+ const lines=i===0?[words[0],p.names,p.headline]:i===1?[p.hosts,p.message]:e?['✦ '+String(i-1).padStart(2,'0')+' ✦',e.title,e.when,e.where]:i===last?[words[3],p.names,p.rsvp||p.hosts]:separateVenue(t)&&i===last-1?[words[2],p.venue,timeLabel(p.time)]:[words[1],dateLabel(p.date),timeLabel(p.time),separateVenue(t)?p.headline:p.venue];
+ const layers=[],maxWidth=Math.min(S*.62,w*(wide?.38:.64));
+ const photo=i===1&&p.photo,diameter=photo?Math.round(S*.14):0;
+ const text=[];
+ for(const [j,value] of lines.entries()){
+  if(!value)continue;
+  const size=Math.min(S*(j===1&&i!==1?.083:.043),h*.072);
+  for(const line of segments(value,Math.floor(maxWidth/(size*.62)),4)){
+   const px=Math.min(size,maxWidth/(Array.from(line).length*.63));
+   text.push({line,px,color:j===1&&p.color!==t.txt?safeColor(p.color,ink):ink});
+  }
+ }
+ const total=text.reduce((a,v)=>a+v.px*1.34,0);
+ const fit=Math.min(1,(h*(wide?.5:.31)-diameter)/Math.max(total,1));
+ let y=cy-(total*fit+diameter)/2;
+ const photoY=y;
+ y+=diameter;
+ const content=text.map(({line,px,color})=>{
+  const size=px*fit;
+  y+=size*1.34;
+  return '<text x="'+cx+'" y="'+(y-size*.25)+'" fill="'+color+'" font-family="Noto Serif, serif" font-size="'+size+'" text-anchor="middle">'+xml(line)+'</text>';
+ }).join('');
+ layers.push({input:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><defs><radialGradient id="panel"><stop stop-color="'+paper+'" stop-opacity=".97"/><stop offset=".68" stop-color="'+paper+'" stop-opacity=".82"/><stop offset="1" stop-color="'+paper+'" stop-opacity="0"/></radialGradient></defs><ellipse cx="'+cx+'" cy="'+cy+'" rx="'+w*(wide?.29:.55)+'" ry="'+h*(wide?.45:.26)+'" fill="url(#panel)"/>'+content+'</svg>')});
+ if(photo){
+  const media=decodeData(photo,'image');
+  const mask=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="'+diameter+'" height="'+diameter+'"><circle cx="50%" cy="50%" r="49%" fill="white"/></svg>');
+  const input=await sharp(media.bytes,{limitInputPixels:20000000,failOn:'error'}).rotate().resize(diameter,diameter).composite([{input:mask,blend:'dest-in'}]).png().toBuffer();
+  layers.push({input,left:Math.round(cx-diameter/2),top:Math.round(photoY)});
+ }
+ const size=Math.floor(Math.min(w*(wide?.43:.94),h*(wide?.77:.53)));
+ const input=await sharp(path.join(assets,'pose'+book+'.webp')).extract({left:362*column+1,top:362*row+1,width:360,height:360}).resize(size,size).png().toBuffer();
+ layers.push({input,left:Math.round(w*(wide?.736:.5)-size/2),top:Math.floor(h*(wide?.91:.966))-size});
+ await sharp(path.join(assets,bg+'.webp')).resize(w,h,{fit:'fill'}).composite(layers).png().toFile(dst);
+}
 async function renderOrder(order,config){
  const data=order.snapshot?.data,t=order.snapshot?.template;if(!data||!t)throw Error('Missing render snapshot');
  const [w,h]=dim(data.format),dir=await fs.mkdtemp(path.join(os.tmpdir(),'snera-invite-')),targetDir=path.join(config.dataDir,'renders');
  await fs.mkdir(targetDir,{recursive:true,mode:0o700});const dest=path.join(targetDir,order._id+'.mp4'),partial=path.join(targetDir,order._id+'.'+process.pid+'.'+require('node:crypto').randomUUID()+'.tmp.mp4');
- try{for(let i=0;i<4;i++)await pngScene(w,h,t,data,i,path.join(dir,'scene'+i+'.png'));
- let audio=null,audioFormat='wav';if(data.music==='upload'&&data.musicData){const m=decodeData(data.musicData,'audio');audio=path.join(dir,'uploaded-audio');audioFormat=m.format;await fs.writeFile(audio,m.bytes,{mode:0o600})}else if(data.music!=='none'){audio=path.join(dir,'music.wav');await fs.writeFile(audio,wav(data.music))}
- const inputs=[];for(let i=0;i<4;i++)inputs.push('-i',path.join(dir,'scene'+i+'.png'));if(audio)inputs.push('-protocol_whitelist','file,pipe','-f',audioFormat,'-stream_loop','-1','-i',audio);
- const filter=Array.from({length:4},(_,i)=>'['+i+':v]scale='+w*2+':'+h*2+',zoompan=z=1+0.0005*on:x=iw/2-iw/zoom/2:y=ih/2-ih/zoom/2:d=90:s='+w+'x'+h+':fps=30,setsar=1,fade=t=in:st=0:d=0.25,fade=t=out:st=2.8:d=0.2[v'+i+']').join(';')+';[v0][v1][v2][v3]concat=n=4:v=1:a=0[v]';
- const args=['-hide_banner','-loglevel','error','-nostdin','-y','-filter_complex_threads','1',...inputs,'-filter_complex',filter,'-map','[v]',...(audio?['-map','4:a:0','-c:a','aac','-b:a','128k']:['-an']),'-t','12','-c:v','libx264','-preset','fast','-crf','22','-pix_fmt','yuv420p','-threads','2','-movflags','+faststart',partial];
- await run(config.ffmpeg,args,config.renderTimeout);const info=await fs.stat(partial);if(info.size<10000)throw Error('Rendered file is empty');await fs.chmod(partial,0o600);await fs.rename(partial,dest);return {bytes:info.size,width:w,height:h,duration:12}
+ try{
+ const plan=grand(t)?scenePlan(t,data):null;
+ const count=plan?plan.length:4,seconds=plan?6:3,duration=count*seconds;
+ for(let i=0;i<count;i++){
+  const dst=path.join(dir,'scene'+i+'.png');
+  if(plan)await illustratedFrame(w,h,t,data,i,plan[i],dst);
+  else await pngScene(w,h,t,data,i,dst);
+ }
+ let audio=null,audioFormat='wav';if(data.music==='upload'&&data.musicData){const m=decodeData(data.musicData,'audio');audio=path.join(dir,'uploaded-audio');audioFormat=m.format;await fs.writeFile(audio,m.bytes,{mode:0o600})}else if(data.music!=='none'){audio=path.join(dir,'music.wav');await fs.writeFile(audio,wav(data.music,duration))}
+ const inputs=[];for(let i=0;i<count;i++)inputs.push('-i',path.join(dir,'scene'+i+'.png'));if(audio)inputs.push('-protocol_whitelist','file,pipe','-f',audioFormat,'-stream_loop','-1','-i',audio);
+ const tracks=Array.from({length:count},(_,i)=>'[v'+i+']').join('');
+ const filter=Array.from({length:count},(_,i)=>
+  '['+i+':v]scale='+w*2+':'+h*2+',zoompan=z=1+0.00012*on:x=iw/2-iw/zoom/2:y=ih/2-ih/zoom/2:d='+seconds*30+':s='+w+'x'+h+':fps=30,setsar=1,fade=t=in:st=0:d=0.65:color=0xf6e9d7,fade=t=out:st='+(seconds-.65)+':d=0.65:color=0xf6e9d7[v'+i+']'
+ ).join(';')+';'+tracks+'concat=n='+count+':v=1:a=0[v]';
+ const args=['-hide_banner','-loglevel','error','-nostdin','-y','-filter_complex_threads','1',...inputs,'-filter_complex',filter,'-map','[v]',...(audio?['-map',count+':a:0','-c:a','aac','-b:a','128k']:['-an']),'-t',String(duration),'-c:v','libx264','-preset','veryfast','-crf','22','-pix_fmt','yuv420p','-threads','2','-movflags','+faststart',partial];
+ await run(config.ffmpeg,args,config.renderTimeout);const info=await fs.stat(partial);if(info.size<10000)throw Error('Rendered file is empty');await fs.chmod(partial,0o600);await fs.rename(partial,dest);return {bytes:info.size,width:w,height:h,duration}
  }finally{await fs.rm(dir,{recursive:true,force:true});await fs.rm(partial,{force:true})}
 }
-module.exports={renderOrder,svgScene,wav,dim,segments};
+module.exports={illustratedFrame,renderOrder,svgScene,wav,dim,segments};

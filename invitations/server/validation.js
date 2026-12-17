@@ -42,8 +42,9 @@ function project(input,template){
  return out;
 }
 function template(input,current={}){
- const v={...current,...input};const out={id:reqId(v.id),name:safeText(v.name,100),category:safeText(v.category,100),style:safeText(v.style,60),language:languages.has(v.language)?v.language:'English',names:safeText(v.names,75),art:artNames.has(v.art)?v.art:'royal',bg:/^#[0-9a-f]{6}$/i.test(v.bg)?v.bg:'#672936',txt:/^#[0-9a-f]{6}$/i.test(v.txt)?v.txt:'#fff3d5',duration:12,active:v.active!==false};
+ const v={...current,...input};const out={id:reqId(v.id),name:safeText(v.name,100),category:safeText(v.category,100),style:safeText(v.style,60),language:languages.has(v.language)?v.language:'English',names:safeText(v.names,75),art:artNames.has(v.art)?v.art:'royal',bg:/^#[0-9a-f]{6}$/i.test(v.bg)?v.bg:'#672936',txt:/^#[0-9a-f]{6}$/i.test(v.txt)?v.txt:'#fff3d5',duration:undefined,active:v.active!==false};
  if(!out.name||!out.category||!out.names)throw error(400,'Template name, category and sample title are required');
+ out.duration=require('./scenes').duration(out);
  if(v.pricePaise!==undefined&&v.pricePaise!==null){if(!Number.isSafeInteger(v.pricePaise)||v.pricePaise<100||v.pricePaise>1e7)throw error(400,'Invalid price');out.pricePaise=v.pricePaise}return out;
 }
 const digest=v=>crypto.createHash('sha256').update(v).digest('hex');

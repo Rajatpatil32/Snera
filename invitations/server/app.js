@@ -3,7 +3,7 @@ const express=require('express');const path=require('node:path');const fs=requir
 const {collection:c}=require('./db');const v=require('./validation');const auth=require('./auth');const o=require('./orders');const {gateway:makeGateway}=require('./payment');
 const catalog=require('./catalog.json');
 const now=()=>new Date(), uuid=()=>crypto.randomUUID(), wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
-const safeTemplate=t=>({id:t.id,name:t.name,category:t.category,art:t.art,style:t.style,language:t.language,names:t.names,bg:t.bg,txt:t.txt,duration:12,pricePaise:t.pricePaise,active:t.active});
+const safeTemplate=t=>({id:t.id,name:t.name,category:t.category,art:t.art,style:t.style,language:t.language,names:t.names,bg:t.bg,txt:t.txt,duration:require('./scenes').duration(t),pricePaise:t.pricePaise,active:t.active});
 const projectView=p=>({id:p._id,templateId:p.templateId,...p.data,updated:+p.updatedAt});
 function rateLimit(max,period=60000){const m=new Map();let lastSweep=0;return (req,res,next)=>{const t=Date.now();if(t-lastSweep>period){for(const [key,x] of m)if(x.until<t)m.delete(key);lastSweep=t}const key=req.ip;let x=m.get(key);if(!x||x.until<t){x={n:0,until:t+period};m.set(key,x)}if(++x.n>max)return next(v.error(429,'Too many requests. Try again shortly.'));next()}}
 function createApp(db,config,gateway=makeGateway(config)){

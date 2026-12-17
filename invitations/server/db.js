@@ -5,10 +5,11 @@ const catalog=require('./catalog.json');
 const prefix='invitation_';
 function collection(db,name){return db.collection(prefix+name)}
 async function connect(){
+ if(!config.expectedDb?.trim())throw Error('Set INVITES_EXPECTED_DB_NAME to the existing SNERA database name');
  if(!config.mongoUri)throw Error('MONGODB_URI must reference the existing SNERA database');
  await mongoose.connect(config.mongoUri,{autoIndex:false,autoCreate:false,serverSelectionTimeoutMS:12000,maxPoolSize:15});
  const db=mongoose.connection.db;
- if(config.expectedDb&&db.databaseName!==config.expectedDb){await mongoose.disconnect();throw Error('Configured MongoDB database does not match INVITES_EXPECTED_DB_NAME')}
+ if(db.databaseName!==config.expectedDb){await mongoose.disconnect();throw Error('Configured MongoDB database does not match INVITES_EXPECTED_DB_NAME')}
  return db;
 }
 async function initialize(db){
