@@ -45,6 +45,9 @@ app.use(cors({
 const growth = require('./services/growth/access');
 if (growth.enabled()) {
   const limit = require('./middleware/requestLimit');
+  app.post('/api/growth/research-import',limit({limit:8}),
+    express.raw({type:'application/json',limit:'96kb',inflate:false}),
+    require('./services/growth/researchImport').handler);
   app.post('/api/growth/razorpay', limit({ limit: 180 }),
     express.raw({ type: 'application/json', limit: '128kb', inflate: false }),
     require('./services/growth/payments').webhook);

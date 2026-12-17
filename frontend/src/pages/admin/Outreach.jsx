@@ -24,7 +24,7 @@ function Editor({r,products,run,busy}){
  const clear=()=>{open('');allow(false)};
  if(blocked(r)) return <p>Contact blocked. No outreach or reminders.</p>;
  return <>
- <p>{r.phone} {r.email} · {r.proposal?<a href={r.source} target="_blank" rel="noreferrer">Check listing ↗</a>:r.source}</p>
+ <p>{r.phone} {r.email} · {r.proposal?<a href={r.source} target="_blank" rel="noreferrer">View source ↗</a>:r.source}</p>
  <p>{r.segment? r.segment+" · ":""}{r.interest}</p>{r.latest&&<p>Latest enquiry · {r.latest}</p>}
  <form className="gr-row" onSubmit={e=>{e.preventDefault();run(r,Object.fromEntries(new FormData(e.currentTarget)))}}>
  <label>Stage<select name="stage" defaultValue={r.stage}>{['New','Contacted','Interested','Quoted','Closed','Do not contact'].map(x=><option key={x}>{x}</option>)}</select></label>
@@ -39,12 +39,14 @@ function Editor({r,products,run,busy}){
  <div className="gr-buttons">{picks.map(p=><button disabled={busy} key={p.slug} onClick={()=>{clear();write(draftFor(p))}}>{p.name} · ₹{p.price}</button>)}
  <button disabled={busy} onClick={()=>{clear();write(draftFor(null))}}>General introduction</button></div>
  <textarea disabled={busy} aria-label="Message draft" rows={6} value={draft} maxLength={1200} onChange={e=>{clear();write(e.target.value)}}/>
+ {r.callOnly?<p>Phone only · Review the draft as a call script. Verify permission before calling.</p>:<>
  <div className="gr-row"><select disabled={busy} aria-label="Channel" value={channel} onChange={e=>{clear();choose(e.target.value)}}>
  {r.email&&<option value="email">Email</option>}{r.phone&&<option value="phone">WhatsApp</option>}</select>
  <label><input type="checkbox" disabled={busy} checked={permission} onChange={e=>{open('');allow(e.target.checked)}}/> I have permission to contact this recipient on this channel.</label>
  <button disabled={busy||!permission||!draft.trim()} onClick={()=>run(r,{action:'approve',permission,channel,draft},open)}>Approve draft</button>
  {link&&<a href={link} target="_blank" rel="noreferrer">Open {channel==='email'?'email':'WhatsApp'} draft ↗</a>}</div>
  <small>Send manually in your app, then save the stage as Contacted. Approval alone sends nothing.</small>
+ </>}
  </>;
 }
 export default function Outreach(){
@@ -91,7 +93,7 @@ export default function Outreach(){
  const pending=r=>r.proposal&&!r.approvedAt&&r.stage==='New';
  const visible=rows.filter(r=>(!segment||r.segment===segment)&&(!review||pending(r)||focus===r._id)&&(!only||due(r))&&[r.name,r.phone,r.email,r.stage,r.interest,r.segment].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(!!due(b))-Number(!!due(a)));
  const stats=new Map();
- rows.forEach(r=>{const source=r.proposal?"Directory":r.source.startsWith('http')?'Public research':r.source;const x=stats.get(source)||{count:0,paid:0};x.count++;if(r.net)x.paid++;stats.set(source,x)});
+ rows.forEach(r=>{const source=r.category==="research"?"ChatGPT research":r.proposal?"Directory":r.source.startsWith('http')?'Public research':r.source;const x=stats.get(source)||{count:0,paid:0};x.count++;if(r.net)x.paid++;stats.set(source,x)});
  return <section className="gr-box outreach">
  <h2>Customer outreach</h2>
  <p>{rows.length} contacts · {rows.filter(due).length} due · {rows.filter(r=>r.net).length} verified linked orders · {money(rows.reduce((s,r)=>s+r.net,0))} net</p>
@@ -126,7 +128,7 @@ export default function Outreach(){
  <button aria-pressed={only} onClick={()=>filter(!only)}>Due today or earlier</button><button disabled={busy} onClick={()=>{select('');load()}}>Refresh</button></div>
  {error&&<p role="alert">{error}</p>}
  {!busy&&!visible.length&&<p>No matching contacts. New website enquiries with a phone number appear here.</p>}
- {visible.map(r=><article key={r._id}><button aria-expanded={focus===r._id} onClick={()=>select(focus===r._id?'':r._id)}>{r.name} · {r.city?r.city+' · ':''}{pending(r)?'Review draft':r.stage} {r.segment&&' · '+r.segment} {r.due&&' · '+r.due} {r.net?money(r.net):''}</button>
+ {visible.map(r=><article key={r._id}><button aria-expanded={focus===r._id} onClick={()=>select(focus===r._id?'':r._id)}>{r.name} · {r.category==="research"?"ChatGPT · ":""}{r.city?r.city+' · ':''}{pending(r)?'Review draft':r.stage} {r.segment&&' · '+r.segment} {r.due&&' · '+r.due} {r.net?money(r.net):''}</button>
  {focus===r._id&&<Editor r={r} products={products} run={run} busy={busy}/>}</article>)}
  </section>
 }

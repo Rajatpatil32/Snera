@@ -8,7 +8,7 @@ const leads = db.connection.collection('growthleads');
 const clean = (s,n=100) => typeof s==='string' ? s.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n) : '';
 let indexes;
 function ready(){
-  return indexes ||= Promise.all(['phone','email','orderNumber'].map(k =>
+  return indexes ||= Promise.all(['phone','email','orderNumber','businessKey'].map(k =>
     leads.createIndex({[k]:1},{unique:true,sparse:true})
   )).catch(e=>{indexes=null;throw e});
 }
@@ -16,11 +16,12 @@ async function add(body, inbound=false, discovered=false){
   const phone=clean(body.phone).replace(/[ +()-]/g,'').replace(/^91(?=\d{10}$)/,'');
   const email=clean(body.email,180).toLowerCase();
   const name=clean(body.name) || (inbound?'Website enquiry':'');
-  if(!name || (!phone&&!email) || (phone&&!/^[6-9]\d{9}$/.test(phone)) ||
+  if(!name || (!phone&&!email) || (phone&&!(discovered&&body.callOnly&&/^\d{10}$/.test(phone))&&!/^[6-9]\d{9}$/.test(phone)) ||
      (email&&!/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/.test(email))) throw problem(400,'Enter a name and valid Indian phone or email.');
   const interest=clean(body.interest,300);
   const row={name,interest,...(discovered?{segment:body.segment,productSlug:body.productSlug,category:body.category,city:body.city,proposal:body.proposal}:{}),source:inbound?'Website':clean(body.source,200)||'Manual',stage:'New',version:0,updated:new Date(),
     ...(phone?{phone}:{}),...(email?{email}:{})};
+  if(discovered&&body.importBatch)Object.assign(row,{businessKey:body.businessKey,importBatch:body.importBatch,callOnly:body.callOnly});
   await ready();
   try {await leads.insertOne(row)}
   catch(e){
@@ -51,6 +52,7 @@ async function change(id,b,actor){
   const set={updated:new Date(),actor};
   if(b.action==='approve'){
     const current=await leads.findOne(filter);
+    if(current?.callOnly&&b.channel==="phone")throw problem(400,"Phone-only contact.");
     if(current?.productSlug && !(await catalogue()).some(p=>p.slug===current.productSlug)) throw problem(409,'This product is no longer available.');
     const draft=typeof b.draft==='string'?b.draft.trim():'';
     if(!draft||draft.length>1200||!['email','phone'].includes(b.channel)||b.permission!==true) throw problem(400,'Review contact permission and message.');

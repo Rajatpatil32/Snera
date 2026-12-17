@@ -1,0 +1,30 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const deps=require('node:module').createRequire(require.resolve('../backend/package.json'));
+const db=deps('mongoose');
+const crm=deps('./services/growth/outreach');
+const {ingest,fingerprint}=deps('./services/growth/researchImport');
+const row={name:'Sample',contact:'a@example.org',source:'https://example.org/about',interest:'shirts',proposal:'Hi team',approvedAt:new Date(),stage:'Contacted'};
+const encode=(leads,time=Date.now())=>Buffer.from(JSON.stringify({nonce:'a'.repeat(64),created:time,leads}));
+test('reject forged, changed or expired import before database writes',async()=>{
+ const data=encode([row]);
+ const ok=d=>d===fingerprint(data);
+ await assert.rejects(ingest(Buffer.concat([data,Buffer.from(' ')]),ok),{status:403});
+ await assert.rejects(ingest(encode([row],0),ok),{status:400});
+ await assert.rejects(ingest(encode([row]),()=>false),{status:403});
+});
+test('only new unapproved drafts, no blocked contacts or repeat imports',{skip:process.env.SNERA_LOCAL_MONGO_TESTS!=='true'},async t=>{
+ await db.connect('mongodb://127.0.0.1:28947/fixture_research');
+ t.after(()=>db.disconnect());
+ await crm.add({name:'Skipped',email:'blocked@example.org'});
+ const blocked=(await crm.list()).rows[0];
+ await crm.change(String(blocked._id),{version:0,stage:'Do not contact'},'test');
+ const data=encode([row,{...row,name:'Skipped, Pune',contact:'new@example.org'},{...row,name:'Other',contact:'blocked@example.org'},{...row,name:'Landline',contact:'08012345678'}]);
+ const check=d=>d===fingerprint(data);
+ for(let i=0;i<2;i++)assert.deepEqual(await ingest(data,check),{received:4,saved:2,skipped:2});
+ const {rows}=await crm.list();
+ assert.equal(rows.length,3);
+ assert.equal(rows.filter(r=>r.stage==='New'&&!r.approvedAt&&r.proposal).length,2);
+ assert.ok(rows.find(r=>r.callOnly));
+ assert.ok(rows.find(r=>r.stage==='Do not contact'));
+});
