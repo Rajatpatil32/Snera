@@ -134,7 +134,20 @@ test('storefront enquiry reaches a registered admin and records push acknowledge
   assert.equal(push.mock.callCount(), 2);
   assertPrivate(JSON.parse(push.mock.calls[1].arguments[1]));
 
-  const enquiry = { source:'checkout', email:'sample@example.invalid', checkoutReminder:true, name:'Test person', phone:'9876543210', page:'/checkout', interest:'WhatsApp cart enquiry',
+  const followUp = t.mock.method(deps('./services/email'), 'sendCheckoutReminder', async () => true);
+  const products = deps('./models/Product').collection;
+  const frame = new db.Types.ObjectId(), mug = new db.Types.ObjectId(), retired = new db.Types.ObjectId();
+  await products.insertMany([
+    { _id:frame, isActive:true, name:'Car frame', slug:'older-frame', images:['cover.jpg'],
+      colorGroups:[{name:'Blue',images:['blue.webp']},{name:'Red',images:['red.webp']}] },
+    { _id:mug, isActive:true, name:'Mug', slug:'photo-mug', images:['https://untrusted.invalid/a.png'] },
+    { _id:retired, isActive:true, name:'Retired', slug:'last-edition' },
+  ]);
+  const cartItems = JSON.stringify([
+    {productId:frame, qty:2, colour:'Red', name:'Fake', image:'https://untrusted.invalid/pixel', customisation:'private'},
+    {productId:retired, qty:1}, {productId:mug, qty:1}, {productId:{$ne:null}, qty:1},
+  ]);
+  const enquiry = { source:'checkout', email:'sample@example.invalid', checkoutReminder:true, name:'Test person', phone:'9876543210', page:'/checkout', interest:'WhatsApp cart enquiry', cartItems,
     message:'Is a custom frame available?', website:'' };
   const chat = await fetch(origin + '/api/enquiries', {method:'POST', headers:{ Origin:'https://snera.in' }, body:new URLSearchParams(enquiry)});
   assert.equal(chat.status, 200);
@@ -145,6 +158,10 @@ test('storefront enquiry reaches a registered admin and records push acknowledge
   assert.equal(job.email, enquiry.email);
   assert.equal(+job.due - +job.started, 1800000);
   assert.equal(job.kind, 'whatsapp');
+  assert.equal(job.name, enquiry.name);
+  assert.equal(job.items.length, 3);
+  assert.deepEqual(job.items[0], {productId:String(frame),qty:2,colour:'Red'});
+  assert.equal(email.mock.calls.at(-1).arguments[0].cartItems, undefined);
   assert.equal(email.mock.calls.at(-1).arguments[0].interest, enquiry.interest);
   const alertsAfterChat = await history();
   assert.deepEqual(alertsAfterChat.map(row => row.topic), ['enquiry','enquiry','enquiry']);
@@ -154,4 +171,20 @@ test('storefront enquiry reaches a registered admin and records push acknowledge
   assert.equal(push.mock.callCount(), 3);
   assert.equal(JSON.parse(push.mock.calls[2].arguments[1]).topic, 'enquiry');
   assert.equal(push.mock.calls[2].arguments[1].includes(enquiry.phone), false);
+  await products.updateOne({_id:frame},{$set:{slug:'new-frame'}});
+  await products.updateOne({_id:retired},{$set:{isActive:false}});
+  const jobs = db.connection.collection('checkoutreminders');
+  await jobs.updateOne({_id:job._id}, {$set:{due:new Date(0)}});
+  await deps('./services/checkoutReminders').drain();
+  assert.equal(followUp.mock.callCount(), 1);
+  assert.deepEqual(followUp.mock.calls[0].arguments[0], {
+    email:enquiry.email, name:enquiry.name, kind:'whatsapp', products:[
+      {name:'Car frame',qty:2,image:'https://cdn.snera.in/images/red.webp',url:'https://snera.in/product/new-frame'},
+      {name:'Mug',qty:1,image:null,url:'https://snera.in/product/photo-mug'},
+    ],
+  });
+  const sent = await jobs.findOne({_id:job._id});
+  assert.equal(sent.state,'sent');
+  for (const field of ['name','items','email','phone','tokenHash']) assert.equal(sent[field],undefined);
+  assert.equal(await db.connection.collection('orders').countDocuments(), 0);
 });

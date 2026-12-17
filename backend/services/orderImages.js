@@ -125,4 +125,4 @@ async function enrichOrderImages(orders, { includeFallbacks = false } = {}) {
   return orders;
 }
 
-module.exports = { enrichOrderImages, orderImageFor };
+module.exports = { enrichOrderImages, orderImageFor, safeImage, IMAGE_FIELDS };

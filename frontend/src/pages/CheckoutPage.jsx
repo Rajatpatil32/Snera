@@ -13,6 +13,17 @@ import { growthOrderFields, storefrontConfig, trackGrowth, useGrowthExposure } f
 const FREE_THRESHOLD = 999;
 const SHIPPING_FEE   = 99;
 
+// The server resolves product names, links and images from the catalogue.
+// Keep the form small enough for a keepalive request when switching to WhatsApp.
+function reminderCart(items) {
+  const refs = items.slice(0, 50).map(({ id, qty, size, colour }) => ({
+    productId: id, qty, size, colour,
+  }));
+  const json = JSON.stringify(refs);
+  return new URLSearchParams({ cartItems: json }).toString().length <= 24000
+    ? json : JSON.stringify(refs.map(({ productId, qty }) => ({ productId, qty })));
+}
+
 // ─── Razorpay script loader ───────────────────────────────────────────────────
 let razorpayLoading;
 function loadRazorpay() {
@@ -464,6 +475,7 @@ export default function CheckoutPage() {
     const details = {
       name: form.name.trim(), phone: form.phone.trim(), page: '/checkout',
       source:'checkout', email:form.email.trim(), checkoutReminder:reminder,
+      ...(reminder ? { cartItems: reminderCart(items) } : {}),
       interest: 'WhatsApp cart enquiry', message,
     };
     setShowWaConfirm(false);

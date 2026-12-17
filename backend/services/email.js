@@ -4,6 +4,8 @@
  * Configure via .env
  */
 
+const { storeCanonical } = require('./productUrls');
+
 let brevo;
 function getBrevo() {
   if (!brevo) {
@@ -363,22 +365,70 @@ function reminderRecipient(email) {
   return true;
 }
 
-async function sendCheckoutReminder({ email, kind } = {}) {
+// Mail clients can turn raw text into links even when the HTML is escaped.
+function reminderName(value) {
+  if (typeof value !== 'string' || /@|:\/\/|\b[\w-]+\.[a-z]{2,}\b/i.test(value)) return '';
+  return value.replace(/\s+/g, ' ').trim();
+}
+
+// Only public catalogue photos. No browser uploads, tracking parameters or arbitrary hosts.
+const REMINDER_IMAGE = /^https:\/\/(?:cdn\.)?snera\.in\/images\/[\w-](?:[\w.()-]|%20|%2[BbCc]){0,249}\.(?:jpe?g|png|webp|gif|avif)$/i;
+
+function reminderProducts(products) {
+  const rows = [], lines = [];
+  for (const item of Array.isArray(products) ? products : []) {
+    const name = reminderName(item?.name);
+    if (!name || !storeCanonical(item.url)) continue;
+    const title = esc(name);
+    const url = esc(item.url);
+    const qty = Number.isSafeInteger(item.qty) && item.qty > 0 ? ` × ${item.qty}` : '';
+    const image = typeof item.image === 'string' && REMINDER_IMAGE.test(item.image) ? item.image : '';
+    lines.push(`${name}${qty}\n${item.url}`);
+    rows.push(`<tr>
+      ${image ? `<td width="76" style="padding:12px 14px 12px 0;vertical-align:middle">
+        <a href="${url}"><img src="${esc(image)}" alt="${title}" width="76" style="display:block;width:76px;height:auto;border:0;border-radius:6px"></a>
+      </td>` : ''}
+      <td${image ? '' : ' colspan="2"'} style="padding:12px 0;vertical-align:middle;overflow-wrap:anywhere;word-break:break-word">
+        <a href="${url}" style="color:#1c1b18;text-decoration:none;line-height:1.4">
+          <strong>${title}</strong>${qty}<br>
+          <span style="display:inline-block;padding-top:5px;color:#24513e;font-size:15px;text-decoration:underline">View product</span>
+        </a>
+      </td>
+    </tr>`);
+  }
+  if (!rows.length) return { html: '', text: '' };
+  return {
+    text: lines.join('\n\n'),
+    html: `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e8e4dc;border-bottom:1px solid #e8e4dc">${rows.join('')}</table>`,
+  };
+}
+
+async function sendCheckoutReminder({ email, kind, name, products } = {}) {
   if (!reminderRecipient(email) || !['whatsapp', 'razorpay'].includes(kind) || !process.env.EMAIL_FROM) {
     throw new Error('Invalid checkout reminder');
   }
   const subject = kind === 'whatsapp' ? 'Your WhatsApp enquiry with SNERA' : 'Need help with your SNERA checkout?';
+  const greeting = `Hi ${reminderName(name) || 'there'},`;
+  const items = reminderProducts(products);
   const introduction = kind === 'whatsapp'
     ? 'Thanks for your enquiry. If you have questions about sizes, pricing or customisation, reply to this email.'
     : 'If you need help with your payment or would like us to check its status, reply to this email.';
   const notice = 'If you’ve already paid or your account was debited, please don’t pay again.';
   const resume = 'To continue, open checkout on the same browser and device you used earlier.';
-  const text = [introduction, notice, resume, CHECKOUT_URL, 'The SNERA team'].join('\n\n');
-  const html = `<div style="max-width:520px;margin:auto;padding:24px;color:#1c1b18;font:16px/1.6 Arial,sans-serif">
-    <div style="font:24px Georgia,serif;letter-spacing:4px">SNERA</div>
-    <p>${introduction}</p><p><strong>${notice}</strong></p><p>${resume}</p>
-    <a style="display:inline-block;background:#1c1b18;color:#fff;padding:12px 20px;text-decoration:none" href="${CHECKOUT_URL}">Return to checkout</a>
-    <p>The SNERA team</p></div>`;
+  const text = [greeting, introduction, items.text, notice, resume, CHECKOUT_URL, 'The SNERA team'].filter(Boolean).join('\n\n');
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1"><title>${subject}</title></head>
+    <body style="margin:0;background:#f8f7f4;color:#1c1b18;font:16px/1.55 Arial,sans-serif">
+    <div style="max-width:520px;margin:auto;background:#fff">
+      <div style="background:#1c1b18;color:#fff;padding:20px;text-align:center;font:24px Georgia,serif;letter-spacing:6px">SNERA</div>
+      <div style="padding:8px 20px 16px;overflow-wrap:anywhere">
+        <p style="font:22px Georgia,serif">${esc(greeting)}</p><p>${introduction}</p>
+        ${items.html}
+        <p><strong>${notice}</strong></p><p>${resume}</p>
+        <a style="display:inline-block;background:#24513e;color:#fff;padding:12px 20px;border-radius:5px;text-decoration:none" href="${CHECKOUT_URL}">Return to checkout</a>
+        <p>The SNERA team</p>
+      </div>
+    </div></body></html>`;
   try {
     // One submission only. A failed response may follow successful delivery.
     if (process.env.BREVO_API_KEY) {

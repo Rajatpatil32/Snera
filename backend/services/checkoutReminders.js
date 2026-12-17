@@ -5,6 +5,7 @@ const Order = require('../models/Order');
 const Receipt = require('../models/GrowthReceipt');
 const mail = require('./email');
 const payments = require('./growth/payments');
+const { enquiryReferences, reminderProducts } = require('./checkoutReminderProducts');
 
 const MINUTE = 60000;
 const IDLE = 30 * MINUTE;
@@ -16,7 +17,7 @@ const validRecipient = email => typeof email === 'string' && email.length <= 254
 const normalEmail = e => typeof e === 'string' ? e.trim().toLowerCase() : '';
 const normalPhone = p => typeof p === 'string' ? p.replace(/\D/g, '').slice(-10) : '';
 const open = { $in: ['waiting', 'pending'] };
-const erase = { email: '', phone: '', tokenHash: '', due: '' };
+const erase = { email: '', phone: '', tokenHash: '', due: '', name: '', items: '' };
 const warn = () => console.warn('Checkout reminder unavailable');
 
 // Only new storefront requests enter the queue. No backfill from customer history.
@@ -36,7 +37,7 @@ async function cancel({ email, phone }) {
   await jobs().updateMany({ $or: conditions, state: open }, { $set: { state:'cancelled' }, $unset: erase });
 }
 
-async function schedule({ kind, customer, requested, order, started = new Date() }) {
+async function schedule({ kind, customer, requested, order, cartItems, started = new Date() }) {
   const email = normalEmail(customer.email);
   const phone = normalPhone(customer.phone);
   await cancel({ email, phone });
@@ -49,7 +50,10 @@ async function schedule({ kind, customer, requested, order, started = new Date()
   const row = {
     _id: hash(email), kind, email, phone, started, tokenHash: hash(token),
     state: order ? 'waiting' : 'pending', due: new Date(+started + IDLE),
-    expires: new Date(+started + DAY), ...(order ? { orderId: order._id } : {}),
+    expires: new Date(+started + DAY), ...(order ? { orderId: order._id } : {
+      name: typeof customer.name === 'string' ? customer.name.trim().slice(0, 80) : '',
+      items: enquiryReferences(cartItems),
+    }),
   };
   // Unique recipient key also caps repeated attempts to one submission per day.
   try {
@@ -85,7 +89,8 @@ async function orderFor(job) {
   return Order.findOne({ _id:job.orderId, updatedAt:job.orderUpdated, status:'pending',
     'payment.method':'razorpay', 'payment.status':{ $in:['pending','failed'] },
     'payment.razorpayOrderId':job.providerId, 'payment.razorpayPaymentId':{ $in:[null,''] },
-  }).select('orderNumber total customer.email customer.phone status payment').lean();
+  }).select('orderNumber total customer.name customer.email customer.phone status payment ' +
+    'items.productId items.qty items.size items.colour').lean();
 }
 
 // Repeat these checks after the provider read. A payment, order edit, admin response
@@ -116,6 +121,7 @@ async function unchanged(job) {
 async function processDue(job) {
   const identity = { _id:job._id, tokenHash:job.tokenHash, state:'pending', due:job.due };
   const finish = state => jobs().updateOne(identity, { $set:{state}, $unset:erase });
+  let { name, items } = job;
   if (job.kind === 'razorpay') {
     const order = await orderFor(job);
     if (!order || normalEmail(order.customer.email) !== job.email || normalPhone(order.customer.phone) !== job.phone ||
@@ -123,7 +129,10 @@ async function processDue(job) {
       await finish('suppressed');
       return;
     }
+    name = order.customer.name;
+    items = order.items;
   }
+  const products = await reminderProducts(items);
   if (!await unchanged(job)) { await finish('cancelled'); return; }
   const now = new Date();
   if (!enabled() || job.expires <= now || job.due > now) return;
@@ -135,7 +144,7 @@ async function processDue(job) {
   if (!claimed.modifiedCount) return;
   let state = 'uncertain';
   try {
-    if (await mail.sendCheckoutReminder({email:job.email,kind:job.kind})) state = 'sent';
+    if (await mail.sendCheckoutReminder({email:job.email,kind:job.kind,name,products})) state = 'sent';
   } catch { console.warn('Checkout reminder delivery uncertain'); }
   await jobs().updateOne({ _id:job._id, state:'sending', attemptedAt:now }, { $set:{state} });
 }

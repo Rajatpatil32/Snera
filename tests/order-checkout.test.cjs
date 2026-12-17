@@ -25,7 +25,7 @@ function component(file, mocks = {}) {
   return exports;
 }
 
-const item = { key: 'test', id: 'test', name: 'Test', category: '3D Car Frames', price: 500, qty: 2 };
+const item = { key: 'test', id: '1234567890abcdef01234567', name: 'Test', category: '3D Car Frames', price: 500, qty: 2 };
 const growth = { trackGrowth() {}, useGrowthExposure() {}, growthOrderFields: () => ({}) };
 const enquiry = component('utils/enquiry.js', {
   './api': { __esModule:true, default:{ getUri: ({url}) => 'https://api.example.invalid/api'+url } },
@@ -232,6 +232,7 @@ test('WhatsApp enquiry keeps the bag, sends no order or address and handles a bl
   assert.equal(fields.page, '/checkout');
   assert.equal(fields.email, mockFields.email);
   assert.equal(fields.checkoutReminder, 'true');
+  assert.deepEqual(JSON.parse(fields.cartItems), [{productId:item.id, qty:2}]);
   assert.equal(fields.interest, 'WhatsApp cart enquiry');
   assert.equal(fields.payment, undefined);
   assert.equal(fields.address, undefined);
@@ -276,6 +277,7 @@ test('discount chat does not start payment, create an order or clear the bag', a
   assert.equal(sent.length, 1);
   assert.equal(sent[0].url, 'https://api.example.invalid/api/enquiries');
   assert.equal(sent[0].options.body.get('checkoutReminder'), 'false');
+  assert.equal(sent[0].options.body.has('cartItems'), false);
   assert.equal(flow.links.length, 1);
   assert.deepEqual(flow.actions, []);
   assert.deepEqual(flow.calls, []);

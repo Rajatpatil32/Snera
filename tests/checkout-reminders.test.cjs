@@ -6,6 +6,15 @@ const { randomBytes } = require('node:crypto');
 const deps = require('node:module').createRequire(require.resolve('../backend/package.json'));
 const minute = 60000;
 
+test('WhatsApp reminder references are bounded and never trust customer-provided content', () => {
+  const { enquiryReferences } = deps('./services/checkoutReminderProducts');
+  const ref = {productId:'1234567890abcdef01234567', qty:2, size:'12 / Black'};
+  for (const value of [undefined, '{', '{}', [ref], 'x'.repeat(25000)]) assert.deepEqual(enquiryReferences(value),[]);
+  assert.deepEqual(enquiryReferences(JSON.stringify([null, {...ref,qty:0}, {...ref,qty:51}, {...ref,qty:1.5},
+    {...ref, productId:{$gt:0}}, {...ref, colour:[], name:'Unverified', url:'https://fake.invalid', image:'fake.jpg'}])), [ref]);
+  assert.equal(enquiryReferences(JSON.stringify(Array(51).fill(ref))).length,50);
+});
+
 test('only explicit checkout requests from the storefront enable reminders', () => {
   const { requested } = deps('./services/checkoutReminders');
   const request = (origin, checkoutReminder) => requested({ get: () => origin, body: { checkoutReminder } });
@@ -259,7 +268,7 @@ test('HTTP checkout enrols only on a new request, arms after Razorpay creation, 
   };
   const productId = new db.Types.ObjectId();
   await deps('./models/Product').collection.insertOne({
-    _id:productId, name:'Test tee', category:'T-Shirts', isActive:true, sizes:['XL'], price:500, images:['shirt.webp'],
+    _id:productId, name:'Test tee', slug:'test-tee', category:'T-Shirts', isActive:true, sizes:['XL'], price:500, images:['shirt.webp'],
   });
   const customer = {name:'Test buyer',email:'buyer@example.invalid',phone:'9898989898'};
   const payload = {customer, address:{line1:'Test', city:'Indore', state:'MP',pincode:'452001'},
@@ -283,5 +292,9 @@ test('HTTP checkout enrols only on a new request, arms after Razorpay creation, 
   await reminders.drain();
   assert.equal(unpaid.mock.callCount(),1);
   assert.equal(mail.mock.callCount(),1);
-  assert.deepEqual(mail.mock.calls[0].arguments[0],{email:payload.customer.email,kind:'razorpay'});
+  assert.deepEqual(mail.mock.calls[0].arguments[0],{
+    email:payload.customer.email,kind:'razorpay',name:customer.name,products:[
+      {name:'Test tee',qty:1,url:'https://snera.in/product/test-tee',image:'https://cdn.snera.in/images/shirt.webp'},
+    ],
+  });
 });

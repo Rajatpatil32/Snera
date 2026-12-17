@@ -127,6 +127,8 @@ test('WhatsApp reminder uses only Brevo, the customer and the single visible sto
   assert.equal(sent.bcc, undefined);
   assert.match(sent.subject, /WhatsApp enquiry/);
   for (const body of [sent.textContent, sent.htmlContent]) {
+    assert.match(body, /Hi there,/);
+    assert.doesNotMatch(body, /<img|undefined|null|View product/i);
     assert.match(body, /https:\/\/snera\.in\/checkout(?:\s|")/);
     assert.match(body, /already paid/i);
     assert.doesNotMatch(body, /example\.invalid|order confirmed|payment failed/i);
@@ -146,6 +148,57 @@ test('Razorpay reminder via SMTP is a single message with plain text, HTML and v
   assert.match(message.text, /help with your payment/);
   assert.match(message.html, /href="https:\/\/snera\.in\/checkout"/);
   assert.doesNotMatch(message.text, /order confirmed|payment failed/i);
+});
+
+test('both reminders pair each product with its own photo and link, including text-only mail', async t => {
+  const { smtp, brevo } = capture(t);
+  const shirt = {
+    name: 'A & B <tee> "Blue"', qty: 2, image: 'https://cdn.snera.in/images/blue%20tee.webp',
+    url: 'https://snera.in/product/blue-tee',
+  };
+  const mug = { name: 'Photo mug', url: 'https://snera.in/product/photo-mug' };
+  const details = { email: order.customer.email, name: '  R&D  <QA> ', products: [shirt, mug] };
+  await mail.sendCheckoutReminder({ ...details, kind: 'razorpay' });
+  process.env.BREVO_API_KEY = 'dummy';
+  await mail.sendCheckoutReminder({ ...details, kind: 'whatsapp' });
+  assert.equal(smtp.length, 1);
+  assert.equal(brevo.length, 1);
+  for (const { html, text } of [smtp[0].message, { html: brevo[0].htmlContent, text: brevo[0].textContent }]) {
+    assert.match(html, /Hi R&amp;D &lt;QA&gt;,/);
+    assert.match(html, /A &amp; B &lt;tee&gt; &quot;Blue&quot;<\/strong> × 2/);
+    assert.ok(html.includes(`href="${shirt.url}"><img src="${shirt.image}" alt="A &amp; B &lt;tee&gt; &quot;Blue&quot;"`));
+    assert.equal(html.match(/<img /g).length, 1);
+    assert.ok(html.includes(`href="${mug.url}"`));
+    assert.match(html, /Photo mug/);
+    assert.equal(html.match(/View product/g).length, 2);
+    assert.doesNotMatch(html, /<QA>|<tee>|order confirmed|payment failed/i);
+    assert.ok(text.startsWith('Hi R&D <QA>,'));
+    assert.ok(text.includes(`${shirt.name} × 2\n${shirt.url}`));
+    assert.ok(text.includes(`${mug.name}\n${mug.url}`));
+  }
+});
+
+test('untrusted links, hidden fields and malformed photos never enter reminder content', async t => {
+  const { smtp } = capture(t);
+  const url = 'https://snera.in/product/phone-case';
+  const products = [
+    null,
+    { name: 'Fake', url: 'https://snera.in@bad.invalid/product/tee' },
+    { name: 'Fake', url: 'https://snera.in/product/../checkout' },
+    { name: 'Fake', url: url + '?private=123' },
+    { name: 'Fake', url: 'https://snera.in/product/tee" onclick="alert(1)' },
+    { name: 'Phone case', url, qty: '<script>', image: 'https://cdn.snera.in.bad.invalid/images/tee.jpg' },
+    { name: 'Phone case', url, image: 'https://cdn.snera.in/images/%2e%2e/private.jpg' },
+    { name: 'Phone case', url, image: 'https://cdn.snera.in/images/a.png?private=123', customText: 'private' },
+  ];
+  await mail.sendCheckoutReminder({ email: order.customer.email, kind: 'whatsapp', name: 'https://bad.invalid', products });
+  const { html, text } = smtp[0].message;
+  for (const body of [html, text]) {
+    assert.match(body, /Hi there,/);
+    assert.match(body, /Phone case/);
+    assert.ok(body.includes(url));
+    assert.doesNotMatch(body, /Fake|bad\.invalid|private|<img|<script>|onclick|undefined|null/i);
+  }
 });
 
 test('reminders reject header injection, multiple addresses and CC aliases before transport', async t => {

@@ -76,7 +76,7 @@ router.post('/', async (req, res) => {
     if (checkout) {
       const recorded = await captured;
       reminderToken = await reminders.schedule({
-        kind:'whatsapp', customer:enquiry, requested:recorded && reminders.requested(req),
+        kind:'whatsapp', customer:enquiry, cartItems:b.cartItems, requested:recorded && reminders.requested(req),
       }).catch(reminders.warn);
     } else if (enquiry.phone) {
       await reminders.cancel(enquiry).catch(reminders.warn);
