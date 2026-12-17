@@ -69,7 +69,7 @@ function bindEditor(){canvas=$('#previewCanvas');ctx=canvas.getContext('2d');res
 function fileToData(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(file)})}
 async function photoToData(file){const data=await fileToData(file),im=await loadImage(data);const c=document.createElement('canvas'),scale=Math.min(1,800/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
 function loadImage(src){return new Promise((res,rej)=>{const i=new Image;i.onload=()=>res(i);i.onerror=rej;i.src=src})}
-async function loadAssets(t,p){if(illustrated(t))await Promise.all([prepareArt(sheet(t)),prepareArt(backdrop(t)),...(grand(t)?[...new Set([...settings(t),...(rituals(t).includes('Haldi')||['haldi','mehndi','reception'].includes(t.id)?['utsav',...locations]:[])])].map(prepareArt):[])]);if(!illustrated(t)&&!assetCache[t.art])try{assetCache[t.art]=await loadImage(imagePath(t.art))}catch{}if(p.photo&&!photoCache[p.photo])try{photoCache[p.photo]=await loadImage(p.photo)}catch{}}
+async function loadAssets(t,p){if(illustrated(t))await Promise.all([prepareArt(sheet(t)),prepareArt(backdrop(t)),...(grand(t)?[...new Set([...settings(t),...(t.id==='heritage-wedding'||['haldi','mehndi','reception'].includes(t.id)?['utsav',...locations]:[])])].map(prepareArt):[])]);if(!illustrated(t)&&!assetCache[t.art])try{assetCache[t.art]=await loadImage(imagePath(t.art))}catch{}if(p.photo&&!photoCache[p.photo])try{photoCache[p.photo]=await loadImage(p.photo)}catch{}}
 function resizeCanvas(){if(!canvas)return;const [w,h]=draft.format==='square'?[900,900]:draft.format==='landscape'?[1280,720]:[720,1280];canvas.width=w;canvas.height=h;drawFrame(elapsed)}
 function cover(g,im,w,h,zoom=1){const scale=Math.max(w/im.width,h/im.height)*zoom;g.drawImage(im,(w-im.width*scale)/2,(h-im.height*scale)/2,im.width*scale,im.height*scale)}
 function wrapLines(g,text,maxWidth,maxLines=4){const words=String(text||'').trim().split(/\s+/),lines=[];let line='';for(let i=0;i<words.length;i++){const word=words[i],test=line?line+' '+word:word;if(g.measureText(test).width>maxWidth&&line){lines.push(line);line=word;if(lines.length===maxLines-1){line=words.slice(i).join(' ');break}}else line=test}if(line)lines.push(line);return lines.slice(0,maxLines)}
@@ -261,7 +261,7 @@ function figure(t){
  return n<0?{key:'pair',grid:1,index:0}:{key:'story'+Math.floor(n/16),grid:4,index:n%16}
 }
 const sheet=t=>figure(t).key;
-const backdrop=t=>subjects[t.id]<0?'court':t.id==='house'?'festival':t.art==='garden'?'christian':t.art;
+const backdrop=t=>t.id==='roka-punjabi'?'christian':t.id==='diwali'?'royal':t.id==='divine-light'?'south':t.id==='rajput-saga'?'rajasthani':subjects[t.id]<0?'court':t.id==='house'?'festival':t.art==='garden'?'christian':t.art;
 const ready=t=>illustrated(t)&&assetCache[sheet(t)]&&assetCache[backdrop(t)];
 const productPath=t=>(t.category.includes('Wedding')?'wedding/':'design/')+t.id;
 // Keep each illustration intact. The camera eases in and out over two chapters.
@@ -320,7 +320,89 @@ function chapters(p){
  const t=findTemplate(p.templateId);
  return ['Cover','Message',...p.events.map(e=>e.title||'Event'),t.category.includes('Wedding')?'Wedding':'Date',...(separateVenue(t)?['Venue']:[]),'RSVP']
 }
+// Art direction follows the design, independent of list position and filters.
+const collections={
+ palace:'royal-vows birthday-royal hindu-mandap bengali-shubho house mayra dhoti',
+ rose:'blush-bloom anniversary roka-punjabi ring-affair sakharpuda naming half-saree',
+ jewel:'emerald-elegance mark-the-date inauguration reception gol-dhana',
+ sun:'heritage-wedding golden-promise divine-light gujarati-ganesh thread mundan tamil-temple dhund onam',
+ vine:'garden-wedding christian-garden date-in-bloom teej seemantham roka retirement south-indian',
+ moon:'nikah nikah-noor moon-and-stars baat-pakki little-miracle janmashtami',
+ confetti:'birthday-dream little-party announcement annaprashan ear-piercing',
+ weave:'rajput-saga punjabi-phulkari marathi-mangal chandla kanku akhand',
+ lamps:'hindi-royal haldi mehndi ganesh mata pooja diwali rath-yatra godh-bharai upnayan',
+ orbit:'enchanted-rings reception-luxe anniversary-gold buddhist-mandala festive-glow jal simant godh cradle chhathi'
+};
+const direction=new Map(Object.entries(collections).flatMap(([style,ids])=>ids.split(' ').map(id=>[id,style])));
+function signature(g,w,h,t,s,i,event,dark){
+ const style=direction.get(t.id),wide=w>h,S=Math.min(w,h),x=w*(wide?.265:.5),y=h*(wide?.48:.254);
+ const gold=dark?'#ffe09a':'#ae702d',rose=dark?'#ffc2b7':'#bc4966';
+ const a=s*Math.PI/6;
+ g.save();g.translate(x,y);g.scale(S,S);g.lineWidth=.002;g.strokeStyle=gold;
+ const r=Math.min(.365,h/S*.215);
+ function ring(radius){g.beginPath();g.arc(0,0,radius,0,tau);g.stroke()}
+ const title=event?.title||'';
+ if(/haldi|pithi|हल्दी/i.test(title)){
+  for(let j=0;j<15;j++)blossom(g,(j-7)*.048,r*.85+.035*Math.cos(j*.45+a),.022,a+j,j%2?'#ffb410':'#ee7820')
+ }else if(/meh[n]?di|henna|मेहंदी/i.test(title)){
+  for(const side of [-1,1])for(let j=0;j<9;j++){
+   ellipse(g,side*(.319+.028*Math.sin(j*.41)),(j-4)*.036,.011,.026, dark?'#acdb88':'#527539',side*(.6+.15*Math.cos(j+a)))
+  }
+ }else if(/sangeet|dance|संगीत/i.test(title)){
+  for(let j=-10;j<=10;j++)ellipse(g,j*.023,r*.87,.004,.008+.031*(.5+.5*Math.sin(j*.88+a*6)),gold)
+ }
+ g.globalAlpha=.78;
+ if(style==='sun'||style==='orbit'){
+  g.save();g.rotate(.15*a);ring(r);ring(r+.01);
+  for(let j=0;j<48;j++){
+   g.rotate(tau/48);
+   if(style==='sun')ellipse(g,0,r+.029,.004,j%2?.014:.025,gold);
+   else if(j%6===0)star(g,0,r+.005,.022,gold)
+  }g.restore()
+ }else if(style==='jewel'||style==='weave'){
+  for(let k=0;k<2;k++){
+   const d=.376-k*.014,b=r*.85-k*.014;
+   g.beginPath();g.moveTo(-d,-b+.064);g.lineTo(-d+.064,-b);g.lineTo(d-.064,-b);g.lineTo(d,-b+.064);g.lineTo(d,b-.064);g.lineTo(d-.064,b);g.lineTo(-d+.064,b);g.lineTo(-d,b-.064);g.closePath();g.stroke()
+  }
+  if(style==='weave')for(const side of [-1,1])for(let j=-5;j<=5;j++){
+   g.save();g.translate(side*.369,j*.043);g.rotate(Math.PI/4);g.fillStyle=j%2?rose:gold;g.fillRect(-.012,-.012,.024,.024);g.restore()
+  }
+ }else if(style==='rose'||style==='vine'){
+  for(const side of [-1,1])for(let j=0;j<13;j++){
+   const q=j*.112-.67,X=side*.36*Math.cos(q),Y=r*Math.sin(q)+.008*Math.sin(a+j*.4);
+   ellipse(g,X,Y,.012,.036, dark?'#a1c79d':'#59765b',side*(q+.67));
+   if(j%(style==='rose'?2:5)===0)blossom(g,X,Y,style==='rose'?.036:.024,q+a*.12,j%4?rose:'#ffeadb')
+  }
+ }else if(style==='moon'){
+  g.save();g.translate(-.285,-r*.54);g.fillStyle=gold;g.beginPath();g.arc(0,0,.067,.85,5.43);g.bezierCurveTo(-.04,-.05,-.04,.05,.044,.05);g.fill();g.restore();
+  for(let j=0;j<5;j++)star(g,.25+.045*Math.sin(j),-.17+j*.058,.013+.006*Math.cos(a+j),gold)
+ }else if(style==='confetti'){
+  for(let j=0;j<26;j++){const q=j*tau/26;ellipse(g,.37*Math.cos(q),r*Math.sin(q),.009,.019,['#ef969b','#73c6ba','#e9af48'][j%3],q+a)}
+ }else{
+  for(const side of [-1,1])for(let j=0;j<3;j++){
+   const X=side*(.29+j*.045),Y=r*(j*.27-.54)+.009*Math.sin(a+j);
+   g.beginPath();g.moveTo(X,-y/S);g.lineTo(X,Y);g.stroke();
+   if(style==='lamps'){ellipse(g,X,Y,.024,.012,gold);ellipse(g,X,Y-.022,.01,.022,'#ffb21f')}
+   else star(g,X,Y,.027,gold)
+  }
+ }
+ g.restore()
+}
+
 function settings(t){
+ const custom={
+ 'royal-vows':['court','royal','court','court'],
+ 'blush-bloom':['christian','christian','rajasthani','christian'],
+ 'emerald-elegance':['emerald','nikah','emerald','emerald'],
+ 'garden-wedding':['christian','south','christian','court'],
+ 'rajput-saga':['rajasthani','festival','rajasthani','royal'],
+ 'punjabi-phulkari':['punjabi','festival','punjabi','court'],
+ 'hindi-royal':['royal','rajasthani','royal','royal'],
+ 'gujarati-ganesh':['festival','south','festival','festival'],
+ 'marathi-mangal':['rajasthani','festival','rajasthani','festival'],
+ 'hindu-mandap':['festival','bengali','festival','south']
+ };
+ if(custom[t.id])return custom[t.id];
  const first=backdrop(t);
  if(t.id==='heritage-wedding')return [first,'court','royal','rajasthani'];
  const options={
@@ -337,14 +419,14 @@ function stage(t,p,i){
  const e=p.events[i-2],sets=settings(t),last=chapters(p).length-1;
  const title=e?.title||'';
  let kind=-1;
- const familiar=rituals(t).includes('Haldi');
+ const familiar=t.id==='heritage-wedding';
  if(familiar||['haldi','mehndi','reception'].includes(t.id)){
   if(/haldi|pithi|हल्दी/i.test(title))kind=0;
   else if(/meh[n]?di|henna|मेहंदी/i.test(title))kind=1;
   else if(/sangeet|dance|संगीत/i.test(title))kind=2;
   else if(!e&&i===2+p.events.length)kind=familiar?3:({haldi:0,mehndi:1,reception:2})[t.id]
  }
- const bg=kind>=0?locations[kind]:sets[i===0?0:i===1?1:i===last?3:e?(i%3)+1:i===last-1&&separateVenue(t)?1:2];
+ const bg=kind>=0?locations[kind]:e&&rituals(t).includes("Haldi")?sets[0]:sets[i===0?0:i===1?1:i===last?3:e?(i%3)+1:i===last-1&&separateVenue(t)?1:2];
  return {kind,bg,last,e}
 }
 function sceneEffects(g,w,h,t,s){
@@ -417,6 +499,7 @@ function heritageFilm(g,w,h,t,p,time){
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
  g.save();g.clearRect(0,0,w,h);
  g.drawImage(assetCache[bg]||assetCache[backdrop(t)],(w-w*zoom)*(.35+.3*progress),(h-h*zoom)*.55,w*zoom,h*zoom);
+ signature(g,w,h,t,s,i,e,!daylight);
  g.save();g.translate(x,y);g.scale(w*(wide?.32:.57),h*(wide?.46:.26));
  const haze=g.createRadialGradient(0,0,0,0,0,1),tone=daylight?'#fff1d9':'#200e1d';
  haze.addColorStop(0,tone+'ef');haze.addColorStop(.63,tone+'ba');haze.addColorStop(1,tone+'00');g.fillStyle=haze;g.fillRect(-1,-1,2,2);g.restore();
@@ -436,14 +519,15 @@ function heritageFilm(g,w,h,t,p,time){
   g.drawImage(img,sx,sy,sw,sh,cx-sw*k/2,base-sh*k,sw*k,sh*k)
  }
  chapterDecor(g,w,h,t,i,u,scene);
- const photo=i===1&&photoCache[p.photo],max=w*(wide?.39:.74);
+ const photo=i===1&&photoCache[p.photo],max=Math.min(w*(wide?.39:.59),S*.58);
  if(photo){
   const r=S*.069,cy=y-h*.09,scale=2*r/Math.min(photo.width,photo.height);
   g.save();g.beginPath();g.arc(x,cy,r,0,tau);g.clip();g.drawImage(photo,x-photo.width*scale/2,cy-photo.height*scale/2,photo.width*scale,photo.height*scale);g.restore()
  }
  const rows=lines.filter(Boolean).map((v,j)=>{
   const size=Math.min(S*(j===1&&i!==1?.088:.043),h*(j===1&&i!==1?.075:.04));
-  const font=(j===1?'italic ':'')+size+'px Georgia,serif';g.font=font;
+  const style=direction.get(t.id);
+  const font=(j!==1?'': ['rose','vine','moon','orbit'].includes(style)?'italic ':['weave','confetti','lamps'].includes(style)?'bold ':'')+size+(['jewel','confetti','weave'].includes(style)?'px Arial,sans-serif':'px Georgia,serif');g.font=font;
   return {size,font,pieces:wrapLines(g,v,max,3)}
  });
  const total=rows.reduce((a,r)=>a+r.size*(r.pieces.length*1.21+.45),0);
@@ -454,7 +538,7 @@ function heritageFilm(g,w,h,t,p,time){
   g.globalAlpha=opacity;g.font=font;g.fillStyle=j===1&&p.color!==t.txt?p.color:ink;
   for(const v of pieces){g.fillText(v,0,top+(1-opacity)*S*.04,max);top+=1.21*size}top+=size*.45
  });g.restore();
- if(time>0&&i===0&&u<1.25&&t.category.includes("Wedding"))doors(g,w,h,smooth(u/1.25),t);
+ if(time>0&&i===0&&u<1.25&&["palace","sun","lamps"].includes(direction.get(t.id))&&t.category.includes("Wedding"))doors(g,w,h,smooth(u/1.25),t);
  else if(time>0&&(u<.48||u>5.52)){
   g.globalAlpha=1-smooth(Math.min(u,6-u)/.48);g.fillStyle='#fff2cf';g.fillRect(0,0,w,h)
  }
@@ -547,7 +631,7 @@ function palaceProduct(t){
  chosenTrack="none";
  document.title=t.name+' · SNERA video invitation';
  const p=fresh(t);
- app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">${esc(t.category)} invitation</p><h1>${esc(t.name)}</h1><p>${esc(t.style)} · ${esc(t.language)}. ${rituals(t).includes('Haldi')?'Follow the couple from Haldi to the wedding garlands. Choose a scene or select music to play the full invitation.':'Choose a scene to preview it. Customize your message, photo, event schedule and music.'}</p>${grand(t)?'<div class="scene-tabs" style="justify-content:flex-start;margin-bottom:14px">'+chapters(p).map((label,i)=>'<button class="pill" data-jump="'+i+'">'+esc(label)+'</button>').join('')+'</div>':''}<label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><p class="smalltext muted">${duration(t,p)} seconds · ${chapters(p).length} scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{display:block;margin:8px auto}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
+ app.innerHTML=`<section class="wrap palace-page"><div class="palace-film"><canvas id="film" width="720" height="1280" aria-label="Animated ${esc(t.category)} invitation"></canvas><button class="btn small" id="filmPlay">Pause</button></div><div class="palace-info"><a href="#templates" class="text-link">← All templates</a><p class="eyebrow" style="margin:26px 0 12px">${esc(t.category)} invitation</p><h1>${esc(t.name)}</h1><p>${esc(t.style)} · ${esc(t.language)}. ${t.id==='heritage-wedding'?'Follow the couple from Haldi to the wedding garlands. Choose a scene or select music to play the full invitation.':'Choose a scene to preview it. Customize your message, photo, event schedule and music.'}</p>${grand(t)?'<div class="scene-tabs" style="justify-content:flex-start;margin-bottom:14px">'+chapters(p).map((label,i)=>'<button class="pill" data-jump="'+i+'">'+esc(label)+'</button>').join('')+'</div>':''}<label for="track">Preview music</label><select class="field" id="track"><option value="none">Muted</option><option value="grace">Grace</option><option value="festive">Festive</option><option value="dream">Dream</option></select><a class="btn" id="editFilm" href="#editor/${t.id}">Customize this invitation</a><p class="smalltext muted">${duration(t,p)} seconds · ${chapters(p).length} scenes · ${esc(t.language)}</p></div></section><style>.palace-page{display:grid;grid-template-columns:minmax(240px,390px) minmax(280px,435px);gap:6vw;justify-content:center;align-items:center;padding:36px 0 52px}.palace-film{position:relative;margin:auto;width:min(100%,40vh);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #69341538}.palace-film canvas{display:block;width:100%;height:auto}.palace-film button{display:block;margin:8px auto}.palace-info h1{font-size:clamp(36px,5vw,62px);line-height:1.05}.palace-info p{margin:18px 0}.palace-info select{margin:7px 0 18px}.palace-info .btn{width:100%}@media(max-width:700px){.palace-page{display:flex;flex-direction:column;gap:20px;padding:18px 5%}.palace-film{width:min(80vw,33vh)}.palace-info{width:100%}}</style>`;
  const el=$('#film'),g=el.getContext('2d'),button=$('#filmPlay'),track=$('#track');
  let running=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,begin=performance.now(),at=0,cycle=0;
  function audio(){stopAudio();if(track.value!=='none')playSound(track.value,duration(t,p))}
@@ -713,7 +797,7 @@ function installMotion(){
    for(const [el,item] of visible){
     if(!el.isConnected){visible.delete(el);continue}
     if(illustrated(item.t)?!ready(item.t):!assetCache[item.t.art])continue;
-    const seconds=((now-item.start)/1000+item.offset)%duration(item.t,item.p);
+    const seconds=3-1.55*Math.cos((now-item.start)*.00065+item.offset);
     paintFrame(item.g,el.width,el.height,item.t,item.p,seconds);
     el.style.opacity='1'
    }
@@ -729,9 +813,9 @@ function installMotion(){
    const t=findTemplate(el.dataset.motion),p=fresh(t);
    const ratio=el.parentElement.getBoundingClientRect();
    el.width=Math.max(360,Math.min(720,Math.round(ratio.width*(window.devicePixelRatio||1))));el.height=Math.round(el.width*(ratio.height/ratio.width||1.5));
-   const offset=el.closest('.hero-card.main')?0:(t.variant%4)*.35;
+   const offset=el.closest('.hero-card.main')?0:(Math.abs(subjects[t.id])%9)*.68;
    visible.set(el,{t,p,offset,start:performance.now(),g:el.getContext('2d')});
-   loadAssets(t,p).then(()=>{
+   Promise.all([prepareArt(sheet(t)),prepareArt(backdrop(t))]).then(()=>{
     if(!visible.has(el))return;
     paintFrame(el.getContext('2d'),el.width,el.height,t,p,0);el.style.opacity='1';wake()
    })
