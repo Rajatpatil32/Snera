@@ -4,7 +4,7 @@ import { Helmet } from 'react-helmet-async';
 export default function SEOHead({
   title = 'SNERA',
   description = 'Shop phone cases, 3D car frames, T-shirts and personalised gifts from SNERA in India.',
-  image = 'https://snera.in/images/og-share.jpg',
+  image = 'https://snera.in/images/og-share.webp',
   url = 'https://snera.in',
   noindex = false,                       // used by Checkout / Order success / Track order
   canonical: canonicalOverride = null,

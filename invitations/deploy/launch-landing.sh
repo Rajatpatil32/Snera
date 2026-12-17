@@ -79,7 +79,7 @@ for f in public/{app,discover,commerce}.js server/app.js; do
 done
 runuser -u snera -- "$node" --test "$stage/invitations/tests/landing.test.js"
 
-studio=(invitations/public/{app.js,commerce.js,discover.js,index.html,landing.css,flourish.svg,store-feature.js}
+studio=(invitations/public/{app.js,commerce.js,discover.js,index.html,landing.css,flourish.webp,store-feature.js}
         invitations/server/{landing,app,discovery,design-copy,guide-copy}.js invitations/tests/landing.test.js)
 for f in "$stage"/invitations/public/covers/*.webp; do studio+=("${f#"$stage/"}"); done
 store=(frontend/{index.html,robots.txt,llms.txt,product/personalized-video-invitation.html,collection/digital-video-invitations.html})

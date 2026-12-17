@@ -230,7 +230,7 @@ function ProductView({ product, colour, size }) {
   const seoTitle = sm?.title || product.seo?.metaTitle || `${product.name} | SNERA`;
   const metaDescription = sm?.description || product.seo?.metaDescription
     || description.slice(0, 160) || `${product.name} | ${fmt(finalPrice)} | SNERA`;
-  const ogImg = sm?.og?.image || getImageUrl(images[0]) || 'https://snera.in/images/og-image.jpg';
+  const ogImg = sm?.og?.image || getImageUrl(images[0]) || 'https://snera.in/images/og-image.webp';
 
   // Alt text: admin override / generated text from the server, with the old text as fallback.
   const altFor = (src, fallback) => sm?.images?.find(i => i.url === getImageUrl(src))?.alt || fallback;

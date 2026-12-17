@@ -1,7 +1,7 @@
 .studio-landing{--pine:#113f39;--sun:#ffdda1;--brass:#b68a4d;color:#173d34;background:#fffcf5}
 .studio-intro{isolation:isolate;position:relative;overflow:hidden;display:grid;align-items:center;grid-template-columns:1.12fr 1fr;gap:2%;padding:clamp(48px,5vw,88px) max(7vw,(100vw - 1280px)/2);background:radial-gradient(ellipse at 77% 63%,#427667 0,transparent 46%),linear-gradient(112deg,#0a2f2c,#144e44 68%,#103931);color:#fffbef}
 .studio-intro:before{content:"";position:absolute;inset:14px;border:1px solid #f4d49b55;pointer-events:none}
-.studio-intro:after{content:"";position:absolute;inset:0;z-index:-1;background:url(flourish.svg) top left/175px auto no-repeat;opacity:.48}
+.studio-intro:after{content:"";position:absolute;inset:0;z-index:-1;background:url(flourish.webp) top left/175px auto no-repeat;opacity:.48}
 .studio-kicker{font:600 11px/1.5 Arial;letter-spacing:.2em;text-transform:uppercase;color:var(--sun)}
 .studio-intro h1{font-size:clamp(54px,5.7vw,86px);letter-spacing:-.048em;line-height:1.03;margin:24px 0;color:inherit}
 .studio-intro em{color:var(--sun);font-weight:400}

@@ -286,9 +286,9 @@ export default function ProductDesignComposer({ onComposed, onCancel }) {
       }
 
       // Convert to blob → upload
-      const blob = await new Promise(resolve => exportCanvas.toBlob(resolve, 'image/jpeg', 0.92));
+      const blob = await new Promise(resolve => exportCanvas.toBlob(resolve, 'image/webp', 0.92));
       const fd   = new FormData();
-      fd.append('image', blob, `composed_${Date.now()}.jpg`);
+      fd.append('image', blob, `composed_${Date.now()}.${blob.type === 'image/webp' ? 'webp' : 'png'}`);
       const res  = await API.post('/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       const finalUrl = res.data.url;
 

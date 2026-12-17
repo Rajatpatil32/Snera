@@ -708,7 +708,7 @@ function buildProductSeo(product, ctx = {}) {
       type: 'product',
       title: clean(seoFields.ogTitle) || title,
       description: clean(seoFields.ogDescription) || description,
-      image: images[0] ? images[0].url : `${SITE_URL}/images/og-share.jpg`,
+      image: images[0] ? images[0].url : `${SITE_URL}/images/og-share.webp`,
       imageAlt: images[0] ? images[0].alt : name,
     },
   };
@@ -738,7 +738,7 @@ function buildCollectionSeo(collection, products = []) {
   const supplied = clean(collection.description);
   const intro = invitations && supplied === 'Personalized digital invitation videos for every celebration.' ? generated : supplied || generated;
   const description = clean(s.metaDescription) || truncate(intro, 158);
-  const image = absMedia(s.ogImage || collection.image) || `${SITE_URL}/images/og-share.jpg`;
+  const image = absMedia(s.ogImage || collection.image) || `${SITE_URL}/images/og-share.webp`;
   const indexable = count > 0 && !s.noIndex; // thin/empty collections stay out of the index
   const crumbs = [{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }, { name, url: path }];
 

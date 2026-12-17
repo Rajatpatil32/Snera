@@ -124,7 +124,7 @@ export default function DeviceTools() {
     try {
       const reg = await worker();
       if (local) {
-        await reg.showNotification('SNERA', { body: 'Device notification test', data: 'test', icon: '/logo192.png' });
+        await reg.showNotification('SNERA', { body: 'Device notification test', data: 'test', icon: '/logo192.webp' });
         setNote('Device test requested. No banner? Check Chrome and app notifications in device settings and turn off Do Not Disturb.');
         return;
       }

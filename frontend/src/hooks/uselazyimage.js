@@ -17,7 +17,7 @@
 import { useState, useEffect, useRef } from 'react';
 
 // Tiny 1×1 transparent GIF — used as placeholder before real image loads
-const PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const PLACEHOLDER = 'data:image/webp;base64,UklGRkIAAABXRUJQVlA4WAoAAAAQAAAAAAAAAAAAQUxQSAIAAAAAAFZQOCAaAAAAMAEAnQEqAQABAACADiWkAANwAP7/YBgAAAA=';
 
 export default function useLazyImage(src, options = {}) {
   const {

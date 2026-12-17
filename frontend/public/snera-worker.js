@@ -28,7 +28,7 @@ async function display(topic, receipt, via) {
   const tag = receipt ? 'snera-' + receipt.slice(0, 24) : null;
   // A delayed push may arrive after the foreground catch-up. Keep one drawer entry.
   await self.registration.showNotification('SNERA', {
-    body: alerts[topic][0], data: topic, icon: '/logo192.png',
+    body: alerts[topic][0], data: topic, icon: '/logo192.webp',
     ...(tag ? { tag, renotify: false } : {}),
   });
   if (receipt) await acknowledge(receipt, via);

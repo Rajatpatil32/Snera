@@ -58,7 +58,7 @@ export default function BlogDetailPage() {
   const tags = [...new Set((Array.isArray(blog.tags) ? blog.tags : [])
     .filter(tag => typeof tag === 'string' && tag.trim()).map(tag => tag.trim()))];
   const self = `https://snera.in/blog/${blog.slug}`;
-  const image = getImageUrl(seo.ogImage || blog.featuredImage) || 'https://snera.in/images/og-share.jpg';
+  const image = getImageUrl(seo.ogImage || blog.featuredImage) || 'https://snera.in/images/og-share.webp';
   const trail = breadcrumbSchema([{ name: 'Home', url: '/' }, { name: 'Blog', url: '/blog' }, { name: blog.title, url: self }]);
   const canonical = seo.canonicalUrl?.startsWith('https://snera.in/')
     ? seo.canonicalUrl : `https://snera.in/blog/${blog.slug}`;

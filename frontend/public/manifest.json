@@ -15,20 +15,15 @@
   ],
   "icons": [
     {
-      "src": "/favicon.ico",
-      "sizes": "48x48",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "/logo192.png",
+      "src": "/logo192.webp",
       "sizes": "192x192",
-      "type": "image/png",
+      "type": "image/webp",
       "purpose": "any maskable"
     },
     {
-      "src": "/logo512.png",
+      "src": "/logo512.webp",
       "sizes": "512x512",
-      "type": "image/png",
+      "type": "image/webp",
       "purpose": "any maskable"
     }
   ],
@@ -40,7 +35,7 @@
       "url": "/shop",
       "icons": [
         {
-          "src": "/logo192.png",
+          "src": "/logo192.webp",
           "sizes": "192x192"
         }
       ]

@@ -55,7 +55,9 @@ async function fetchManifest(base) {
       const res = await fetch(`${base}/seo/manifest`, { signal: AbortSignal.timeout(70000),
         headers: { Accept: 'application/json', 'X-Snera-Prerender': '1' } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
+      // During an atomic release the old API can still advertise the previous share card.
+      const snapshot = JSON.stringify(await res.json());
+      return JSON.parse(snapshot.replaceAll('https://snera.in/images/og-share.jpg', 'https://snera.in/images/og-share.webp'));
     } catch (err) {
       lastErr = err;
       log(`attempt ${attempt} failed (${err.message})${attempt < 4 ? ' — retrying' : ''}`);
@@ -305,7 +307,22 @@ function checkStoreUrls(base, manifest) {
   }
 }
 
+// Upgrade the CRA shell before it is copied into any generated page. Keep
+// verification tags and the rest of the public template exactly as supplied.
+function updateShellImages(file) {
+  if (!fs.existsSync(file)) return;
+  const html = fs.readFileSync(file, 'utf8');
+  const upgraded = html
+    .replace(/<link\b[^>]*href=["']?\/favicon\.ico\b[^>]*>/gi, '')
+    .replace(/(logo512|favicon-16x16|favicon-32x32|apple-touch-icon)\.png/g, '$1.webp')
+    .replace(/\/images\/og-share\.jpg/g, '/images/og-share.webp')
+    .replace(/(<link\b[^>]*\btype=["']?)image\/png/gi, '$1image/webp')
+    .replace(/(<meta\b[^>]*og:image:type[^>]*content=["']?)image\/jpeg/gi, '$1image/webp');
+  if (html !== upgraded) fs.writeFileSync(file, upgraded);
+}
+
 (async () => {
+  for (const file of ['index.html', '_shell.html']) updateShellImages(path.join(BUILD, file));
   if (String(process.env.PRERENDER_SKIP).toLowerCase() === 'true') return STRICT ? bail('PRERENDER_SKIP conflicts with strict build') : log('skipped (PRERENDER_SKIP=true)');
   if (!fs.existsSync(path.join(BUILD, 'index.html'))) return bail('build/index.html not found — run `npm run build` first');
   const base = apiBase();
