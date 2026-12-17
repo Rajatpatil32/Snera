@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import API, { getImageUrl } from '../utils/api';
+import API from '../utils/api';
 import './GiftBanner.css';
 import InvitationFeature from '../components/InvitationFeature';
 import SEOHead from '../components/SEOHead';
-import SneraLoader from '../components/SneraLoader';
 import useSEO from '../hooks/useseo';
-import { Rail, ShopByInterest, thumb, collectionUrl } from '../components/ApprovedCatalogue';
+import { Rail, ShopByInterest } from '../components/ApprovedCatalogue';
 
 const title = 'Phone Cases, Car Frames, Fashion & Gifts India | SNERA';
 const description = 'Shop graphic T-shirts, phone cases, personalised gifts, video invitations, 3D printed creations and car frames online at SNERA.';
@@ -17,7 +16,6 @@ const arrivals = { name: 'New Arrivals', slug: 'new-arrivals', url: '/shop' };
 
 export default function HomePage() {
   const [shelves, setShelves] = useState([]);
-  const [status, setStatus] = useState('loading');
   const [banner, setBanner] = useState(defaultBanner);
   const [bannerAlt, setBannerAlt] = useState(defaultAlt);
   const [featured, setFeatured] = useState([]);
@@ -32,10 +30,9 @@ export default function HomePage() {
         setShelves((data.shelves || []).filter(s => s.c?.slug && s.products?.length));
         setBanner(data.banner || defaultBanner);
         setBannerAlt(data.bannerAlt || defaultAlt);
-        setStatus('ready');
       })
       .catch(() => {
-        if (!signal.aborted) setStatus('error');
+        // Keep the default banner and independent product rows available.
       });
 
     // Render either optional row as soon as it arrives, even if the other fails.
@@ -69,22 +66,6 @@ export default function HomePage() {
             ) : <img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/>}
           </Link>
         </h1>
-        <div className="sn-edit">
-          {status === 'loading' ? <div className="sn-edit-wait"><SneraLoader label="Loading collections…" skeleton/></div> : (
-            <nav className="sn-edit-grid" aria-label="Shop by collection">
-              {shelves.map(({ c, products, featureImage }) => {
-                const photo = getImageUrl(featureImage) || (c.slug === 'gifts' ? defaultBanner : thumb(products[0])) || getImageUrl(c.image);
-                return (
-                  <Link className="sn-edit-tile" key={c.slug} to={collectionUrl(c)}>
-                    {photo ? <img src={photo} alt="" decoding="async"/> : <span className="sn-edit-empty">SNERA</span>}
-                    <span>{c.name}</span>
-                  </Link>
-                );
-              })}
-              {!shelves.length && <p role="status">Browse the full shop while collections are unavailable.</p>}
-            </nav>
-          )}
-        </div>
         <InvitationFeature/>
       </section>
       {shelves.map(s => <Rail key={s.c.slug} {...s}/>)}
