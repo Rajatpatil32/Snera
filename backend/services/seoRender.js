@@ -114,7 +114,7 @@ function collectionLinks(title, items) {
 
 function renderHomeBody(collections, products, topics = []) {
   const parts = ['<main>', '<h1>Find your style. Make it yours.</h1>', `<p>${esc(seo.HOME.description)}</p>`];
-  parts.push('<p><a href="/shop">Browse all products</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
+  parts.push('<p><a href="/shop">Browse all products</a> · <a href="/invitations/index.html">Personalised video invitations</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
   parts.push(collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
   if (products.length) parts.push(`<h2>Featured products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
   parts.push('</main><footer><nav aria-label="Store information">' +

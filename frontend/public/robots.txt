@@ -7,6 +7,7 @@ Disallow: /checkout
 Disallow: /order-success
 Disallow: /track-order
 Disallow: /api/
+Disallow: /invitations/api/
 Allow: /api/sitemap
 Allow: /api/feed/google.xml
 Disallow: /_shell.html
@@ -19,3 +20,4 @@ User-agent: BLEXBot
 Disallow: /
 
 Sitemap: https://snera.in/sitemap.xml
+Sitemap: https://snera.in/invitations/sitemap.xml

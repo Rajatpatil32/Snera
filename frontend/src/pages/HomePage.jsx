@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import API, { getImageUrl } from '../utils/api';
+import InvitationFeature from '../components/InvitationFeature';
 import SEOHead from '../components/SEOHead';
 import SneraLoader from '../components/SneraLoader';
 import useSEO from '../hooks/useseo';
 import { Rail, ShopByInterest, thumb, collectionUrl } from '../components/ApprovedCatalogue';
 
 const title = 'Phone Cases, Car Frames, Fashion & Gifts India | SNERA';
-const description = 'Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA.';
+const description = 'Shop graphic T-shirts, phone cases, personalised gifts, video invitations, 3D printed creations and car frames online at SNERA.';
 const defaultBanner = '/snera-banner.webp';
 const defaultAlt = 'Make it yours with SNERA';
 const trending = { name: 'Trending Now', slug: 'trending', url: '/shop' };
@@ -60,6 +61,7 @@ export default function HomePage() {
         <div className="ap-hero">
           <Link to="/shop" aria-label="Shop all SNERA products"><img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/></Link>
         </div>
+        <InvitationFeature/>
         <h1 className="ap-home-title">Find your style. Make it yours.</h1>
         <p className="ap-home-intro">Phone cases, car frames, graphic tees, personalised gifts and 3D printed creations.</p>
       </section>

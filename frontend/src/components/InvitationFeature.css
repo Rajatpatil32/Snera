@@ -1,0 +1,22 @@
+a.sn-invite{background:radial-gradient(ellipse at 13% 80%,#376f60,transparent 50%),#0c3934;color:#fffcf2;display:flex;align-items:center;gap:3%;margin:20px auto 0;border-radius:14px;overflow:hidden;padding:0 4% 0 2%;text-align:left;text-decoration:none;position:relative;isolation:isolate}
+.sn-invite-cards{position:relative;display:grid;place-items:center;width:23%;min-height:185px;align-self:stretch;flex:none}
+.sn-invite-cards img{position:absolute;width:36%;max-width:80px;height:auto;top:15%;transform:translateX(-66%) rotate(-14deg);border:2px solid #fbdeae;border-radius:7px;box-shadow:0 5px 16px #041b1a80;transition:top .3s}
+.sn-invite-cards img:nth-child(2){z-index:1;top:6%;transform:rotate(-3deg);width:45%;max-width:91px}
+.sn-invite-cards img:last-child{transform:translateX(66%) rotate(13deg)}
+.sn-invite:hover img:nth-child(2){top:3%}
+.sn-invite-copy{padding:22px 0;flex:1}
+.sn-invite-copy small{font:600 10px/1.5 Arial,sans-serif;color:#ffdc9e;letter-spacing:.18em;text-transform:uppercase}
+.sn-invite-copy strong{display:block;margin:8px 0;font:400 clamp(26px,2.7vw,38px)/1.08 Georgia,serif;letter-spacing:-.035em}
+.sn-invite-copy>span{display:block;font:14px/1.5 Arial,sans-serif;color:#f1f4e9;max-width:490px}
+.sn-invite-cta{display:inline-block;padding:14px 20px;background:#ffdda1;color:#103630;border-radius:32px;font:600 14px Arial,sans-serif;white-space:nowrap}
+@media(max-width:760px){
+ a.sn-invite{padding:19px;display:grid;gap:14px 0;grid-template-columns:62% 38%;margin-top:14px}
+ .sn-invite-copy{padding:0;grid-area:1/1}.sn-invite-copy small{font-size:9px;letter-spacing:.09em}
+ .sn-invite-copy strong{font-size:clamp(22px,6vw,30px)}
+ .sn-invite-copy>span{font-size:12px}
+ .sn-invite-cta{grid-area:2/1;justify-self:start;padding:11px 13px;font-size:12px}
+ .sn-invite-cards{grid-area:1/2/3/3;width:100%;min-height:140px;transform:translateX(15%)}
+ .sn-invite-cards img{width:64%;top:26%}.sn-invite-cards img:nth-child(2){width:77%;top:12%;transform:rotate(6deg)}
+ .sn-invite-cards img:first-child{transform:translateX(-40%) rotate(-9deg)}
+ .sn-invite-cards img:last-child{display:none}
+}
