@@ -51,7 +51,7 @@ test('the matching product appears first and payment filters retain the private 
   const input = await screen.findByRole('searchbox');
   fireEvent.change(input, { target: { value: 'Cas' } });
   fireEvent.change(input, { target: { value: 'Case' } });
-  expect(await screen.findByAltText('Case')).toBeVisible();
+  await waitFor(() => { expect(API.post).toHaveBeenCalledTimes(1); expect(screen.getByAltText('Case')).toBeVisible(); });
   expect(screen.queryByAltText('Shirt')).toBeNull();
   expect(API.post).toHaveBeenCalledTimes(1);
   fireEvent.change(screen.getByLabelText('Payment status'), { target: { value: 'paid' } });

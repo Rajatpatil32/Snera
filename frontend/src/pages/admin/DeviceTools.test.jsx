@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import API from '../../utils/api';
 import DeviceTools from './DeviceTools';
 
@@ -8,17 +8,17 @@ jest.mock('../../utils/api', () => ({
 }));
 
 const sub = { toJSON: () => ({ endpoint: 'test' }), unsubscribe: jest.fn(async () => true) };
-const reg = { pushManager: { subscribe: jest.fn(async () => sub), getSubscription: jest.fn(async () => sub) } };
+const reg = { showNotification: jest.fn(), pushManager: { subscribe: jest.fn(async () => sub), getSubscription: jest.fn(async () => sub) } };
 beforeEach(() => {
   localStorage.setItem('token', 'mock');
   reg.pushManager.subscribe.mockResolvedValue(sub);
   reg.pushManager.getSubscription.mockResolvedValue(sub);
   sub.unsubscribe.mockResolvedValue(true);
-  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: {
+  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { addEventListener: jest.fn(),
     register: jest.fn(async () => reg), ready: Promise.resolve(reg), getRegistration: jest.fn(async () => reg),
   } });
   window.PushManager = class {};
-  window.Notification = { permission: 'default', requestPermission: jest.fn(async () => 'granted') };
+  window.Notification = { permission: 'granted', requestPermission: jest.fn(async () => 'granted') };
   API.get.mockResolvedValue({ data: { publicKey: 'key' } });
   API.post.mockResolvedValue({ data: { id: 'device' } });
   API.delete.mockResolvedValue({});
@@ -36,8 +36,14 @@ test('only requests permission after a tap, tests only the selected device and c
   expect(window.Notification.requestPermission).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('Enable alerts'));
   fireEvent.click(await screen.findByText('Test alert'));
-  await screen.findByText(/Test sent/);
+  await waitFor(() => expect(API.post).toHaveBeenCalledWith('/admin/alerts/device/device/test'));
   expect(API.post).toHaveBeenCalledWith('/admin/alerts/device/device/test');
+  const receive = navigator.serviceWorker.addEventListener.mock.calls[0][1];
+  await act(async () => receive({ data: { type: "snera-test-shown" } }));
+  await screen.findByText(/Chrome received/);
+  fireEvent.click(screen.getByText("Test device"));
+  await screen.findByText(/Device test requested/);
+  expect(reg.showNotification).toHaveBeenCalledTimes(1);
   expect(reg.pushManager.subscribe).toHaveBeenCalledWith({ userVisibleOnly: true, applicationServerKey: 'key' });
   fireEvent.click(screen.getByText('Turn off alerts'));
   await waitFor(() => expect(sub.unsubscribe).toHaveBeenCalled());

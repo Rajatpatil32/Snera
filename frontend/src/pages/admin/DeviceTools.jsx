@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import API, { ADMIN_TOKEN_KEY } from '../../utils/api';
 
 const key = 'snera_background_alert_device';
@@ -46,10 +46,18 @@ export default function DeviceTools() {
   const [enabled, setEnabled] = useState(() => Boolean(localStorage.getItem(key)) && available() && Notification.permission === 'granted');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const pending = useRef(null);
   const [prompt, setPrompt] = useState(installPrompt);
   useEffect(() => {
     const update = () => setPrompt(installPrompt);
     window.addEventListener('snera-install', update);
+    const received = event => {
+      if (event.data?.type !== 'snera-test-shown' || !pending.current) return;
+      clearTimeout(pending.current);
+      pending.current = null;
+      setNote('Chrome received the test. No banner? Check device notification settings and Do Not Disturb.');
+    };
+    navigator.serviceWorker?.addEventListener?.('message', received);
     let mounted = true;
     if (available()) {
       worker().then(async reg => {
@@ -64,11 +72,16 @@ export default function DeviceTools() {
     }
     return () => {
       mounted = false;
+      navigator.serviceWorker?.removeEventListener?.('message', received);
+      clearTimeout(pending.current);
+      pending.current = null;
       window.removeEventListener('snera-install', update);
     };
   }, []);
   async function toggle() {
     setBusy(true);
+    clearTimeout(pending.current);
+    pending.current = null;
     setNote('');
     try {
       if (enabled) {
@@ -91,6 +104,40 @@ export default function DeviceTools() {
       setNote('Could not change alerts. Check your connection and Chrome permissions.');
     } finally { setBusy(false); }
   }
+  async function test(local) {
+    clearTimeout(pending.current);
+    pending.current = null;
+    setBusy(true);
+    setNote('Checking notifications…');
+    try {
+      const reg = await worker();
+      if (local) {
+        await reg.showNotification('SNERA', { body: 'Device notification test', data: 'test', icon: '/logo192.png' });
+        setNote('Device test requested. No banner? Check Chrome and app notifications in device settings and turn off Do Not Disturb.');
+        return;
+      }
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        setEnabled(false);
+        setNote('Subscription missing. Tap Enable alerts again.');
+        return;
+      }
+      await save(sub);
+      setNote('Waiting for Chrome to receive the test…');
+      pending.current = setTimeout(() => {
+        pending.current = null;
+        setNote('No push confirmation yet. Try Test device to check local notifications.');
+      }, 15000);
+      await API.post(path+'/'+localStorage.getItem(key)+'/test');
+    } catch (err) {
+      clearTimeout(pending.current);
+      pending.current = null;
+      const status = err.response?.status;
+      setNote(status === 429 ? 'Too many attempts. Wait before testing again.'
+        : local || Notification.permission !== 'granted' ? 'Check notification permissions for snera.in and Chrome in device settings.'
+        : 'Push test failed. Turn off alerts, then enable them again.');
+    } finally { setBusy(false); }
+  }
   async function install() {
     if (!prompt) return setNote('In Chrome, open the menu and choose Install app or Install page as app.');
     await prompt.prompt();
@@ -102,9 +149,10 @@ export default function DeviceTools() {
     {available() ? <button type="button" disabled={busy} onClick={toggle}>
       {busy ? 'Connecting…' : enabled ? 'Turn off alerts' : 'Enable alerts'}
     </button> : <span>Use Chrome for push alerts.</span>}
-    {enabled && <button type="button" onClick={() => API.post(path+'/'+localStorage.getItem(key)+'/test')
-      .then(() => setNote('Test sent. Check your notifications.'))
-      .catch(() => setNote('Test failed. Reconnect alerts.'))}>Test alert</button>}
+    {enabled && <>
+      <button type="button" disabled={busy} onClick={() => test(false)}>Test alert</button>
+      <button type="button" disabled={busy} onClick={() => test(true)}>Test device</button>
+    </>}
     <small>Orders, payments and enquiries even when the app is closed or your session expires. Use a personal device. Logout stops alerts.</small>
     {note && <small role="status">{note}</small>}
   </section>;
