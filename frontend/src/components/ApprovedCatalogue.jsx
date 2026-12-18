@@ -6,6 +6,7 @@ export const thumb = p => getImageUrl(
   p?.homepageImage || p?.images?.[0] || p?.colorGroups?.[0]?.images?.[0] || p?.designColors?.[0]?.image
 );
 export const collectionUrl = c => `/collection/${c.slug}`;
+export const keychainsUrl = '/collection/gifts?section=keychains';
 export const PAGE_SIZE = 24;
 
 // Keep navigation usable without JS and give each unfiltered page one URL.
@@ -157,6 +158,10 @@ export const Rail = memo(function Rail({ c, products }) {
           ))}
         </div>
       </div>
+      {c.slug === 'gifts' && <nav className="sn-gift-shortcuts" aria-label="Gift shortcuts">
+        <Link to={keychainsUrl}>Keychains <span aria-hidden="true">→</span></Link>
+        <Link to="/stl-files">Request an STL file</Link>
+      </nav>}
       <div className="ap-track" ref={ref} tabIndex={0}>
         {products.map(p => <Card key={p._id || p.slug} p={p}/>)}
         <Link className="ap-more" to={url} aria-label={`View more ${c.name} products`}>View more →</Link>
