@@ -1,3 +1,4 @@
+import GiftIcon from './GiftIcon';
 import React, { memo, useRef, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
@@ -159,8 +160,8 @@ export const Rail = memo(function Rail({ c, products }) {
         </div>
       </div>
       {c.slug === 'gifts' && <nav className="sn-gift-shortcuts" aria-label="Gift shortcuts">
-        <Link to={keychainsUrl}>Keychains <span aria-hidden="true">→</span></Link>
-        <Link to="/stl-files">Request an STL file</Link>
+        <Link to={keychainsUrl}><GiftIcon name="keychain"/>Keychains</Link>
+        <Link to="/stl-files"><GiftIcon name="model"/>Request an STL file</Link>
       </nav>}
       <div className="ap-track" ref={ref} tabIndex={0}>
         {products.map(p => <Card key={p._id || p.slug} p={p}/>)}

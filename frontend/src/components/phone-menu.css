@@ -2,7 +2,6 @@
 
 .ap-nav .ap-phone.sn-gifts{position:relative}
 .sn-gifts>button{cursor:pointer;min-width:34px;min-height:34px}
-.sn-gifts>button[aria-expanded=true] svg{transform:rotate(180deg)}
 .sn-gift-menu{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:40;width:min(236px,calc(100vw - 32px));padding:6px;background:var(--card,#fbf9f4);border:1px solid var(--sand,#ded7c8);box-shadow:0 12px 28px #1e1f1b21;border-radius:12px;text-align:left}
 .ap-nav .sn-gift-menu a{display:block;padding:14px 16px;border-radius:8px;white-space:nowrap}
 .ap-nav .sn-gift-menu a:first-child{font-weight:650}
@@ -11,3 +10,11 @@
 .sn-gift-shortcuts a{padding:11px 18px;border:1px solid var(--sand);border-radius:30px;font:500 14px var(--sans);color:var(--ink)}
 .sn-gift-shortcuts a:first-child,.sn-gift-shortcuts a:hover{color:white;background:var(--accent,#2f4a3a);border-color:var(--accent,#2f4a3a)}
 @media(max-width:1100px){.ap-nav .ap-phone.sn-gifts{position:static}.sn-gift-menu{top:100%}}
+.sn-gift-icon{flex:none;vertical-align:middle}
+.ap-nav .sn-gifts>a,.ap-nav .sn-gift-menu a,.sn-gift-shortcuts a,.approved-store nav[aria-label="Gift sections"] .ap-btn{display:inline-flex;align-items:center;gap:8px}
+.ap-nav .sn-gift-menu a{display:flex;gap:12px}
+.ap-nav .sn-gift-menu svg,.ap-nav .sn-gifts>a svg{color:var(--accent,#2f4a3a)}
+.ap-nav .ap-phone>button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.ap-nav .ap-phone>button svg{transition:transform .16s ease}
+.ap-nav .ap-phone>button[aria-expanded=true] svg{transform:rotate(180deg)}
+@media(max-width:440px){.sn-gift-shortcuts a{padding:10px 12px;gap:6px;font-size:13px}}
