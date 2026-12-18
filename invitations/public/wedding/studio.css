@@ -4,3 +4,17 @@ body,button,a,small,input,textarea,label{font-family:Arial,sans-serif}p{max-widt
 @media(max-width:750px){.portrait{width:72%;aspect-ratio:1/1.32;background-position:50% 51%}.feature{gap:18px}.feature p{margin:10px 0}.feature h1{font-size:40px;margin:10px 0}}
 .feature a{display:inline-block;white-space:nowrap;padding:8px 0}.portrait{background-position:50% 61%;aspect-ratio:1/1.55}
 @media(max-width:750px){.portrait{width:65%}.feature h1{font-size:38px}}
+
+.collection{text-align:center;padding:5vh 0 3vh}.collection h1{font-size:clamp(40px,5vw,70px)}.collection p{margin:16px auto}
+.choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 16px;text-align:center}
+.choice{display:flex;flex-direction:column;align-items:center}
+.choice [data-do=demo]{background:url(gallery.webp) var(--x) 66% / 404% auto;border-radius:150px 150px 10px 10px;width:100%;aspect-ratio:.66;display:grid;align-items:end;padding:10px;outline:1px solid #cfac7a;outline-offset:3px}
+.choice.royal [data-do=demo]{background:url(palace.webp) 50% 61%/301% auto}
+.desert-rose{--x:.16%}.lotus-morning{--x:33.41%}.noor{--x:66.59%}.salt-and-silk{--x:99.84%}
+.choice span{background:#250a15cf;border-radius:24px;padding:8px 0;font-size:13px}
+.choice h3{font-size:clamp(20px,2vw,28px);margin:18px 0 6px}.choice p{font-size:14px;margin:0 0 14px}
+.choice [data-do=choose]{margin-top:auto;padding:8px 16px}.choice [aria-pressed=false]{border-color:#a96e58;background:transparent;color:#641933}
+#plans{scroll-margin-top:12px}.choice button:focus-visible{outline:3px solid #761d36}
+.edit>*{min-width:0}.formgrid>*{min-width:0}input,textarea{min-width:0;max-width:100%}
+@media(max-width:850px){.choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px}.choice:last-child{grid-column:1/-1;width:calc(50% - 9px);justify-self:center}.collection{padding-top:12px}.choice p{font-size:13px}}
+.choice span{font-family:Arial,sans-serif}

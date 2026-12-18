@@ -15,6 +15,6 @@ export default function InvitationFeature() {
         <span>Weddings, birthdays and more. Add your photos, preview free and share on WhatsApp.</span>
       </span>
       <span className="sn-invite-cta">Explore designs &nbsp; →</span>
-    </a><a className="sn-invite" href="/invitations/weddings.html"><span className="sn-invite-copy"><small>SNERA Weddings</small><strong>Make a wedding website</strong><span>Animated invitations with music, maps and guest replies from ₹499</span></span><span className="sn-invite-cta">See Royal Udaipur →</span></a></>
+    </a><a className="sn-invite sn-wedding" href="/invitations/weddings.html"><img className="sn-wed-art" alt="" width="950" height="475" loading="lazy" src="/wedding-collection.webp"/><span className="sn-invite-copy"><small>SNERA Weddings</small><strong>Make a wedding website</strong><span>Animated invitations with music, maps and guest replies from ₹499</span></span><span className="sn-invite-cta">Explore wedding designs →</span></a></>
   );
 }

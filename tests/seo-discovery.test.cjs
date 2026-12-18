@@ -9,12 +9,17 @@ const seo = require('../backend/services/seo');
 const renderer = require('../backend/services/seoRender');
 const { plan } = require('../backend/scripts/complete-product-seo');
 
+// Public phone topics require an active department, independent of product visibility.
+const phoneDepartment = { isActive: true, name: 'Phone Cases & Accessories', slug: 'phone-cases-accessories' };
 const item = i => ({
   _id: String(i), slug: 'iphone-case-' + i, price: 549 + i, isActive: true,
   name: 'Silicone Grip Case for iPhone ' + i, category: 'Phone Cases & Accessories',
   description: 'A fitted case.\n\nCheck your model.', images: ['https://cdn.snera.in/images/photo-' + i + '.webp'],
   sizes: ['Red', 'Blue'], updatedAt: '2026-10-10T01:00:00Z',
 });
+
+// The department must have a distinct product set from its iPhone subset.
+const otherCases = [21,22].map(i => ({ ...item(i), name: 'Samsung Galaxy S' + i + ' Case', slug: 'galaxy-case-' + i }));
 
 test('refreshes old bulk-generated copy, retaining exact model names and independent edits', () => {
   const p = { ...item(16), name: 'Premium Silicone Case for iPhone 16 Pro Max' };
@@ -38,11 +43,11 @@ test('refreshes old bulk-generated copy, retaining exact model names and indepen
 });
 
 test('home and shop feature only public topics and all article headings have a single title', () => {
-  const products = [11,12,13,14,15,16].map(item);
+  const products = [11,12,13,14,15,16].map(item).concat(otherCases);
   products[0].seo = { noIndex: true };
   const privateCollection = { isActive: false, name: 'Private draft', slug: 'private' };
   const blog = { slug: 'guide', title: 'Guide', content: '<h1 class="title">Another heading</h1>' };
-  const m = renderer.buildManifest(products, [privateCollection], [blog]);
+  const m = renderer.buildManifest(products, [phoneDepartment, privateCollection], [blog]);
   assert.equal(m.snapshotVersion, renderer.SNAPSHOT_VERSION);
   assert.equal(m.discovery.topics.length, 1);
   assert.doesNotMatch(JSON.stringify(m), /Private draft/);
@@ -72,7 +77,7 @@ test('first release refreshes old snapshots, preserves redirects and fails close
   write('frontend/build/.htaccess', '# @@PRERENDER_RULES@@');
   write('frontend/src/data/seoPages.js', 'export const SEO_PAGES = [], SEO_GROUPS = [];');
   write('frontend/public/llms.txt', '# SNERA');
-  const products = [11,12,13,14].map(item);
+  const products = [11,12,13,14].map(item).concat(otherCases);
   const manifest = renderer.buildManifest(products, [], [{ slug: 'guide', title: 'Guide', content: 'Retain this' }]);
   delete manifest.snapshotVersion;
   delete manifest.discovery;
@@ -85,9 +90,9 @@ test('first release refreshes old snapshots, preserves redirects and fails close
   write('mock.cjs', `
     global.fetch = async url => ({ok:true, json: async () => {
       if (url.endsWith('/seo/manifest')) return require('./manifest.json');
-      if (url.endsWith('/collections')) return {collections: []};
+      if (url.endsWith('/collections')) return {collections: [${JSON.stringify(phoneDepartment)}]};
       if (!url.endsWith('/products?limit=100&page=1')) throw Error('Unexpected URL');
-      return { products: require('./products.json'), total: 4, page: 1 };
+      return { products: require('./products.json'), total: ${products.length}, page: 1 };
     }});
   `);
   const run = () => spawnSync(process.execPath, ['--require', './mock.cjs', 'frontend/scripts/prerender.js'], {

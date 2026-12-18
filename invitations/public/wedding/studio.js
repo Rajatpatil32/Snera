@@ -4,6 +4,17 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const plans={basic:'Self-service',premium:'Premium',custom:'Made by SNERA'},prices={basic:499,premium:999,custom:1999};
 const sample={one:'Aarav',two:'Meera',date:'2027-02-14',time:'18:00',city:'Udaipur',venue:'City Palace',family1:'Son of Kavita & Raj Sharma',family2:'Daughter of Nisha & Dev Mehta',story:'We met at a friend’s wedding. Three years and countless cups of chai later, we’re inviting you to ours.',closing:'With love from the Sharma & Mehta families',haldi:'13 February · 10 AM',mehndi:'13 February · 3 PM',sangeet:'13 February · 7 PM',deadline:'By 1 February 2027',photos:{}};
 const fields={one:'First partner',two:'Second partner',date:'Wedding date',time:'Time (IST)',city:'City',venue:'Venue & address',family1:'First family',family2:'Second family',story:'How you met',closing:'Closing message',haldi:'Haldi date & time',mehndi:'Mehndi date & time',sangeet:'Sangeet date & time',deadline:'RSVP deadline'};
+let selected='royal';
+const sampleFor=id=>themes[id]?.sample||sample;
+function selectDesign(key){
+ selected=Object.hasOwn(themes,key)?key:'royal';
+ const label=$('#chosen');if(!label)return;
+ label.textContent=themes[selected]?.title||'Royal Udaipur';
+ for(const b of document.querySelectorAll('[data-do=choose]')){
+  const active=b.dataset.id===selected;
+  b.setAttribute('aria-pressed',String(active));b.textContent=active?'Selected ✓':'Choose';
+ }
+}
 let user,current,frame,viewData,guestToken,timeout,offset=0;
 function notice(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(timeout);timeout=setTimeout(()=>t.hidden=true,4200)}
 async function api(route,body){
@@ -30,20 +41,21 @@ function reset(html){
  $('[data-do=logout]').hidden=!user
 }
 function mount(host,data){
- viewData=data;frame=document.createElement('iframe');frame.title='Royal Udaipur invitation';frame.allow='autoplay';
- if(demo)frame.src=(demo.url??=URL.createObjectURL(new Blob([demo.html],{type:'text/html'})));else frame.src='wedding/guest.html';
+ viewData=data;frame=document.createElement('iframe');frame.title=(themes[data.theme]?.title||'Royal Udaipur')+' invitation';frame.allow='autoplay';
+ if(demo)frame.src=(demo.url??=URL.createObjectURL(new Blob([demo.html],{type:'text/html'})));else frame.src=themes[data.theme]?'wedding/celebrate.html':'wedding/guest.html';
  host.replaceChildren(frame)
 }
 function full(data,token,publicView=false){
- const box=document.createElement('div');box.className='full';document.body.append(box);guestToken=token;
+ const box=document.createElement('div');box.className='full';document.body.append(box);guestToken=token;replyKey=crypto.randomUUID();
+ const stage=$('#stage');if(stage)stage.replaceChildren();
  mount(box,data);
  if(!publicView)box.insertAdjacentHTML('beforeend','<button class=close data-do=back>Close ×</button>')
 }
-let replyKey=crypto.randomUUID();
+let replyKey;
 addEventListener('message',async e=>{
- if(!frame||e.source!==frame.contentWindow||(!demo&&e.origin!==location.origin))return;
+ if(!e.data||!frame||e.source!==frame.contentWindow||(!demo&&e.origin!==location.origin))return;
  const send=x=>frame.contentWindow.postMessage(x,demo?"*":location.origin);
- if(e.data.ready)send({invite:viewData});
+ if(e.data.ready)send({invite:viewData,live:!!guestToken});
  if(e.data.replay){if(demo)frame.src=(demo.url??=URL.createObjectURL(new Blob([demo.html],{type:'text/html'})));else frame.src=frame.src}
  if(e.data.rsvp){
   if(!guestToken)return send({result:'Sample only. No response was sent.'});
@@ -56,15 +68,22 @@ addEventListener('message',async e=>{
 function edit(row){
  current=row;
  const {plan,data}=row;
- const field=k=>'<label>'+fields[k]+(k==='story'?'<textarea maxlength=350 required name=story>'+esc(data.story)+'</textarea>':'<input name="'+k+'" required type="'+(['date','time'].includes(k)?k:'text')+'" maxlength="'+({one:18,two:18,venue:85,city:35,closing:80,family1:70,family2:70}[k]||45)+'" value="'+esc(data[k])+'">')+'</label>';
- const uploads=['Our story','Haldi','Mehndi','Sangeet','Wedding','Venue'].slice(0,plan==='basic'?1:6).map((v,i)=>'<label>'+v+(data.photos[i]?' · saved':'')+'<input type=file accept="image/png,image/jpeg,image/webp" data-slot="'+i+'"></label>').join('');
- reset('<small>'+plans[plan]+' · ₹'+row.amount+'</small><h2>Tell your story</h2><div class=edit><form id=designer><div class=formgrid>'+Object.keys(fields).slice(0,8).map(field).join('')+'</div>'+field('story')+field('closing')+'<details><summary>Celebrations & RSVP</summary>'+['haldi','mehndi','sangeet','deadline'].map(field).join('')+'</details><details><summary>Photos & music</summary>'+uploads+(plan==='basic'?'<p>Includes SNERA instrumental music.</p>':'<label>MP3 you have permission to use · 3 MB max<input type=file accept="audio/mpeg" data-slot=audio></label>')+button('clear','Restore original artwork and music','',true)+'</details>'+(plan==='custom'?'<label>Design brief<textarea required name=brief maxlength=600 '+(row.id?'readonly':'')+'>'+esc(row.brief)+'</textarea></label><a target=_blank rel=noopener href="https://wa.me/919009651839?text=Royal%20Udaipur%20design%20request">Discuss on WhatsApp ↗</a>':'')+'<p>Anyone with your paid website link can see the details you publish.</p><div class=row>'+button('show','Preview changes','',true)+'<button>'+(row.id?'Save changes':plan==='custom'?'Send brief':'Save & review')+'</button></div></form><div class=side><div id=stage></div>'+button('refresh','Update sample','',true)+'</div></div>');
+ const design=themes[data.theme];
+ const schedule=design?Array.from({length:3},(_,i)=>['event'+i,'when'+i,'note'+i]).flat():['haldi','mehndi','sangeet'];
+ if(design)for(let i=0;i<3;i++){
+  fields['event'+i]='Event '+(i+1);fields['when'+i]='Date and time (IST)';fields['note'+i]='Details (optional)';
+ }
+ const field=k=>'<label>'+fields[k]+(k==='story'?'<textarea maxlength=350 required name=story>'+esc(data.story)+'</textarea>':'<input name="'+k+'" '+(k.startsWith("note")?"":"required")+' type="'+(['date','time'].includes(k)?k:'text')+'" maxlength="'+({one:18,two:18,venue:85,city:35,closing:80,family1:70,family2:70}[k]||(k.startsWith("event")?40:k.startsWith("note")?110:45))+'" value="'+esc(data[k])+'">')+'</label>';
+ const uploads=(design?['Our story','Event 1','Event 2','Event 3','Closing portrait','Venue']:['Our story','Haldi','Mehndi','Sangeet','Wedding','Venue']).slice(0,plan==='basic'?1:6).map((v,i)=>'<label>'+v+(data.photos[i]?' · saved':'')+'<input type=file accept="image/png,image/jpeg,image/webp" data-slot="'+i+'"></label>').join('');
+ reset('<small>'+esc(design?.title||'Royal Udaipur')+' · '+plans[plan]+' · ₹'+row.amount+'</small><h2>Tell your story</h2><div class=edit><form id=designer><div class=formgrid>'+Object.keys(fields).slice(0,8).map(field).join('')+'</div>'+field('story')+field('closing')+'<details><summary>Celebrations & RSVP</summary>'+[...schedule,'deadline'].map(field).join('')+'</details><details><summary>Photos & music</summary>'+uploads+(plan==='basic'?'<p>Includes SNERA instrumental music.</p>':'<label>MP3 you have permission to use · 3 MB max<input type=file accept="audio/mpeg" data-slot=audio></label>')+button('clear','Restore original artwork and music','',true)+'</details>'+(plan==='custom'?'<label>Design brief<textarea required name=brief maxlength=600 '+(row.id?'readonly':'')+'>'+esc(row.brief)+'</textarea></label><a target=_blank rel=noopener href="https://wa.me/919009651839?text='+encodeURIComponent(design?.title||'Royal Udaipur')+'%20design%20request">Discuss on WhatsApp ↗</a>':'')+'<p>Anyone with your paid website link can see the details you publish.</p><div class=row>'+button('show','Preview changes','',true)+'<button>'+(row.id?'Save changes':plan==='custom'?'Send brief':'Save & review')+'</button></div></form><div class=side><div id=stage></div>'+button('refresh','Update sample','',true)+'</div></div>');
  mount($('#stage'),data);
  const form=$('#designer');
+ form.addEventListener('invalid',e=>{const group=e.target.closest('details');if(group)group.open=true},true);
+ let uploading=0;
  form.oninput=()=>Object.assign(data,Object.fromEntries([...new FormData(form)].filter(([k])=>Object.hasOwn(fields,k))));
  form.onchange=async e=>{
   const file=e.target.files?.[0];if(!file)return;
-  const slot=e.target.dataset.slot;form.querySelector('button:not([type])').disabled=true;
+  const slot=e.target.dataset.slot;uploading++;form.querySelector('button:not([type])').disabled=true;
   try{
    if(slot==='audio'){
     if(file.size>3000000||file.type!=='audio/mpeg')throw Error('Choose an MP3 under 3 MB');
@@ -75,21 +94,21 @@ function edit(row){
     c.getContext('2d').drawImage(img,(img.width-n)/2,(img.height-n)/2,n,n,0,0,720,720);img.close();data.photos[slot]=c.toDataURL('image/jpeg',.8)
    }
    mount($('#stage'),data);notice('Preview updated')
-  }catch(err){e.target.value='';notice(err.message)}finally{form.querySelector('button:not([type])').disabled=false}
+  }catch(err){e.target.value='';notice(err.message)}finally{if(!--uploading)form.querySelector('button:not([type])').disabled=false}
  };
  form.onsubmit=e=>{e.preventDefault();const brief=form.elements.brief?.value;const save=async()=>{
   const result=await api(row.id?path()+'/'+row.id:'weddings',{data,plan,brief,revision:row.revision});
   await detail(result.id)
  };e.submitter.disabled=true;Promise.resolve(row.id?save():login(false,save)).catch(err=>notice(err.message)).finally(()=>e.submitter.disabled=false)}
 }
-function card(r){return '<article><small>'+plans[r.plan]+' · '+esc(r.status)+'</small><h3>'+esc(r.name)+'</h3><p>₹'+r.amount+(r.status==='requested'?' onwards':'')+'</p>'+button('detail','Manage',r.id)+'</article>'}
+function card(r){return '<article><small>'+esc(r.templateName||'Royal Udaipur website')+' · '+plans[r.plan]+' · '+esc(r.status)+'</small><h3>'+esc(r.name)+'</h3><p>₹'+r.amount+(r.status==='requested'?' onwards':'')+'</p>'+button('detail','Manage',r.id)+'</article>'}
 async function orders(){
  const rows=await api(path()+'?page='+offset);
  reset('<small>'+(staff()?'SNERA STAFF':'YOUR ACCOUNT')+'</small><h2>'+(staff()?'Wedding orders':'My websites')+'</h2><div class=grid>'+rows.map(card).join('')+'</div>'+(rows.length?'':'<p>No websites on this page.</p>')+(offset?button('prev','Previous'):'')+(rows.length===30?button('next','Next'):'')+button('home','Browse plans','',true));
 }
 async function detail(id){
  const r=current=await api(path()+'/'+id),paid=r.status==='paid',url=new URL('weddings.html?invite='+r.token,location.href).href;
- reset('<small>'+plans[r.plan]+' · '+esc(r.status)+'</small><h2>'+esc(r.name)+'</h2><article><h3>₹'+r.amount+(r.status==='requested'?' onwards':'')+'</h3><p>'+esc(r.brief)+'</p><div class=row>'+button('show','Open invitation')+button('edit','Edit','',true)+
+ reset('<small>'+esc(r.templateName||'Royal Udaipur website')+' · '+plans[r.plan]+' · '+esc(r.status)+'</small><h2>'+esc(r.name)+'</h2><article><h3>₹'+r.amount+(r.status==='requested'?' onwards':'')+'</h3><p>'+esc(r.brief)+'</p><div class=row>'+button('show','Open invitation')+button('edit','Edit','',true)+
  (staff()&&r.status==='requested'?button('quote','Approve design & quote'):!staff()&&['draft','quoted','pending'].includes(r.status)?button('pay',demo?'Simulate payment':'Pay ₹'+r.amount):'')+'</div>'+
  (paid?'<p>Delivery email · '+esc(r.mail||'pending')+'</p>'+(demo?'<p>Sample email to the purchaser<br>Your SNERA wedding website is ready. Sign in to manage your invitation and guest replies.</p>':'')+(r.mail==='failed'?button('resend','Retry email'):'')+
  (r.visible?(demo?'<p>Guest preview is local to this file.</p>':'<input aria-label="Guest link" readonly value="'+esc(url)+'"><a target=_blank rel=noopener href="https://wa.me/?text='+encodeURIComponent('Please join our wedding! '+url)+'">Share on WhatsApp ↗</a> '+button('copy','Copy link')):'<p>Guest access paused.</p>')+button('toggle',r.visible?'Pause guest access':'Restore guest access','',true)+
@@ -110,12 +129,13 @@ document.addEventListener('click',async e=>{
  const {do:action,id,plan}=el.dataset;
  const update=async body=>{await api(path()+'/'+current.id,{revision:current.revision,...body});await detail(current.id)};
  try{
- if(plan)return edit({plan,amount:prices[plan],data:structuredClone(sample)});
+ if(plan)return edit({plan,amount:prices[plan],data:structuredClone(sampleFor(selected))});
  await ({
- home:()=>reset(home),demo:()=>full(sample),edit:()=>edit(current),cancel:()=>dialog.close(),
+ home:()=>{reset(home);selectDesign(selected)},demo:()=>{selectDesign(id);full(sampleFor(selected))},
+ choose:()=>{selectDesign(id);$('#plans').scrollIntoView()},edit:()=>edit(current),cancel:()=>dialog.close(),
  orders:()=>{offset=0;return login(false,orders)},admin:()=>{offset=0;return login(true,orders)},list:orders,
  next:()=>{offset++;return orders()},prev:()=>{offset--;return orders()},
- logout:async()=>{await api('auth/logout',{});user=current=null;reset(home)},
+ logout:async()=>{await api('auth/logout',{});user=current=null;reset(home);selectDesign(selected)},
  detail:()=>detail(id),pay,refresh:()=>mount($('#stage'),current.data),
  clear:()=>{current.data.photos={};delete current.data.audio;document.querySelectorAll('input[type=file]').forEach(x=>x.value='');mount($('#stage'),current.data)},
  show:()=>full(current.data,current.status==='paid'&&current.visible&&!$('#designer')?current.token:null),
@@ -132,6 +152,6 @@ document.addEventListener('click',async e=>{
  document.querySelector('header').hidden=true;reset('<p>Opening your invitation…</p>');
  try{full(await api('weddings/guest/'+encodeURIComponent(token)),token,true)}catch{reset('<p>This invitation is unavailable.</p>')}return
  }
- user=(await api('auth/me')).user;$('[data-do=logout]').hidden=!user;
+ selectDesign(selected);user=(await api('auth/me')).user;$('[data-do=logout]').hidden=!user;
  if(location.hash==='#orders')await login(false,orders)
 })().catch(e=>notice(e.message));

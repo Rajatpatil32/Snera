@@ -17,7 +17,7 @@ function createApp(db,config,gateway=makeGateway(config)){
  const customer=auth.middleware(db,'customer'),admin=auth.middleware(db,'admin');
  app.get('/weddings.html',(req,res,next)=>{if(Object.hasOwn(req.query,'invite'))res.set({'X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','Cache-Control':'private, no-store'});next()});
  require('./weddings').mount(app,{db,customer,admin,gateway,wrap,rateLimit});
- app.get('/wedding/guest.html',(req,res,next)=>{
+ app.get(['/wedding/guest.html','/wedding/celebrate.html'],(req,res,next)=>{
   res.set('X-Robots-Tag','noindex').set('X-Frame-Options','SAMEORIGIN').set('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; media-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'");
   next();
  });

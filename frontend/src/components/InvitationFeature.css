@@ -20,3 +20,7 @@ a.sn-invite{background:radial-gradient(ellipse at 13% 80%,#376f60,transparent 50
  .sn-invite-cards img:first-child{transform:translateX(-40%) rotate(-9deg)}
  .sn-invite-cards img:last-child{display:none}
 }
+
+a.sn-invite.sn-wedding{background:linear-gradient(105deg,#762c3d,#481322);padding-left:0}
+.sn-wed-art{width:27%;height:auto;align-self:stretch;object-fit:cover;object-position:50% 65%}
+@media(max-width:760px){a.sn-invite.sn-wedding{display:flex;flex-direction:column;padding:0 0 20px;text-align:center}.sn-wed-art{width:100%;height:auto;aspect-ratio:2.7}.sn-wedding .sn-invite-copy{padding:15px}.sn-wedding .sn-invite-cta{margin:auto}}

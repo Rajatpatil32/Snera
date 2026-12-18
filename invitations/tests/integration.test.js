@@ -99,3 +99,33 @@ test('wedding pricing, quote approvals, capture, guest replies, mail and revocat
  assert.equal((await get('guest/'+token)).status,404);
  }
 });
+
+test('all four designs survive checkout, guest edits and access controls',async()=>{
+ const themes=require('../public/wedding/themes');
+ assert.equal(Object.keys(themes).length,4);
+ const req=(route,cookie)=>request('weddings/'+route,{cookie});
+ for(const [theme,{sample,title}] of Object.entries(themes)){
+  const created=await post('weddings',{plan:'basic',data:sample},alice);
+  assert.equal(created.status,200,JSON.stringify(created.json));
+  const {id,templateName}=created.json;
+  assert.equal(templateName,title+' website');
+  const {token,data}= (await req('mine/'+id,alice)).json;
+  assert.deepEqual(data,sample);
+  assert.equal((await req('guest/'+token)).status,404);
+  const pay=await post('weddings/pay/'+id,{},alice);
+  assert.equal(pay.json.amount,49900);
+  const oid=pay.json.order_id,pid='pay_'+theme.replaceAll('-','');
+  payments.set(pid,{id:pid,order_id:oid,amount:49900,currency:'INR',captured:true,status:'captured'});
+  assert.equal((await post('orders/'+id+'/verify',{razorpay_order_id:oid,razorpay_payment_id:pid,razorpay_signature:hmac(oid+'|'+pid)},alice)).status,200);
+  assert.deepEqual((await req('guest/'+token)).json,data);
+  const {revision}=(await req('mine/'+id,alice)).json;
+  const body={revision,data:{...data,one:'Edited'}};
+  const edit=cookie=>post('weddings/mine/'+id,body,cookie);
+  assert.equal((await edit(bob)).status,404);
+  assert.equal((await edit(alice)).status,200);
+  assert.equal((await edit(alice)).status,409);
+  assert.equal((await req('guest/'+token)).json.one,'Edited');
+  assert.equal((await post('weddings/guest/'+token,{name:'Guest',attending:true,key:crypto.randomUUID()})).status,200);
+  assert.equal((await req('manage/'+id,admin)).json.replies.length,1);
+ }
+});

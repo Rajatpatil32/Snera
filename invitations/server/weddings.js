@@ -2,11 +2,20 @@
 const {randomUUID}=require('node:crypto');
 const {collection}=require('./db');
 const {reqId,error,safeText}=require('./validation');
+const themes=require('../public/wedding/themes');
+const label=data=>(themes[data.theme]?.title||'Royal Udaipur')+' website';
 const prices={basic:49900,premium:99900,custom:199900};
 function check(ok,msg='Invalid wedding details',status=400){if(!ok)throw error(status,msg)}
 async function details(input,plan){
- const data={};
- for(const [k,max] of Object.entries({one:18,two:18,date:10,time:5,city:35,venue:85,family1:70,family2:70,story:350,closing:80,haldi:45,mehndi:45,sangeet:45,deadline:45})){
+ const theme=input?.theme??'royal';
+ check(typeof theme==='string'&&(theme==='royal'||Object.hasOwn(themes,theme)),'Unknown wedding design');
+ const data={theme};
+ const schedule=theme==='royal'?{haldi:45,mehndi:45,sangeet:45}:{};
+ if(theme!=='royal')for(let i=0;i<3;i++){
+  schedule['event'+i]=40;schedule['when'+i]=45;
+  data['note'+i]=safeText(input['note'+i],110);
+ }
+ for(const [k,max] of Object.entries({one:18,two:18,date:10,time:5,city:35,venue:85,family1:70,family2:70,story:350,closing:80,...schedule,deadline:45})){
   data[k]=safeText(input?.[k],max);check(data[k],'Enter '+k);
  }
  check(/^\d{4}-\d\d-\d\d$/.test(data.date)&&Number.isFinite(Date.parse(data.date))&&new Date(data.date).toISOString().startsWith(data.date)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(data.time),'Check date and time');
@@ -33,7 +42,7 @@ function mount(app,{db,customer,admin,gateway,wrap,rateLimit}){
   const row=await orders.findOne({...access(r,staff),_id:reqId(r.params.id)});
   check(row,'Website unavailable',404);return row;
  }
- const view=r=>({id:r._id,name:r.name,plan:r.plan,amount:r.amount/100,status:r.paymentStatus,visible:r.visible,mail:r.noticeStatus,brief:r.brief,revision:r.revision});
+ const view=r=>({id:r._id,templateName:r.templateName,name:r.name,plan:r.plan,amount:r.amount/100,status:r.paymentStatus,visible:r.visible,mail:r.noticeStatus,brief:r.brief,revision:r.revision});
  for(const staff of [false,true]){
   const root=staff?base+'/manage':base+'/mine',auth=staff?admin:customer;
   app.get(root,auth,wrap(async(r,res)=>{
@@ -59,7 +68,7 @@ function mount(app,{db,customer,admin,gateway,wrap,rateLimit}){
    }else{
     check(['draft','requested','quoted','pending','paid'].includes(row.paymentStatus),'Cannot edit this order');
     const data=await details(b.data,row.plan);
-    set.snapshot={...row.snapshot,data};set.name=data.one+' & '+data.two;
+    set.templateName=label(data);set.snapshot={...row.snapshot,data};set.name=data.one+' & '+data.two;
    }
    const changed=await orders.findOneAndUpdate({_id:row._id,revision:row.revision,paymentStatus:row.paymentStatus},{$set:set,$inc:{revision:1}},{returnDocument:'after'});
    check(changed,'Refresh to load the latest changes',409);res.json(view(changed));
@@ -69,7 +78,7 @@ function mount(app,{db,customer,admin,gateway,wrap,rateLimit}){
   const plan=r.body.plan;check(typeof plan==='string'&&Object.hasOwn(prices,plan));
   const data=await details(r.body.data,plan),brief=safeText(r.body.brief,600);
   check(plan!=='custom'||brief,'Describe the custom work');
-  const now=new Date(),row={kind,_id:randomUUID(),ownerId:r.user.id,plan,brief,name:data.one+' & '+data.two,templateName:'Royal Udaipur website',amount:prices[plan],currency:'INR',paymentStatus:plan==='custom'?'requested':'draft',renderStatus:'website',snapshot:{data,token:randomUUID()},visible:false,revision:1,createdAt:now,updatedAt:now};
+  const now=new Date(),row={kind,_id:randomUUID(),ownerId:r.user.id,plan,brief,name:data.one+' & '+data.two,templateName:label(data),amount:prices[plan],currency:'INR',paymentStatus:plan==='custom'?'requested':'draft',renderStatus:'website',snapshot:{data,token:randomUUID()},visible:false,revision:1,createdAt:now,updatedAt:now};
   await orders.insertOne(row);res.json(view(row));
  }));
  app.post(base+'/pay/:id',customer,rateLimit(8),wrap(async(r,res)=>{

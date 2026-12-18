@@ -41,7 +41,7 @@ trap 'exit 1' INT TERM
 cp -a server public tests deploy package.json package-lock.json "$stage/"
 chown -R snera:snera "$stage"
 chmod 700 "$stage"
-runuser -u snera -- env PATH="/opt/snera-node24/bin:$PATH" VIPS_CONCURRENCY=1 MALLOC_ARENA_MAX=2 bash -ec 'cd "$1"; npm ci --no-audit --no-fund; node --check server/weddings.js; node --check public/wedding/studio.js; node --check public/wedding/guest.js; node -e "require(\"./server/app\"); require(\"sharp\")"' _ "$stage"
+runuser -u snera -- env PATH="/opt/snera-node24/bin:$PATH" VIPS_CONCURRENCY=1 MALLOC_ARENA_MAX=2 bash -ec 'cd "$1"; npm ci --no-audit --no-fund; node --check server/weddings.js; node --check public/wedding/studio.js; node --check public/wedding/guest.js; node --check public/wedding/celebrate.js; node --check public/wedding/themes.js; node --test tests/designs.test.js; node -e "require(\"./server/app\"); require(\"sharp\")"' _ "$stage"
 cp -p "$cfg" "$backup/settings"
 sed '/^INVITES_DELIVERY_PROVIDER=/d' "$cfg" > "$tmp/next.env"
 printf '\nINVITES_DELIVERY_PROVIDER=store-mailbox\n' >> "$tmp/next.env"
@@ -62,15 +62,16 @@ for i in $(seq 1 60);do
  sleep 1
 done
 base=https://snera.in/invitations
-for path in api/health index.html weddings.html wedding/studio.js wedding/guest.html wedding/guest.js sitemap.xml;do
+for path in api/health index.html weddings.html wedding/studio.js wedding/guest.html wedding/guest.js wedding/studio.css wedding/themes.js wedding/celebrate.{html,css,js} wedding/{couples,scenes,gallery}.webp wedding/{desert-rose,lotus-morning,noor,salt-and-silk}.mp3 sitemap.xml;do
  curl -fsS --retry 2 --max-time 15 "$base/$path?release=$$" >"$tmp/page"
  case "$path" in
  api/health) grep -q '"checkoutEnabled":true' "$tmp/page";;
- index.html|sitemap.xml) grep -q 'weddings.html' "$tmp/page";;
+ index.html) grep -q 'Preview all five' "$tmp/page";;
+ sitemap.xml) grep -q 'weddings.html' "$tmp/page";;
  *) cmp -s "$dest/public/$path" "$tmp/page";;
  esac
  echo "PASS HTTPS $path"
 done
 for service in "${units[@]}";do systemctl is-active --quiet "$service";done
 changed=0
-echo 'Wedding websites enabled on Invitations. Storefront release pending.'
+echo 'PASS All five wedding designs deployed to Invitations.'
