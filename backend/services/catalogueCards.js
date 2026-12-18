@@ -1,3 +1,4 @@
+const studio = require('./studio');
 const { storeCanonical } = require('./productUrls');
 const LISTING_FIELDS = 'name slug productType price comparePrice images colorGroups.images designColors.image';
 const CARD_FIELDS = LISTING_FIELDS + ' colorGroups.isDefault designColors.isDefault designMode';
@@ -7,6 +8,7 @@ const PUBLIC_FIELDS = '_id name slug productType category gender price comparePr
   'sizes sizePricing soldSizes colorGroups images designMode designColors glyph badge isActive isFeatured tags weight seo createdAt updatedAt';
 const publicKeys = PUBLIC_FIELDS.split(' ').concat('homepageImage');
 function publicProduct(product) {
+  product = studio(product);
   const result = {};
   for (const key of publicKeys) if (Object.hasOwn(product, key)) result[key] = product[key];
   if (result.seo?.canonicalUrl && !storeCanonical(result.seo.canonicalUrl)) {
@@ -17,6 +19,7 @@ function publicProduct(product) {
 
 // The shop uses the product's default variant.
 function card(p) {
+  p = studio(p);
   const { _id, name, slug, price, comparePrice, designMode, images = [], colorGroups = [], designColors = [] } = p;
   const group = colorGroups.find(x => x.isDefault) || colorGroups[0];
   const design = designColors.find(x => x.isDefault) || designColors[0];
@@ -27,6 +30,7 @@ function card(p) {
 // Match ApprovedCatalogue.thumb on shelves and collection pages, including
 // hand-picked homepage images. Keep only the fields selected for this view.
 function listingCard(p) {
+  p = studio(p);
   const { _id, name, slug, price, comparePrice, homepageImage } = p;
   const primary = homepageImage || p.images?.[0] || p.colorGroups?.[0]?.images?.[0] || p.designColors?.[0]?.image;
   return { _id, name, slug, productType: p.productType, price, comparePrice, homepageImage, images: primary ? [primary] : [] };

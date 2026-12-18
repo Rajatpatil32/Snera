@@ -72,7 +72,7 @@ router.get('/slug/:slug', async (req, res) => {
       .select(compact ? LISTING_FIELDS + ' ' + FILTER_FIELDS : FULL_FIELDS).lean();
     // Preserve the admin's order, followed by the remaining category matches.
     // Both sources now have the same projection, including sizes for filtering.
-    const remaining = new Map(products.map(p => [String(p._id), p]));
+    const remaining = new Map(products.map(p => [String(p._id), require('../services/studio')(p)]));
     obj.products = [];
     for (const id of curated) {
       const key = String(id);

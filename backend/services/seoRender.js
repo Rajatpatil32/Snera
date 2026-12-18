@@ -336,6 +336,7 @@ function relatedProducts(discoverable) {
  * @param {object[]} collections  ALL collections (inactive slugs are reserved) — lean objects (products = ObjectId[])
  */
 function buildManifest(products, collections, blogs = []) {
+  products = products.map(require('./studio'));
   const active = products.filter((p) => p.isActive !== false && p.slug && Number.isFinite(Number(p.price)) && Number(p.price) > 0);
   const activeSlugs = new Set(active.map((p) => p.slug));
   const canonicalSlugs = new Set(active.filter(p=>!p.seo?.noIndex).map(p=>p.slug));
