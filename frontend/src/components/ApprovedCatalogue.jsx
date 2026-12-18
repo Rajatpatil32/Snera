@@ -39,7 +39,7 @@ export function productList(products, total, page) {
 // The build embeds only the available topic collections. A missing or old
 // snapshot should still render the normal catalogue without a second request.
 let topics;
-function readTopics() {
+export function readTopics() {
   if (topics) return topics;
   const source = typeof document !== 'undefined' && document.getElementById('snera-topics');
   if (!source) return [];
