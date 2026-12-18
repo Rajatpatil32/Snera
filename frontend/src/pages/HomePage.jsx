@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import API from '../utils/api';
 import './GiftBanner.css';
 import InvitationFeature from '../components/InvitationFeature';
+import HomePicks from '../components/HomePicks';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
 import { Rail, ShopByInterest } from '../components/ApprovedCatalogue';
@@ -69,20 +70,7 @@ export default function HomePage() {
   return (
     <div className="ap-wrap">
       <SEOHead title={title} description={description} url="https://snera.in/" schemas={schemas}/>
-      <nav className="sn-home-picks" aria-label="Personalised products">
-        <Link to="/build-your-nfc-pack">
-          <img src="/nfc-pack.webp" width="54" height="54" alt=""/>
-          <span>Personalised NFC<small>Build a keychain pack →</small></span>
-        </Link>
-        <a href="/invitations/index.html">
-          <img src="/invitations/covers/birthday-dream.webp" width="54" height="54" alt=""/>
-          <span>Video invitations<small>Choose a design →</small></span>
-        </a>
-        <a href="/invitations/weddings.html">
-          <img src="/invitations/covers/rajput-saga.webp" width="54" height="54" alt=""/>
-          <span>Wedding websites<small>Explore wedding designs →</small></span>
-        </a>
-      </nav>
+      <HomePicks/>
       <section className="ap-home-hero">
         <h1 className="sn-campaign">
           <Link to="/shop">

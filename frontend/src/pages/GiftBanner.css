@@ -22,10 +22,10 @@
   .sn-campaign a .sn-campaign-products {display:block}
 }
 
-/* Keep all three destinations in the first viewport, even on narrow phones. */
+/* Keep both destinations in the first viewport, even on narrow phones. */
 .sn-home-picks {
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:12px;
   margin-top:16px;
 }
@@ -50,6 +50,6 @@
   .sn-home-picks {gap:6px;margin-top:10px}
   .sn-home-picks a {flex-direction:column;gap:6px;padding:8px 2px;text-align:center;font-size:clamp(12px,3vw,15px)}
   .sn-home-picks img {width:40px;height:40px}
-  .sn-home-picks small {display:none}
+  .sn-home-picks small {font-size:11px;line-height:1.3}
   .sn-home-picks + .ap-home-hero {padding-top:10px}
 }
