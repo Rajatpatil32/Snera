@@ -4,6 +4,9 @@ import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import API from '../utils/api';
 import HomePage from './HomePage';
+import Navbar from '../components/Navbar';
+import EnquiryChat from '../components/EnquiryChat';
+import { CartProvider } from '../context/CartContext';
 
 jest.mock('../utils/api', () => ({
   __esModule: true,
@@ -77,4 +80,24 @@ test('carousel enables only directions that have more products', () => {
   fireEvent.scroll(track);
   expect(prev.disabled).toBe(false);
   expect(next.disabled).toBe(true);
+});
+
+test('chat opens from the header on home and remains available on store pages', () => {
+  API.get.mockImplementation(() => new Promise(() => {}));
+  const { container } = render(
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <CartProvider><Navbar/><EnquiryChat/></CartProvider>
+    </MemoryRouter>
+  );
+  const chat = screen.getByRole('button', { name: /open chat/i });
+  expect(chat.closest('header')).toBeTruthy();
+  expect(container.querySelector('.snera-chat-launcher')).toBeNull();
+  chat.focus();
+  fireEvent.click(chat);
+  expect(screen.getByRole('textbox', { name: 'Your message' })).toBe(document.activeElement);
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.activeElement).toBe(chat);
+  fireEvent.click(screen.getByRole('link', { name: 'Contact' }));
+  expect(screen.getByRole('button', { name: /open chat/i })).toBe(container.querySelector('.snera-chat-launcher'));
 });

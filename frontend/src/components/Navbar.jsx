@@ -45,7 +45,14 @@ export default function Navbar(){const cols=useCollections(),{count,dispatch}=us
             <button aria-label="Search"><GiftIcon name="search"/><span>Search</span></button>
           </form>
           <div className="ap-icons">
-            <Link to="/contact"><GiftIcon name="chat"/>Contact</Link>
+            <Link to="/contact"><GiftIcon name="envelope"/>Contact</Link>
+            {location.pathname === '/' && (
+              <button type="button" className="sn-header-chat" aria-haspopup="dialog"
+                aria-label="Tell us what you need — open chat"
+                onClick={() => window.dispatchEvent(new CustomEvent('snera:open-chat'))}>
+                <GiftIcon name="chat"/>Chat
+              </button>
+            )}
             <button className="ap-btn" onClick={()=>dispatch({type:'OPEN'})}><GiftIcon name="bag"/>Bag ({count})</button>
           </div>
         </div>

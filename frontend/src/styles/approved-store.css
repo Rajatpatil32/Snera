@@ -51,3 +51,15 @@
   .ap-header .ap-search input {padding-inline:10px}
   .ap-header .ap-nav a {font-size:13px}
 }
+
+.ap-header .sn-header-chat {color:var(--accent);font:inherit;min-height:40px}
+.ap-header .sn-header-chat:hover {text-decoration:underline;text-underline-offset:5px}
+@media(max-width:410px){
+  .ap-header .ap-icons {gap:10px}
+  .ap-header .ap-icons a svg {display:none}
+}
+@media(max-width:360px){
+  .ap-header .ap-icons {gap:8px}
+  .ap-header .sn-header-chat svg {display:none}
+  .ap-header .ap-icons .ap-btn {padding-inline:10px}
+}
