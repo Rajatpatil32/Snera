@@ -24,7 +24,7 @@ function catalogue() {
       _id: objectId(id),
       category: 'Gifts', name, slug, price, isActive: false, isFeatured: false,
       tags: ['keychains', '3D printed', batch, migration, ...(review ? ['rights-review'] : [])], sizes: options.Size || ['One Size'],
-      images: id === '48' ? [] : ['https://cdn.snera.in/images/' + filename],
+      images: ['https://cdn.snera.in/images/' + filename],
       description,
       seo: {metaTitle: name + ' | SNERA', focusKeyword: name.toLowerCase(),
         metaDescription: copy + ' Explore gifts at SNERA.',
@@ -62,7 +62,18 @@ function untouched(id) {
 }
 
 async function seed(Product, Collection, migrations, root = path.resolve(__dirname, '..')) {
-  if (await migrations.findOne({_id:migration})) return;
+  if (await migrations.findOne({_id:migration})) {
+    const patch = 'keychains-source-v2-toad-image';
+    if (await migrations.findOne({_id:patch})) return;
+    const { product, filename } = catalogue().find(row => row.id === '48');
+    const filter = { _id:product._id, tags:migration, slug:product.slug, isActive:false, images:{$size:0} };
+    if (await Product.exists(filter)) {
+      await installImage(path.join(root,'data/keychains/48.webp'), path.join(root,'uploads',filename));
+      await Product.updateOne(filter, {$set:{images:product.images}}, {runValidators:true});
+    }
+    await migrations.updateOne({_id:patch}, {$setOnInsert:{completedAt:new Date()}}, {upsert:true});
+    return;
+  }
   if (!await Collection.exists({slug:'gifts', name:'Gifts'})) throw Error('Gifts missing');
   const initial = !await migrations.findOne({_id:batch});
   let skipped = 0;

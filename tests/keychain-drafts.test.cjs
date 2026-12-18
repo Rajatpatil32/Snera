@@ -11,7 +11,7 @@ test('one inactive draft per reference, with unique names, ids and no substitute
   assert.equal(products.length,83);
   assert.equal(new Set(rows.map(x=>x.ref)).size,83);
   assert.equal(new Set(products.map(x=>x.slug)).size,83);
-  assert.deepEqual(products.filter(x=>!x.images.length).map(x=>x.name),['Personalised Toad Kart Keychain']);
+  assert.deepEqual(products.filter(x=>!x.images.length).map(x=>x.name),[]);
   products.forEach((p,i)=>{
     assert.equal(p.isActive,false);
     assert.equal(p.category,'Gifts');
@@ -40,6 +40,7 @@ for (const upgrade of [true,false]) test('resumable seed, existing import = '+up
   const check=q=>{
     const p=docs.get(q._id);
     if(!p)return false;
+    if(q.images?.$size===0)return !p.images.length && !p.isActive && p.tags.includes(q.tags);
     if(q.$expr)return q.price===p.price && q.isActive===p.isActive && !p.tags.includes(migration);
     return !q.tags || p.tags.includes(q.tags);
   };
@@ -51,6 +52,11 @@ for (const upgrade of [true,false]) test('resumable seed, existing import = '+up
   await assert.rejects(run,/stop/);
   interrupt=false;
   await run();
+  const toad=docs.get(untouched('48')._id);
+  const expected=toad.images;
+  toad.images=[];
+  await run();
+  assert.deepEqual(toad.images,expected);
   await run();
   if(upgrade){
     assert.equal(docs.get(untouched('01')._id).isActive,true);
@@ -58,5 +64,5 @@ for (const upgrade of [true,false]) test('resumable seed, existing import = '+up
     assert.ok(!docs.has(untouched('03')._id));
   }
   assert.equal([...docs.values()].filter(p=>p.tags.includes(migration)).length,upgrade?80:83);
-  assert.equal((await fs.readdir(path.join(root,'uploads'))).length,upgrade?79:82);
+  assert.equal((await fs.readdir(path.join(root,'uploads'))).length,upgrade?80:83);
 });
