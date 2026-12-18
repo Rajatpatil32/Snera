@@ -14,7 +14,9 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 10;
+const SNAPSHOT_VERSION = 11;
+const packs = require('../data/packs.json');
+const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
 const stlLink = '<p><a href="/stl-files">Request an STL file</a> for a listed product or your own design.</p>';
 
@@ -112,7 +114,7 @@ function renderProductBody(p, s, related = [], topics = []) {
 
 function renderCollectionBody(c, products) {
   const parts = [breadcrumbNav(c.breadcrumbs), '<main>', `<h1>${esc(c.h1)}</h1>`, `<p>${esc(c.intro)}</p>`];
-  if (c.h1 === 'Gifts') parts.push(stlLink);
+  if (c.h1 === 'Gifts') parts.push(packLinks, stlLink);
   if (products.some(seo.isInvitation)) parts.push(invitationLinks);
   if (products.length) parts.push(`<h2>${esc(c.h1)} products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
   parts.push('<p><a href="/shop">Browse all products</a></p></main>');
@@ -127,7 +129,7 @@ function collectionLinks(title, items) {
 function renderHomeBody(collections, products, topics = []) {
   const parts = ['<main>', '<h1>Find your style. Make it yours.</h1>', `<p>${esc(seo.HOME.description)}</p>`];
   parts.push('<p><a href="/shop">Browse all products</a> · <a href="/invitations/index.html">Personalised video invitations</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
-  parts.push(collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
+  parts.push(packLinks, collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
   if (products.length) parts.push(`<h2>Featured products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
   parts.push('</main><footer><nav aria-label="Store information">' +
     STATIC_PAGES.map(pg => `<a href="${esc(pg.path)}">${esc(pg.h1)}</a>`).join(' · ') + '</nav></footer>');
@@ -258,6 +260,11 @@ function buildBlogPage(blog) {
 // Titles/descriptions mirror the <SEOHead> of each page component. Without these, crawlers that
 // don't run JavaScript would see the generic homepage title on every static page.
 const STATIC_PAGES = [
+  ...packs.map(p => ({...p,details:
+    '<img width="480" height="480" alt="'+esc(p.h1)+'" src="'+p.image+'"/>'+
+    '<p>Pick 1, 3, 5, 10 or 20. Choose your own designs or request a surprise mix. SNERA confirms availability, price and delivery by WhatsApp.</p>'+
+    '<h2>Design previews</h2><p>'+p.designs.map(esc).join(', ')+'</p>'+
+    '<p><a href="https://wa.me/919009651839">Ask for a pack quote</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
   { ...stl, details: '<p><a href="https://wa.me/919009651839">Ask SNERA on WhatsApp</a> or <a href="mailto:contact@snera.in">enquire by email</a>.</p>' +
     '<h2>Before you request a file</h2>' + stl.questions.map(([q,a]) => '<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('') +
     '<p><a href="/collection/gifts">Gifts and keychains</a></p>' },
@@ -449,6 +456,7 @@ function buildManifest(products, collections, blogs = []) {
       indexable: true,
       head: renderHead({
         title: pg.title, description: pg.description, canonical: seo.absUrl(pg.path),
+        og: pg.image ? {image: seo.absUrl(pg.image), imageAlt: pg.h1} : {},
         jsonLd: [...(pg.path === stl.path ? [
           {'@context':'https://schema.org','@type':'Service',name:stl.h1,url:seo.absUrl(stl.path),description:stl.description,
             serviceType:'STL file enquiries for 3D printing',provider:{'@type':'Organization',name:'SNERA','@id':seo.ORG_ID}},

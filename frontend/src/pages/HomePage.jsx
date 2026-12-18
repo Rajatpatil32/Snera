@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import API from '../utils/api';
 import './GiftBanner.css';
 import InvitationFeature from '../components/InvitationFeature';
+import PackFeature from '../components/PackFeature';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
 import { Rail, ShopByInterest } from '../components/ApprovedCatalogue';
@@ -66,6 +67,7 @@ export default function HomePage() {
             ) : <img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/>}
           </Link>
         </h1>
+        <PackFeature/>
         <InvitationFeature/>
       </section>
       {shelves.map(s => <Rail key={s.c.slug} {...s}/>)}

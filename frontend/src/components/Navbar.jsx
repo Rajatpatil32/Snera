@@ -25,6 +25,8 @@ function GiftsMenu({collection, open, setMenu, menuRef}) {
       </button>
       {open && <div id="snera-gift-menu" className="sn-gift-menu">
         <Link to={keychainsUrl} onClick={close}><GiftIcon name="keychain"/>Keychains</Link>
+        <Link to="/build-your-bag-charm-pack" onClick={close}><GiftIcon name="bag"/>Bag charm packs</Link>
+        <Link to="/build-your-nfc-pack" onClick={close}><GiftIcon name="tap"/>Personalised NFC</Link>
         <Link to={collectionUrl(collection)} onClick={close}><GiftIcon name="gift"/>All gifts</Link>
         <Link to="/stl-files" onClick={close}><GiftIcon name="model"/>Request an STL file</Link>
       </div>}

@@ -59,7 +59,7 @@ RewriteRule ^ - [L]
 RewriteRule ^(product|collection|custom|blog)/ - [R=404,L]
 
 # Known SPA routes → app shell, status 200
-RewriteRule ^(shop|about|size-guide|care-guide|contact|stl-files|track-order|checkout|order-success|privacy-policy|refund-policy|terms|shipping-policy|custom|blog|admin|admin/.*)$ /_shell.html [L]
+RewriteRule ^(shop|about|size-guide|care-guide|contact|stl-files|build-your-nfc-pack|build-your-bag-charm-pack|track-order|checkout|order-success|privacy-policy|refund-policy|terms|shipping-policy|custom|blog|admin|admin/.*)$ /_shell.html [L]
 </IfModule>
 
 # ── Compression ──────────────────────────────────────────────────────────────

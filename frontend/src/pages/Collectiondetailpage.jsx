@@ -5,6 +5,7 @@ import API from '../utils/api';
 import { matchesPhoneModel } from '../components/phoneModels';
 import { ProductPreview } from '../components/ProductPreview';
 import SneraLoader from '../components/SneraLoader';
+import PackFeature from '../components/PackFeature';
 import SEOHead from '../components/SEOHead';
 import { Card, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
 
@@ -116,6 +117,7 @@ export default function CollectionDetailPage() {
         <Link className="ap-btn" aria-current={!inKeys ? 'page' : undefined} to={path}><GiftIcon name="gift"/>All gifts</Link>
         <Link className="ap-btn" aria-current={inKeys ? 'page' : undefined} to={path + '?section=keychains'}><GiftIcon name="keychain"/>Keychains ({keychains.length})</Link>
       </nav>}
+      {slug === 'gifts' && page === 1 && <PackFeature keychains/>}
       <div className="ap-layout">
         <aside className="ap-filter">
           <label>Search / model<input value={q} onChange={e => updateFilter('q', e.target.value)}/></label>
