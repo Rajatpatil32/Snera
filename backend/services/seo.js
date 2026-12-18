@@ -776,7 +776,8 @@ function buildCollectionSeo(collection, products = []) {
   const count = products.length;
 
   const invitations = collection.slug === 'digital-video-invitations';
-  const title = clean(s.metaTitle) || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
+  const hasKeys = collection.slug === 'gifts' && products.some(p => /keychain/i.test(p.name));
+  const title = clean(s.metaTitle) || (hasKeys && '3D Printed Keychains & Personalised Gifts in India | SNERA') || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
   const sample = products.slice(0, 3).map((p) => clean(p.name)).filter(Boolean);
   const generated = invitations
     ? 'Explore wedding, engagement and birthday video invitations for WhatsApp. Add photos and music, preview for free and buy a personalised HD MP4.'
@@ -785,7 +786,9 @@ function buildCollectionSeo(collection, products = []) {
     : `The ${BRAND} ${name} collection.`;
   const supplied = clean(collection.description);
   const intro = invitations && supplied === 'Personalized digital invitation videos for every celebration.' ? generated : supplied || generated;
-  const description = clean(s.metaDescription) || truncate(intro, 158);
+  const description = clean(s.metaDescription) || (hasKeys
+    ? 'Shop 3D printed keychains and personalised gifts in India. Browse name tags, miniature designs and bag charms, or ask SNERA about an STL file for your own print.'
+    : truncate(intro, 158));
   const image = absMedia(s.ogImage || collection.image) || `${SITE_URL}/images/og-share.webp`;
   const indexable = count > 0 && !s.noIndex; // thin/empty collections stay out of the index
   const crumbs = [{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }, { name, url: path }];

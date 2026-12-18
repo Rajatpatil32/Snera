@@ -500,6 +500,8 @@ function ProductView({ product, colour, size }) {
               </div>
 
               <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
+                {(product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
+                  <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request an STL file</Link>}
                 <Link to="/shipping-policy">Shipping policy</Link>
                 <Link to="/refund-policy">Refund policy</Link>
                 {optionLabel === 'Size' && requiresSize && <Link to="/size-guide">Size guide</Link>}

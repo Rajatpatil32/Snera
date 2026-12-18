@@ -110,6 +110,7 @@ export default function CollectionDetailPage() {
         url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
       <div className="ap-head"><h1>{inKeys ? 'Keychains' : c.name}{model && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : c.description || sm?.intro}</p></div>
+      {slug === 'gifts' && <p style={{marginBottom:18}}>Printing your own design? <Link style={{textDecoration:'underline'}} to="/stl-files">Request an STL file</Link> for a listed product or another idea.</p>}
       {keychains.length > 0 && <nav aria-label="Gift sections" style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:20}}>
         <Link className="ap-btn" aria-current={!inKeys ? 'page' : undefined} to={path}>All gifts</Link>
         <Link className="ap-btn" aria-current={inKeys ? 'page' : undefined} to={path + '?section=keychains'}>Keychains ({keychains.length})</Link>

@@ -153,7 +153,7 @@ async function refreshCatalogue(base, manifest, renderer) {
   const { collections } = await json('/collections');
   if (!Array.isArray(collections)) throw Error('Incomplete collections response');
   const fresh = renderer.buildManifest(products, collections);
-  const catalogue = p => ['/', '/shop', '/about', '/contact', '/care-guide', '/privacy-policy', '/refund-policy', '/shipping-policy', '/size-guide', '/terms'].includes(p.path) || /^\/(?:product|collection)\//.test(p.path);
+  const catalogue = p => ['/', '/shop', '/about', '/contact', '/stl-files', '/care-guide', '/privacy-policy', '/refund-policy', '/shipping-policy', '/size-guide', '/terms'].includes(p.path) || /^\/(?:product|collection)\//.test(p.path);
   const compare = list => list.filter(p => p.path.startsWith('/product/')).map(p => p.path).sort();
   const refreshed = new Set(fresh.pages.map(p => p.path));
   if (fresh.siteUrl !== manifest.siteUrl ||

@@ -2,6 +2,11 @@
 
 > SNERA is an online store in India for phone cases, 3D car frames, graphic T-shirts and personalised gifts. Prices are in Indian rupees (INR).
 
+## STL files for 3D printing
+
+- [Request an STL file](https://snera.in/stl-files) for a SNERA product or a design outside the catalogue. Send a link or dimensions by enquiry, or share a sketch via [WhatsApp](https://wa.me/919009651839). Availability, usage permissions, price and turnaround are confirmed individually. Physical orders do not include STL files.
+- [Gifts and 3D printed keychains](https://snera.in/collection/gifts)
+
 ## Shopping
 
 - [Shop all products](https://snera.in/shop)

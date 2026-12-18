@@ -58,7 +58,7 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Please check your contact details and message.' });
     }
     enquiry.email = email;
-    enquiry.page = '/contact';
+    enquiry.page = b.page === '/stl-files' ? '/stl-files' : '/contact';
     const accepted = await sendEnquiryNotification(enquiry).catch(() => false);
     if (!accepted) return res.status(503).json({ error: 'Email could not be confirmed. Your draft has been kept.' });
     await reminders.cancel({email}).catch(reminders.warn);

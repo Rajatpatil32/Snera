@@ -1,0 +1,12 @@
+{
+  "path": "/stl-files",
+  "title": "Request an STL File for 3D Printing in India | SNERA",
+  "h1": "Request an STL file for 3D printing",
+  "description": "Ask SNERA about an STL file for a product in our shop or a design you found elsewhere. Send a reference on WhatsApp or use the enquiry form.",
+  "questions": [
+    ["Can I request a design that isn’t on SNERA?", "Yes. Share a public link, describe your idea or send a photo or sketch on WhatsApp. Include the size in millimetres and how you plan to use the part."],
+    ["Does a physical product include the STL file?", "No. A file request is separate from a physical order. We check whether we can supply the model or create a custom design and confirm the price and turnaround before you decide."],
+    ["What if I need a part to fit something?", "Include the measurements that matter, such as hole spacing, wall thickness or the diameter of a keyring loop. Tell us your printer model if you know it."],
+    ["Can I sell prints made from the file?", "Mention commercial use in your request. We’ll confirm what use is permitted for that design. We can only supply files we have permission to share."]
+  ]
+}

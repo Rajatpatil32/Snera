@@ -26,6 +26,7 @@ const TrackOrderPage = lazy(() => import('./pages/TrackOrderPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const RefundPolicyPage = lazy(() => import('./pages/RefundPolicyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
+const StlPage = lazy(() => import('./pages/StlPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
 const ShippingPolicyPage = lazy(() => import('./pages/ShippingPolicyPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
@@ -133,6 +134,7 @@ export default function App({ productPreview }) {
                   <Route path="/privacy-policy" element={<PrivacyPolicyPage/>}/>
                   <Route path="/refund-policy" element={<RefundPolicyPage/>}/>
                   <Route path="/terms" element={<TermsPage/>}/>
+                  <Route path="/stl-files" element={<StlPage/>}/>
                   <Route path="/contact" element={<ContactPage/>}/>
                   <Route path="/about" element={<AboutPage/>}/>
                   <Route path="/size-guide" element={<SizeGuidePage/>}/>

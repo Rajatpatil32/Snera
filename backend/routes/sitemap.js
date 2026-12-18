@@ -127,6 +127,7 @@ function staticSitemap() {
     { loc: '/about',          priority: '0.8', changefreq: 'monthly' },
     { loc: '/size-guide',     priority: '0.8', changefreq: 'monthly' },
     { loc: '/care-guide',     priority: '0.7', changefreq: 'monthly' },
+    { loc: '/stl-files',      priority: '0.8', changefreq: 'monthly' },
     { loc: '/contact',        priority: '0.7', changefreq: 'monthly' },
     { loc: '/shipping-policy', priority: '0.3', changefreq: 'yearly' },
     { loc: '/refund-policy',  priority: '0.3', changefreq: 'yearly'  },
