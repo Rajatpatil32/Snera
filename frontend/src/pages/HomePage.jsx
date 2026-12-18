@@ -14,25 +14,39 @@ const defaultAlt = 'Shop the SNERA collection';
 const trending = { name: 'Trending Now', slug: 'trending', url: '/shop' };
 const arrivals = { name: 'New Arrivals', slug: 'new-arrivals', url: '/shop' };
 
+function validShelves(rows) {
+  return Array.isArray(rows) ? rows.filter(s => s?.c?.slug && s.c.isActive !== false && Array.isArray(s.products) && s.products.length) : [];
+}
+function readHome() {
+  try { return JSON.parse(document.getElementById('snera-home')?.textContent || '{}') || {}; }
+  catch { return {}; }
+}
+
 export default function HomePage() {
-  const [shelves, setShelves] = useState([]);
-  const [banner, setBanner] = useState(defaultBanner);
-  const [bannerAlt, setBannerAlt] = useState(defaultAlt);
-  const [featured, setFeatured] = useState([]);
-  const [latest, setLatest] = useState([]);
+  const [initial] = useState(readHome);
+  const [attempt,retry] = useState(0);
+  const [status,setStatus] = useState('loading');
+  const [shelves, setShelves] = useState(() => validShelves(initial.shelves));
+  const [banner, setBanner] = useState(initial.banner || defaultBanner);
+  const [bannerAlt, setBannerAlt] = useState(initial.bannerAlt || defaultAlt);
+  const [featured, setFeatured] = useState(initial.featured || []);
+  const [latest, setLatest] = useState(initial.latest || []);
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    API.get('/homepage', { params: { view: 'card' }, signal })
+    setStatus('loading');
+    API.get('/homepage', { params: { view: 'card' }, signal, timeout: 15000 })
       .then(({ data }) => {
         if (signal.aborted) return;
-        setShelves((data.shelves || []).filter(s => s.c?.slug && s.c.isActive !== false && s.products?.length));
+        if (!Array.isArray(data.shelves)) throw Error('Missing shelves');
+        setShelves(validShelves(data.shelves));
+        setStatus('ready');
         setBanner(data.banner || defaultBanner);
         setBannerAlt(data.bannerAlt || defaultAlt);
       })
       .catch(() => {
-        // Keep the default banner and independent product rows available.
+        if (!signal.aborted) setStatus('error');
       });
 
     // Render either optional row as soon as it arrives, even if the other fails.
@@ -46,7 +60,7 @@ export default function HomePage() {
     loadRow({ featured: true }, setFeatured);
     loadRow({}, setLatest);
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
 
   const schemas = useSEO({
     type: 'home', pageUrl: '/', pageName: title, pageDescription: description, breadcrumbs: [{ name: 'Home', url: '/' }],
@@ -55,6 +69,20 @@ export default function HomePage() {
   return (
     <div className="ap-wrap">
       <SEOHead title={title} description={description} url="https://snera.in/" schemas={schemas}/>
+      <nav className="sn-home-picks" aria-label="Personalised products">
+        <Link to="/build-your-nfc-pack">
+          <img src="/nfc-pack.webp" width="54" height="54" alt=""/>
+          <span>Personalised NFC<small>Build a keychain pack →</small></span>
+        </Link>
+        <a href="/invitations/index.html">
+          <img src="/invitations/covers/birthday-dream.webp" width="54" height="54" alt=""/>
+          <span>Video invitations<small>Choose a design →</small></span>
+        </a>
+        <a href="/invitations/weddings.html">
+          <img src="/invitations/covers/rajput-saga.webp" width="54" height="54" alt=""/>
+          <span>Wedding websites<small>Explore wedding designs →</small></span>
+        </a>
+      </nav>
       <section className="ap-home-hero">
         <h1 className="sn-campaign">
           <Link to="/shop">
@@ -67,6 +95,12 @@ export default function HomePage() {
           </Link>
         </h1>
       </section>
+      {!shelves.length && status === 'loading' && <p role="status">Loading collections…</p>}
+      {status === 'error' && <p role="status">
+        {shelves.length ? 'Showing saved collections.' : 'Collections could not load.'}{' '}
+        <button className="ap-btn" onClick={()=>retry(n=>n+1)}>Retry</button>{' '}
+        <Link to="/shop">Shop all products</Link>
+      </p>}
       {shelves.map(s => <Rail key={s.c.slug} {...s}/>)}
       <InvitationFeature/>
       <ShopByInterest/>

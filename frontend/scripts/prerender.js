@@ -93,6 +93,31 @@ function prepareShell(shell) {
   return SHELL_DEFAULTS.reduce((html, re) => html.replace(re, ''), shell);
 }
 
+// Embed only the public listing cards, never the full product records.
+async function homeSnapshot(base) {
+  const read = async endpoint => {
+    const response = await fetch(base + endpoint, {signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
+    if (!response.ok) throw Error('HTTP ' + response.status);
+    return response.json();
+  };
+  const row = async query => {
+    try {
+      const {products} = await read('/products?view=card&limit=8' + query);
+      return Array.isArray(products) ? products.slice(0,8) : [];
+    } catch { return []; }
+  };
+  try {
+    const [home, featured, latest] = await Promise.all([read('/homepage?view=card'),row('&featured=true'),row('')]);
+    if (!Array.isArray(home.shelves)) throw Error('Missing homepage shelves');
+    const {shelves,banner,bannerAlt} = home;
+    const payload = JSON.stringify({shelves,banner,bannerAlt,featured,latest}).replace(/</g,'\\u003c');
+    return `<script id="snera-home" type="application/json">${payload}</script>`;
+  } catch (error) {
+    log('Homepage will use live loading: ' + error.message);
+    return '';
+  }
+}
+
 function inject(shell, page) {
   const html = shell.replace('</head>', () => `    ${markTags(page.head)}\n      <noscript><style>#boot-loader{display:none!important}</style></noscript>\n  </head>`);
   // A slow or failed script should never obscure a real product with a
@@ -365,12 +390,14 @@ function updateShellImages(file) {
   const navigation = discoveryLinks(manifest);
   const withTopics = html => html.replace('</head>', () => navigation + '</head>');
   const shell = withTopics(template);
+  const home = await homeSnapshot(base);
+  const homeShell = shell.replace('</head>', () => home + '</head>');
   fs.writeFileSync(shellPath, withTopics(original));
   let n = 0;
   for (const page of manifest.pages) {
     const file = outFile(page.path);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, inject(shell, page));
+    fs.writeFileSync(file, inject(page.path === '/' ? homeShell : shell, page));
     n += 1;
   }
   writeHtaccess(manifest);
