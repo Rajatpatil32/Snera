@@ -7,6 +7,7 @@ export const thumb = p => getImageUrl(
   p?.homepageImage || p?.images?.[0] || p?.colorGroups?.[0]?.images?.[0] || p?.designColors?.[0]?.image
 );
 export const collectionUrl = c => `/collection/${c.slug}`;
+export const nfcUrl = '/collection/gifts?section=nfc';
 export const keychainsUrl = '/collection/gifts?section=keychains';
 export const PAGE_SIZE = 24;
 
@@ -31,7 +32,7 @@ export function productList(products, total, page) {
     itemListElement: products.map((p, index) => ({
       '@type': 'ListItem',
       position: (page - 1) * PAGE_SIZE + index + 1,
-      url: `https://snera.in/product/${p.slug}`,
+      url: p.prices ? `https://snera.in${p.path}` : `https://snera.in/product/${p.slug}`,
       name: p.name,
     })),
   };
@@ -126,7 +127,7 @@ export function useCollections() {
 }
 
 export const Card = memo(function Card({ p }) {
-  const url = `/product/${p.slug}`;
+  const url = p.prices ? p.path : `/product/${p.slug}`;
   const photo = thumb(p);
   return (
     <Link className="ap-card" to={url} aria-label={`View & order ${p.name}`}>
@@ -135,7 +136,7 @@ export const Card = memo(function Card({ p }) {
       </span>
       <div className="ap-in">
         <h3>{p.name}</h3>
-        <div className="ap-price"><b>{fmt(p.price)}</b>{p.comparePrice > p.price && <s>{fmt(p.comparePrice)}</s>}</div>
+        <div className="ap-price"><b>{p.prices && "From "}{fmt(p.price)}</b>{p.comparePrice > p.price && <s>{fmt(p.comparePrice)}</s>}</div>
         <span className="ap-add">View &amp; order</span>
       </div>
     </Link>
@@ -161,6 +162,7 @@ export const Rail = memo(function Rail({ c, products }) {
       </div>
       {c.slug === 'gifts' && <nav className="sn-gift-shortcuts" aria-label="Gift shortcuts">
         <Link to={keychainsUrl}><GiftIcon name="keychain"/>Keychains</Link>
+        <Link to={nfcUrl}><GiftIcon name="tap"/>NFC</Link>
         <Link to="/stl-files"><GiftIcon name="model"/>Request an STL file</Link>
       </nav>}
       <div className="ap-track" ref={ref} tabIndex={0}>

@@ -236,6 +236,9 @@ function Field({ label, name, value, onChange, type = 'text', required, placehol
 
 // ─── Customised gifts: instructions per item ──────────────────────────────────
 function CustomisationRow({ item, error, onChange }) {
+  if (item.pack) return <div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',padding:12}}>
+    <strong>{item.name} · {item.size} · {item.pack.finish}</strong><p>{item.customisation}</p>
+  </div>;
   const text = item.customisation || '';
   const later = !!item.customisationLater;
   return (
@@ -350,6 +353,7 @@ export default function CheckoutPage() {
     customer: { name: form.name, email: form.email, phone: form.phone },
     address:  { line1: form.line1, line2: form.line2, city: form.city, state: form.state, pincode: form.pincode },
     items:    items.map(i => ({
+      pack: i.pack,
       productId:    i.id,                       // the server prices the order from this (browser prices are ignored)
       name:         i.name,
       size:         i.size,

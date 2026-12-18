@@ -6,6 +6,7 @@ import { groupOf } from './collectionGroup';
  * (its admin "Homepage Tab" wins); otherwise the category/name is checked with the gift-word rule.
  */
 export function isGiftItem(item, collections = []) {
+  if (item.pack) return true;
   const category = String(item.category || '').trim();
   if (["Phone Cases & Accessories", "3D Car Frames"].includes(category)) return false;
   const collection = category

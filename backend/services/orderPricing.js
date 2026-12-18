@@ -14,6 +14,7 @@
 const { POLICY, clean, round2, getColours, collectionGroup, safeSlice } = require('./seo');
 const { orderImageFor } = require('./orderImages');
 
+const {packs, packLine} = require('./packPricing');
 const MAX_QTY = 50;
 const MAX_ITEMS = 50;
 const MAX_CUSTOMISATION = 1000;
@@ -76,6 +77,15 @@ function priceOrder({ items, products = [], collections = [], clientTotal } = {}
 
   for (const raw of items) {
     const line = raw && typeof raw === 'object' ? raw : {};
+    const pack = packs.find(p => p._id === line.productId);
+    if (pack) {
+      const qty = Number(line.qty);
+      const item = Number.isInteger(qty) && qty >= 1 && qty <= MAX_QTY && packLine(pack, line.pack, qty);
+      if (!item) { fail('Please reselect the options for '+pack.name+'.'); continue; }
+      if (Number(line.price) !== item.price) priceAdjusted = true;
+      out.push(item);
+      continue;
+    }
     const product = byId.get(String(line.productId));
     if (!product || product.isActive === false) { fail('An item in your cart is no longer available. Please remove it and try again.'); continue; }
     // Digital invitations require a personalized render; never sell via physical cart/shipping.

@@ -89,6 +89,7 @@ export default function CartDrawer() {
                 <div>
                   <div style={{fontSize:'.84rem',fontWeight:600,color:'var(--ink)',marginBottom:'.2rem'}}>{item.name}</div>
                   <div style={{fontSize:'.72rem',color:'var(--stone2)',marginBottom:'.4rem',display:'flex',flexDirection:'column',gap:'.15rem'}}>
+                     {item.pack && <details style={{overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}><summary>View selections</summary>{item.customisation}</details>}
                     {item.size && <span>Size: <strong style={{color:'var(--ink)'}}>{item.size}</strong></span>}
                     {item.colour && (
                       <span style={{display:'flex',alignItems:'center',gap:'.35rem'}}>

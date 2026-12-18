@@ -5,7 +5,7 @@ import API from '../utils/api';
 import { matchesPhoneModel } from '../components/phoneModels';
 import { ProductPreview } from '../components/ProductPreview';
 import SneraLoader from '../components/SneraLoader';
-import PackFeature from '../components/PackFeature';
+import packs from '../data/packs.json';
 import SEOHead from '../components/SEOHead';
 import { Card, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
 
@@ -41,18 +41,21 @@ export default function CollectionDetailPage() {
 
   // Normalize once per collection. Model matching can inspect every variant,
   // so only repeat it when the chosen phone or the collection changes.
-  const items = useMemo(() => (c?.products || []).map(product => ({
+  const items = useMemo(() => (slug === "gifts" ? [...packs, ...(c?.products || [])] : c?.products || []).map(product => ({
     product,
     colours: (product.colorGroups || []).map(g => g.name).filter(Boolean),
     search: [product.name, ...(product.sizes || []), product.category].join(' ').toLowerCase(),
-  })), [c]);
+  })), [c, slug]);
   const colours = useMemo(() => [...new Set(items.flatMap(item => item.colours))], [items]);
   const keychains = useMemo(() => slug === 'gifts'
     ? items.filter(({product}) => product.tags?.includes('keychains')) : [], [items, slug]);
+  const nfcItems = useMemo(() => slug === 'gifts' ? items.filter(({product:p}) =>
+    /\bnfc\b/i.test(p.name) || p.tags?.some(t => t.toLowerCase() === 'nfc')) : [], [items,slug]);
+  const inNfc = slug === 'gifts' && params.get('section') === 'nfc';
   const inKeys = keychains.length > 0 && params.get('section') === 'keychains';
-  const matches = useMemo(() => model && !inKeys
+  const matches = useMemo(() => inNfc ? nfcItems : model && !inKeys
     ? items.filter(item => matchesPhoneModel(item.product, model, kind))
-    : inKeys ? keychains : items, [items, model, kind, inKeys, keychains]);
+    : inKeys ? keychains : items, [items, model, kind, inKeys, keychains, inNfc, nfcItems]);
 
   const filtered = useMemo(() => {
     const term = q.toLowerCase();
@@ -88,7 +91,7 @@ export default function CollectionDetailPage() {
   const path = collectionUrl(c);
   const canonical = pageUrl(sm?.canonical || `https://snera.in${path}`, hasFilters || outOfRange ? 1 : page);
   const noindex = hasFilters || outOfRange || !items.length || sm?.indexable === false;
-  const title = (sm?.title || `${c.name} | SNERA`) + (page > 1 ? ` | Page ${page}` : '');
+  const title = inNfc ? 'Personalised NFC Gifts & Keychains | SNERA' : (sm?.title || `${c.name} | SNERA`) + (page > 1 ? ` | Page ${page}` : '');
   const collection = sm?.jsonLd?.collection;
   const schemas = [sm?.jsonLd?.breadcrumb].filter(Boolean);
   if (collection && !noindex) {
@@ -111,13 +114,13 @@ export default function CollectionDetailPage() {
       <SEOHead title={title} description={sm?.description || c.description || `Shop ${c.name} at SNERA.`}
         url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
-      <div className="ap-head"><h1>{inKeys ? 'Keychains' : c.name}{model && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : c.description || sm?.intro}</p></div>
+      <div className="ap-head"><h1>{inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : c.description || sm?.intro}</p></div>
       {slug === 'gifts' && <p style={{marginBottom:18}}>Printing your own design? <Link style={{textDecoration:'underline'}} to="/stl-files">Request an STL file</Link> for a listed product or another idea.</p>}
       {keychains.length > 0 && <nav aria-label="Gift sections" style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:20}}>
-        <Link className="ap-btn" aria-current={!inKeys ? 'page' : undefined} to={path}><GiftIcon name="gift"/>All gifts</Link>
+        <Link className="ap-btn" aria-current={!inNfc && !inKeys ? 'page' : undefined} to={path}><GiftIcon name="gift"/>All gifts</Link>
         <Link className="ap-btn" aria-current={inKeys ? 'page' : undefined} to={path + '?section=keychains'}><GiftIcon name="keychain"/>Keychains ({keychains.length})</Link>
+        <Link className="ap-btn" aria-current={inNfc ? 'page' : undefined} to={path + '?section=nfc'}><GiftIcon name="tap"/>NFC ({nfcItems.length})</Link>
       </nav>}
-      {slug === 'gifts' && page === 1 && <PackFeature keychains/>}
       <div className="ap-layout">
         <aside className="ap-filter">
           <label>Search / model<input value={q} onChange={e => updateFilter('q', e.target.value)}/></label>
@@ -133,7 +136,7 @@ export default function CollectionDetailPage() {
               {colours.map(n => <option key={n}>{n}</option>)}
             </select>
           </label>}
-          <button className="ap-btn" onClick={() => setParams(inKeys ? {section:'keychains'} : {})}>
+          <button className="ap-btn" onClick={() => setParams(inNfc ? {section:'nfc'} : inKeys ? {section:'keychains'} : {})}>
             Clear filters
           </button>
         </aside>

@@ -1,16 +1,148 @@
 [
   {
-    "path":"/build-your-nfc-pack","h1":"Build your personalised NFC keychain pack",
-    "title":"Personalised NFC Keychain Packs in India | SNERA",
-    "description":"Choose NFC keychains for your profile, playlist, website or chat. Pair each design with a link and ask SNERA for a custom quote.",
-    "image":"/nfc-pack.webp",
-    "designs":["Instagram","YouTube","WhatsApp","Spotify","Website","LinkedIn","Pinterest","GitHub","Quora","Linktree","Reddit","X (Twitter)","Snapchat","Twitch","Discord","Telegram","Tumblr","Threads","Vimeo","Facebook","Patreon","SoundCloud","Skull","Baseball","Football","Basketball","Pet tag","Camera","Rose","Cupcake","Paw","Heart","Daisy","Kitty","Chunky Instagram","Chunky YouTube"]
+    "path": "/build-your-nfc-pack",
+    "h1": "Build your personalised NFC keychain pack",
+    "title": "Personalised NFC Keychain Packs in India | SNERA",
+    "description": "Turn a tap into a playlist, a portfolio or a chat. Choose a design for each NFC keychain and tell us which link it should open.",
+    "image": "/nfc-pack.webp",
+    "designs": [
+      "Instagram",
+      "YouTube",
+      "WhatsApp",
+      "Spotify",
+      "Website",
+      "LinkedIn",
+      "Pinterest",
+      "GitHub",
+      "Quora",
+      "Linktree",
+      "Reddit",
+      "X (Twitter)",
+      "Snapchat",
+      "Twitch",
+      "Discord",
+      "Telegram",
+      "Tumblr",
+      "Threads",
+      "Vimeo",
+      "Facebook",
+      "Patreon",
+      "SoundCloud",
+      "Skull",
+      "Baseball",
+      "Football",
+      "Basketball",
+      "Pet tag",
+      "Camera",
+      "Rose",
+      "Cupcake",
+      "Paw",
+      "Heart",
+      "Daisy",
+      "Kitty",
+      "Chunky Instagram",
+      "Chunky YouTube"
+    ],
+    "_id": "6a320af210a128426ea71285",
+    "name": "Personalised NFC Keychain Pack",
+    "prices": {
+      "1": 449,
+      "3": 589,
+      "5": 829,
+      "10": 1249,
+      "20": 2049
+    },
+    "bandPrice": 0,
+    "category": "Gifts",
+    "images": [
+      "https://snera.in/nfc-pack.webp"
+    ],
+    "tags": [
+      "keychains",
+      "nfc"
+    ],
+    "price": 449,
+    "slug": "build-your-nfc-pack",
+    "faq": [
+      [
+        "Can each keychain open a different link?",
+        "Yes. Pair each design with a public link or use one destination for the whole pack. You can also share the links after checkout on WhatsApp."
+      ],
+      [
+        "How does it work?",
+        "Hold the keychain near the NFC reader on an unlocked, NFC-enabled phone. Tap the notification to open your link. Internet access may be required."
+      ],
+      [
+        "How should I care for my pack?",
+        "Wipe with a soft, dry cloth. Avoid high heat and pulling on the fittings. Colours and details may vary slightly from the design previews."
+      ]
+    ]
   },
   {
-    "path":"/build-your-bag-charm-pack","h1":"Build your bag charm pack",
-    "title":"Mix & Match Bag Charm Packs in India | SNERA",
-    "description":"Pick 3D printed animal charms for bags, zips and keys. Mix foxes, dragons and puppies or request a surprise set from SNERA.",
-    "image":"/charm-pack.webp",
-    "designs":["Fox","Pink axolotl","Purple bunny","Pink cat","Squirrel","White dragon","Lavender wolf","Black dragon","Brown dog","Raccoon","Orange dragon","Fennec fox","White Samoyed","Shih Tzu","German Shepherd","Pug","Pink crocodile","Beagle","Skunk","Grey wolf","Poodle","Husky","French Bulldog","Border Collie","Samoyed puppy"]
+    "path": "/build-your-bag-charm-pack",
+    "h1": "Build your bag charm pack",
+    "title": "Mix & Match Bag Charm Packs in India | SNERA",
+    "description": "Pick 3D printed animal charms for bags, zips and keys. Mix foxes, dragons and puppies or request a surprise set from SNERA.",
+    "image": "/charm-pack.webp",
+    "designs": [
+      "Fox",
+      "Pink axolotl",
+      "Purple bunny",
+      "Pink cat",
+      "Squirrel",
+      "White dragon",
+      "Lavender wolf",
+      "Black dragon",
+      "Brown dog",
+      "Raccoon",
+      "Orange dragon",
+      "Fennec fox",
+      "White Samoyed",
+      "Shih Tzu",
+      "German Shepherd",
+      "Pug",
+      "Pink crocodile",
+      "Beagle",
+      "Skunk",
+      "Grey wolf",
+      "Poodle",
+      "Husky",
+      "French Bulldog",
+      "Border Collie",
+      "Samoyed puppy"
+    ],
+    "_id": "6a320af210a128426ea71286",
+    "name": "Mix & Match Bag Charm Pack",
+    "prices": {
+      "1": 399,
+      "3": 679,
+      "5": 959,
+      "10": 1449,
+      "20": 2449
+    },
+    "bandPrice": 89,
+    "category": "Gifts",
+    "images": [
+      "https://snera.in/charm-pack.webp"
+    ],
+    "tags": [
+      "keychains"
+    ],
+    "price": 399,
+    "slug": "build-your-bag-charm-pack",
+    "faq": [
+      [
+        "Can I repeat a design?",
+        "Yes. Pick several of the same animal, combine favourites or let us choose a surprise mix."
+      ],
+      [
+        "Which finish will I receive?",
+        "The keychain finish is included. A pink or black band adds ₹89 per charm and applies to the entire pack."
+      ],
+      [
+        "How should I care for my pack?",
+        "Wipe with a soft, dry cloth. Avoid high heat and pulling on the fittings. Colours and details may vary slightly from the design previews."
+      ]
+    ]
   }
 ]

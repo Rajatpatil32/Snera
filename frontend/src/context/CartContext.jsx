@@ -25,7 +25,8 @@ function cartReducer(state, action) {
       if (product.productType === 'digital-invitation' || product.slug === 'personalized-video-invitation') return state; // digital purchase has its own fulfillment flow
       // Key includes colour so same product in different colours = separate line items
       const colourKey = colour?.name || '';
-      const key = `${product._id}_${size}_${colourKey}`;
+      const pack = action.payload.pack;
+      const key = `${product._id}_${size}_${colourKey}` + (pack ? "_"+crypto.randomUUID() : "");
       const exists = state.items.find(i => i.key === key);
 
       // Use the explicit per-unit price if passed (accounts for size price add-ons),
@@ -57,8 +58,9 @@ function cartReducer(state, action) {
           // Measurements entered at checkout (filled later, stored here for order payload)
           measurements: null,
           // Customised gifts: instructions typed at checkout
-          customisation: '',
-          customisationLater: false,
+          pack,
+          customisation: action.payload.summary || '',
+          customisationLater: !!pack?.later,
         }],
       };
     }

@@ -7,6 +7,7 @@ import useSEO from '../hooks/useseo';
 import { Card, ShopByInterest, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList, useCollections } from '../components/ApprovedCatalogue';
 import { useReveal } from '../hooks/useReveal';
 
+import packs from '../data/packs.json';
 const GENDERS = ['All', 'Men', 'Women', 'Unisex'];
 const SITE = 'https://snera.in';
 // A legacy search template was crawled literally, sometimes encoded twice.
@@ -52,8 +53,11 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
 
       const r = await API.get('/products', { params, signal });
       if (signal.aborted) return;
-      setProducts(r.data.products || []);
-      setTotal(r.data.total || 0);
+      const extra = query.trim() && genderParam === 'All' && ['All','Gifts'].includes(catParam)
+        ? packs.filter(p => query.toLowerCase().trim().split(/\s+/).every(word =>
+          [p.name, ...p.tags, ...p.designs].join(' ').toLowerCase().includes(word.replace(/s$/, '')))) : [];
+      setProducts([...(page === 1 ? extra : []), ...(r.data.products || [])]);
+      setTotal((r.data.total || 0) + extra.length);
       setPages(r.data.pages || 1);
     } catch {
       if (signal.aborted) return;

@@ -15,7 +15,7 @@ const orderItemSchema = new mongoose.Schema({
   image:       { type: String },
   // Customised gifts: the customer's instructions (text / photo notes), entered at checkout
   isCustomised:       { type: Boolean, default: false },
-  customisation:      { type: String, maxlength: 1000 },
+  customisation:      { type: String, maxlength: 8500 },
   customisationLater: { type: Boolean, default: false }   // "I'll send my design / photo on WhatsApp"
 }, { _id: false });
 

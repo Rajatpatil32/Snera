@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 11;
+const SNAPSHOT_VERSION = 12;
 const packs = require('../data/packs.json');
 const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
@@ -262,9 +262,10 @@ function buildBlogPage(blog) {
 const STATIC_PAGES = [
   ...packs.map(p => ({...p,details:
     '<img width="480" height="480" alt="'+esc(p.h1)+'" src="'+p.image+'"/>'+
-    '<p>Pick 1, 3, 5, 10 or 20. Choose your own designs or request a surprise mix. SNERA confirms availability, price and delivery by WhatsApp.</p>'+
+    '<p>Pick 1, 3, 5, 10 or 20. Choose your own designs or request a surprise mix. Add your pack to the cart and check out with SNERA.</p><p>'+Object.entries(p.prices).map(([n,price])=>n+' for ₹'+price).join(' · ')+'</p>'+
     '<h2>Design previews</h2><p>'+p.designs.map(esc).join(', ')+'</p>'+
-    '<p><a href="https://wa.me/919009651839">Ask for a pack quote</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
+    p.faq.map(([q,a])=>'<h2>'+esc(q)+'</h2><p>'+esc(a)+'</p>').join('')+
+    '<p><a href="https://wa.me/919009651839">Ask about this pack</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
   { ...stl, details: '<p><a href="https://wa.me/919009651839">Ask SNERA on WhatsApp</a> or <a href="mailto:contact@snera.in">enquire by email</a>.</p>' +
     '<h2>Before you request a file</h2>' + stl.questions.map(([q,a]) => '<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('') +
     '<p><a href="/collection/gifts">Gifts and keychains</a></p>' },
@@ -457,7 +458,11 @@ function buildManifest(products, collections, blogs = []) {
       head: renderHead({
         title: pg.title, description: pg.description, canonical: seo.absUrl(pg.path),
         og: pg.image ? {image: seo.absUrl(pg.image), imageAlt: pg.h1} : {},
-        jsonLd: [...(pg.path === stl.path ? [
+        jsonLd: [...(pg.prices ? [{
+          '@context':'https://schema.org','@type':'Product',name:pg.name,description:pg.description,
+          image:pg.images,url:seo.absUrl(pg.path),brand:{'@type':'Brand',name:'SNERA'},
+          offers:Object.entries(pg.prices).map(([n,price])=>({'@type':'Offer',name:'Pack of '+n,price,priceCurrency:'INR',url:seo.absUrl(pg.path)}))
+        }] : []), ...(pg.path === stl.path ? [
           {'@context':'https://schema.org','@type':'Service',name:stl.h1,url:seo.absUrl(stl.path),description:stl.description,
             serviceType:'STL file enquiries for 3D printing',provider:{'@type':'Organization',name:'SNERA','@id':seo.ORG_ID}},
           {'@context':'https://schema.org','@type':'FAQPage',mainEntity:stl.questions.map(([name,text])=>({

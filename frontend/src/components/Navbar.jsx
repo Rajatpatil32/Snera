@@ -2,7 +2,7 @@ import GiftIcon from './GiftIcon';
 import React,{useState,useEffect,useRef} from 'react';
 import {Link,useNavigate,useLocation} from 'react-router-dom';
 import {useCart} from '../context/CartContext';
-import {useCollections,collectionUrl,keychainsUrl,readTopics} from './ApprovedCatalogue';
+import {useCollections,collectionUrl,keychainsUrl,nfcUrl,readTopics} from './ApprovedCatalogue';
 import {phoneGroups} from './phoneModels';
 import './phone-menu.css';
 function GiftsMenu({collection, open, setMenu, menuRef}) {
@@ -26,7 +26,7 @@ function GiftsMenu({collection, open, setMenu, menuRef}) {
       {open && <div id="snera-gift-menu" className="sn-gift-menu">
         <Link to={keychainsUrl} onClick={close}><GiftIcon name="keychain"/>Keychains</Link>
         <Link to="/build-your-bag-charm-pack" onClick={close}><GiftIcon name="bag"/>Bag charm packs</Link>
-        <Link to="/build-your-nfc-pack" onClick={close}><GiftIcon name="tap"/>Personalised NFC</Link>
+        <Link to={nfcUrl} onClick={close}><GiftIcon name="tap"/>NFC</Link>
         <Link to={collectionUrl(collection)} onClick={close}><GiftIcon name="gift"/>All gifts</Link>
         <Link to="/stl-files" onClick={close}><GiftIcon name="model"/>Request an STL file</Link>
       </div>}

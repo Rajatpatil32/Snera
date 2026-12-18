@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
-import {Link} from 'react-router-dom';
+import {useCart} from '../context/CartContext';
+import {Link,useNavigate} from 'react-router-dom';
 import SEOHead from '../components/SEOHead';
 import {whatsAppLink} from '../utils/whatsapp';
 import pages from '../data/packs.json';
@@ -18,7 +19,7 @@ function Preview({index,nfc}){
 
 export default function PackPage({nfc=false}){
   const page=pages[nfc?0:1], other=pages[nfc?1:0];
-  const [size,setSize]=useState(nfc?3:5);
+  const [size,setSize]=useState(1);
   const [style,setStyle]=useState('Keychain');
   const [mix,setMix]=useState(false);
   const [picks,setPicks]=useState([]);
@@ -27,7 +28,9 @@ export default function PackPage({nfc=false}){
   const [shared,setShared]=useState('');
   const [links,setLinks]=useState([]);
   const [later,setLater]=useState(false);
-  const [copied,setCopied]=useState(false);
+  const navigate=useNavigate();
+  const {dispatch}=useCart();
+  const price=page.prices[size]+(style==='Keychain'?0:size*page.bandPrice);
   const url='https://snera.in'+page.path;
   const rows=page.designs.map((name,index)=>({name,index,count:picks.filter(p=>p===index).length}));
   const displayed=rows.filter(r=>r.name.toLowerCase().includes(search.toLowerCase().trim()));
@@ -38,34 +41,40 @@ export default function PackPage({nfc=false}){
     setLinks(Array.from({length:size},(_,i)=>links[i]||'').filter((_,i)=>i!==position));
   }
   const assigned=Array.from({length:size},(_,i)=>same?shared.trim():(links[i]||'').trim());
-  const ready=total===size && (!nfc || later || assigned.every(v=>v.length>=2));
+  const ready=total===size && (!nfc || later || assigned.every(v=>v.length>=2 && !/[<>]/.test(v)));
   const list=rows.filter(r=>r.count).map(r=>r.count+' × '+r.name).join(', ');
-  const message=['Hi SNERA, please quote for '+size+(nfc?' NFC keychains':' bag charms')+'.',
-    !nfc && 'Style: '+style,
-    mix?'Surprise mix, different designs':list,
-    nfc && (later?'I’ll share my links separately.':same?'Link for all: '+shared.trim():assigned.map((link,i)=>
-      (i+1)+'. '+(mix?'Surprise':rows[picks[i]]?.name)+' — '+link).join('\n')),
-    'Please confirm availability, total price and dispatch time.'].filter(Boolean).join('\n');
-  const long=encodeURIComponent(message).length>1650;
+  function add(buy){
+    if(!ready)return;
+    const pack={count:size,finish:style,surprise:mix,designs:mix?[]:picks,later,links:nfc&&!later?assigned:[]};
+    const summary=[mix?'Surprise mix':list, !nfc && style, later && 'Links to follow via WhatsApp',
+      ...pack.links.map((link,i)=>(i+1)+'. '+(mix?'Surprise':rows[picks[i]].name)+' — '+link)].filter(Boolean).join('\n');
+    dispatch({type:'ADD',payload:{product:page,size:'Pack of '+size,price,pack,summary}});
+    if(buy)navigate('/checkout');
+    else dispatch({type:'OPEN'});
+  }
   const chooseSize=n=>{
     if(picks.length>n && !mix && !window.confirm('Keep the first '+n+' picks and remove the rest?'))return;
     setSize(n);setPicks(picks.slice(0,n));setLinks(links.slice(0,n));
   };
-  return <div className="ap-wrap packpage" onChange={()=>setCopied(false)}>
+  return <div className="ap-wrap packpage">
     <SEOHead title={page.title} description={page.description} url={url} canonical={url} image={'https://snera.in'+page.image}
-      schemas={[{'@context':'https://schema.org','@type':'WebPage',url,name:page.h1,description:page.description}]}/>
-    <nav><Link to="/collection/gifts?section=keychains">← Keychains</Link><Link to={other.path}>{nfc?'Bag charms':'NFC keychains'} →</Link></nav>
+      schemas={[{'@context':'https://schema.org','@type':'Product',url,name:page.name,description:page.description,image:page.images,
+        brand:{'@type':'Brand',name:'SNERA'},offers:Object.entries(page.prices).map(([n,value])=>({
+          '@type':'Offer',name:'Pack of '+n,url,priceCurrency:'INR',price:value
+        }))}]}/>
+    <nav><Link to={nfc?"/collection/gifts?section=nfc":"/collection/gifts?section=keychains"}>← {nfc?"NFC Gifts":"Keychains"}</Link><Link to={other.path}>{nfc?'Bag charms':'NFC keychains'} →</Link></nav>
     <div className="pack-grid">
       <div>
         <header className={nfc?'pack-gold':'pack-lilac'}>
           <div><h1>{page.h1}</h1><p>{page.description}</p></div>
           <img src={page.image} alt="" width="800" height="800"/>
         </header>
+        <p aria-live="polite"><strong style={{fontSize:24}}>₹{price.toLocaleString('en-IN')}</strong> · Pack of {size} {size>1 && <span> · ₹{(price/size).toFixed(2)} each · Save ₹{size*page.price-page.prices[size]}</span>}</p>
         <h2>1. Choose a pack size</h2>
         <div className="pack-options">{[1,3,5,10,20].map(n=>
           <button key={n} aria-pressed={size===n} onClick={()=>chooseSize(n)}>{n}</button>)}</div>
         {!nfc && <><h2>Choose a finish</h2><div className="pack-options">{['Keychain','Pink band','Black band'].map(v=>
-          <button key={v} aria-pressed={style===v} onClick={()=>setStyle(v)}>{v}</button>)}</div></>}
+          <button key={v} aria-pressed={style===v} onClick={()=>setStyle(v)}>{v}{v!=='Keychain'?' +₹89 each':''}</button>)}</div></>}
         <h2>2. Pick your designs</h2>
         <div className="pack-options">{['I’ll choose','Surprise me'].map((label,i)=>
           <button key={label} aria-pressed={mix===!!i} onClick={()=>setMix(!!i)}>{label}</button>)}</div>
@@ -98,15 +107,18 @@ export default function PackPage({nfc=false}){
                 <input maxLength={350} placeholder="Link or username" value={links[i]||''} onChange={e=>{const next=links.slice();next[i]=e.target.value;setLinks(next);}}/></label>)}
           </>}
         </>}
-        <p>We’ll confirm the design, price and delivery estimate before you order.</p>
-        {!ready?<button disabled>{total<size?'Pick '+(size-total)+' more':'Add your links to continue'}</button>:<>
-          {long && <><label>Copy the full list and paste it into WhatsApp<textarea readOnly rows={6} value={message} onFocus={e=>e.target.select()}/></label>
-            <button onClick={async()=>{try{await navigator.clipboard.writeText(message);setCopied(message)}catch{window.alert('Select the list and copy it manually.')}}}>{copied===message?'Copied':'Copy full list'}</button></>}
-          <a className="pack-submit" target="_blank" rel="noopener noreferrer" href={whatsAppLink(long?message.split('\n')[0]+' I’ll paste my list next.':message)}>Get a WhatsApp quote ↗</a>
-          <small>Review the draft and press Send in WhatsApp.</small>
-        </>}
+        <h3>Pack total · ₹{price.toLocaleString('en-IN')}</h3>
+        {!ready && <p role="status">{total<size?'Pick '+(size-total)+' more':'Enter a link or username, or share it later.'}</p>}
+        <button className="ap-btn pack-submit" disabled={!ready} onClick={()=>add(false)}>Add to Cart</button>
+        <button className="ap-btn" disabled={!ready} onClick={()=>add(true)}>Buy Now</button>
+        <small><a href={whatsAppLink('Hi SNERA, I have a question about '+page.name+' (pack of '+size+', '+style+').')} target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></small>
       </aside>
     </div>
+    <section><h2>Product details</h2>
+      {page.faq.map(([question,answer])=><details key={question} style={{padding:'16px 0',borderBottom:'1px solid var(--sand)'}}>
+        <summary style={{cursor:'pointer'}}>{question}</summary><p>{answer}</p>
+      </details>)}
+    </section>
     {!mix && <a className="pack-mobile" href="#pack-review">Review pack · {total}/{size} ↓</a>}
   </div>;
 }
