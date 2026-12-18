@@ -115,10 +115,18 @@ test('card and full topic visits match the static membership, SEO, order and pro
   assert.equal(hydration.$or, undefined);
 });
 
-test('the original phone department is available for a varied catalogue and respects a retired slug',()=>{
+test('the original phone department is available for a varied catalogue without republishing retired content',async t=>{
   const pool=Array.from({length:16},(_,i)=>product('phone-'+i,i<8?{}:{name:'Samsung Cover '+i,sizes:['Samsung Galaxy S24']}));
   const slug='phone-cases-accessories';
   const department=buildSearchCollections(pool).find(c=>c.slug===slug);
   assert.equal(department.products.length,16);
-  assert.equal(buildSearchCollections(pool,[{slug,isActive:false}]).some(c=>c.slug===slug),false);
+  const old = {slug, name:'Withdrawn campaign', isActive:false, products:[]};
+  const {get} = await fixture(t,[old],pool);
+  const result = await get(slug);
+  assert.equal(result.status,200);
+  const data=await result.json();
+  assert.equal(data.name,phone);
+  assert.equal(data.products.length,16);
+  assert.equal(data.seoMeta.indexable,true);
+  assert.equal(buildSearchCollections(pool,[{...old,isActive:true}]).some(c=>c.slug===slug),false);
 });

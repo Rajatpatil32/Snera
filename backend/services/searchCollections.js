@@ -83,6 +83,12 @@ const definitions = [
     matches:p => p.category === PHONE},
 ];
 
+// The former phone landing address now represents the public department.
+// Do not use any archived collection's content, membership or metadata.
+function reservesTopic(c) {
+  return c.slug !== 'phone-cases-accessories' || c.isActive !== false;
+}
+
 const topicSlugs = new Set(definitions.map(d => d.slug));
 const isSearchCollectionSlug = slug => topicSlugs.has(slug);
 
@@ -127,7 +133,7 @@ function buildSearchCollections(products, existing = []) {
     .map(p => [p.slug, p])).values()]
     .sort((a, b) => a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0);
 
-  const occupied = new Set(existing.map(c => c.slug));
+  const occupied = new Set(existing.filter(reservesTopic).map(c => c.slug));
   const live = existing.filter(c => c.isActive !== false);
   const names = new Set(live.map(c => String(c.name).trim().toLowerCase()));
   const groups = live.map(c => new Set(manualProducts(c, pool).map(p => p.slug)));
@@ -154,5 +160,5 @@ function buildSearchCollections(products, existing = []) {
 
 module.exports = {
   buildSearchCollections, collectionProducts, discoverableProducts, eligible, definitions,
-  isSearchCollectionSlug, topicImage, MIN_PRODUCTS,
+  reservesTopic, isSearchCollectionSlug, topicImage, MIN_PRODUCTS,
 };

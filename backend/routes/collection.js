@@ -4,7 +4,7 @@ const Product    = require('../models/Product');
 const slugify    = require('slugify');
 const auth       = require('../middleware/auth');
 const { buildCollectionSeo } = require('../services/seo');
-const { buildSearchCollections, isSearchCollectionSlug, topicImage, MIN_PRODUCTS } = require('../services/searchCollections');
+const { reservesTopic, buildSearchCollections, isSearchCollectionSlug, topicImage, MIN_PRODUCTS } = require('../services/searchCollections');
 const { LISTING_FIELDS, collectionCard } = require('../services/catalogueCards');
 
 const FULL_FIELDS = 'name slug price comparePrice images colorGroups designMode designColors category sizes soldSizes';
@@ -44,11 +44,10 @@ router.get('/featured/list', async (req, res) => {
 const PUBLIC_TOPICS = { isActive: true, 'seo.noIndex': { $ne: true }, price: { $gt: 0 } };
 
 async function findSearchCollection(slug) {
-  // Don't scan the catalogue for unknown URLs. Even archived collections
-  // reserve their slugs, so a withdrawn page cannot silently become a topic.
+  // Resolve only published topics. Active manual collections always win.
   if (!isSearchCollectionSlug(slug)) return null;
   const existing = await Collection.find({}).select('slug name products isActive').lean();
-  if (existing.some(c => c.slug === slug)) return null;
+  if (existing.some(c => c.slug === slug && reservesTopic(c))) return null;
   const candidates = await Product.find(PUBLIC_TOPICS)
     .select('name slug category price sizes seo.canonicalUrl').lean();
   // The same overlap checks and slug ordering as in the prerendered HTML.
