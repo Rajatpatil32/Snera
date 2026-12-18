@@ -1,86 +1,915 @@
 [
-["First Rep Kettlebell",199,"A coral kettlebell with a looped handle for the friend who never skips Monday at the gym."],
-["Reef Turtle",249,"A patterned green shell and four little flippers bring a beach holiday back to your everyday bag."],
-["Lilac Capsule",149,"Two rounded halves in soft lilac give this decorative capsule its clean silhouette. A small graduation gift for a pharmacy student."],
-["Morning Sun",179,"A sleepy smile framed by bright yellow rays. Give your early morning commute a sunnier start."],
-["Blue Current Dolphin",199,"A curved tail catches this blue dolphin mid-leap. Pair it with a beach tote for a sea lover."],
-["Midnight Crescent",179,"Tiny craters dot a deep blue crescent. Pair the moon with Morning Sun for two friends on opposite schedules."],
-["Pixel Cactus",179,"Stacked green steps turn a desert cactus into a miniature scene from a retro game."],
-["Red Loot Chest",199,"A blocky red chest with a chunky front clasp for the player who checks every corner of the map."],
-["Match Point Tennis Ball",199,"Bright lime with curved white seams makes your racquet bag easy to spot beside the court."],
-["Trail Bike Helmet",229,"Bright orange vents and a tiny chin strap bring the weekend ride to your cycle keys."],
-["Rounds Stethoscope",229,"A teal loop and miniature chest piece make a thoughtful keepsake for the start of hospital rounds."],
-["Cloud Sheep",249,"Little curls frame a cream sheep with floppy ears. A soft colour accent for a dark tote."],
-["Co-op Gamepad",249,"A violet controller with colourful buttons for the friend who always joins the second round."],
-["Pixel Shooting Star",179,"A golden star trails a stepped streak of light. Slip it into a good-luck card before a big exam."],
-["First Chord Piano",219,"A row of little black and ivory keys for someone learning their first song by ear."],
-["Flip Back Phone",229,"A teal flip phone frozen mid-call brings a little early-2000s nostalgia to a zip pouch."],
-["Day Trek Backpack",299,"A rolled mat and tiny buckles sit on a red hiking pack. A keepsake for the group that made it to the summit."],
-["Pulse Heart",199,"A white heartbeat runs across a pink heart. Give it to the person you call after a long shift."],
-["Interval Popcorn",249,"A striped tub piled high with popcorn for your regular cinema companion."],
-["Choco Chip Cookie",199,"Raised chocolate drops cover a golden biscuit charm. A sweet extra for a baker’s birthday gift."],
-["Beach Day Flip-Flop",199,"White straps cross a textured blue sole. Clip this tiny sandal to your holiday pouch."],
-["Pace Runner",249,"Orange panels and white laces celebrate the kilometres behind a first race medal."],
-["Lilac High Top",249,"A tall lilac sneaker with a white toe cap for a friend who colour-matches every outfit."],
-["Film Roll Camera",249,"A cream top and a bold dark lens give this coral camera a vintage feel. A gift for the one behind every group photo."],
-["Last Slice Pizza",229,"A golden crust and round red toppings mark the slice everyone wants. Gift one to your flatmate on moving day."],
-["Garden Carrot",199,"A bright root with a leafy top adds a splash of orange to a garden shed key."],
-["Twin Stripe Coupe",299,"Two pale racing stripes stretch over a red coupe with a raised spoiler. A miniature for track-day fans."],
-["Duet Music Note",179,"Two notes joined in rich teal for the friend who shares a playlist before every road trip."],
-["Little Spark Matchbox",249,"A decorative pink matchbox with a raised star and a row of tiny match heads for the person who sparks ideas."],
-["First Draft Pencil",199,"A pink eraser tops this golden pencil charm. Tuck it into a stationery kit for a new term."],
-["One Bite Chocolate",179,"A missing bite gives this little chocolate bar its playful outline. A keepsake for dessert lovers."],
-["Night Shift Owl",249,"Closed eyes and a golden beak stand out against midnight feathers. A companion for late study sessions."],
-["Violet Spider",229,"Rounded purple legs and a tiny smile put a friendly spin on a spooky-season gift."],
-["Lagoon Gem",179,"Angular faces meet at a point in this turquoise jewel shape. Pair it with a monochrome handbag."],
-["Supply Drop Crate",199,"Olive panels and crossed braces form a miniature supply crate for strategy game fans."],
-["Sunday Armchair",249,"A tufted mustard seat on four tiny legs makes a housewarming gift for someone setting up a reading corner."],
-["Mint Low Top",199,"A low sneaker in a single shade of mint brings out the shape of each little lace."],
-["Double Flash",159,"Two sharp orange bolts cross paths in a small burst of colour for a dance or gym bag."],
-["Tiger Track Paw",219,"Dark stripes frame cream paw pads. A little reminder of a favourite jungle safari."],
-["Golden Wing",179,"Layers of curved feathers make a golden wing for someone taking their first solo flight."],
-["Rooftop Kite",199,"A turquoise diamond with two little bows recalls winter afternoons flying kites on the terrace."],
-["Pixel Amethyst",219,"A cluster of violet crystal shapes rises in tiny steps, made for collectors of retro fantasy art."],
-["Coral Pinwheel",179,"Folded coral blades capture the look of a fairground pinwheel in a decorative miniature."],
-["Snowline Peaks",199,"Three white summits rise from a deep blue ridge for the trekker already planning the next climb."],
-["Lab Break Flask",199,"Little raised bubbles inside a green flask silhouette for the lab partner who saved your practical."],
-["Lava Peak",249,"An orange stream spills down a red mountain beneath a puff of cream smoke. A tiny geology story."],
-["Blue Beacon",199,"A ribbed blue dome on a black base captures the shape of a rescue beacon. Decorative only."],
-["Woodland Mushroom",219,"Ivory spots and delicate gills peek out from a cherry-red cap for a woodland-inspired bag accent."],
-["City Taxi",299,"A yellow cab with a checker stripe brings back city rides and long conversations in the back seat."],
-["Happy Reply",159,"A smiling lilac chat bubble for the friend who replies to every voice note."],
-["Courtside Sneaker",249,"A red high top with bright laces for someone who stays on the basketball court until sunset."],
-["Blue Shift Sedan",299,"A blue sports sedan with dark wheels and a compact profile for the family’s favourite driver."],
-["Pixel Pine",179,"Stepped evergreen branches and a short brown trunk bring a tiny forest to your winter travel bag."],
-["Pixel Catnap",249,"A black cat curls into a pixel-perfect ball with closed eyes and a tiny pink nose."],
-["Arcade Heart",179,"Stepped edges and a small highlight turn a pink heart into a token for your favourite teammate."],
-["Orbit Rocket",229,"Orange fins and a trail of pixel flames send this little rocket towards its next adventure."],
-["City Hatch",279,"A short red hatchback with dark windows makes a playful first-car gift."],
-["Blue Paper Plane",159,"A sky-blue folded silhouette for the friend leaving home for college or a new city."],
-["Sealed With Love",199,"A raised heart seals a coral envelope. Pair it with a handwritten note for an anniversary."],
-["Triangle Puzzle",179,"Jigsaw lines divide a pink triangle into a tiny pattern for someone who loves a brain teaser."],
-["New Leaf Sprout",199,"Two bright leaves rise from a mound of soil. A small symbol of a fresh start for a first job."],
-["Sunbeam Classic Car",299,"Round headlights and a curved yellow roof give this little car a vintage Sunday-drive feel."],
-["Biscuit Puppy",249,"Floppy ears and a pink tongue give this cream puppy the expression of a dog waiting at the door."],
-["Retro Arcade Cabinet",299,"A little red joystick and a pixel screen recall afternoons spent chasing a high score."],
-["Pit Lane Tyre",249,"Deep tread wraps a spoke wheel for the motorsport fan who knows every pit strategy."],
-["Turquoise Letter A",149,"A chunky capital A in turquoise makes an easy initial gift for Aarav, Aditi or Ananya."],
-["Base Camp Lantern",249,"Orange crossbars frame a cream lantern shape. A decorative memento of nights under canvas."],
-["Mint Rotary Phone",249,"A curved handset and round dial bring back calls made from the family living room."],
-["Last Set Dumbbell",199,"Two purple hex weights flank a short grip. Team it with First Rep for a gym partner."],
-["Autumn Fox Mask",229,"Ivory markings sweep across an orange fox mask with pointed ears for a lover of forest folklore."],
-["True North Compass",229,"A pale compass rose and red pointer sit in a navy circle. A decorative farewell gift for a traveller."],
-["Redline Speedometer",229,"Cream tick marks and a bright red needle evoke the dashboard of a favourite car."],
-["Twilight Bat",199,"A little navy bat spreads its wings under pointed ears. Pair it with Midnight Crescent for a night-sky duo."],
-["Peach Kitten",229,"Closed eyes and a curled tail make this peach kitten look perfectly content on a zip pouch."],
-["Pink Instant Camera",249,"A round lens sits beneath a tiny viewfinder on this pink camera charm for a scrapbook maker."],
-["Forest Fox",249,"A white-tipped tail wraps around a seated orange fox with a cheerful expression."],
-["Cocoa Paw",199,"Soft brown pads sit inside a darker paw outline. Add it to the keys you take on dog walks."],
-["Monstera Leaf",179,"Deep cuts give this green leaf its tropical silhouette. A small thank-you for a plant sitter."],
-["Ivory Skull",199,"A wide grin and rounded features give this little skull a playful edge for a black backpack."],
-["Lilac Pony",229,"A curled mane and raised tail frame a miniature purple pony for someone who loves horses."],
-["Savanna Giraffe",249,"Warm brown spots run up a long yellow neck. A sunny little keepsake for wildlife fans."],
-["Blue Tide Whale",199,"A curved smile and an upturned tail give this ocean-blue whale a cheerful profile."],
-["Lotus Bloom",229,"Layers of pink petals open around a golden centre. A floral detail for a festive gift hamper."],
-["Wish Star",159,"A smiling gold star for someone celebrating a small win or a milestone worth remembering."]
+  {
+    "ref": 32156,
+    "label": "Personalised Kettlebell",
+    "price": 249,
+    "copy": "Add a name to the badge on this miniature gym weight. A small way to celebrate a new personal best.",
+    "options": {},
+    "personalisation": [
+      "Name on the badge"
+    ],
+    "review": false
+  },
+  {
+    "ref": 28474,
+    "label": "Turtle Secret Compartment",
+    "price": 349,
+    "copy": "Lift the turtle’s shell to reveal space for a tiny keepsake. Close it again and the shell becomes part of the figure.",
+    "options": {
+      "Color": [
+        "Green",
+        "Orange",
+        "Blue",
+        "Pink"
+      ]
+    },
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 28348,
+    "label": "Screw-Top Pill Box Capsule",
+    "price": 289,
+    "copy": "A miniature barrel with a threaded cap and a radiation symbol. The hollow centre keeps small items together.",
+    "options": {
+      "Color": [
+        "Yellow",
+        "Grey",
+        "Black"
+      ]
+    },
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 28342,
+    "label": "Winking Tongue-Out Emoji",
+    "price": 349,
+    "copy": "One eye shut and tongue out, this round yellow charm brings your cheekiest reaction off the screen.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 28332,
+    "label": "Flexi Dolphin",
+    "price": 249,
+    "copy": "Linked sections let the dolphin bend from its fins down to its tail as you move it.",
+    "options": {
+      "Color": [
+        "Blue",
+        "Pink",
+        "Grey",
+        "Black"
+      ]
+    },
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 28326,
+    "label": "Batman Glitter Wordmark",
+    "price": 199,
+    "copy": "Yellow lettering spans a dark bat silhouette with a touch of sparkle along the wings.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 28198,
+    "label": "Minecraft Creeper",
+    "price": 189,
+    "copy": "A square green face and dark pixel features capture the Creeper just before it makes its move.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 28192,
+    "label": "Minecraft TNT Cube",
+    "price": 199,
+    "copy": "A bright red block with a white TNT band brings a little of your build to your backpack.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27804,
+    "label": "Honeycomb Tennis Ball",
+    "price": 249,
+    "copy": "Open latticework and a curved white seam give the classic yellow tennis ball a fresh texture.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27803,
+    "label": "Helmeted Bike Rider",
+    "price": 279,
+    "copy": "A little rider in a hoodie and full-face helmet makes a fitting companion for the bike keys.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27802,
+    "label": "Mini Stethoscope",
+    "price": 199,
+    "copy": "The familiar curved tubing and round chest piece make a thoughtful gift for a first clinical posting.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27801,
+    "label": "Shaun the Sheep Figure",
+    "price": 349,
+    "copy": "Shaun’s dark face and little white topknot stand out on this miniature full-body figure.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27800,
+    "label": "Retro Gamepad",
+    "price": 299,
+    "copy": "A directional pad and a cluster of raised buttons bring back the feel of a favourite controller.",
+    "options": {
+      "Color": [
+        "Black",
+        "Yellow",
+        "Blue",
+        "Red"
+      ]
+    },
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27798,
+    "label": "Gamer Question Block",
+    "price": 279,
+    "copy": "Raised question marks wrap around this yellow cube, a nod to the surprise behind a bonus block.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27797,
+    "label": "Piano Keyboard",
+    "price": 299,
+    "copy": "A long row of alternating black and white keys makes this a little keepsake for a pianist.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27796,
+    "label": "Pocket Phone Stand",
+    "price": 249,
+    "copy": "Open the compact frame to prop up a phone on your desk, then carry the stand with your keys.",
+    "options": {
+      "Color": [
+        "White",
+        "Black",
+        "Red",
+        "Blue",
+        "Green",
+        "Yellow",
+        "Pink",
+        "Grey"
+      ]
+    },
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27795,
+    "label": "Mini Backpack",
+    "price": 219,
+    "copy": "A tiny front pocket and curved shoulder straps turn a familiar school bag into a miniature.",
+    "options": {
+      "Color": [
+        "Blue",
+        "Red",
+        "Yellow",
+        "White",
+        "Black",
+        "Brown",
+        "Pink"
+      ]
+    },
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27782,
+    "label": "Winged Caduceus",
+    "price": 199,
+    "copy": "Two serpents coil around a winged staff in a layered emblem for a medical graduation gift.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27781,
+    "label": "Marlboro Lettering",
+    "price": 249,
+    "copy": "A narrow red border frames raised dark letters on a light background.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27780,
+    "label": "Oreo Sandwich Cookie",
+    "price": 249,
+    "copy": "Two patterned dark biscuit faces surround a white centre in this decorative cookie miniature.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27762,
+    "label": "Nike Slide Sandal",
+    "price": 299,
+    "copy": "A broad strap and shaped footbed capture the look of a single pool slide in miniature.",
+    "options": {
+      "Color": [
+        "White",
+        "Black",
+        "Red",
+        "Yellow"
+      ]
+    },
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27761,
+    "label": "Nike Air Max 1 Sneaker",
+    "price": 499,
+    "copy": "Layered panels and a window in the sole bring out the details of the Air Max 1 profile.",
+    "options": {
+      "Color": [
+        "Red, Green",
+        "Violet",
+        "Black"
+      ]
+    },
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27755,
+    "label": "New Balance Mini Trainer",
+    "price": 349,
+    "copy": "A layered upper and tiny laces frame the N detail on this miniature running shoe.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27749,
+    "label": "iPhone 17 Pro Miniature",
+    "price": 269,
+    "copy": "The broad camera panel and three lenses are picked out on the back of this miniature phone.",
+    "options": {},
+    "personalisation": [
+      "Color"
+    ],
+    "review": true
+  },
+  {
+    "ref": 27744,
+    "label": "Pizza Slice",
+    "price": 299,
+    "copy": "Round toppings sit on a wedge of cheese with a raised crust. A little reminder of pizza nights together.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27731,
+    "label": "Carrot Fidget Toy",
+    "price": 199,
+    "copy": "A pair of eyes peeks out between the carrot’s leafy top and its flexible orange segments.",
+    "options": {
+      "Quantity": [
+        "1 Piece",
+        "Set of 3"
+      ]
+    },
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27730,
+    "label": "Ferrari F40 Miniature",
+    "price": 249,
+    "copy": "A low nose, side vents and a tall rear wing give this tiny red car its distinctive profile.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27725,
+    "label": "Personalised Spotify Photo NFC",
+    "price": 699,
+    "copy": "Pair a favourite photo with a track and a short message. A tap on a compatible NFC phone opens the song link.",
+    "options": {},
+    "personalisation": [
+      "Enter Text",
+      "Color",
+      "Song Spotify Link/Name",
+      "Upload Photo"
+    ],
+    "review": true
+  },
+  {
+    "ref": 27707,
+    "label": "Cigarette Storage Tube",
+    "price": 249,
+    "copy": "A slim textured cylinder with a screw cap keeps its contents enclosed inside the keyring.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27696,
+    "label": "Miniature Cigarette",
+    "price": 189,
+    "copy": "A white cylinder with a contrasting filter end forms this decorative miniature.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27695,
+    "label": "Bitten Chocolate Bar",
+    "price": 219,
+    "copy": "One corner is missing from this little grid of raised chocolate squares. A playful detail for a dessert lover.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27689,
+    "label": "Batman Mini Figure",
+    "price": 299,
+    "copy": "A dark cowl, short cape and contrasting belt bring Batman to life in a pocket-sized figure.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 25659,
+    "label": "Red Spider",
+    "price": 199,
+    "copy": "Big eyes and curved red legs give this little spider a friendly expression.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27577,
+    "label": "Mini Jewellery Case",
+    "price": 299,
+    "copy": "Open the circular lid to tuck away a small piece of jewellery. Jewellery shown for scale only.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27576,
+    "label": "Fortnite Lettering",
+    "price": 229,
+    "copy": "White lettering stands out on a blue base, ready to clip onto a gaming bag.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27575,
+    "label": "Mini Chair",
+    "price": 149,
+    "copy": "A straight back, open slats and four tiny legs make a miniature seat for a new-home gift.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27429,
+    "label": "Hand-Painted Sneaker",
+    "price": 199,
+    "copy": "Colourful acrylic details run from toe to heel on this miniature lace-up shoe.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27399,
+    "label": "X-Men Wordmark",
+    "price": 229,
+    "copy": "Bold red letters sit on a yellow outline in this compact comic-book wordmark.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27392,
+    "label": "Wolverine Mask",
+    "price": 149,
+    "copy": "Tall black points frame the yellow mask in a sharply cut portrait of Wolverine.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27371,
+    "label": "Minecraft Totem of Undying",
+    "price": 199,
+    "copy": "A gold pixel figure with green eyes brings a familiar survival item to your keys.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27386,
+    "label": "Superman Shield",
+    "price": 219,
+    "copy": "A raised red S sits over yellow inside the classic diamond-shaped shield.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27380,
+    "label": "Minecraft Lettering",
+    "price": 199,
+    "copy": "Block lettering stretches across a slim blue backing for a gamer’s pencil case or backpack.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27327,
+    "label": "Gyro Fidget Spinner",
+    "price": 249,
+    "copy": "A series of nested rings turns inside a circular frame for a small hands-on desk break.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27239,
+    "label": "Shiva and Trishul",
+    "price": 149,
+    "copy": "A monochrome portrait of Lord Shiva sits beside a trident, with the crescent picked out above.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 27050,
+    "label": "Walter White Portrait",
+    "price": 199,
+    "copy": "The brim of a hat, dark glasses and a goatee form a spare black-and-white portrait.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27046,
+    "label": "Hellboy Figure",
+    "price": 149,
+    "copy": "A bold red face and small coat define this compact comic character charm.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27044,
+    "label": "GTA V Busted",
+    "price": 149,
+    "copy": "Blue letters on a dark base recreate the familiar Busted message in a slim tag.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27039,
+    "label": "Personalised Toad Kart",
+    "price": 249,
+    "copy": "Add a name below Toad’s little racing kart for the player who always picks the mushroom cap.",
+    "options": {},
+    "personalisation": [
+      "Your Name"
+    ],
+    "review": true
+  },
+  {
+    "ref": 27038,
+    "label": "Grand Theft Auto Lettering",
+    "price": 149,
+    "copy": "Stacked white words form a compact black-and-white game title charm.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27033,
+    "label": "Custom Meme Face",
+    "price": 149,
+    "copy": "Turn a favourite reaction into a pocket-sized joke. The preview shows a wide black-and-white grin.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27030,
+    "label": "Jordan High Tops",
+    "price": 199,
+    "copy": "A pair of red, white and black high tops sits side by side on a single sneaker tag.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27025,
+    "label": "BMW Roundel",
+    "price": 99,
+    "copy": "A dark circular rim frames the blue and white quarters of the BMW badge.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27020,
+    "label": "Minecraft Pixel Heart",
+    "price": 99,
+    "copy": "Stepped red edges and a white highlight turn the game’s health icon into a small charm.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27016,
+    "label": "Venom Portrait",
+    "price": 149,
+    "copy": "White eyes and a red tongue cut across the dark face of this comic portrait.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27012,
+    "label": "GTA V Wasted",
+    "price": 299,
+    "copy": "The familiar red Wasted lettering stands out against a black outline.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27007,
+    "label": "AK-47 Silhouette",
+    "price": 49,
+    "copy": "A small flat decorative silhouette with a curved magazine and a dark finish.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27006,
+    "label": "Volkswagen Polo GT",
+    "price": 179,
+    "copy": "The front grille and boxy profile of a red Polo GT fit onto a flat car charm.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 27001,
+    "label": "Folded Paper Plane",
+    "price": 99,
+    "copy": "A raised centre fold gives this miniature plane its paper-like shape.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 26992,
+    "label": "I Love You",
+    "price": 149,
+    "copy": "A red heart sits between black letters on a white tag. Slip it into a card for someone special.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 26991,
+    "label": "Squid Game Guard",
+    "price": 149,
+    "copy": "A red hood surrounds the round symbol on this masked guard figure.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 26986,
+    "label": "Groot Bust",
+    "price": 149,
+    "copy": "Wood-like ridges rise above a smiling face on this miniature Groot portrait.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 26959,
+    "label": "Volkswagen Beetle",
+    "price": 99,
+    "copy": "Round headlights and a curved bonnet give this front-view Beetle its vintage look.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 26612,
+    "label": "Knit Texture Puppy",
+    "price": 199,
+    "copy": "A tiny puppy with floppy ears and a raised stitch pattern gives the appearance of knitted yarn.",
+    "options": {
+      "Color": [
+        "Black",
+        "White",
+        "Grey",
+        "Red",
+        "Other"
+      ]
+    },
+    "personalisation": [
+      "Other Color"
+    ],
+    "review": false
+  },
+  {
+    "ref": 26597,
+    "label": "Custom Gym Weight Plate",
+    "price": 249,
+    "copy": "Choose the weight marking and the lettering above and below the centre hole for a personalised gym plate.",
+    "options": {
+      "Color": [
+        "Red",
+        "Blue",
+        "White",
+        "Black",
+        "Grey",
+        "Other"
+      ]
+    },
+    "personalisation": [
+      "Plate Color",
+      "Other Color Name (Plate Color)",
+      "Upper Text",
+      "Lower Text",
+      "Weight Text",
+      "Text Color"
+    ],
+    "review": false
+  },
+  {
+    "ref": 26594,
+    "label": "PS5 Mini Console",
+    "price": 299,
+    "copy": "White side panels flank a slim black centre on this miniature console charm.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 26528,
+    "label": "Spinning Wheel",
+    "price": 179,
+    "copy": "A rotating centre sits inside the wheel rim. Pick a playful pattern or a turbine-style design.",
+    "options": {
+      "Design": [
+        "Paw Print",
+        "Heart",
+        "Smile",
+        "Turbine Wheel"
+      ]
+    },
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 26445,
+    "label": "Personalised Name Tag",
+    "price": 159,
+    "copy": "Turn a first name into a raised letter charm. Choose a colour and a layout for your bag or keys.",
+    "options": {
+      "Color": [
+        "White",
+        "Black",
+        "Blue",
+        "Pink",
+        "Yellow",
+        "Green",
+        "Red",
+        "Other"
+      ],
+      "Design Options": [
+        "Any",
+        "Design 1",
+        "Design 2",
+        "Design 3"
+      ]
+    },
+    "personalisation": [
+      "Enter your name",
+      "Custom Color"
+    ],
+    "review": false
+  },
+  {
+    "ref": 26119,
+    "label": "Stranger Things Character",
+    "price": 129,
+    "copy": "Pick a favourite character portrait in contrasting black and white or collect the nine-piece set.",
+    "options": {
+      "Character": [
+        "All (Combo of 9)",
+        "Eleven",
+        "Dustin",
+        "Mike",
+        "Lucas",
+        "Nancy",
+        "Jonathan",
+        "Hopper",
+        "Vecna",
+        "Demogorgon"
+      ]
+    },
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 26098,
+    "label": "iPhone 16 Pro Miniature",
+    "price": 249,
+    "copy": "Three raised cameras sit together in the corner of this colourful miniature phone.",
+    "options": {
+      "Color": [
+        "Yellow",
+        "Blue",
+        "White",
+        "Red",
+        "Black",
+        "Grey"
+      ]
+    },
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 26088,
+    "label": "Mini Gym Dumbbell",
+    "price": 99,
+    "copy": "Two small weights sit either side of a short grip. Pick a size for your locker keys or gym bag.",
+    "options": {
+      "Size": [
+        "2CM",
+        "3CM",
+        "4CM",
+        "5CM"
+      ]
+    },
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 26085,
+    "label": "Deadpool Mask",
+    "price": 99,
+    "copy": "Red and black lettering follows the shape of Deadpool’s mask around two white eyes.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 26072,
+    "label": "Personalised Vehicle Number Plate",
+    "price": 229,
+    "copy": "Turn a car, scooter or bike registration into a miniature plate to match the keys.",
+    "options": {
+      "Color": [
+        "White",
+        "Black"
+      ]
+    },
+    "personalisation": [
+      "Car/Scooter/Bike Registration Number"
+    ],
+    "review": false
+  },
+  {
+    "ref": 26058,
+    "label": "Captain America Shield",
+    "price": 169,
+    "copy": "A central star sits inside concentric red, white and blue rings on this round shield.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 26053,
+    "label": "BMW M Badge",
+    "price": 199,
+    "copy": "A short black tag carries the M and its three coloured stripes.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 26046,
+    "label": "Batman Oval Emblem",
+    "price": 149,
+    "copy": "A black bat stretches across a bright yellow oval in this compact badge.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 25945,
+    "label": "Kitten NFC",
+    "price": 179,
+    "copy": "A kitten face with a bow hides a tap-to-open link for a compatible NFC phone.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 25940,
+    "label": "Instagram Profile NFC",
+    "price": 299,
+    "copy": "Share a profile with a tap of a compatible NFC phone on this camera icon tag.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 25925,
+    "label": "Articulated Flexi Fox",
+    "price": 129,
+    "copy": "The fox’s linked orange body bends as you move its tail, with pointed ears at the other end.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 25917,
+    "label": "Dog Quotes NFC Set of Six",
+    "price": 549,
+    "copy": "Six dog-themed tags pair playful sayings with NFC links. Share the set with your dog-walking group.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 25908,
+    "label": "Glitter Cannabis Leaf",
+    "price": 99,
+    "copy": "A green glitter finish follows the pointed lobes of a leaf edged in black.",
+    "options": {},
+    "personalisation": [],
+    "review": true
+  },
+  {
+    "ref": 25904,
+    "label": "Articulated Skeleton",
+    "price": 249,
+    "copy": "A broad grin and movable joints give this small skeleton a playful pose.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 25901,
+    "label": "Articulated Pony",
+    "price": 149,
+    "copy": "A little pony with a contrasting mane and flexible joints that let the figure change position.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  },
+  {
+    "ref": 25677,
+    "label": "Articulated Giraffe",
+    "price": 89,
+    "copy": "A long neck and linked legs let this miniature giraffe move on your bag zip.",
+    "options": {},
+    "personalisation": [],
+    "review": false
+  }
 ]

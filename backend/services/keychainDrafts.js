@@ -5,29 +5,36 @@ const { createHash, randomUUID } = require('node:crypto');
 const { validateProductFields, validateProductUrl } = require('./productUrls');
 const batch = 'snera-keychains-01';
 
+const migration = 'keychains-source-v2';
+const previous = require('../data/previousKeychains.json');
+const objectId = id => createHash('sha256').update(batch + '-' + id).digest('hex').slice(0,24);
+
 function catalogue() {
   const rows = require('../data/keychains.json');
-  const products = rows.map(([label, price, copy], index) => {
+  const products = rows.map(({label, price, copy, options, personalisation, review}, index) => {
     const id = String(index + 1).padStart(2, '0');
-    const name = label + ' Keychain';
+    const name = id === '26' ? label : label + ' Keychain';
+    const details = Object.entries(options).map(([field, values]) =>
+      field.replace('Color','Colour') + ' — ' + values.join(', '));
+    if (personalisation.length) details.push('Personalisation — ' + personalisation.join(', ').replace(/Color/g,'Colour'));
+    const description = [copy, ...details].join('\n\n');
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const filename = 'snera_keychain_' + id + '_v1.webp';
+    const filename = 'snera_keychain_' + id + '_v2.webp';
     const product = {
-      _id: createHash('sha256').update(batch + '-' + id).digest('hex').slice(0,24),
+      _id: objectId(id),
       category: 'Gifts', name, slug, price, isActive: false, isFeatured: false,
-      tags: ['keychains', '3D printed', batch], sizes: ['One Size'], weight: 50,
-      images: ['https://cdn.snera.in/images/' + filename],
-      description: copy + '\n\nOne decorative 3D-printed keychain with a metal ring. The image is a design preview. Fine layer lines and slight colour variations are part of the print.',
-      careInstructions: 'Wipe with a soft cloth. Keep away from heat and small children.',
+      tags: ['keychains', '3D printed', batch, migration, ...(review ? ['rights-review'] : [])], sizes: options.Size || ['One Size'],
+      images: id === '48' ? [] : ['https://cdn.snera.in/images/' + filename],
+      description,
       seo: {metaTitle: name + ' | SNERA', focusKeyword: name.toLowerCase(),
-        metaDescription: copy + ' Explore 3D-printed keychains at SNERA.',
-        imageAlt: label + ' miniature on a metal keyring, design preview'}
+        metaDescription: copy + ' Explore gifts at SNERA.',
+        imageAlt: label + ' — 3D print preview'}
     };
     validateProductFields(product);
     validateProductUrl(slug, slug);
     return { product, filename, id };
   });
-  if (products.length !== 84 || new Set(products.map(x => x.product.slug)).size !== 84)
+  if (products.length !== 83 || new Set(products.map(x => x.product.slug)).size !== 83)
     throw Error('Unexpected keychain catalogue');
   return products;
 }
@@ -45,18 +52,41 @@ async function installImage(source, dest) {
   } finally { await fs.unlink(temp).catch(() => {}); }
 }
 
-async function seed(Product, Collection, migrations, root = path.resolve(__dirname, '..')) {
-  if (await migrations.findOne({_id:batch})) return;
-  if (!await Collection.exists({slug:'gifts', name:'Gifts'})) throw Error('Gifts missing');
-  const items = catalogue();
-  for (const {product, filename, id} of items) {
-    if (await Product.exists({_id:product._id})) continue;
-    if (await Product.exists({$or:[{slug:product.slug},{slugHistory:product.slug}]}))
-      throw Error('Reserved keychain slug ' + id);
-    await installImage(path.join(root,'data/keychains',id+'.webp'), path.join(root,'uploads',filename));
-    await Product.create(product);
-  }
-  await migrations.updateOne({_id:batch}, {$setOnInsert:{completedAt:new Date()}}, {upsert:true});
-  console.info('SNERA keychain draft import complete');
+// A timestamp check also protects changes made while the import is running.
+function untouched(id) {
+  const [label, price] = previous[Number(id)-1];
+  return { _id: objectId(id), category:'Gifts', isActive:false, isFeatured:false,
+    name:label+' Keychain', price, tags:['keychains','3D printed',batch],
+    images:['https://cdn.snera.in/images/snera_keychain_'+id+'_v1.webp'],
+    $expr:{$eq:['$createdAt','$updatedAt']} };
 }
-module.exports = { catalogue, seed };
+
+async function seed(Product, Collection, migrations, root = path.resolve(__dirname, '..')) {
+  if (await migrations.findOne({_id:migration})) return;
+  if (!await Collection.exists({slug:'gifts', name:'Gifts'})) throw Error('Gifts missing');
+  const initial = !await migrations.findOne({_id:batch});
+  let skipped = 0;
+  for (const {product, filename, id} of catalogue()) {
+    const exists = await Product.exists({_id:product._id});
+    if (exists && await Product.exists({_id:product._id,tags:migration})) continue;
+    if ((!exists && !initial) || (exists && !await Product.exists(untouched(id))) ||
+        await Product.exists({_id:{$ne:product._id},$or:[{slug:product.slug},{slugHistory:product.slug}]})) {
+      skipped++;
+      continue;
+    }
+    if (product.images.length)
+      await installImage(path.join(root,'data/keychains',id+'.webp'), path.join(root,'uploads',filename));
+    if (!exists) await Product.create(product);
+    else {
+      const changes = {...product};
+      delete changes._id;
+      const result = await Product.updateOne(untouched(id), {$set:changes,$unset:{careInstructions:1,weight:1}}, {runValidators:true});
+      if (!result.matchedCount) skipped++;
+    }
+  }
+  // Keep the unmatched draft recoverable outside Gifts, never delete user data.
+  await Product.updateOne(untouched('84'),{$set:{tags:['retired-concept'],category:'Archived drafts'}});
+  await migrations.updateOne({_id:migration}, {$setOnInsert:{completedAt:new Date(),skipped}}, {upsert:true});
+  console.info('Keychain catalogue corrected. Skipped:', skipped);
+}
+module.exports = { catalogue, seed, untouched };
