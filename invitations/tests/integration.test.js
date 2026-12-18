@@ -59,3 +59,43 @@ test('Bollywood discovery returns India chart links only',()=>{
  const {songs}=require('../server/chart').parseChart({feed:{country:'in',updated:'2026-01-01',results:[{...track,genres:[]},track,{...track,url:'https://invalid.example'}]}});
  assert.equal(songs.length,1);assert.equal(songs[0].rank,2);
 });
+
+test('wedding pricing, quote approvals, capture, guest replies, mail and revocation',async()=>{
+ const data={one:'Aarav',two:'Meera',date:'2027-02-14',time:'18:00',city:'Udaipur',venue:'City Palace',family1:'A',family2:'B',story:'Test',closing:'Love',haldi:'10 AM',mehndi:'2 PM',sangeet:'8 PM',deadline:'February 1'};
+ const get=(route,cookie)=>request('weddings/'+route,{cookie});
+ const save=(route,body,cookie=alice)=>post('weddings'+route,body,cookie);
+ assert.equal((await save('',{plan:'basic',data:{...data,audio:'fake'}})).status,400);
+ for(const plan of ['basic','premium','custom']){
+ const result=await save('',{plan,data,amount:1,brief:'Custom request'});
+ assert.equal(result.status,200,JSON.stringify(result.json));
+ const {id,amount}=result.json;
+ assert.equal(amount,{basic:499,premium:999,custom:1999}[plan]);
+ assert.equal((await get('mine/'+id,bob)).status,404);
+ const token=(await get('mine/'+id,alice)).json.token;
+ assert.equal((await get('guest/'+token)).status,404);
+ if(plan==='custom'){
+ assert.equal((await save('/pay/'+id,{})).status,409);
+ const q={action:'quote',revision:1,amount:2550};
+ assert.equal((await save('/mine/'+id,q)).status,400);
+ assert.equal((await save('/manage/'+id,q,admin)).status,200);
+ }
+ const pay=await save('/pay/'+id,{amount:1});
+ assert.equal(pay.status,200,JSON.stringify(pay.json));
+ assert.equal(pay.json.amount,plan==='custom'?255000:amount*100);
+ const oid=pay.json.order_id,pid='pay_'+plan;
+ payments.set(pid,{id:pid,order_id:oid,amount:pay.json.amount,currency:'INR',captured:true,status:'captured'});
+ const verify={razorpay_order_id:oid,razorpay_payment_id:pid,razorpay_signature:hmac(oid+'|'+pid)};
+ assert.equal((await post('orders/'+id+'/verify',verify,alice)).status,200);
+ assert.equal((await get('guest/'+token)).json.one,'Aarav');
+ for(const attending of [false,true])assert.equal((await save('/guest/'+token,{name:'Dev',attending,key:'reply-123'},null)).status,200);
+ const detail=(await get('mine/'+id,alice)).json;
+ assert.equal(detail.replies.length,1);assert.equal(detail.replies[0].attending,true);
+ const sent=[];
+ for(let i=0;i<5&&!sent.some(s=>s.subject.includes('website'));i++)await require('../server/delivery').deliverOne(db,{send:async x=>sent.push(x)});
+ assert.ok(sent.some(s=>s.text.includes('weddings.html#orders')));
+ assert.equal((await save('/mine/'+id,{action:'visibility',visible:false,revision:detail.revision})).status,200);
+ assert.equal((await get('guest/'+token)).status,404);
+ await c(db,'orders').updateOne({_id:id},{$set:{paymentStatus:'refunded',visible:true}});
+ assert.equal((await get('guest/'+token)).status,404);
+ }
+});

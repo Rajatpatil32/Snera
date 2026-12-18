@@ -5,6 +5,13 @@ const {collection}=require('./db');
 const config=require('./config');
 
 function mailer(env=process.env,request=fetch){
+  // Explicitly select the existing SNERA mailbox for invitation notices only.
+  if(env.INVITES_DELIVERY_PROVIDER==='store-mailbox'){
+    if(!env.MAILBOX_ADDRESS||!env.MAILBOX_PASSWORD)return null;
+    env={INVITES_SMTP_HOST:'smtpout.secureserver.net',INVITES_SMTP_PORT:'465',
+      INVITES_SMTP_USER:env.MAILBOX_ADDRESS,INVITES_SMTP_FROM:env.MAILBOX_ADDRESS,
+      INVITES_SMTP_PASSWORD:env.MAILBOX_PASSWORD};
+  }
   const custom=!!env.INVITES_SMTP_HOST;
   if(!custom && env.BREVO_API_KEY && env.EMAIL_FROM){
     const call=(path,body)=>request('https://api.brevo.com/v3/'+path,{
@@ -35,7 +42,7 @@ function mailer(env=process.env,request=fetch){
 async function deliverOne(db,mail){
   if(!mail)return false;
   const orders=collection(db,'orders'),now=new Date(),token=randomUUID();
-  const eligible={paymentStatus:{$in:['paid','included']},renderStatus:'ready'};
+  const eligible={paymentStatus:{$in:['paid','included']},$or:[{renderStatus:'ready'},{kind:'website',renderStatus:'website'}]};
   const order=await orders.findOneAndUpdate({...eligible,noticeStatus:{$in:['pending','sending']},noticeDue:{$lte:now}},
     {$set:{noticeStatus:'sending',noticeToken:token,noticeDue:new Date(+now+300000)},$inc:{noticeAttempts:1}},
     {returnDocument:'after',sort:{noticeDue:1}});
@@ -46,7 +53,10 @@ async function deliverOne(db,mail){
     const user=await collection(db,'users').findOne({_id:order.ownerId},{projection:{email:1}});
     if(!user || !/^[^\s,;<>@]+@[^\s,;<>@]+$/.test(user.email)||order.noticeAttempts>5)throw Error('Unavailable');
     if(!await orders.findOne({...claim,...eligible},{projection:{_id:1}}))return false;
-    await mail.send({to:user.email,subject:'Your SNERA invitation video is ready',
+    if(order.kind==='website'){
+      const dashboard=config.publicOrigin+config.basePath+'weddings.html#orders';
+      await mail.send({to:user.email,subject:'Your SNERA wedding website is ready',text:'Sign in to view your personal link, share your invitation and track replies. '+dashboard,html:'<p>Your wedding website is ready.</p><a href="'+dashboard+'">Manage your invitation and guest replies</a>'});
+    }else await mail.send({to:user.email,subject:'Your SNERA invitation video is ready',
       text:'Your MP4 is ready. Sign in with your purchase account and select Download in My video orders. '+url,
       html:'<h2>Your invitation video is ready</h2><p>Sign in with your purchase account and select Download to save your MP4.</p><p><a href="'+url+'">Open My video orders</a></p>'});
   }catch{

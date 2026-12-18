@@ -16,6 +16,7 @@ async function initialize(db){
  const ix=[
  ['users',{email:1},{unique:true}],['sessions',{expiresAt:1},{expireAfterSeconds:0}],['sessions',{accountId:1},{}],
  ['reset_tokens',{expiresAt:1},{expireAfterSeconds:0}],['templates',{id:1},{unique:true}],['templates',{active:1,category:1},{}],
+ ['orders',{'snapshot.token':1},{unique:true,partialFilterExpression:{'snapshot.token':{$type:'string'}}}],['wedding_rsvps',{site:1,key:1},{unique:true}],
  ['projects',{ownerId:1,updatedAt:-1},{}],['orders',{ownerId:1,createdAt:-1},{}],
  ['orders',{gatewayOrderId:1},{unique:true,partialFilterExpression:{gatewayOrderId:{$type:'string'}}}],['orders',{gatewayPaymentId:1},{unique:true,partialFilterExpression:{gatewayPaymentId:{$type:'string'}}}],
  ['orders',{noticeStatus:1,noticeDue:1},{sparse:true}],['orders',{renderStatus:1,nextRunAt:1,leaseUntil:1},{}],['orders',{ownerId:1,requestKey:1},{unique:true,partialFilterExpression:{requestKey:{$type:'string'}}}],
