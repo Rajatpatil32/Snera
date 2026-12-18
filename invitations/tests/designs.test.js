@@ -9,10 +9,17 @@ test('validate design, plan, gallery and audio for each wedding',async()=>{
  for(const [theme,{sample}] of Object.entries(themes)){
   const audio='data:audio/mpeg;base64,'+fs.readFileSync(path.join(__dirname,'../public/wedding',theme+'.mp3')).toString('base64');
   const photos=Object.fromEntries(Array.from({length:6},(_,i)=>[i,photo]));
-  for(const plan of ['premium','custom']){
+  for(const plan of ['website','premium','custom']){
    const d=await details({...sample,photos,audio},plan);
    assert.equal(d.theme,theme);assert.equal(Object.keys(d.photos).length,6);assert.equal(d.audio,audio);
   }
   for(const bad of [{theme:'__proto__'},{theme:'missing'},{theme:[]},{audio},{photos},{event1:''},{when0:''},{date:'2027-02-29'}])await assert.rejects(details({...sample,...bad},'basic'));
  }
+});
+
+test('the wedding collection offers direct customisation and a WhatsApp enquiry without tier cards',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../public/weddings.html'),'utf8');
+ assert.doesNotMatch(html,/data-plan=|₹|#plans|Self-service|Premium|"offers"/);
+ assert.match(html,/wa\.me\/919009651839/);
+ for(const key of ['royal',...Object.keys(themes)])assert.ok(html.includes('data-do=choose data-id="'+key+'"'));
 });

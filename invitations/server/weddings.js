@@ -4,7 +4,14 @@ const {collection}=require('./db');
 const {reqId,error,safeText}=require('./validation');
 const themes=require('../public/wedding/themes');
 const label=data=>(themes[data.theme]?.title||'Royal Udaipur')+' website';
-const prices={basic:49900,premium:99900,custom:199900};
+// Each product has its own price in paise. Existing orders retain their agreed total.
+const prices=Object.freeze({
+ royal:159900,
+ 'desert-rose':159900,
+ 'lotus-morning':159900,
+ noor:159900,
+ 'salt-and-silk':159900
+});
 function check(ok,msg='Invalid wedding details',status=400){if(!ok)throw error(status,msg)}
 async function details(input,plan){
  const theme=input?.theme??'royal';
@@ -68,6 +75,7 @@ function mount(app,{db,customer,admin,gateway,wrap,rateLimit}){
    }else{
     check(['draft','requested','quoted','pending','paid'].includes(row.paymentStatus),'Cannot edit this order');
     const data=await details(b.data,row.plan);
+    check(data.theme===(row.snapshot.data.theme||'royal'),'Start a new website to change designs');
     set.templateName=label(data);set.snapshot={...row.snapshot,data};set.name=data.one+' & '+data.two;
    }
    const changed=await orders.findOneAndUpdate({_id:row._id,revision:row.revision,paymentStatus:row.paymentStatus},{$set:set,$inc:{revision:1}},{returnDocument:'after'});
@@ -75,10 +83,15 @@ function mount(app,{db,customer,admin,gateway,wrap,rateLimit}){
   }));
  }
  app.post(base,customer,rateLimit(8),wrap(async(r,res)=>{
-  const plan=r.body.plan;check(typeof plan==='string'&&Object.hasOwn(prices,plan));
-  const data=await details(r.body.data,plan),brief=safeText(r.body.brief,600);
-  check(plan!=='custom'||brief,'Describe the custom work');
-  const now=new Date(),row={kind,_id:randomUUID(),ownerId:r.user.id,plan,brief,name:data.one+' & '+data.two,templateName:label(data),amount:prices[plan],currency:'INR',paymentStatus:plan==='custom'?'requested':'draft',renderStatus:'website',snapshot:{data,token:randomUUID()},visible:false,revision:1,createdAt:now,updatedAt:now};
+  check(r.body.plan==='website','Refresh the page to use the current wedding checkout');
+  const plan='website',data=await details(r.body.data,plan);
+  check(Object.hasOwn(prices,data.theme),'Unavailable design');
+  const now=new Date(),row={
+   kind,_id:randomUUID(),ownerId:r.user.id,plan,name:data.one+' & '+data.two,
+   templateName:label(data),amount:prices[data.theme],currency:'INR',paymentStatus:'draft',
+   renderStatus:'website',snapshot:{data,token:randomUUID()},visible:false,
+   revision:1,createdAt:now,updatedAt:now
+  };
   await orders.insertOne(row);res.json(view(row));
  }));
  app.post(base+'/pay/:id',customer,rateLimit(8),wrap(async(r,res)=>{

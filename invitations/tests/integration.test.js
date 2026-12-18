@@ -64,12 +64,19 @@ test('wedding pricing, quote approvals, capture, guest replies, mail and revocat
  const data={one:'Aarav',two:'Meera',date:'2027-02-14',time:'18:00',city:'Udaipur',venue:'City Palace',family1:'A',family2:'B',story:'Test',closing:'Love',haldi:'10 AM',mehndi:'2 PM',sangeet:'8 PM',deadline:'February 1'};
  const get=(route,cookie)=>request('weddings/'+route,{cookie});
  const save=(route,body,cookie=alice)=>post('weddings'+route,body,cookie);
- assert.equal((await save('',{plan:'basic',data:{...data,audio:'fake'}})).status,400);
+ for(const plan of ['basic','premium','custom'])assert.equal((await save('',{plan,data,brief:'Test'})).status,400);
+ const result=await save('',{plan:'website',data,amount:1});
+ assert.equal(result.status,200);
+ assert.equal(result.json.amount,1599);
+ const original=await c(db,'orders').findOne({_id:result.json.id});
+ assert.equal(original.amount,159900);
+ assert.equal(original.templateName,'Royal Udaipur website');
+ assert.equal((await save('/mine/'+original._id,{revision:1,data:require('../public/wedding/themes').noor.sample})).status,400);
  for(const plan of ['basic','premium','custom']){
- const result=await save('',{plan,data,amount:1,brief:'Custom request'});
- assert.equal(result.status,200,JSON.stringify(result.json));
- const {id,amount}=result.json;
- assert.equal(amount,{basic:499,premium:999,custom:1999}[plan]);
+ // Retired plans cannot be purchased. Prior drafts and custom quotes still work.
+ const id=crypto.randomUUID(),amount={basic:499,premium:999,custom:1999}[plan];
+ await c(db,'orders').insertOne({...original,_id:id,plan,amount:amount*100,
+  paymentStatus:plan==='custom'?'requested':'draft',snapshot:{data,token:crypto.randomUUID()}});
  assert.equal((await get('mine/'+id,bob)).status,404);
  const token=(await get('mine/'+id,alice)).json.token;
  assert.equal((await get('guest/'+token)).status,404);
@@ -105,7 +112,7 @@ test('all four designs survive checkout, guest edits and access controls',async(
  assert.equal(Object.keys(themes).length,4);
  const req=(route,cookie)=>request('weddings/'+route,{cookie});
  for(const [theme,{sample,title}] of Object.entries(themes)){
-  const created=await post('weddings',{plan:'basic',data:sample},alice);
+  const created=await post('weddings',{plan:'website',data:sample,amount:1},alice);
   assert.equal(created.status,200,JSON.stringify(created.json));
   const {id,templateName}=created.json;
   assert.equal(templateName,title+' website');
@@ -113,9 +120,9 @@ test('all four designs survive checkout, guest edits and access controls',async(
   assert.deepEqual(data,sample);
   assert.equal((await req('guest/'+token)).status,404);
   const pay=await post('weddings/pay/'+id,{},alice);
-  assert.equal(pay.json.amount,49900);
+  assert.equal(pay.json.amount,159900);
   const oid=pay.json.order_id,pid='pay_'+theme.replaceAll('-','');
-  payments.set(pid,{id:pid,order_id:oid,amount:49900,currency:'INR',captured:true,status:'captured'});
+  payments.set(pid,{id:pid,order_id:oid,amount:159900,currency:'INR',captured:true,status:'captured'});
   assert.equal((await post('orders/'+id+'/verify',{razorpay_order_id:oid,razorpay_payment_id:pid,razorpay_signature:hmac(oid+'|'+pid)},alice)).status,200);
   assert.deepEqual((await req('guest/'+token)).json,data);
   const {revision}=(await req('mine/'+id,alice)).json;
