@@ -144,8 +144,12 @@ body:has(.collection) :is(a,button):focus-visible {outline:3px solid var(--wine)
 }
 .choice {display:flex;flex-direction:column;align-items:center}
 .choice [data-do=demo] {
-  background:url(gallery.webp) var(--x) 65% / 404% auto no-repeat;
-  background-color:#ead7bc;
+  position:relative;
+  overflow:hidden;
+  /* The original artwork stays behind each portrait for offline or failed loads. */
+  background:#ead7bc url(gallery.webp) no-repeat;
+  background-position:var(--x, 50%) 65%;
+  background-size:404% auto;
   border-radius:160px 160px 14px 14px;
   width:100%;
   aspect-ratio:.72;
@@ -162,7 +166,19 @@ body:has(.collection) :is(a,button):focus-visible {outline:3px solid var(--wine)
 .lotus-morning {--x:33.41%}
 .noor {--x:66.59%}
 .salt-and-silk {--x:99.84%}
+.choice [data-do=demo] img {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:50% 66%;
+  pointer-events:none;
+}
+.choice.royal [data-do=demo] img {object-position:50% 94%;transform:scale(1.10)}
 .choice [data-do=demo] span {
+  position:relative;
   display:inline-flex;
   align-items:center;
   gap:8px;
