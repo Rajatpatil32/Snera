@@ -53,7 +53,7 @@ function landing(key,templates,amount,enabled){
  <div class="studio-buttons"><a class="go" href="invitation-templates.html">Explore ${templates.length} templates &nbsp; →</a>${hero?`<a class="watch" href="${preview(hero)}"><span>▶</span> Watch sample</a>`:''}</div>
  <div class="studio-proof">${priceText} <b>✦</b> HD MP4 <b>✦</b> Share on WhatsApp</div></div>
  <div class="studio-deck" aria-label="Invitation samples">${selected.slice(0,3).map((t,i)=>`<a href="${preview(t)}" class="poster p${i}" aria-label="Preview ${escape(t.name)}"><img width="414" height="736" src="covers/${t.id}.webp" alt="${escape(t.name)}" ${i?'':'fetchpriority="high"'}></a>`).join('')}</div></section>
- <div class="studio-inner"><nav class="studio-occasions" aria-label="Browse by occasion">${nav}<a href="invitation-templates.html">All occasions ↗</a></nav>
+ <div class="studio-inner"><nav class="studio-occasions" aria-label="Browse by occasion">${nav}<a href="weddings.html">Wedding websites</a><a href="invitation-templates.html">All occasions ↗</a></nav>
  <section class="studio-gallery"><div class="studio-heading"><h2>${home?'Find your invitation':label+' designs'}</h2><a href="invitation-templates.html">View all →</a></div><div class="studio-samples">${selected.map(item).join('')}</div></section>
  <section class="studio-steps"><h2>How to make a video invitation online</h2><ol><li><strong>Choose a design</strong>Play a sample and pick an invitation for your occasion.</li><li><strong>Add your story</strong>Change the characters, upload photos, choose music and preview each scene for free.</li><li><strong>Download and share</strong>Sign in, pay securely and get the finished MP4 in <a href="index.html#orders">My video orders</a>.</li></ol></section>
  ${guideLinks(key)}
@@ -64,6 +64,6 @@ function landing(key,templates,amount,enabled){
 function sitemap(templates){
  const images=new Map(curated(templates).map(t=>[design(t),base+'covers/'+t.id+'.webp']));
  return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'+
- [...links,...keys(templates)].map(k=>'<url><loc>'+base+url(k)+'</loc>'+(images.has(k)?'<image:image><image:loc>'+images.get(k)+'</image:loc></image:image>':'')+'</url>').join('')+'</urlset>';
+ '<url><loc>'+base+'weddings.html</loc></url>'+[...links,...keys(templates)].map(k=>'<url><loc>'+base+url(k)+'</loc>'+(images.has(k)?'<image:image><image:loc>'+images.get(k)+'</image:loc></image:image>':'')+'</url>').join('')+'</urlset>';
 }
 module.exports={landing,links,sitemap,discover,allKeys};

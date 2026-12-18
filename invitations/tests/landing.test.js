@@ -61,7 +61,7 @@ test('crawl from the studio without scripts and verify URLs, metadata, links, pr
  };
  const xml=await read('sitemap.xml');
  const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]);
- assert.equal(urls.length,links.length+templates.length+1+Object.keys(guides).length);
+ assert.equal(urls.length,links.length+templates.length+2+Object.keys(guides).length);
  assert.equal(new Set(urls).size,urls.length);
  assert.equal(xml.match(/<image:loc>/g).length,templates.length);
  const queue=new Set(['index.html']),titles=new Set(),descriptions=new Set();

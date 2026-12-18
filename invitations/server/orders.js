@@ -9,7 +9,7 @@ async function markPaid(db,o,payment,id){if(!capturedMatches(payment,o,id))throw
  if(o.paymentStatus==='paid'){if(o.gatewayPaymentId!==id)throw error(409,'Payment already recorded');return o}
  if(o.paymentStatus!=='pending')throw error(409,'Order is not payable');
  const now=new Date();
- const result=await c(db,'orders').findOneAndUpdate({_id:o._id,paymentStatus:'pending',gatewayOrderId:o.gatewayOrderId,amount:o.amount},{$set:{paymentStatus:'paid',gatewayPaymentId:id,paidAt:now,renderStatus:'queued',nextRunAt:now,updatedAt:now}},{returnDocument:'after'});
+ const result=await c(db,'orders').findOneAndUpdate({_id:o._id,paymentStatus:'pending',gatewayOrderId:o.gatewayOrderId,amount:o.amount},{$set:{paymentStatus:'paid',gatewayPaymentId:id,paidAt:now,...(o.kind==='website'?{visible:true,noticeStatus:'pending',noticeDue:now,noticeAttempts:0}:{renderStatus:'queued',nextRunAt:now}),updatedAt:now}},{returnDocument:'after'});
  if(result)return result;const current=await c(db,'orders').findOne({_id:o._id});if(current?.paymentStatus==='paid'&&current.gatewayPaymentId===id)return current;throw error(409,'Order changed');
 }
 async function activeSubscription(db,ownerId,now=new Date()){return c(db,'subscriptions').findOne({ownerId,paidThrough:{$gt:now},status:{$in:['active','completed','cancelled']}})}
