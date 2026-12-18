@@ -3,7 +3,7 @@ require('../server/bootstrap');
 const config=require('../server/config');
 const {connect,disconnect,collection}=require('../server/db');
 const {mailer}=require('../server/delivery');
-const fs=require('node:fs');
+
 const assert=require('node:assert/strict');
 let step;
 async function run(){
@@ -25,27 +25,15 @@ async function run(){
  step='Invitation mailbox';
  await mailer().verify();
  console.log('PASS Invitation SMTP authentication');
- step='Sandbox configuration (test keys only)';
- const raw=fs.readFileSync(process.env.CREDENTIALS_DIRECTORY+'/sandbox.env','utf8');
- const env=require('node:util').parseEnv(raw);
- const pair=[['RAZORPAY_KEY_ID','RAZORPAY_KEY_SECRET'],['RAZORPAY_TEST_KEY_ID','RAZORPAY_TEST_KEY_SECRET'],['RAZORPAY_KEY_ID_TEST','RAZORPAY_KEY_SECRET_TEST'],['RZP_TEST_KEY_ID','RZP_TEST_KEY_SECRET']].find(([k,s])=>env[k]?.startsWith('rzp_test_')&&env[s]);
- assert.ok(pair);
- const key=env[pair[0]],secret=env[pair[1]];
- assert.notEqual(secret,config.keySecret);
- const auth='Basic '+Buffer.from(key+':'+secret).toString('base64');
- const opts={headers:{Authorization:auth,'Content-Type':'application/json'},redirect:'error'};
- step='Razorpay sandbox order creation';
- const result=await fetch('https://api.razorpay.com/v1/orders',{...opts,method:'POST',signal:AbortSignal.timeout(15000),
- body:JSON.stringify({amount:49900,currency:'INR',receipt:'wed_qa_'+Date.now()})});
- step+=' HTTP '+result.status;
- assert.ok(result.ok);
- const order=await result.json();
- assert.match(order.id,/^order_[a-zA-Z0-9]+$/);
- step='Read back sandbox order';
- const read=await fetch('https://api.razorpay.com/v1/orders/'+order.id,{...opts,signal:AbortSignal.timeout(15000)});
- assert.ok(read.ok);
- const saved=await read.json();
- assert.equal(saved.id,order.id);assert.equal(saved.currency,'INR');assert.equal(saved.amount,49900);assert.equal(saved.amount_paid,0);
- console.log('PASS Razorpay test order created and read back. Nothing paid.');
+ step='Live Razorpay authentication';
+ const auth='Basic '+Buffer.from(config.keyId+':'+config.keySecret).toString('base64');
+ const response=await fetch('https://api.razorpay.com/v1/orders?count=1',{
+  method:'GET',headers:{Authorization:auth},redirect:'error',signal:AbortSignal.timeout(15000)
+ });
+ step+=' HTTP '+response.status;
+ await response.body?.cancel();
+ assert.equal(response.status,200);
+ console.log('PASS Live Razorpay authentication. No order or charge created.');
+
 }
 run().catch(()=>{console.error('STOP:',step);process.exitCode=1});

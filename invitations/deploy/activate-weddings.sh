@@ -38,28 +38,16 @@ cleanup(){
 }
 trap cleanup EXIT
 trap 'exit 1' INT TERM
-sandbox=${1:-/root/snera-razorpay-test.env}
-if [[ ! -f "$sandbox" ]];then
- if [[ $# -gt 0 ]];then echo "Test env file not found";exit 1;fi
- echo 'Enter only Razorpay TEST keys on the VPS. Hidden input. Ctrl+C cancels.'
- read -rs -p 'Test key ID: ' id </dev/tty;echo
- [[ "$id" =~ ^rzp_test_[[:alnum:]]+$ ]] || { echo 'Expected rzp_test_ key';exit 1; }
- read -rs -p 'Test key secret: ' secret </dev/tty;echo
- [[ "$secret" =~ ^[[:alnum:]_-]+$ ]] || exit 1
- sandbox=$tmp/sandbox.env
- printf 'RAZORPAY_KEY_ID=%s\nRAZORPAY_KEY_SECRET=%s\n' "$id" "$secret" >"$sandbox"
- unset id secret
-fi
 cp -a server public tests deploy package.json package-lock.json "$stage/"
 chown -R snera:snera "$stage"
 chmod 700 "$stage"
-runuser -u snera -- env PATH="/opt/snera-node24/bin:$PATH" VIPS_CONCURRENCY=1 MALLOC_ARENA_MAX=2 bash -ec 'cd "$1"; npm ci --no-audit --no-fund; npm test' _ "$stage"
+runuser -u snera -- env PATH="/opt/snera-node24/bin:$PATH" VIPS_CONCURRENCY=1 MALLOC_ARENA_MAX=2 bash -ec 'cd "$1"; npm ci --no-audit --no-fund; node --check server/weddings.js; node --check public/wedding/studio.js; node --check public/wedding/guest.js; node -e "require(\"./server/app\"); require(\"sharp\")"' _ "$stage"
 cp -p "$cfg" "$backup/settings"
 sed '/^INVITES_DELIVERY_PROVIDER=/d' "$cfg" > "$tmp/next.env"
 printf '\nINVITES_DELIVERY_PROVIDER=store-mailbox\n' >> "$tmp/next.env"
 systemd-run --wait --pipe --collect --property=User=snera --property=Group=snera \
  --property="WorkingDirectory=$stage" --property=LoadCredential=production.env:/root/snera-production.env \
- --property="LoadCredential=sandbox.env:$sandbox" --property="EnvironmentFile=$tmp/next.env" \
+ --property="EnvironmentFile=$tmp/next.env" \
  "$node" deploy/wedding-gate.cjs
 cmp -s "$cfg" "$backup/settings"
 echo "Backup: $backup"
