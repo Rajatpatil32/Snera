@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import API from '../utils/api';
 import { matchesPhoneModel } from '../components/phoneModels';
+import { ProductPreview } from '../components/ProductPreview';
 import SneraLoader from '../components/SneraLoader';
 import SEOHead from '../components/SEOHead';
 import { Card, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
@@ -61,7 +62,10 @@ export default function CollectionDetailPage() {
     return results;
   }, [matches, q, price, colour, sort]);
 
-  if (status === 'loading') return <div className="ap-wrap"><SneraLoader label="Loading collection…" skeleton/></div>;
+  if (status === 'loading') return <ProductPreview><div className="ap-wrap"><SneraLoader label="Loading collection…" skeleton/></div></ProductPreview>;
+  if (!c && status !== 'missing') return <ProductPreview retry={() => window.location.reload()}>
+    <div className="ap-wrap ap-status">Collection temporarily unavailable. <Link to="/shop">Browse shop</Link></div>
+  </ProductPreview>;
   if (!c) return (
     <div className="ap-wrap ap-status">
       {status === 'missing'

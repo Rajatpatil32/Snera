@@ -1,3 +1,4 @@
+import { ProductPreview } from '../components/ProductPreview';
 import SneraLoader from "../components/SneraLoader";
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
@@ -43,13 +44,17 @@ export default function BlogDetailPage() {
   }, [slug]);
 
   if (loading) return (
+    <ProductPreview>
     <div style={{ paddingTop: 'var(--nav-h)', minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <SneraLoader label="Loading…" compact/>
-    </div>
+    </div></ProductPreview>
   );
+  if (!blog && failed) return <ProductPreview retry={() => window.location.reload()}>
+    <p role="alert">Could not load this post. Please try again. <Link to="/blog">Back to Blog</Link></p>
+  </ProductPreview>;
   if (!blog) return (
     <div style={{ paddingTop: 'var(--nav-h)', minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '1rem' }}>
-      <p role="alert">{failed ? 'Could not load this post. Please try again.' : 'Post not found.'}</p>
+      <Helmet><title>Post not found | SNERA</title><meta name="robots" content="noindex"/></Helmet><p role="alert">Post not found.</p>
       <Link to="/blog" style={{ fontSize: '.66rem', letterSpacing: '.14em', textTransform: 'uppercase', borderBottom: '1px solid var(--ink)' }}>← Back to Blog</Link>
     </div>
   );

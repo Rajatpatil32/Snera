@@ -97,7 +97,7 @@ function inject(shell, page) {
   const html = shell.replace('</head>', () => `    ${markTags(page.head)}\n      <noscript><style>#boot-loader{display:none!important}</style></noscript>\n  </head>`);
   // A slow or failed script should never obscure a real product with a
   // full-screen loader. The React app can adopt this same article on boot.
-  if (page.path.startsWith('/product/')) {
+  if (/^\/(product|collection|blog|custom)\/[a-z0-9_-]+$/i.test(page.path)) {
     return html.replace(LOADER, () => '<div id="root"><div class="snera-product-preview">' + page.body + '</div>');
   }
   return html.replace(LOADER, (m) => m + page.body);

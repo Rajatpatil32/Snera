@@ -4,14 +4,14 @@ import './ProductPreview.css';
 
 const Preview = createContext(null);
 
-// Keep only the server's product article for this exact landing URL. The shell,
-// blog posts, and links to another canonical must never supply a product preview.
+// Retain only the public snapshot for this exact self-canonical detail page.
 export function takeProductPreview(root, pathname) {
   const path = pathname.replace(/\/$/, '');
-  if (!/^\/product\/[a-z0-9_-]+$/i.test(path)) return null;
+  const kind = path.match(/^\/(product|blog|collection|custom)\/[a-z0-9_-]+$/i)?.[1];
+  if (!kind) return null;
   const canonical = document.head.querySelector('link[data-prerender][rel="canonical"]');
   if (canonical?.href !== 'https://snera.in' + path) return null;
-  const article = root.querySelector('#seo-snapshot > main > article');
+  const article = root.querySelector(['product','blog'].includes(kind) ? '#seo-snapshot > main > article' : '#seo-snapshot > main');
   if (!article?.querySelector('h1')?.textContent.trim()) return null;
 
   // Adopt the prerendered tags as Helmet's initial server output. Its first
@@ -21,7 +21,7 @@ export function takeProductPreview(root, pathname) {
     tag.removeAttribute('data-prerender');
     if (tag.tagName !== 'TITLE') tag.setAttribute('data-rh', 'true');
   }
-  return { path, article, tags, title: document.title };
+  return { path, kind, article, tags, title: document.title };
 }
 
 export function ProductPreviewProvider({ initial, children }) {
@@ -52,10 +52,10 @@ export function ProductPreview({ retry, children }) {
     <div className="snera-product-preview">
       {retry ? (
         <div role="alert">
-          Showing a saved preview. Refresh prices and options before ordering.{' '}
+          {preview.kind === 'product' ? 'Showing a saved preview. Refresh prices and options before ordering.' : 'Showing the saved page while live data is unavailable.'}{' '}
           <button type="button" className="ap-btn" onClick={retry}>Try again</button>
         </div>
-      ) : <p role="status">Checking current prices and options…</p>}
+      ) : <p role="status">{preview.kind === 'product' ? 'Checking current prices and options…' : 'Loading the latest details…'}</p>}
       <div ref={container}/>
     </div>
   );

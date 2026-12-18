@@ -111,3 +111,13 @@ test.each([404,410])('confirmed HTTP %i removes the previous content and sets no
   await waitFor(() => expect(head('meta[name="robots"]')).toHaveAttribute('content','noindex, nofollow'));
   expect(head('script[type="application/ld+json"]')).toBeNull();
 });
+
+test.each(['blog','custom','collection'])('keeps matching %s content and canonical while the page loads', kind=>{
+  const root=setup();
+  const route='/'+kind+'/blue';
+  document.head.querySelector('link[rel=canonical]').href='https://snera.in'+route;
+  const initial=takeProductPreview(root,route);
+  expect(initial.kind).toBe(kind);
+  expect(initial.article.querySelector('h1')).toBeTruthy();
+  expect(document.head.querySelector('link[rel=canonical]').getAttribute('data-rh')).toBe('true');
+});

@@ -114,3 +114,11 @@ test('card and full topic visits match the static membership, SEO, order and pro
   assert.equal(hydration.isActive, true);
   assert.equal(hydration.$or, undefined);
 });
+
+test('the original phone department is available for a varied catalogue and respects a retired slug',()=>{
+  const pool=Array.from({length:16},(_,i)=>product('phone-'+i,i<8?{}:{name:'Samsung Cover '+i,sizes:['Samsung Galaxy S24']}));
+  const slug='phone-cases-accessories';
+  const department=buildSearchCollections(pool).find(c=>c.slug===slug);
+  assert.equal(department.products.length,16);
+  assert.equal(buildSearchCollections(pool,[{slug,isActive:false}]).some(c=>c.slug===slug),false);
+});

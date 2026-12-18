@@ -76,6 +76,11 @@ const definitions = [
   topic('oversized-graphic-tshirts', 'Oversized Graphic T-Shirts',
     'Compare the print and fit of each oversized tee. Measure the width and length of a favourite T-shirt and check them against the size guide.',
     p => tee(p) && /\boversized\b/i.test(p.name) && /\b(graphic|print|printed)\b/i.test(p.name)),
+  // Keep the established department URL when there is a varied public range.
+  // Specific case collections take priority if their memberships overlap.
+  {slug:'phone-cases-accessories', name:PHONE, minimum:12,
+    description:'Compare phone cases, charger covers and accessories by device. Check the full model name and camera layout before choosing a case.',
+    matches:p => p.category === PHONE},
 ];
 
 const topicSlugs = new Set(definitions.map(d => d.slug));
@@ -127,10 +132,10 @@ function buildSearchCollections(products, existing = []) {
   const names = new Set(live.map(c => String(c.name).trim().toLowerCase()));
   const groups = live.map(c => new Set(manualProducts(c, pool).map(p => p.slug)));
   const topics = [];
-  for (const { slug, name, description, matches } of definitions) {
+  for (const { slug, name, description, matches, minimum = MIN_PRODUCTS } of definitions) {
     if (occupied.has(slug) || names.has(name.toLowerCase())) continue;
     const rows = pool.filter(matches);
-    if (rows.length < MIN_PRODUCTS) continue;
+    if (rows.length < minimum) continue;
     const slugs = new Set(rows.map(p => p.slug));
     if (groups.some(group => similar(slugs, group))) continue;
     groups.push(slugs);
