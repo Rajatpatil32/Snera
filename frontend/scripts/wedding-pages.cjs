@@ -27,9 +27,9 @@ function render(build,site){
 <meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:site_name" content="SNERA"><meta property="og:type" content="website">
 <meta property="og:url" content="${url}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}">
 <meta property="og:image" content="${image}"><meta property="og:image:alt" content="${escape(d.alt)}"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon-32x32.webp"><link rel="stylesheet" href="/invitations/wedding/studio.css?v=7"><link rel="stylesheet" href="/wedding-websites/design.css">
+<link rel="icon" href="/favicon-32x32.webp"><link rel="stylesheet" href="/invitations/wedding/studio.css?v=9"><link rel="stylesheet" href="/wedding-websites/design.css">
 <script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script></head>
-<body><header><a href="/" class="logo">snera<span>.</span></a><nav><a href="/invitations/weddings.html">Wedding websites</a><a href="/invitations/weddings.html#orders">My websites</a><button data-do="logout" hidden>Sign out</button></nav></header>
+<body><header><a href="/" class="logo">snera<span>.</span></a><nav><a href="/invitations/weddings.html?view=gallery#designs">← Back to designs</a><a href="/invitations/weddings.html#orders">My websites</a><button data-do="logout" hidden>Sign out</button></nav></header>
 <main id="root"><div class="wed-detail" style="--ink:${d.accent}">
 <section class="wed-hero"><button class="wed-art" aria-label="Preview ${escape(d.name)}" data-do="demo" data-id="${d.id}"><img width="820" height="1640" fetchpriority="high" src="${photo(d)}" alt="${escape(d.alt)}"></button>
 <div><small>Wedding website template</small><h1>${escape(d.name)}</h1><h2>${escape(d.label)}</h2><p>${escape(d.intro)}</p>

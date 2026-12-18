@@ -271,3 +271,10 @@ body:has(.collection) .bespoke .chat:focus-visible {outline-color:white}
   .choice [data-do=demo] {transition:transform .24s ease,box-shadow .24s ease}
   .choice [data-do=demo]:hover {transform:translateY(-4px);box-shadow:0 16px 30px -14px #35201870}
 }
+
+.wedding-return {width:min(1120px,92%);margin:-10px auto 8px}
+.wedding-return :is(a,button) {display:inline-flex;gap:7px;align-items:center;min-height:44px;background:none;color:inherit;border:0;padding:0;text-decoration:none}
+.wedding-return :is(a,button):hover {text-decoration:underline}
+body:has(.collection) .wedding-return button,body:not(:has(.collection)) .wedding-return a,header[hidden] + .wedding-return {display:none}
+.full .close {left:12px;right:auto;min-height:44px;top:max(10px,env(safe-area-inset-top))}
+.full .close::before {content:"← ";font-size:17px}

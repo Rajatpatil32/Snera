@@ -19,6 +19,7 @@ test('wedding templates have individual canonical pages, accessible sample links
   assert.equal(s.match(/<h1>/g).length,1);
   assert.ok(s.includes('data-do="choose" data-id="'+sites[i].id+'"'));
   assert.doesNotMatch(s,/noindex|invite=|\?token=/);
+  assert.ok(s.includes('href="/invitations/weddings.html?view=gallery#designs">← Back to designs'));
   titles.add(schema[0].name);descs.add(schema[0].description);images.add(p.images[0]);
   assert.ok(generator.links.includes(p.path));
   for(const other of pages)if(other!==p)assert.ok(s.includes('href="'+other.path+'"'));

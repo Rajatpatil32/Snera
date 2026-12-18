@@ -17,7 +17,6 @@ const TEASER_KEY = 'snera-chat-teaser';
 
 export default function EnquiryChat() {
   const { pathname } = useLocation();
-  const home = pathname === '/';
   const [open, setOpen]     = useState(false);
   const [teaser, setTeaser] = useState(false);
   const [text, setText]     = useState('');
@@ -32,9 +31,7 @@ export default function EnquiryChat() {
     return () => window.removeEventListener('snera:open-chat', openChat);
   }, []);
 
-  // The homepage has an inline chat control so products remain unobstructed.
   useEffect(() => {
-    if (home) return undefined;
     let seen = true;
     try { seen = !!window.sessionStorage.getItem(TEASER_KEY); } catch (_) { /* storage blocked */ }
     if (seen) return undefined;
@@ -43,7 +40,7 @@ export default function EnquiryChat() {
       try { window.sessionStorage.setItem(TEASER_KEY, '1'); } catch (_) { /* ignore */ }
     }, 9000);
     return () => clearTimeout(t);
-  }, [home]);
+  }, []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -105,7 +102,7 @@ export default function EnquiryChat() {
         }
       `}</style>
 
-      {!open && !home && teaser && (
+      {!open && teaser && (
         <div className="snera-chat-teaser" role="status">
           Not sure what to pick? Tell us what you need.
           <button type="button" aria-label="Dismiss" onClick={() => setTeaser(false)}
@@ -113,7 +110,7 @@ export default function EnquiryChat() {
         </div>
       )}
 
-      {!open && !home && (
+      {!open && (
         <button type="button" className="snera-chat-launcher" aria-label="Tell us what you need — open chat"
           onClick={() => { setOpen(true); setTeaser(false); }}>
           <span aria-hidden="true">💬</span><span className="lbl">Tell us what you need</span>

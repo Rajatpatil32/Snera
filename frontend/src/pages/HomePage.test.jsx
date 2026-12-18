@@ -89,9 +89,13 @@ test('chat opens from the header on home and remains available on store pages', 
       <CartProvider><Navbar/><EnquiryChat/></CartProvider>
     </MemoryRouter>
   );
-  const chat = screen.getByRole('button', { name: /open chat/i });
+  const chat = within(container.querySelector('header')).getByRole('button', { name: /open chat/i });
   expect(chat.closest('header')).toBeTruthy();
-  expect(container.querySelector('.snera-chat-launcher')).toBeNull();
+  const launcher = container.querySelector('.snera-chat-launcher');
+  fireEvent.click(launcher);
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Close chat' }));
+  expect(container.querySelector('.snera-chat-launcher')).toBeTruthy();
   chat.focus();
   fireEvent.click(chat);
   expect(screen.getByRole('textbox', { name: 'Your message' })).toBe(document.activeElement);
