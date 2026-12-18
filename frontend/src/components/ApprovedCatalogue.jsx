@@ -1,5 +1,5 @@
 import GiftIcon from './GiftIcon';
-import React, { memo, useRef, useSyncExternalStore } from 'react';
+import React, { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
 
@@ -135,11 +135,15 @@ export function useCollections() {
 
 export const Card = memo(function Card({ p }) {
   const url = p.prices ? p.path : `/product/${p.slug}`;
+  const [failed, setFailed] = useState(null);
   const photo = thumb(p);
   return (
     <Link className="ap-card" to={url} aria-label={`View & order ${p.name}`}>
       <span className="ap-photo">
-        {photo ? <img src={photo} alt={p.name} loading="lazy" decoding="async" width="250" height="250"/> : <span>Image unavailable</span>}
+        {photo && failed !== photo
+          ? <img src={photo} alt={p.name} loading="lazy" decoding="async" width="250" height="250"
+              onError={() => setFailed(photo)}/>
+          : <span>Image unavailable</span>}
       </span>
       <div className="ap-in">
         <h3>{p.name}</h3>
@@ -153,16 +157,34 @@ export const Card = memo(function Card({ p }) {
 export const Rail = memo(function Rail({ c, products }) {
   const ref = useRef(null);
   const url = c.url || collectionUrl(c);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  useEffect(() => {
+    const track = ref.current;
+    function update() {
+      const start = track.scrollLeft <= 1;
+      const end = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+      setEdges(prev => prev.start === start && prev.end === end ? prev : { start, end });
+    }
+    update();
+    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+    resize?.observe(track);
+    track.addEventListener('scroll', update, { passive: true });
+    return () => {
+      resize?.disconnect();
+      track.removeEventListener('scroll', update);
+    };
+  }, [products.length]);
   return (
-    <section className="ap-section">
+    <section className="ap-section" data-shelf={c.slug} aria-label={c.name}>
       <div className="ap-sh">
-        <div><h2><Link to={url} style={{color:"inherit",font:"inherit",textDecoration:"none"}}>{c.name}</Link></h2><p>{c.description || `Explore our ${c.name.toLowerCase()} collection.`}</p></div>
-        <Link to={url} aria-label={`View all ${c.name} products`}>View all →</Link>
+        <h2><Link to={url}>{c.name}</Link></h2>
+        <Link className="sn-view" to={url} aria-label={`View all ${c.name} products`}>View all <GiftIcon name="forward"/></Link>
         <div className="ap-arrows">
           {[-1, 1].map(n => (
-            <button key={n} aria-label={n < 0 ? 'Previous products' : 'Next products'}
-              onClick={() => ref.current?.scrollBy({ left: n * ref.current.clientWidth, behavior: 'smooth' })}>
-              {n < 0 ? '‹' : '›'}
+            <button key={n} type="button" disabled={n < 0 ? edges.start : edges.end}
+              aria-label={n < 0 ? 'Previous products' : 'Next products'}
+              onClick={() => ref.current?.scrollBy({ left: n * ref.current.clientWidth })}>
+              <GiftIcon name="forward"/>
             </button>
           ))}
         </div>
@@ -173,7 +195,7 @@ export const Rail = memo(function Rail({ c, products }) {
         <Link to="/build-your-bag-charm-pack"><GiftIcon name="bag"/>Bag charms</Link>
         <Link to="/stl-files"><GiftIcon name="model"/>Request an STL file</Link>
       </nav>}
-      <div className="ap-track" ref={ref} tabIndex={0}>
+      <div className="ap-track" ref={ref} tabIndex={0} role="group" aria-label={`${c.name} products`}>
         {products.map(p => <Card key={p._id || p.slug} p={p}/>)}
         <Link className="ap-more" to={url} aria-label={`View more ${c.name} products`}>View more →</Link>
       </div>

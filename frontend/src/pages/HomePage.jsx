@@ -4,6 +4,7 @@ import API from '../utils/api';
 import './GiftBanner.css';
 import InvitationFeature from '../components/InvitationFeature';
 import HomePicks from '../components/HomePicks';
+import GiftIcon from '../components/GiftIcon';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
 import { Rail, ShopByInterest } from '../components/ApprovedCatalogue';
@@ -68,20 +69,17 @@ export default function HomePage() {
   });
 
   return (
-    <div className="ap-wrap">
+    <div className="ap-wrap sn-home">
       <SEOHead title={title} description={description} url="https://snera.in/" schemas={schemas}/>
-      <HomePicks/>
       <section className="ap-home-hero">
         <h1 className="sn-campaign">
           <Link to="/shop">
-            {banner === defaultBanner ? (
-              <>
-                <img className="sn-campaign-main" src="/snera-be-you.webp" alt="SNERA — Be different. Be you. Shop now" width="2172" height="724" fetchpriority="high"/>
-                <img className="sn-campaign-products" src="/snera-be-you.webp" alt="" width="2172" height="724"/>
-              </>
-            ) : <img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/>}
+            {banner === defaultBanner
+              ? <img src="/snera-be-you.webp" alt="SNERA — Be different. Be you. Shop now" width="2172" height="724" fetchpriority="high"/>
+              : <img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/>}
           </Link>
         </h1>
+        <HomePicks/>
       </section>
       {!shelves.length && status === 'loading' && <p role="status">Loading collections…</p>}
       {status === 'error' && <p role="status">
@@ -94,27 +92,19 @@ export default function HomePage() {
       <ShopByInterest/>
       {featured.length > 0 && <Rail c={trending} products={featured}/>}
       {latest.length > 0 && <Rail c={arrivals} products={latest}/>}
-      <section className="ap-section ap-promos">
-        <div className="ap-promo">
-          <h3>Explore the full shop</h3><p>Compare phone cases, graphic tees, car frames and personalised gifts.</p>
-          <Link className="ap-btn" to="/shop">Shop all products</Link>
+      <section className="sn-personal">
+        <div>
+          <h2>Make it yours.</h2>
+          <p>Share a name, a photo or an idea for a custom print.</p>
         </div>
-        <div className="ap-promo">
-          <h3>Make gifting personal</h3><p>Thoughtful combinations, personalised with names and details.</p>
-          <Link className="ap-btn" to="/custom">Explore custom gifts</Link>
-        </div>
+        <Link to="/custom">Explore custom printing <GiftIcon name="forward"/></Link>
+        <Link to="/shop">Shop all products</Link>
       </section>
-      <section className="ap-section ap-trust">
-        {['Free shipping above ₹999', 'Printed on demand', 'Delivery options at checkout', 'Contact us for support'].map(t => <div key={t}>{t}</div>)}
-      </section>
-      <section className="ap-section ap-about">
-        <h2>Personal things should feel personal.</h2>
-        <p>From designer phone cases and miniature car frames to graphic tees, personalised gifts and 3D printed collectibles, find something that feels like you. <Link to="/about">About us →</Link></p>
-      </section>
-      <section className="ap-section ap-news">
-        <h2>Have an idea in mind?</h2><p>Tell us what you want to personalise.</p>
-        <Link to="/custom" style={{ color: 'inherit', textDecoration: 'underline' }}>Explore custom printing →</Link>
-      </section>
+      <nav className="sn-services" aria-label="Shopping information">
+        <Link to="/shipping-policy"><GiftIcon name="truck"/>Free shipping above ₹999</Link>
+        <Link to="/about"><GiftIcon name="pen"/>Made to order at SNERA</Link>
+        <Link to="/contact"><GiftIcon name="chat"/>Get in touch</Link>
+      </nav>
     </div>
   );
 }
