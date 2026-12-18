@@ -376,7 +376,10 @@ function updateShellImages(file) {
   checkStoreUrls(base, manifest);
   if (renderer?.attachProductAliases) manifest = renderer.attachProductAliases(manifest);
 
-  const paths = new Set();
+  const weddingModule=path.join(__dirname,'wedding-pages.cjs');
+  const weddings=fs.existsSync(weddingModule)?require(weddingModule):null;
+  const weddingPages=weddings?weddings.render(BUILD,manifest.siteUrl.replace(/\/$/,'')):[];
+  const paths = new Set(weddingPages.map(p=>p.path));
   for (const page of manifest.pages) {
     if (!/^\/(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*)?$/.test(page.path) || paths.has(page.path)) throw Error(`Invalid or duplicate page path: ${page.path}`);
     paths.add(page.path);
@@ -397,11 +400,12 @@ function updateShellImages(file) {
   for (const page of manifest.pages) {
     const file = outFile(page.path);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, inject(page.path === '/' ? homeShell : shell, page));
+    const pageData=page.path==='/'&&weddings?{...page,body:page.body.replace('</main>',weddings.links+'</main>')}:page;
+    fs.writeFileSync(file, inject(page.path === '/' ? homeShell : shell, pageData));
     n += 1;
   }
   writeHtaccess(manifest);
   writeRedirectPages(manifest);
-  writeSitemap(manifest.siteUrl, manifest.pages);
+  writeSitemap(manifest.siteUrl, [...manifest.pages,...weddingPages]);
   log(`✓ wrote ${n} pre-rendered pages (${manifest.pages.filter((p) => p.path.startsWith('/product/')).length} products)`);
 })().catch((err) => bail(err.stack || err.message));
