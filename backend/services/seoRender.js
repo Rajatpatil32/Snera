@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 12;
+const SNAPSHOT_VERSION = 13;
 const packs = require('../data/packs.json');
 const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
@@ -422,6 +422,11 @@ function buildManifest(products, collections, blogs = []) {
     });
   }
 
+  // Search landing pages must not republish an inactive department in store menus.
+  const menu = manual.map(({name,slug,group}) => ({name,slug,group}));
+  const showPhones = menu.some(c => c.slug === 'phone-cases-accessories' || /phone cases/i.test(c.name));
+  const menuTopics = topicLinks.filter(t => showPhones || !/(?:-cases$|^phone-cases-accessories$|^browse-phone-charms$)/.test(t.slug));
+
   // Shop
   const shopCrumbs = [{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }];
   pages.push({
@@ -439,7 +444,7 @@ function buildManifest(products, collections, blogs = []) {
         itemListElement: discoverable.slice(0, 50).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: seo.absUrl(seo.productPath(p.slug)), name: seo.clean(p.name) })),
       }],
     }),
-    body: renderShopBody(live, discoverable, topicLinks),
+    body: renderShopBody(live, discoverable, menuTopics),
   });
 
   // Blog posts (published only)
@@ -498,12 +503,12 @@ function buildManifest(products, collections, blogs = []) {
         isPartOf: { '@id': seo.SITE_URL + '/#website' }, publisher: { '@id': seo.ORG_ID },
       }],
     }),
-    body: renderHomeBody(live, (featured.length ? featured : discoverable).slice(0, 12), topicLinks),
+    body: renderHomeBody(live, (featured.length ? featured : discoverable).slice(0, 12), menuTopics),
   });
 
   return attachProductAliases({
     generatedAt: new Date().toISOString(), siteUrl: seo.SITE_URL, pages, redirects, gone,
-    snapshotVersion: SNAPSHOT_VERSION, discovery: { topics: topicLinks, collections: live },
+    snapshotVersion: SNAPSHOT_VERSION, discovery: { topics: menuTopics, collections: live, menu },
   });
 }
 

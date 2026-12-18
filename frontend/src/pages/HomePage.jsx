@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import API from '../utils/api';
 import './GiftBanner.css';
 import InvitationFeature from '../components/InvitationFeature';
-import PackFeature from '../components/PackFeature';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
 import { Rail, ShopByInterest } from '../components/ApprovedCatalogue';
@@ -28,7 +27,7 @@ export default function HomePage() {
     API.get('/homepage', { params: { view: 'card' }, signal })
       .then(({ data }) => {
         if (signal.aborted) return;
-        setShelves((data.shelves || []).filter(s => s.c?.slug && s.products?.length));
+        setShelves((data.shelves || []).filter(s => s.c?.slug && s.c.isActive !== false && s.products?.length));
         setBanner(data.banner || defaultBanner);
         setBannerAlt(data.bannerAlt || defaultAlt);
       })
@@ -67,10 +66,9 @@ export default function HomePage() {
             ) : <img src={banner} alt={bannerAlt} width="1954" height="805" fetchpriority="high"/>}
           </Link>
         </h1>
-        <PackFeature/>
-        <InvitationFeature/>
       </section>
       {shelves.map(s => <Rail key={s.c.slug} {...s}/>)}
+      <InvitationFeature/>
       <ShopByInterest/>
       {featured.length > 0 && <Rail c={trending} products={featured}/>}
       {latest.length > 0 && <Rail c={arrivals} products={latest}/>}

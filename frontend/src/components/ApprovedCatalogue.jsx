@@ -84,7 +84,14 @@ export function ShopByInterest({ matches } = {}) {
 // Navbar, footer and filters share the same public list, even when a page
 // loads asynchronously. A later mount can refresh every copy in one request.
 const listeners = new Set();
-let collections = [];
+// Paint the published menu immediately, then refresh it from the active collection API.
+function initialMenu() {
+  try {
+    const rows = JSON.parse(document.getElementById('snera-menu')?.textContent || '[]');
+    return Array.isArray(rows) ? rows.filter(c => c?.name && c.slug && c.isActive !== false) : [];
+  } catch { return []; }
+}
+let collections = initialMenu();
 let freshUntil = 0;
 let pending;
 
@@ -97,7 +104,7 @@ function subscribe(listener) {
       .then(({ data }) => {
         const rows = data?.collections ?? data;
         if (controller.signal.aborted || !Array.isArray(rows)) return;
-        collections = rows;
+        collections = rows.filter(c => c.isActive !== false);
         freshUntil = Date.now() + 60_000;
         listeners.forEach(notify => notify());
       })
@@ -115,7 +122,7 @@ function subscribe(listener) {
       if (listeners.size) return;
       pending?.abort();
       pending = undefined;
-      collections = [];
+      collections = initialMenu();
       freshUntil = 0;
     });
   };
@@ -162,7 +169,8 @@ export const Rail = memo(function Rail({ c, products }) {
       </div>
       {c.slug === 'gifts' && <nav className="sn-gift-shortcuts" aria-label="Gift shortcuts">
         <Link to={keychainsUrl}><GiftIcon name="keychain"/>Keychains</Link>
-        <Link to={nfcUrl}><GiftIcon name="tap"/>NFC</Link>
+        <Link to={nfcUrl}><GiftIcon name="tap"/>Personalised NFC</Link>
+        <Link to="/build-your-bag-charm-pack"><GiftIcon name="bag"/>Bag charms</Link>
         <Link to="/stl-files"><GiftIcon name="model"/>Request an STL file</Link>
       </nav>}
       <div className="ap-track" ref={ref} tabIndex={0}>
