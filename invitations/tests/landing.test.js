@@ -81,6 +81,11 @@ test('crawl from the studio without scripts and verify URLs, metadata, links, pr
   for(const [,img] of page.matchAll(/src="(covers\/[^"]+)"/g))assert.ok(fs.existsSync(path.join(__dirname,'../public',img)));
   if(file.startsWith('create-')){
    const id=file.slice(7,-5);
+   assert.equal(schema[1]["@type"],"Product");
+   assert.equal(schema[1].sku,"invite-"+id);
+   assert.equal(schema[1].offers.url,base+file);
+   assert.equal(schema[1].offers.priceCurrency,"INR");
+   assert.equal(schema[1].additionalProperty.find(x=>x.name==="Scenes").value,page.match(/<li><small>/g).length);
    assert.ok(page.includes('href="index.html#editor/'+id+'"'),file);
    assert.equal(schema[1].offers.price,199);
    assert.equal(page.match(/<li><small>/g).length*6,duration(templates.find(t=>t.id===id)));

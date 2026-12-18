@@ -53,8 +53,10 @@ function html({key, title, desc, photo, body, entity, lang='en-IN', crumbs, page
     {'@type':'BreadcrumbList', itemListElement:[['SNERA','https://snera.in/'],['Video invitations',base+'index.html'],...crumbs]
       .map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}
   ]};
-  const tags = {'og:title':title, 'og:description':desc, 'og:url':canonical, 'og:image':base+photo,
-    'og:locale':lang.replace('-','_'), 'og:site_name':'SNERA', 'og:type':entity['@type']==='Article'?'article':'website'};
+  const product = entity['@type']==='Product';
+  const tags = {...(product ? {'og:image:alt':entity.name, 'og:image:width':414, 'og:image:height':736,
+      ...(entity.offers ? {'product:price:amount':entity.offers.price,'product:price:currency':'INR'} : {})} : {}),'og:title':title, 'og:description':desc, 'og:url':canonical, 'og:image':base+photo,
+    'og:locale':lang.replace('-','_'), 'og:site_name':'SNERA', 'og:type':entity['@type']==='Article'?'article':product?'product':'website'};
   const head = `<title>${escape(title)}</title><meta name="description" content="${escape(desc)}">
     <link rel="canonical" href="${canonical}"><meta name="robots" content="max-image-preview:large">
     <meta name="theme-color" content="#103e39"><meta name="twitter:card" content="summary_large_image">
@@ -124,12 +126,20 @@ function detail(t,rows,amount,enabled) {
   const categoryMatch = x => (x.category===t.category?4:0)+(x.language===t.language?2:0)+(x.style===t.style?1:0);
   const related = rows.filter(x=>x!==t && groupFor(x)===groupFor(t))
     .sort((a,b)=>categoryMatch(b)-categoryMatch(a)).slice(0,4);
-  return html({key, title:(includesLabel ? t.name+' Video Invitation' : label+' Video Invitation – '+t.name)+' | SNERA', desc:intro, photo:image(t),
+  const events = new Intl.ListFormat('en-IN').format(rituals(t));
+  const summary = t.name+' has a '+duration(t)+'-second sample with '+t.language+
+    ' labels and '+timeline.length+' scenes'+(events?', including '+events:'')+'.';
+  const detailText = summary+' '+(enabled?'Personalise it for '+money(price)+' and download the HD MP4 for WhatsApp.':'Preview and personalise it for free. Checkout is unavailable.');
+  const suffix = enabled ? ' HD MP4 for WhatsApp · '+money(price)+'.' : ' Preview for free.';
+  return html({key, title:(includesLabel ? t.name+' Video Invitation' : label+' Video Invitation – '+t.name)+' | SNERA', desc:intro.length+suffix.length<=160?intro+suffix:intro, photo:image(t),
     crumbs:[['Invitation templates',base+directory+'.html'],[t.name,canonical]],
-    entity:{'@type':'Service', name:heading+' video invitation', description:intro, url:canonical,
-      image:base+image(t), serviceType:'Personalised digital video invitation', areaServed:'IN',
-      provider:{'@type':'Organization',name:'SNERA',url:'https://snera.in/'},
-      ...(enabled?{offers:{'@type':'Offer', price:price/100, priceCurrency:'INR',url:canonical}}:{})},
+    entity:{'@type':'Product', name:heading+' video invitation', description:detailText, url:canonical,
+      image:base+image(t), sku:'invite-'+t.id, category:label+' video invitations',
+      brand:{'@type':'Brand',name:'SNERA'}, mainEntityOfPage:{'@id':canonical},
+      additionalProperty:[['Sample duration',duration(t)+' seconds'],['Scenes',timeline.length],['Label language',t.language],['Style',t.style],['Video format','HD MP4']]
+        .map(([name,value])=>({'@type':'PropertyValue',name,value})),
+      ...(enabled?{offers:{'@type':'Offer', price:price/100, priceCurrency:'INR',url:canonical,
+        availability:'https://schema.org/InStock',seller:{'@type':'Organization',name:'SNERA',url:'https://snera.in/'}}}:{})},
     body:`<section class="studio-intro design-hero">
       <div class="studio-copy">
         <div class="studio-kicker">${studio} / <a href="invitation-templates.html">Templates</a></div>
@@ -139,12 +149,12 @@ function detail(t,rows,amount,enabled) {
         <a class="watch" href="${preview(t)}"><span>▶</span> Watch sample</a></div>
         <div class="studio-proof">Free preview <b>✦</b> ${enabled?'HD MP4 for '+money(price):'Checkout unavailable'} <b>✦</b> Digital delivery</div>
       </div>
-      <a class="design-cover" href="${preview(t)}" aria-label="Watch ${escape(t.name)}"><img width="414" height="736" fetchpriority="high" src="${image(t)}" alt="${escape(t.name)} invitation cover"><span>▶ &nbsp; ${duration(t)} sec</span></a>
+      <a class="design-cover" href="${preview(t)}" aria-label="Watch ${escape(t.name)}"><img width="414" height="736" fetchpriority="high" src="${image(t)}" alt="${escape(t.name)} · ${escape(label)} invitation cover with ${escape(t.language)} labels"><span>▶ &nbsp; ${duration(t)} sec</span></a>
     </section>
     <div class="studio-inner">
       <section class="planning"><div><h2>What to include</h2><ul>${checklist.map(v=>`<li>${escape(v)}</li>`).join('')}</ul>
       <p>${escape(tip)}</p></div>
-      <div><h2>Inside the video</h2><p>${escape(t.style)} · ${escape(t.language)} labels · ${duration(t)} seconds in the sample</p>
+      <div><h2>Inside the video</h2><p>${escape(detailText)}</p><p>Style · ${escape(t.style)}</p>
       <ol>${timeline.map((part,i)=>`<li><small>${i*6}s</small> ${part}</li>`).join('')}</ol>
       <p>Choose your language, photo and music in the editor. Each extra event adds six seconds. Once payment is verified and rendering finishes, download the MP4 from <a href="index.html#orders">My video orders</a> and share it on WhatsApp.</p></div></section>
       ${grid(related,'More designs')}${guideLinks()}</div>`

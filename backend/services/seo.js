@@ -370,6 +370,28 @@ function buildTitle(product, name, fields) {
     : truncate(subject, 65);
 }
 
+// Use selectable, in-stock options only. Never infer compatibility from a product title.
+function deviceOption(product, size) {
+  if (!/phone cases|mobile accessories/i.test(product.category || '')) return '';
+  return clean(size).split(/\s+\/\s+/).find(part =>
+    /^(?:iPhone|Samsung Galaxy|Galaxy|Google Pixel|Pixel|OnePlus|Redmi|Nothing Phone|Vivo|Oppo|Realme)\s+[a-z0-9]+(?:[ .+-][a-z0-9]+)*$/i.test(part)
+  ) || '';
+}
+
+function devicePrices(product, options) {
+  const models = new Map();
+  for (const v of options.stock) {
+    const model = deviceOption(product, v.size);
+    if (!model) continue;
+    const key = model.toLowerCase();
+    const entry = models.get(key) || { model, min: v.price, max: v.price };
+    entry.min = Math.min(entry.min, v.price);
+    entry.max = Math.max(entry.max, v.price);
+    models.set(key, entry);
+  }
+  return [...models.values()];
+}
+
 function buildDescription(product, name, colours, sizes, options, fields) {
   const override = clean(fields.metaDescription);
   if (override) return override;
@@ -385,7 +407,13 @@ function buildDescription(product, name, colours, sizes, options, fields) {
   };
   if (options.priced.length && !options.stock.length) add('Currently out of stock.');
   if (material) add(`${material}.`);
-  if (isApparel(product) && choices.length) add(`Sizes ${choices.join(', ')}.`);
+  const models = devicePrices(product, options);
+  if (models.length) {
+    for (let count = Math.min(3, models.length); count; count--) {
+      const detail = 'Options include ' + models.slice(0, count).map(x => x.model).join(', ') + '.';
+      if (text.length + detail.length < 160) { add(detail); break; }
+    }
+  } else if (isApparel(product) && choices.length) add(`Sizes ${choices.join(', ')}.`);
   else if (choices.length) {
     const example = choices[0];
     add(choices.length <= 3 ? `Options include ${choices.join(', ')}.`
@@ -452,6 +480,24 @@ function buildFaq(product, name, customisable, noReturns, options) {
       : min !== max && label ? `In-stock options range from ${inr(min)} to ${inr(max)}. The ${label} option costs ${inr(current.price)}.`
       : `${name} costs ${range} before shipping.`;
     faq.push({ q: stock.length ? `How much does ${name} cost?` : `Is ${name} in stock?`, a: answer });
+  }
+  const models = devicePrices(product, options);
+  if (models.length) {
+    const examples = models.slice(0, 12).map(({model, min, max}) =>
+      model + ' (' + inr(min) + (max > min ? '–' + inr(max) : '') + ')');
+    faq.push({
+      q: 'Which phone models can I order this design for?',
+      a: 'In-stock options include ' + examples.join(', ') + '. Select the exact model shown in your phone settings before adding it to your cart.',
+    });
+  } else if (options.stock.length && !isApparel(product)) {
+    const choices = [...new Set(options.stock.map(v => optionLabel(v.size)).filter(Boolean))];
+    if (choices.length > 1 && choices.length <= 8 && options.min !== options.max) {
+      const prices = choices.map(label => {
+        const amounts = options.stock.filter(v => optionLabel(v.size) === label).map(v => v.price);
+        return label + (Math.min(...amounts) < Math.max(...amounts) ? ' from ' : ' ') + inr(Math.min(...amounts));
+      });
+      faq.push({q: 'How does the price vary by option?', a: prices.join(', ') + ' before shipping.'});
+    }
   }
   if (product.fabric) faq.push({ q: `What is ${name} made of?`, a: `The listed material is ${publicMaterial(product.fabric)}.` });
   if (customisable) faq.push({ q: `How do I personalise ${name}?`, a: 'Enter your instructions at checkout or choose to send them later on WhatsApp.' });
@@ -590,6 +636,7 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
     ...(seo.images.length ? { image: seo.images.slice(0, 10).map(i => i.url) } : {}),
     ...(product.category ? { category: clean(product.category) } : {}),
     ...(product.fabric ? { material: publicMaterial(product.fabric) } : {}),
+    mainEntityOfPage: seo.canonical || seo.url,
     ...(apparel ? { audience: { '@type': 'PeopleAudience', suggestedGender: gender } } : {}),
   };
   if (!priced.length) return { ...common, '@type': 'Product', sku: id };
@@ -607,6 +654,7 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
       '@type': 'Product',
       sku: v.sku,
       ...(v.colour ? { color: v.colour } : {}),
+      ...(deviceOption(product, label) ? { isAccessoryOrSparePartFor: { '@type':'Product', name:deviceOption(product, label) } } : {}),
       ...(label && apparel ? { size: label } : {}),
       ...(label && !apparel ? { additionalProperty: { '@type': 'PropertyValue', name: 'Option', value: label } } : {}),
       ...(grouped ? { name: [name, v.colour, label].filter(Boolean).join(' – ') } : {}),

@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 6;
+const SNAPSHOT_VERSION = 7;
 
 const esc = (v) =>
   String(v == null ? '' : v)
@@ -74,13 +74,13 @@ function wrap(inner) {
 }
 
 const invitationLinks = '<p><a href="/invitations/index.html">Create a video invitation online</a> · ' +
-  '<a href="/invitations/index.html#templates">Browse invitation templates</a> · <a href="/invitation-guides/whatsapp-invitation-message.html">Invitation messages</a></p>';
+  '<a href="/invitations/index.html#templates">Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html">Wedding invitations</a> · <a href="/invitations/birthday-invitations.html">Birthday invitations</a> · <a href="/invitation-guides/whatsapp-invitation-message.html">Invitation messages</a></p>';
 
-function renderProductBody(p, s, related = []) {
+function renderProductBody(p, s, related = [], topics = []) {
   const parts = [breadcrumbNav(s.breadcrumbs), '<main><article>'];
   parts.push(`<h1>${esc(s.h1)}</h1>`);
   const digital = seo.isInvitation(p);
-  const subtitle = digital ? 'Digital download · HD MP4' : [p.category, p.gender].filter(Boolean).join(' · ');
+  const subtitle = digital ? 'Digital download · HD MP4' : [p.category, seo.isApparel(p) && p.gender].filter(Boolean).join(' · ');
   if (subtitle) parts.push(`<p>${esc(subtitle)}</p>`);
   parts.push(
     `<p><strong>${esc(seo.inr(s.price))}</strong>${s.comparePrice ? ` <s>${esc(seo.inr(s.comparePrice))}</s>` : ''} · ${s.inStock ? (digital ? 'One-time purchase' : 'In stock') : 'Out of stock'}</p>`,
@@ -101,6 +101,7 @@ function renderProductBody(p, s, related = []) {
   parts.push(`<h2>Frequently asked questions</h2>${s.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}`);
   parts.push('<p>' + (digital ? '' : '<a href="/shipping-policy">Shipping policy</a> · ') + '<a href="/refund-policy">Refund policy</a>' +
     (seo.isApparel(p) ? ' · <a href="/size-guide">Size guide</a>' : '') + '</p>');
+  parts.push(collectionLinks('Related collections', topics));
   if (related.length) parts.push(`<h2>More from SNERA</h2><ul>${related.map((r) => `<li>${productLink(r)}</li>`).join('')}</ul>`);
   parts.push('</article></main>');
   return wrap(parts.join(''));
@@ -280,7 +281,17 @@ function renderStaticBody(pg, extra = '') {
 // Tokenise and sort each category once. Count repeated words on the candidate
 // side as before, and retain slug order for ties when selecting the top six.
 function relatedProducts(discoverable) {
-  const terms = p => seo.clean(p.name).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2);
+  // Weight distinctive model names and numbers above shared catalogue words.
+  const terms = p => {
+    const name = seo.clean(p.name).toLowerCase();
+    if (!/phone cases|car frames/i.test(p.category || '')) {
+      return name.split(/[^a-z0-9]+/).filter(w => w.length > 2);
+    }
+    const tokens = name.replace(/\bdesign\s*#?\d+\b/g, '').match(/[\p{L}\p{N}]+/gu) || [];
+    const words = tokens.filter(w => w.length >= 2 && !/^(the|and|for|with|design|premium|snera)$/.test(w));
+    return [...new Set(words)];
+  };
+  const weight = w => /\d/.test(w) && w.length >= 2 ? 4 : 1;
   const categories = new Map();
   for (const product of discoverable) {
     if (!categories.has(product.category)) categories.set(product.category, []);
@@ -295,7 +306,7 @@ function relatedProducts(discoverable) {
     for (const { product, words } of categories.get(current.category) || []) {
       if (product.slug === current.slug) continue;
       let score = 0;
-      for (const word of words) if (wanted.has(word)) score++;
+      for (const word of words) if (wanted.has(word)) score += weight(word);
       if (best.length === 6 && score <= best[5].score) continue;
       const at = best.findIndex(entry => entry.score < score);
       best.splice(at === -1 ? best.length : at, 0, { product, score });
@@ -331,6 +342,11 @@ function buildManifest(products, collections, blogs = []) {
 
   // Products
   const relatedFor = relatedProducts(discoverable);
+  const topicsBySlug = new Map();
+  for (const topic of topics) for (const row of topic.products) {
+    if (!topicsBySlug.has(row.slug)) topicsBySlug.set(row.slug, []);
+    topicsBySlug.get(row.slug).push(topic);
+  }
   for (const p of active) {
     const coll = collByName.get(seo.clean(p.category).toLowerCase());
     const s = seo.buildProductSeo(p, { collection: coll, activeSlugs: canonicalSlugs });
@@ -353,7 +369,7 @@ function buildManifest(products, collections, blogs = []) {
           mainEntity: { '@id': s.jsonLd.product['@id'] },
         }],
       }),
-      body: renderProductBody(p, s, relatedFor(p)),
+      body: renderProductBody(p, s, relatedFor(p), topicsBySlug.get(p.slug)),
     });
     // 301: previous slugs of an active product
     for (const old of new Set(p.slugHistory || [])) {

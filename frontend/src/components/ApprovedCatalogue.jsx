@@ -58,13 +58,13 @@ function readTopics() {
   return topics;
 }
 
-export function ShopByInterest() {
-  const links = readTopics();
+export function ShopByInterest({ matches } = {}) {
+  const links = matches ? readTopics().filter(topic => matches.includes(topic.slug)) : readTopics();
   if (!links.length) return null;
   return (
     <nav aria-labelledby="interest-heading" style={{ margin: '2rem 0' }}>
       <div className="ap-sh" style={{ marginBottom: 0 }}>
-        <h2 id="interest-heading" style={{ fontSize: 'clamp(24px, 3vw, 32px)' }}>Shop by interest</h2>
+        <h2 id="interest-heading" style={{ fontSize: 'clamp(24px, 3vw, 32px)' }}>{matches ? 'Related collections' : 'Shop by interest'}</h2>
       </div>
       <div className="ap-links" style={{ margin: '12px 0' }}>
         {links.map(topic => (
@@ -146,7 +146,7 @@ export const Rail = memo(function Rail({ c, products }) {
   return (
     <section className="ap-section">
       <div className="ap-sh">
-        <div><h2>{c.name}</h2><p>{c.description || `Explore our ${c.name.toLowerCase()} collection.`}</p></div>
+        <div><h2><Link to={url} style={{color:"inherit",font:"inherit",textDecoration:"none"}}>{c.name}</Link></h2><p>{c.description || `Explore our ${c.name.toLowerCase()} collection.`}</p></div>
         <Link to={url} aria-label={`View all ${c.name} products`}>View all →</Link>
         <div className="ap-arrows">
           {[-1, 1].map(n => (

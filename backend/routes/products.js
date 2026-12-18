@@ -175,6 +175,9 @@ async function withSeoMeta(product) {
   ]);
   const obj = publicProduct(product.toObject());
   obj.seoMeta = buildProductSeo(obj, { collection, activeSlugs });
+  // React intersects matches with the published collections embedded at build time.
+  obj.seoMeta.topicSlugs = require('../services/searchCollections').definitions
+    .filter(topic => topic.matches(obj)).map(topic => topic.slug);
   obj.relatedProducts = recommendations;
   return obj;
 }

@@ -116,3 +116,29 @@ test('contact details are available in HTML before the storefront loads', () => 
   assert.ok(body.includes('href="https://wa.me/919009651839">+91 90096 51839</a>'));
   assert.ok(body.includes('href="mailto:contact@snera.in">contact@snera.in</a>'));
 });
+
+test('product answers use only orderable device variants and their effective prices', () => {
+  const {buildProductSeo} = require('../backend/services/seo');
+  const product = {slug:'clear-case',name:'Clear Phone Case',category:'Phone Cases & Accessories',price:500,
+    sizes:['Blue / iPhone 15','Black / iPhone 15','iPhone 16 Pro','iPhone 17'],
+    sizePricing:[{size:'Black / iPhone 15',extraPrice:50}],soldSizes:['iPhone 17']};
+  const meta = buildProductSeo(product);
+  const answer = meta.faq.find(x=>x.q.includes('phone models')).a;
+  assert.match(answer,/iPhone 15 \(₹500–₹550\)/);
+  assert.match(answer,/iPhone 16 Pro/);
+  assert.doesNotMatch(answer,/iPhone 17/);
+  assert.equal(buildProductSeo({...product,soldSizes:product.sizes}).faq.some(x=>x.q.includes('phone models')),false);
+});
+test('related links distinguish vehicle models from design numbers',()=>{
+  const {relatedProducts} = require('../backend/services/seoRender');
+  const rows=['BMW M4 3D Car Frame Design 1','BMW M3 3D Car Frame Design 1','BMW M4 3D Car Frame Design 2']
+    .map((name,i)=>({slug:'frame-'+i,category:'3D Car Frames',name}));
+  assert.equal(relatedProducts(rows)(rows[0])[0].slug,'frame-2');
+});
+
+test('products link only to published matching topics',()=>{
+  const catalogue = Array.from({length:6},(_,i)=>item(12+i));
+  const page = rows=>renderer.buildManifest(rows,[]).pages.find(p=>p.path==='/product/iphone-case-12');
+  assert.match(page(catalogue).body,/href="\/collection\/browse-iphone-cases"/);
+  assert.doesNotMatch(page(catalogue.slice(0,2)).body,/href="\/collection\/browse-/);
+});
