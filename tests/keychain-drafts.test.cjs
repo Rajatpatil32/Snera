@@ -66,3 +66,28 @@ for (const upgrade of [true,false]) test('resumable seed, existing import = '+up
   assert.equal([...docs.values()].filter(p=>p.tags.includes(migration)).length,upgrade?80:83);
   assert.equal((await fs.readdir(path.join(root,'uploads'))).length,upgrade?80:83);
 });
+
+test('release is scoped to matched Gifts and does not undo subsequent admin changes',async t=>{
+  const {publish}=require('../backend/services/keychainDrafts');
+  const root=await fs.mkdtemp(path.join(require('node:os').tmpdir(),'release-'));
+  t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  await fs.mkdir(path.join(root,'uploads'));
+  await fs.symlink(path.resolve(__dirname,'../backend/data'),path.join(root,'data'));
+  let writes=0,done=false;
+  const run=()=>publish({
+    countDocuments:()=>83,
+    updateMany:(q,u)=>{
+      assert.equal(q.category,'Gifts');
+      assert.equal(q.isActive,false);
+      assert.equal(q.$or.length,83);
+      assert.ok(q.tags.$all.includes(migration));
+      assert.ok(!q.$or.some(r=>r._id===untouched('84')._id));
+      assert.equal(u.$set.isActive,true);
+      writes++;
+      return {modifiedCount:83};
+    }
+  },{exists:()=>true},{findOne:q=>!q._id.startsWith('publish-')||done,updateOne:()=>{done=true;}},root);
+  await run(); await run();
+  assert.equal(writes,1);
+  assert.equal((await fs.readdir(path.join(root,'uploads'))).length,83);
+});

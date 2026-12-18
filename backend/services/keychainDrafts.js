@@ -101,3 +101,27 @@ async function seed(Product, Collection, migrations, root = path.resolve(__dirna
   console.info('Keychain catalogue corrected. Skipped:', skipped);
 }
 module.exports = { catalogue, seed, untouched };
+
+// One-time release of the matched catalogue. Later admin unpublishes must stick.
+async function publish(Product, Collection, migrations, root = path.resolve(__dirname, '..')) {
+  await seed(Product, Collection, migrations, root);
+  const key = 'publish-source-keychains-20261218';
+  if (await migrations.findOne({_id:key})) return;
+  if (!await Collection.exists({slug:'gifts',name:'Gifts',isActive:true}))
+    throw Error('Active Gifts collection required');
+  const rows = catalogue();
+  for (const {id, filename} of rows) {
+    await installImage(path.join(root,'data/keychains',id+'.webp'), path.join(root,'uploads',filename));
+  }
+  const filter = {
+    category:'Gifts', tags:{$all:[migration,'keychains']}, price:{$gt:0},
+    'seo.noIndex':{$ne:true},
+    $or:rows.map(({product:p})=>({_id:p._id,slug:p.slug,images:p.images}))
+  };
+  const matched = await Product.countDocuments(filter);
+  if (matched !== rows.length) console.warn('Unmatched keychains skipped:', rows.length-matched);
+  const result = await Product.updateMany({...filter,isActive:false},{$set:{isActive:true}});
+  await migrations.updateOne({_id:key},{$setOnInsert:{completedAt:new Date(),matched,activated:result.modifiedCount}},{upsert:true});
+  console.info('Keychains activated:',result.modifiedCount);
+}
+module.exports.publish = publish;
