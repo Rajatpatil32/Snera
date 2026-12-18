@@ -45,9 +45,12 @@ export default function CollectionDetailPage() {
     search: [product.name, ...(product.sizes || []), product.category].join(' ').toLowerCase(),
   })), [c]);
   const colours = useMemo(() => [...new Set(items.flatMap(item => item.colours))], [items]);
-  const matches = useMemo(() => model
+  const keychains = useMemo(() => slug === 'gifts'
+    ? items.filter(({product}) => product.tags?.includes('keychains')) : [], [items, slug]);
+  const inKeys = keychains.length > 0 && params.get('section') === 'keychains';
+  const matches = useMemo(() => model && !inKeys
     ? items.filter(item => matchesPhoneModel(item.product, model, kind))
-    : items, [items, model, kind]);
+    : inKeys ? keychains : items, [items, model, kind, inKeys, keychains]);
 
   const filtered = useMemo(() => {
     const term = q.toLowerCase();
@@ -79,7 +82,7 @@ export default function CollectionDetailPage() {
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const outOfRange = page > pages;
   const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const hasFilters = Boolean(q || model || kind || price || colour || sort !== 'featured');
+  const hasFilters = Boolean(params.has('section') || q || model || kind || price || colour || sort !== 'featured');
   const path = collectionUrl(c);
   const canonical = pageUrl(sm?.canonical || `https://snera.in${path}`, hasFilters || outOfRange ? 1 : page);
   const noindex = hasFilters || outOfRange || !items.length || sm?.indexable === false;
@@ -106,7 +109,11 @@ export default function CollectionDetailPage() {
       <SEOHead title={title} description={sm?.description || c.description || `Shop ${c.name} at SNERA.`}
         url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
-      <div className="ap-head"><h1>{c.name}{model ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{c.description || sm?.intro}</p></div>
+      <div className="ap-head"><h1>{inKeys ? 'Keychains' : c.name}{model && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : c.description || sm?.intro}</p></div>
+      {keychains.length > 0 && <nav aria-label="Gift sections" style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:20}}>
+        <Link className="ap-btn" aria-current={!inKeys ? 'page' : undefined} to={path}>All gifts</Link>
+        <Link className="ap-btn" aria-current={inKeys ? 'page' : undefined} to={path + '?section=keychains'}>Keychains ({keychains.length})</Link>
+      </nav>}
       <div className="ap-layout">
         <aside className="ap-filter">
           <label>Search / model<input value={q} onChange={e => updateFilter('q', e.target.value)}/></label>
@@ -122,7 +129,7 @@ export default function CollectionDetailPage() {
               {colours.map(n => <option key={n}>{n}</option>)}
             </select>
           </label>}
-          <button className="ap-btn" onClick={() => setParams({})}>
+          <button className="ap-btn" onClick={() => setParams(inKeys ? {section:'keychains'} : {})}>
             Clear filters
           </button>
         </aside>
