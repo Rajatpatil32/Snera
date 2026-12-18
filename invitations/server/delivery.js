@@ -5,6 +5,13 @@ const {collection}=require('./db');
 const config=require('./config');
 
 function mailer(env=process.env,request=fetch){
+  // Explicitly select the existing SNERA mailbox for invitation notices only.
+  if(env.INVITES_DELIVERY_PROVIDER==='store-mailbox'){
+    if(!env.MAILBOX_ADDRESS||!env.MAILBOX_PASSWORD)return null;
+    env={INVITES_SMTP_HOST:'smtpout.secureserver.net',INVITES_SMTP_PORT:'465',
+      INVITES_SMTP_USER:env.MAILBOX_ADDRESS,INVITES_SMTP_FROM:env.MAILBOX_ADDRESS,
+      INVITES_SMTP_PASSWORD:env.MAILBOX_PASSWORD};
+  }
   const custom=!!env.INVITES_SMTP_HOST;
   if(!custom && env.BREVO_API_KEY && env.EMAIL_FROM){
     const call=(path,body)=>request('https://api.brevo.com/v3/'+path,{
