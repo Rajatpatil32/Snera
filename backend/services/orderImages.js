@@ -1,5 +1,6 @@
 'use strict';
 
+const { frameOption } = require('./frameDetails');
 const fs = require('node:fs');
 const { getColours } = require('./seo');
 
@@ -14,7 +15,7 @@ const IMAGE_FIELDS = [
 // filename from known SNERA paths. Never send a browser to a customer URL.
 function safeImage(value) {
   if (typeof value !== 'string' || value.length > 500) return null;
-  if (/^https:\/\/snera\.in\/studio\/(?:motor-[0-5]|grid-[0-9]{1,2})\.webp$/.test(value)) return value;
+  if (/^https:\/\/snera\.in\/studio\/(?:motor-[0-5]|grid-[0-9]{1,2}|frame-[0-9]{1,2}-[0-9]{1,2})\.webp$/.test(value)) return value;
   const path = value.trim().split(/[?#]/, 1)[0].replace(
     /^https?:\/\/(?:cdn\.snera\.in|api\.snera\.in|(?:www\.)?snera\.in|snera-1\.onrender\.com|suvidhasetu\.netraa\.co\.in)\//i,
     '/'
@@ -51,6 +52,8 @@ function importedImages() {
 }
 
 function gallery(product, item, colours = getColours(product)) {
+  const frame = frameOption(product, item.size);
+  if (frame && !item.colour) return [frame.image];
   const selected = item.colour ? colours.find(c => c.name === item.colour) : null;
   if (item.colour && !selected) return []; // A retired colour has no dependable substitute.
   const group = selected || colours.find(c => c.isDefault) || colours[0];
@@ -127,4 +130,3 @@ async function enrichOrderImages(orders, { includeFallbacks = false } = {}) {
 }
 
 module.exports = { enrichOrderImages, orderImageFor, safeImage, IMAGE_FIELDS };
-

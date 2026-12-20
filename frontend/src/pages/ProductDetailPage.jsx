@@ -166,6 +166,7 @@ function ProductView({ product, colour, size }) {
   };
 
   const setSelSize = nextSize => {
+    if (product.seoMeta?.optionImages) setActiveImg(0);
     setChoice({ colour: activeColour, size: nextSize });
     setAdded(false);
   };
@@ -173,7 +174,9 @@ function ProductView({ product, colour, size }) {
   // ── Derive active images & sold-out sizes ──────────────────────────────────
   const hasGroups   = product.colorGroups?.length > 0;
   const activeGroup = hasGroups ? product.colorGroups[activeColour] : null;
-  const images      = activeGroup?.images?.length ? activeGroup.images : product.images || [];
+  const selectedPhoto = product.seoMeta?.optionImages?.[selSize];
+  const images = selectedPhoto ? [selectedPhoto, ...(product.images || []).slice(1)]
+    : activeGroup?.images?.length ? activeGroup.images : product.images || [];
   const soldSizes   = unavailableSizes(product, activeColour);
 
   const isSold = (sz) => soldSizes.includes(sz);
@@ -230,10 +233,10 @@ function ProductView({ product, colour, size }) {
   const seoTitle = sm?.title || product.seo?.metaTitle || `${product.name} | SNERA`;
   const metaDescription = sm?.description || product.seo?.metaDescription
     || description.slice(0, 160) || `${product.name} | ${fmt(finalPrice)} | SNERA`;
-  const ogImg = sm?.og?.image || getImageUrl(images[0]) || 'https://snera.in/images/og-image.webp';
+  const ogImg = selectedPhoto || sm?.og?.image || getImageUrl(images[0]) || 'https://snera.in/images/og-image.webp';
 
   // Alt text: admin override / generated text from the server, with the old text as fallback.
-  const altFor = (src, fallback) => sm?.images?.find(i => i.url === getImageUrl(src))?.alt || fallback;
+  const altFor = (src, fallback) => selectedPhoto && selectedPhoto === src ? `${product.name} — ${selSize} design preview` : sm?.images?.find(i => i.url === getImageUrl(src))?.alt || fallback;
 
   // SEOHead only receives the values the server already validated (never the raw canonical override).
   const headProduct = sm
@@ -286,14 +289,14 @@ function ProductView({ product, colour, size }) {
             {/* ── LEFT: images ── */}
             <div>
               {/* Main image */}
-              <div style={{ aspectRatio:'3/4', background:'var(--off)', overflow:'hidden', marginBottom:'.65rem', display:'flex', alignItems:'center', justifyContent:'center', position:'relative' }}>
+              <div style={{ aspectRatio:sm?.optionImages ? '1/1' : '3/4', background:'var(--off)', overflow:'hidden', marginBottom:'.65rem', display:'flex', alignItems:'center', justifyContent:'center', position:'relative' }}>
                 {images[activeImg] ? (
                   <img
                     src={getImageUrl(images[activeImg])}
                     alt={altFor(images[activeImg], `${product.name}${activeGroup ? ` — ${activeGroup.name}` : ''} view ${activeImg+1}`)}
                     width="900" height="1200"
                     fetchpriority="high" loading="eager" decoding="async"
-                    style={{ width:'100%', height:'100%', objectFit:'cover' }}
+                    style={{ width:'100%', height:'100%', objectFit:sm?.optionImages ? 'contain' : 'cover' }}
                   />
                 ) : (
                   <span style={{ fontFamily:'var(--serif)', fontSize:'8rem', fontWeight:300, color:'rgba(28,27,24,.08)' }}>
@@ -329,7 +332,7 @@ function ProductView({ product, colour, size }) {
                         cursor:'pointer', background:'none', transition:'border-color var(--t)',
                       }}
                     >
-                      <img src={getImageUrl(img)} alt={altFor(img, `${product.name}${activeGroup ? ` ${activeGroup.name}` : ''} — view ${i + 1}`)} width="64" height="86" loading="lazy" decoding="async" style={{ width:'100%', height:'100%', objectFit:'cover' }}/>
+                      <img src={getImageUrl(img)} alt={altFor(img, `${product.name}${activeGroup ? ` ${activeGroup.name}` : ''} — view ${i + 1}`)} width="64" height="86" loading="lazy" decoding="async" style={{ width:'100%', height:'100%', objectFit:sm?.optionImages ? 'contain' : 'cover' }}/>
                     </button>
                   ))}
                 </div>

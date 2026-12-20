@@ -1,3 +1,4 @@
+const { frameDetails, frameOption } = require('./frameDetails');
 const slugify = require('slugify');
 const { createHash } = require('node:crypto');
 /**
@@ -214,7 +215,7 @@ function getVariants(product, colours = getColours(product)) {
         price: round2(basePrice + extra),
         comparePrice: onSale ? round2(baseCompare + extra) : null,
         inStock: size ? !sold.includes(size) : true,
-        image,
+        image: frameOption(product, size)?.image || image,
       });
     }
   }
@@ -626,7 +627,12 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
   const priced = variants.filter(v => Number.isFinite(v.price) && v.price > 0);
   const noReturns = seo.noReturns ?? (!!priced[0]?.comparePrice || !!seo.customisable);
   const colourCount = seo.colours?.length ?? getColours(product).length;
+  const frame = frameDetails(product);
   const common = {
+    ...(frame?.facts.Materials ? { material: frame.facts.Materials } : {}),
+    ...(frame ? { additionalProperty: Object.entries(frame.facts)
+      .filter(([, value]) => !/confirm|ask for/i.test(value))
+      .map(([name, value]) => ({ '@type': 'PropertyValue', name, value })) } : {}),
     '@context': 'https://schema.org',
     '@id': `${seo.url}#product`,
     name,
@@ -653,6 +659,7 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
     return {
       '@type': 'Product',
       sku: v.sku,
+      ...(frameOption(product, v.size)?.attributes || {}),
       ...(v.colour ? { color: v.colour } : {}),
       ...(deviceOption(product, label) ? { isAccessoryOrSparePartFor: { '@type':'Product', name:deviceOption(product, label) } } : {}),
       ...(label && apparel ? { size: label } : {}),
@@ -671,6 +678,12 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
   };
   if (!grouped) return { ...common, ...productFor(priced[0]) };
   const varies = [];
+  if (frame) {
+    for (const key of ['color', 'pattern', 'size']) {
+      const values = priced.map(v => frameOption(product, v.size)?.attributes[key]);
+      if (values.every(Boolean) && new Set(values).size > 1) varies.push('https://schema.org/' + key);
+    }
+  }
   if (new Set(priced.map(v => v.colour)).size > 1) varies.push('https://schema.org/color');
   if (varyingSizes && apparel) varies.push('https://schema.org/size');
   return {
@@ -711,6 +724,13 @@ function breadcrumbJsonLd(crumbs) {
 // Shared by the product page and Merchant feed. The feed does not need
 // breadcrumbs, keywords, FAQs or a second set of variants in JSON-LD.
 function productDetails(product, collection) {
+  if (frameDetails(product) && product.sizes?.length > 1) {
+    // The original copy describes a single cover even after choosing another variant.
+    const neutral = text => text?.replace(/The preview shows (?:a silver Porsche against charcoal|the purple version in a slim black frame|the red, blue and yellow arrangement|the white car|the black option)\./g, 'Select an option to see its design preview.')
+      .replace(' in the purple preview.', ' on the printed backing.');
+    product = { ...(product.toObject?.() || product), description: neutral(product.description),
+      seo: { ...(product.seo?.toObject?.() || product.seo), metaDescription: neutral(product.seo?.metaDescription) } };
+  }
   const name = clean(product.name);
   const category = clean(product.category);
   const colours = getColours(product);
@@ -742,6 +762,15 @@ function buildProductSeo(product, ctx = {}) {
   const noReturns = !!options.current?.comparePrice || customisable ||
     /\b(personali[sz]ed|customi[sz]ed|final sale|innerwear|intimate apparel)\b/i.test(`${name} ${category}`);
   const facts = buildFacts(product, category, colours, sizes, customisable, noReturns, options);
+  const frame = frameDetails(product);
+  const optionImages = {};
+  if (frame) {
+    facts.push(...Object.entries(frame.facts).map(([label, value]) => ({label, value})));
+    for (const variant of variants) {
+      const option = frameOption(product, variant.size);
+      if (option) optionImages[variant.size] = option.image;
+    }
+  }
   const faq = buildFaq(product, name, customisable, noReturns, options);
   const longDescription = productCopy(original) || description;
 
@@ -751,6 +780,7 @@ function buildProductSeo(product, ctx = {}) {
 
   const seo = {
     customisable, noReturns, facts, faq,
+    ...(frame ? { optionImages } : {}),
     slug: product.slug,
     path: productPath(product.slug),
     url,

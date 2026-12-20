@@ -1,0 +1,775 @@
+{
+  "bugatti-chiron-3d-car-frame-black-gold": {
+    "cover": "https://snera.in/studio/motor-0.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:43",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "ferrari-488-3d-car-frame-racing-red": {
+    "cover": "https://snera.in/studio/motor-1.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:43",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "porsche-911-wall-art-three-panel-set": {
+    "cover": "https://snera.in/studio/motor-2.webp",
+    "facts": {
+      "Dimensions": "Each panel is 8 × 12 inches. The three prints span 24 inches before spacing.",
+      "Format": "Framed printed artwork without miniature vehicles",
+      "Mounting": "Ready for wall display"
+    },
+    "options": {}
+  },
+  "performance-car-wall-art-seven-frame-set": {
+    "cover": "https://snera.in/studio/motor-3.webp",
+    "facts": {
+      "Dimensions": "One large centre print and six smaller prints. Ask for individual measurements before planning your layout.",
+      "Format": "Framed printed artwork without miniature vehicles",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "bmw-m1000rr-3d-bike-frame": {
+    "cover": "https://snera.in/studio/motor-4.webp",
+    "facts": {
+      "Dimensions": "12 × 8 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniature, lustre print",
+      "Model scale": "1:9",
+      "Mounting": "Wall mounting hardware included"
+    },
+    "options": {}
+  },
+  "superbike-trio-3d-bike-frame-led-display": {
+    "cover": "https://snera.in/studio/motor-5.webp",
+    "facts": {
+      "Dimensions": "14 × 22 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniatures, PVC frame",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "performance-car-print-single-frame": {
+    "cover": "https://snera.in/studio/grid-0.webp",
+    "facts": {
+      "Dimensions": "Choose 8 × 12, 12 × 16 or 16 × 24 inches with your design.",
+      "Format": "Framed printed artwork without miniature vehicles",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {
+      "Porsche GT3 RS 2022 / 8x12 inches": {
+        "image": "https://snera.in/studio/frame-0-0.webp",
+        "attributes": {
+          "pattern": "Porsche GT3 RS 2022",
+          "size": "8 × 12 inches"
+        }
+      },
+      "Porsche GT3 RS 2022 / 12x16 inches": {
+        "image": "https://snera.in/studio/frame-0-1.webp",
+        "attributes": {
+          "pattern": "Porsche GT3 RS 2022",
+          "size": "12 × 16 inches"
+        }
+      },
+      "Porsche GT3 RS 2022 / 16x24 inches": {
+        "image": "https://snera.in/studio/frame-0-2.webp",
+        "attributes": {
+          "pattern": "Porsche GT3 RS 2022",
+          "size": "16 × 24 inches"
+        }
+      },
+      "BMW M4 CSL 2022 / 8x12 inches": {
+        "image": "https://snera.in/studio/frame-0-3.webp",
+        "attributes": {
+          "pattern": "BMW M4 CSL 2022",
+          "size": "8 × 12 inches"
+        }
+      },
+      "BMW M4 CSL 2022 / 12x16 inches": {
+        "image": "https://snera.in/studio/frame-0-4.webp",
+        "attributes": {
+          "pattern": "BMW M4 CSL 2022",
+          "size": "12 × 16 inches"
+        }
+      },
+      "BMW M4 CSL 2022 / 16x24 inches": {
+        "image": "https://snera.in/studio/frame-0-5.webp",
+        "attributes": {
+          "pattern": "BMW M4 CSL 2022",
+          "size": "16 × 24 inches"
+        }
+      },
+      "Audi RS6 C8 2019 / 8x12 inches": {
+        "image": "https://snera.in/studio/frame-0-6.webp",
+        "attributes": {
+          "pattern": "Audi RS6 C8 2019",
+          "size": "8 × 12 inches"
+        }
+      },
+      "Audi RS6 C8 2019 / 12x16 inches": {
+        "image": "https://snera.in/studio/frame-0-7.webp",
+        "attributes": {
+          "pattern": "Audi RS6 C8 2019",
+          "size": "12 × 16 inches"
+        }
+      },
+      "Audi RS6 C8 2019 / 16x24 inches": {
+        "image": "https://snera.in/studio/frame-0-8.webp",
+        "attributes": {
+          "pattern": "Audi RS6 C8 2019",
+          "size": "16 × 24 inches"
+        }
+      },
+      "PORSCHE TURBO S 2020 / 8x12 inches": {
+        "image": "https://snera.in/studio/frame-0-9.webp",
+        "attributes": {
+          "pattern": "PORSCHE TURBO S 2020",
+          "size": "8 × 12 inches"
+        }
+      },
+      "PORSCHE TURBO S 2020 / 12x16 inches": {
+        "image": "https://snera.in/studio/frame-0-10.webp",
+        "attributes": {
+          "pattern": "PORSCHE TURBO S 2020",
+          "size": "12 × 16 inches"
+        }
+      },
+      "PORSCHE TURBO S 2020 / 16x24 inches": {
+        "image": "https://snera.in/studio/frame-0-11.webp",
+        "attributes": {
+          "pattern": "PORSCHE TURBO S 2020",
+          "size": "16 × 24 inches"
+        }
+      },
+      "MERCEDES AMG GT 2020 / 8x12 inches": {
+        "image": "https://snera.in/studio/frame-0-12.webp",
+        "attributes": {
+          "pattern": "MERCEDES AMG GT 2020",
+          "size": "8 × 12 inches"
+        }
+      },
+      "MERCEDES AMG GT 2020 / 12x16 inches": {
+        "image": "https://snera.in/studio/frame-0-13.webp",
+        "attributes": {
+          "pattern": "MERCEDES AMG GT 2020",
+          "size": "12 × 16 inches"
+        }
+      },
+      "MERCEDES AMG GT 2020 / 16x24 inches": {
+        "image": "https://snera.in/studio/frame-0-14.webp",
+        "attributes": {
+          "pattern": "MERCEDES AMG GT 2020",
+          "size": "16 × 24 inches"
+        }
+      },
+      "AUDI R8 2019 / 8x12 inches": {
+        "image": "https://snera.in/studio/frame-0-15.webp",
+        "attributes": {
+          "pattern": "AUDI R8 2019",
+          "size": "8 × 12 inches"
+        }
+      },
+      "AUDI R8 2019 / 12x16 inches": {
+        "image": "https://snera.in/studio/frame-0-16.webp",
+        "attributes": {
+          "pattern": "AUDI R8 2019",
+          "size": "12 × 16 inches"
+        }
+      },
+      "AUDI R8 2019 / 16x24 inches": {
+        "image": "https://snera.in/studio/frame-0-17.webp",
+        "attributes": {
+          "pattern": "AUDI R8 2019",
+          "size": "16 × 24 inches"
+        }
+      },
+      "BMW M3 G80 2021 / 8x12 inches": {
+        "image": "https://snera.in/studio/frame-0-18.webp",
+        "attributes": {
+          "pattern": "BMW M3 G80 2021",
+          "size": "8 × 12 inches"
+        }
+      },
+      "BMW M3 G80 2021 / 12x16 inches": {
+        "image": "https://snera.in/studio/frame-0-19.webp",
+        "attributes": {
+          "pattern": "BMW M3 G80 2021",
+          "size": "12 × 16 inches"
+        }
+      },
+      "BMW M3 G80 2021 / 16x24 inches": {
+        "image": "https://snera.in/studio/frame-0-20.webp",
+        "attributes": {
+          "pattern": "BMW M3 G80 2021",
+          "size": "16 × 24 inches"
+        }
+      },
+      "CUSTOMISED CAR DESIGN / 8x12 inches": {
+        "image": "https://snera.in/studio/frame-0-21.webp",
+        "attributes": {
+          "pattern": "CUSTOMISED CAR DESIGN",
+          "size": "8 × 12 inches"
+        }
+      },
+      "CUSTOMISED CAR DESIGN / 12x16 inches": {
+        "image": "https://snera.in/studio/frame-0-22.webp",
+        "attributes": {
+          "pattern": "CUSTOMISED CAR DESIGN",
+          "size": "12 × 16 inches"
+        }
+      },
+      "CUSTOMISED CAR DESIGN / 16x24 inches": {
+        "image": "https://snera.in/studio/frame-0-23.webp",
+        "attributes": {
+          "pattern": "CUSTOMISED CAR DESIGN",
+          "size": "16 × 24 inches"
+        }
+      }
+    }
+  },
+  "lamborghini-aventador-svj-3d-car-frame-yellow": {
+    "cover": "https://snera.in/studio/grid-2.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:43",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "nissan-gt-r-r35-3d-car-frame-twin-stripes": {
+    "cover": "https://snera.in/studio/grid-3.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:43",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "toyota-supra-mk5-3d-car-frame-lime": {
+    "cover": "https://snera.in/studio/grid-4.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:43",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "porsche-911-gt2-3d-car-frame-sky-blue": {
+    "cover": "https://snera.in/studio/grid-5.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:43",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "mercedes-amg-3d-car-frame-black-stripe": {
+    "cover": "https://snera.in/studio/grid-8.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:43",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "pagani-huayra-3d-car-frame-carbon-black": {
+    "cover": "https://snera.in/studio/grid-9.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:43",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "formula-1-3d-race-car-frame-apex": {
+    "cover": "https://snera.in/studio/grid-11.webp",
+    "facts": {
+      "Dimensions": "Confirm the frame size with SNERA on WhatsApp before ordering.",
+      "Materials": "Diecast miniature",
+      "Mounting": "Wall mounting hardware included"
+    },
+    "options": {
+      "Skyblue": {
+        "image": "https://snera.in/studio/frame-11-0.webp",
+        "attributes": {
+          "color": "Sky Blue"
+        }
+      },
+      "Green": {
+        "image": "https://snera.in/studio/frame-11-1.webp",
+        "attributes": {
+          "color": "Green"
+        }
+      }
+    }
+  },
+  "supercar-trio-3d-car-frame-slim": {
+    "cover": "https://snera.in/studio/grid-13.webp",
+    "facts": {
+      "Dimensions": "12 × 8 inches",
+      "Materials": "Diecast miniatures, glass front",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "bentley-3d-car-frame-racing-arc": {
+    "cover": "https://snera.in/studio/grid-14.webp",
+    "facts": {
+      "Dimensions": "Confirm the frame size with SNERA on WhatsApp before ordering.",
+      "Materials": "Diecast miniature, PVC frame",
+      "Model scale": "1:38",
+      "Mounting": "Wall mounting hardware included"
+    },
+    "options": {
+      "Green": {
+        "image": "https://snera.in/studio/frame-14-0.webp",
+        "attributes": {
+          "color": "Green"
+        }
+      },
+      "RED": {
+        "image": "https://snera.in/studio/frame-14-1.webp",
+        "attributes": {
+          "color": "Red"
+        }
+      },
+      "Grey": {
+        "image": "https://snera.in/studio/frame-14-2.webp",
+        "attributes": {
+          "color": "Grey"
+        }
+      }
+    }
+  },
+  "porsche-911-gt2-rs-3d-car-frame-centre-stripe": {
+    "cover": "https://snera.in/studio/grid-15.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:36",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {
+      "White": {
+        "image": "https://snera.in/studio/frame-15-0.webp",
+        "attributes": {
+          "color": "White"
+        }
+      },
+      "Red": {
+        "image": "https://snera.in/studio/frame-15-1.webp",
+        "attributes": {
+          "color": "Red"
+        }
+      },
+      "Skyblue": {
+        "image": "https://snera.in/studio/frame-15-2.webp",
+        "attributes": {
+          "color": "Sky Blue"
+        }
+      }
+    }
+  },
+  "dodge-challenger-demon-3d-car-frame-diagonal": {
+    "cover": "https://snera.in/studio/grid-16.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:40",
+      "Mounting": "Wall mounting hardware included"
+    },
+    "options": {
+      "Blue": {
+        "image": "https://snera.in/studio/frame-16-0.webp",
+        "attributes": {
+          "color": "Blue"
+        }
+      },
+      "Purple": {
+        "image": "https://snera.in/studio/frame-16-1.webp",
+        "attributes": {
+          "color": "Purple"
+        }
+      },
+      "Green": {
+        "image": "https://snera.in/studio/frame-16-2.webp",
+        "attributes": {
+          "color": "Green"
+        }
+      }
+    }
+  },
+  "porsche-gt2-rs-led-car-frame-amber": {
+    "cover": "https://snera.in/studio/grid-17.webp",
+    "facts": {
+      "Dimensions": "7 × 9 inches",
+      "Depth": "1.5 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:43",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "bugatti-chiron-3d-car-frame-twin-lines": {
+    "cover": "https://snera.in/studio/grid-21.webp",
+    "facts": {
+      "Dimensions": "Confirm the frame size with SNERA on WhatsApp before ordering.",
+      "Materials": "Diecast miniature, acrylic front",
+      "Model scale": "1:36",
+      "Mounting": "Ready for wall display"
+    },
+    "options": {
+      "Blue": {
+        "image": "https://snera.in/studio/frame-21-0.webp",
+        "attributes": {
+          "color": "Blue"
+        }
+      },
+      "RED": {
+        "image": "https://snera.in/studio/frame-21-1.webp",
+        "attributes": {
+          "color": "Red"
+        }
+      },
+      "Golden": {
+        "image": "https://snera.in/studio/frame-21-2.webp",
+        "attributes": {
+          "color": "Gold"
+        }
+      }
+    }
+  },
+  "mercedes-g63-led-car-frame-ember": {
+    "cover": "https://snera.in/studio/grid-24.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Depth": "Approximately 1 inch",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:36",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "toyota-land-cruiser-led-car-frame": {
+    "cover": "https://snera.in/studio/grid-25.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Depth": "Approximately 1 inch",
+      "Materials": "Diecast miniature, PVC frame",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {
+      "Black": {
+        "image": "https://snera.in/studio/frame-25-0.webp",
+        "attributes": {
+          "color": "Black"
+        }
+      },
+      "White": {
+        "image": "https://snera.in/studio/frame-25-1.webp",
+        "attributes": {
+          "color": "White"
+        }
+      }
+    }
+  },
+  "supercar-trio-led-car-frame-deep-box": {
+    "cover": "https://snera.in/studio/grid-26.webp",
+    "facts": {
+      "Dimensions": "The standard landscape display measures 12 × 8 inches. Confirm the required size before ordering.",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniatures, PVC frame, glass front",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {
+      "Dark Horse Garage": {
+        "image": "https://snera.in/studio/frame-26-0.webp",
+        "attributes": {
+          "pattern": "Dark Horse Garage"
+        }
+      },
+      "The Elite Garage": {
+        "image": "https://snera.in/studio/frame-26-1.webp",
+        "attributes": {
+          "pattern": "The Elite Garage"
+        }
+      }
+    }
+  },
+  "dodge-viper-police-led-car-frame": {
+    "cover": "https://snera.in/studio/grid-28.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniature, glass front",
+      "Model scale": "1:36",
+      "Mounting": "Wall or tabletop display"
+    },
+    "options": {}
+  },
+  "bugatti-chiron-led-car-frame-contrast": {
+    "cover": "https://snera.in/studio/grid-29.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:36",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {
+      "Red Obsidian": {
+        "image": "https://snera.in/studio/frame-29-0.webp",
+        "attributes": {
+          "color": "Red"
+        }
+      },
+      "Blue Obsidian": {
+        "image": "https://snera.in/studio/frame-29-1.webp",
+        "attributes": {
+          "color": "Blue"
+        }
+      }
+    }
+  },
+  "dodge-challenger-srt-demon-170-led-frame": {
+    "cover": "https://snera.in/studio/grid-31.webp",
+    "facts": {
+      "Dimensions": "Confirm the frame size with SNERA on WhatsApp before ordering.",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:36",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {
+      "Phantom Purple": {
+        "image": "https://snera.in/studio/frame-31-0.webp",
+        "attributes": {
+          "color": "Purple"
+        }
+      },
+      "Electric Blue": {
+        "image": "https://snera.in/studio/frame-31-1.webp",
+        "attributes": {
+          "color": "Blue"
+        }
+      },
+      "Toxic Green": {
+        "image": "https://snera.in/studio/frame-31-2.webp",
+        "attributes": {
+          "color": "Green"
+        }
+      }
+    }
+  },
+  "porsche-911-gt2-rs-led-frame-aqua": {
+    "cover": "https://snera.in/studio/grid-32.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:36",
+      "Mounting": "Wall or tabletop display"
+    },
+    "options": {}
+  },
+  "luxury-car-trio-led-frame-gold": {
+    "cover": "https://snera.in/studio/grid-33.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniatures, PVC frame",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "porsche-911-3d-car-frame-red-track": {
+    "cover": "https://snera.in/studio/grid-34.webp",
+    "facts": {
+      "Dimensions": "Confirm the frame size with SNERA on WhatsApp before ordering.",
+      "Materials": "Diecast miniature",
+      "Model scale": "1:36",
+      "Mounting": "Ready for wall display"
+    },
+    "options": {
+      "WHITE PORSCHE 911": {
+        "image": "https://snera.in/studio/frame-34-0.webp",
+        "attributes": {
+          "color": "White"
+        }
+      },
+      "BLACK PORSCHE 911": {
+        "image": "https://snera.in/studio/frame-34-1.webp",
+        "attributes": {
+          "color": "Black"
+        }
+      }
+    }
+  },
+  "toyota-supra-mk5-led-frame-gold-line": {
+    "cover": "https://snera.in/studio/grid-35.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:36",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {
+      "Black Aurelius": {
+        "image": "https://snera.in/studio/frame-35-0.webp",
+        "attributes": {
+          "color": "Black"
+        }
+      },
+      "Yellow Aurelius": {
+        "image": "https://snera.in/studio/frame-35-1.webp",
+        "attributes": {
+          "color": "Yellow"
+        }
+      },
+      "Red Aurelius": {
+        "image": "https://snera.in/studio/frame-35-2.webp",
+        "attributes": {
+          "color": "Red"
+        }
+      }
+    }
+  },
+  "bentley-continental-gt-led-frame-crimson": {
+    "cover": "https://snera.in/studio/grid-36.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Mounting": "Ready for wall display"
+    },
+    "options": {}
+  },
+  "bmw-m8-led-car-frame-motorsport-stripe": {
+    "cover": "https://snera.in/studio/grid-38.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:36",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {
+      "Carbon Black": {
+        "image": "https://snera.in/studio/frame-38-0.webp",
+        "attributes": {
+          "color": "Black"
+        }
+      },
+      "M8 Inferno Edition": {
+        "image": "https://snera.in/studio/frame-38-1.webp",
+        "attributes": {
+          "color": "Red"
+        }
+      },
+      "M8 Yellow Edition": {
+        "image": "https://snera.in/studio/frame-38-2.webp",
+        "attributes": {
+          "color": "Yellow"
+        }
+      },
+      "Ocean Blue": {
+        "image": "https://snera.in/studio/frame-38-3.webp",
+        "attributes": {
+          "color": "Blue"
+        }
+      }
+    }
+  },
+  "kawasaki-ninja-h2r-3d-bike-frame": {
+    "cover": "https://snera.in/studio/grid-39.webp",
+    "facts": {
+      "Dimensions": "12 × 8 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniature, lustre print",
+      "Model scale": "1:9",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "bmw-s1000rr-3d-bike-frame": {
+    "cover": "https://snera.in/studio/grid-40.webp",
+    "facts": {
+      "Dimensions": "12 × 8 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniature, lustre print",
+      "Model scale": "1:9",
+      "Mounting": "Wall or tabletop display"
+    },
+    "options": {}
+  },
+  "red-bull-formula-1-3d-race-car-frame": {
+    "cover": "https://snera.in/studio/grid-41.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniature, PVC frame",
+      "Model scale": "1:43",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {}
+  },
+  "porsche-911-gt2-rs-led-frame-night": {
+    "cover": "https://snera.in/studio/grid-43.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Depth": "2 inches",
+      "Materials": "Diecast miniature, PVC frame, glass front",
+      "Model scale": "1:36",
+      "Mounting": "For wall display. Confirm fittings for your wall type with SNERA before installation."
+    },
+    "options": {
+      "Signature Black": {
+        "image": "https://snera.in/studio/frame-43-0.webp",
+        "attributes": {
+          "color": "Black"
+        }
+      },
+      "White": {
+        "image": "https://snera.in/studio/frame-43-1.webp",
+        "attributes": {
+          "color": "White"
+        }
+      }
+    }
+  },
+  "porsche-duo-3d-car-frame": {
+    "cover": "https://snera.in/studio/grid-46.webp",
+    "facts": {
+      "Dimensions": "8 × 12 inches",
+      "Materials": "Diecast miniatures",
+      "Model scale": "1:36",
+      "Mounting": "Ready for wall display"
+    },
+    "options": {}
+  },
+  "performance-trio-3d-car-frame": {
+    "cover": "https://snera.in/studio/grid-47.webp",
+    "facts": {
+      "Dimensions": "Confirm the frame size with SNERA on WhatsApp before ordering.",
+      "Materials": "Diecast miniatures",
+      "Model scale": "1:36",
+      "Mounting": "Ready for wall display"
+    },
+    "options": {}
+  }
+}

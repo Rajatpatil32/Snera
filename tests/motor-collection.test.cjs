@@ -16,7 +16,8 @@ test('motor collection visibility, options and totals',async()=>{
       assert.equal(result.ok,row.isActive,row.name+result.errors.join(','));
       if(row.isActive){
         assert.equal(result.subtotal,row.price);
-        assert.equal(result.items[0].image,row.images[0]);
+        const listing=require('../backend/data/frameDetails.json')[row.slug];
+        assert.equal(result.items[0].image,listing.options[size]?.image || row.images[0]);
       }
     }
   }
