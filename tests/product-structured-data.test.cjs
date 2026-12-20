@@ -43,6 +43,9 @@ test('every selectable offer has the same link, SKU, price and stock in the feed
     assert.equal(offer.priceSpecification.priceType, 'https://schema.org/StrikethroughPrice');
     assert.equal(offer.availability, 'https://schema.org/' + (i === 0 || i === 3 ? 'InStock' : 'OutOfStock'));
     assert.equal(v.image, p.colorGroups[Math.floor(i / 2)].images[0]);
+    assert.ok(v.description.includes(seo.description));
+    assert.ok(v.description.includes('Colour: ' + v.color + '.'));
+    assert.ok(v.description.includes('Size: ' + v.size + '.'));
     assert.ok(xml[i].includes('<link>' + link.replace('&', '&amp;') + '</link>'));
     assert.ok(xml[i].includes('<g:id>' + v.sku + '</g:id>'));
     assert.ok(xml[i].includes('<g:sale_price>' + offer.price.toFixed(2) + ' INR</g:sale_price>'));
@@ -67,6 +70,7 @@ test('custom options select exact labels without inventing apparel attributes or
   assert.equal(red.offers.price, 799);
   assert.equal(seo.price, 799);
   assert.equal(black.additionalProperty.value, label);
+  assert.ok(black.description.includes('Option: ' + label + '.'));
   assert.ok(black.offers.url.endsWith('?size=iPhone%2015%20Pro%20%2F%20Black%20%26%20Blue'));
   assert.ok(xml.includes('<link>' + black.offers.url + '</link>'));
   assert.match(xml, /<g:item_group_id>123456789012345678901234<\/g:item_group_id>/);

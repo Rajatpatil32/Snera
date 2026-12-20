@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 16;
+const SNAPSHOT_VERSION = 17;
 const packs = require('../data/packs.json');
 const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
@@ -263,6 +263,7 @@ const STATIC_PAGES = [
   ...packs.map(p => ({...p,details:
     '<img width="480" height="480" alt="'+esc(p.h1)+'" src="'+p.image+'"/>'+
     '<p>Pick 1, 3, 5, 10 or 20. Choose your own designs or request a surprise mix. Add your pack to the cart and check out with SNERA.</p><p>'+Object.entries(p.prices).map(([n,price])=>n+' for ₹'+price).join(' · ')+'</p>'+
+    '<p>Standard shipping in India costs '+seo.inr(seo.POLICY.standardShippingFee)+' and is free on orders of '+seo.inr(seo.POLICY.freeShippingThreshold)+' or more. Customised packs are excluded from standard returns; see our <a href="/refund-policy">refund policy</a> for damaged or incorrect items.</p>'+
     '<h2>Design previews</h2><p>'+p.designs.map(esc).join(', ')+'</p>'+
     p.faq.map(([q,a])=>'<h2>'+esc(q)+'</h2><p>'+esc(a)+'</p>').join('')+
     '<p><a href="https://wa.me/919009651839">Ask about this pack</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
@@ -464,11 +465,7 @@ function buildManifest(products, collections, blogs = []) {
       head: renderHead({
         title: pg.title, description: pg.description, canonical: seo.absUrl(pg.path),
         og: pg.image ? {image: seo.absUrl(pg.image), imageAlt: pg.h1} : {},
-        jsonLd: [...(pg.prices ? [{
-          '@context':'https://schema.org','@type':'Product',name:pg.name,description:pg.description,
-          image:pg.images,url:seo.absUrl(pg.path),brand:{'@type':'Brand',name:'SNERA'},
-          offers:Object.entries(pg.prices).map(([n,price])=>({'@type':'Offer',name:'Pack of '+n,price,priceCurrency:'INR',url:seo.absUrl(pg.path)}))
-        }] : []), ...(pg.path === stl.path ? [
+        jsonLd: [...(pg.prices ? [seo.packProductJsonLd(pg)] : []), ...(pg.path === stl.path ? [
           {'@context':'https://schema.org','@type':'Service',name:stl.h1,url:seo.absUrl(stl.path),description:stl.description,
             serviceType:'STL file enquiries for 3D printing',provider:{'@type':'Organization',name:'SNERA','@id':seo.ORG_ID}},
           {'@context':'https://schema.org','@type':'FAQPage',mainEntity:stl.questions.map(([name,text])=>({

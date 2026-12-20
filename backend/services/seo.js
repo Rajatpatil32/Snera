@@ -657,7 +657,14 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
       ...(deviceOption(product, label) ? { isAccessoryOrSparePartFor: { '@type':'Product', name:deviceOption(product, label) } } : {}),
       ...(label && apparel ? { size: label } : {}),
       ...(label && !apparel ? { additionalProperty: { '@type': 'PropertyValue', name: 'Option', value: label } } : {}),
-      ...(grouped ? { name: [name, v.colour, label].filter(Boolean).join(' – ') } : {}),
+      ...(grouped ? {
+        name: [name, v.colour, label].filter(Boolean).join(' – '),
+        // Google evaluates the child Product as a merchant item in its own right.
+        // Use the existing concise catalogue description and exact option labels.
+        description: [seo.description || truncate(seo.longDescription, 160),
+          v.colour && v.colour !== 'Default' ? 'Colour: ' + clean(v.colour) + '.' : '',
+          label ? (apparel ? 'Size: ' : 'Option: ') + label + '.' : ''].filter(Boolean).join(' '),
+      } : {}),
       ...(grouped && image ? { image } : {}),
       offers: offerFor(url, v, noReturns, policies, isInvitation(product)),
     };
@@ -672,6 +679,21 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
     productGroupID: id,
     ...(varies.length ? { variesBy: varies } : {}),
     hasVariant: priced.map(productFor),
+  };
+}
+
+// Fixed custom packs have valid, orderable configurations (packPricing.js).
+// The advertised prices are the standard keychain finish, excluding band upgrades.
+function packProductJsonLd(pack) {
+  const url = absUrl(pack.path);
+  return {
+    '@context': 'https://schema.org', '@type': 'Product', name: pack.name,
+    description: pack.description, image: pack.images, url,
+    brand: { '@type': 'Brand', name: BRAND },
+    offers: Object.entries(pack.prices).map(([n, price]) => ({
+      ...offerFor(url, { price, inStock: true }, true),
+      name: 'Pack of ' + n,
+    })),
   };
 }
 
@@ -839,5 +861,5 @@ module.exports = {
   clean, truncate, leadingSentences, inr, round2, unique, toSlug,
   absUrl, absMedia, productPath, collectionPath,
   getColours, getImages, getVariants, variantUrl, optionLabel, imageAlt, genderLabel, isApparel, isInvitation, collectionGroup, productDetails,
-  productSearchName, buildProductSeo, buildCollectionSeo, breadcrumbJsonLd, productJsonLd, safeSlice, resolveCanonical,
+  productSearchName, buildProductSeo, buildCollectionSeo, breadcrumbJsonLd, productJsonLd, packProductJsonLd, safeSlice, resolveCanonical,
 };

@@ -4,6 +4,7 @@ import {Link,useNavigate} from 'react-router-dom';
 import SEOHead from '../components/SEOHead';
 import {whatsAppLink} from '../utils/whatsapp';
 import pages from '../data/packs.json';
+import packSchema from '../data/packSchema';
 import './PackPage.css';
 
 function Preview({index,nfc}){
@@ -58,10 +59,7 @@ export default function PackPage({nfc=false}){
   };
   return <div className="ap-wrap packpage">
     <SEOHead title={page.title} description={page.description} url={url} canonical={url} image={'https://snera.in'+page.image}
-      schemas={[{'@context':'https://schema.org','@type':'Product',url,name:page.name,description:page.description,image:page.images,
-        brand:{'@type':'Brand',name:'SNERA'},offers:Object.entries(page.prices).map(([n,value])=>({
-          '@type':'Offer',name:'Pack of '+n,url,priceCurrency:'INR',price:value
-        }))}]}/>
+      schemas={[packSchema(page)]}/>
     <nav><Link to={nfc?"/collection/gifts?section=nfc":"/collection/gifts?section=keychains"}>← {nfc?"NFC Gifts":"Keychains"}</Link><Link to={other.path}>{nfc?'Bag charms':'NFC keychains'} →</Link></nav>
     <div className="pack-grid">
       <div>
@@ -115,6 +113,7 @@ export default function PackPage({nfc=false}){
       </aside>
     </div>
     <section><h2>Product details</h2>
+      <p>Standard shipping in India costs ₹99 and is free on orders of ₹999 or more. Customised packs are excluded from standard returns. See our <Link to="/shipping-policy">shipping policy</Link> and <Link to="/refund-policy">refund policy</Link> for details, including damaged or incorrect items.</p>
       {page.faq.map(([question,answer])=><details key={question} style={{padding:'16px 0',borderBottom:'1px solid var(--sand)'}}>
         <summary style={{cursor:'pointer'}}>{question}</summary><p>{answer}</p>
       </details>)}
