@@ -14,7 +14,7 @@ const IMAGE_FIELDS = [
 // filename from known SNERA paths. Never send a browser to a customer URL.
 function safeImage(value) {
   if (typeof value !== 'string' || value.length > 500) return null;
-  if (/^https:\/\/snera\.in\/studio\/motor-[0-5]\.webp$/.test(value)) return value;
+  if (/^https:\/\/snera\.in\/studio\/(?:motor-[0-5]|grid-[0-9]{1,2})\.webp$/.test(value)) return value;
   const path = value.trim().split(/[?#]/, 1)[0].replace(
     /^https?:\/\/(?:cdn\.snera\.in|api\.snera\.in|(?:www\.)?snera\.in|snera-1\.onrender\.com|suvidhasetu\.netraa\.co\.in)\//i,
     '/'

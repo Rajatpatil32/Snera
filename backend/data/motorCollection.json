@@ -1,0 +1,503 @@
+[
+  {
+    "id": 0,
+    "name": "Performance Car Print – Single Frame",
+    "copy": "Choose one car and print size for a framed automotive photograph. The preview shows a silver Porsche against charcoal. This is a flat print without a miniature.",
+    "price": 1999,
+    "options": [
+      "Porsche GT3 RS 2022 / 8x12 inches",
+      "Porsche GT3 RS 2022 / 12x16 inches",
+      "Porsche GT3 RS 2022 / 16x24 inches",
+      "BMW M4 CSL 2022 / 8x12 inches",
+      "BMW M4 CSL 2022 / 12x16 inches",
+      "BMW M4 CSL 2022 / 16x24 inches",
+      "Audi RS6 C8 2019 / 8x12 inches",
+      "Audi RS6 C8 2019 / 12x16 inches",
+      "Audi RS6 C8 2019 / 16x24 inches",
+      "PORSCHE TURBO S 2020 / 8x12 inches",
+      "PORSCHE TURBO S 2020 / 12x16 inches",
+      "PORSCHE TURBO S 2020 / 16x24 inches",
+      "MERCEDES AMG GT 2020 / 8x12 inches",
+      "MERCEDES AMG GT 2020 / 12x16 inches",
+      "MERCEDES AMG GT 2020 / 16x24 inches",
+      "AUDI R8 2019 / 8x12 inches",
+      "AUDI R8 2019 / 12x16 inches",
+      "AUDI R8 2019 / 16x24 inches",
+      "BMW M3 G80 2021 / 8x12 inches",
+      "BMW M3 G80 2021 / 12x16 inches",
+      "BMW M3 G80 2021 / 16x24 inches",
+      "CUSTOMISED CAR DESIGN / 8x12 inches",
+      "CUSTOMISED CAR DESIGN / 12x16 inches",
+      "CUSTOMISED CAR DESIGN / 16x24 inches"
+    ],
+    "active": true
+  },
+  {
+    "id": 1,
+    "name": "Batman Hot Wheels Miniature Frame",
+    "copy": "A single miniature in a portrait display with a dark comic-inspired backdrop.",
+    "price": 1999,
+    "options": [
+      "Midnight Bat",
+      "Dark Pulse",
+      "Crimson knight",
+      "Shadow engine"
+    ],
+    "active": false
+  },
+  {
+    "id": 2,
+    "name": "Lamborghini Aventador SVJ 3D Car Frame – Yellow",
+    "copy": "A yellow Aventador SVJ sits over fine black racing lines. The overhead view brings out the air intakes and rear wing.",
+    "price": 1999,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 3,
+    "name": "Nissan GT-R R35 3D Car Frame – Twin Stripes",
+    "copy": "Two blue stripes run beneath a white R35 miniature, drawing the eye from the bonnet to the four round tail lights.",
+    "price": 1999,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 4,
+    "name": "Toyota Supra MK5 3D Car Frame – Lime",
+    "copy": "A bright lime Supra stands out against a softer green print with a narrow stripe down the middle.",
+    "price": 1999,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 5,
+    "name": "Porsche 911 GT2 3D Car Frame – Sky Blue",
+    "copy": "A sky blue Porsche sits above a white track graphic. The curved print follows the shape of the rear arches.",
+    "price": 1999,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 8,
+    "name": "Mercedes AMG 3D Car Frame – Black Stripe",
+    "copy": "A black AMG miniature sits over a pair of narrow stripes. The white backing makes the long bonnet easy to see.",
+    "price": 1999,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 9,
+    "name": "Pagani Huayra 3D Car Frame – Carbon Black",
+    "copy": "The black Huayra takes centre stage on a plain light backing, with the roof and engine cover visible from above.",
+    "price": 1999,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 10,
+    "name": "Batman Transporter Frame",
+    "copy": "A miniature hauler crosses a dark graphic at a diagonal in this portrait display.",
+    "price": 1999,
+    "options": [
+      "Grey Night Prowler",
+      "Golden Hour Hauler"
+    ],
+    "active": false
+  },
+  {
+    "id": 11,
+    "name": "Formula 1 3D Race Car Frame – Apex",
+    "copy": "A single open-wheel racing miniature sits over a geometric track design. Choose a race colour from the available options.",
+    "price": 1999,
+    "options": [
+      "Skyblue",
+      "Green"
+    ],
+    "active": true
+  },
+  {
+    "id": 12,
+    "name": "Batman Graphic Miniature Frame",
+    "copy": "Choose a single bat-themed design with a contrasting miniature and illustrated backing.",
+    "price": 1999,
+    "options": [
+      "Knightfall Edition",
+      "Noir Edition",
+      "Shadow Edition",
+      "Black Edition"
+    ],
+    "active": false
+  },
+  {
+    "id": 13,
+    "name": "Supercar Trio 3D Car Frame – Slim",
+    "copy": "Three miniature cars share a slim landscape frame. The preview shows red, blue and yellow models over matching stripes.",
+    "price": 5999,
+    "options": [
+      "Dark horse Garage"
+    ],
+    "active": true
+  },
+  {
+    "id": 14,
+    "name": "Bentley 3D Car Frame – Racing Arc",
+    "copy": "A curved track graphic runs beside the Bentley miniature. The green option pairs a lime body with black accents.",
+    "price": 1999,
+    "options": [
+      "Green",
+      "RED",
+      "Grey"
+    ],
+    "active": true
+  },
+  {
+    "id": 15,
+    "name": "Porsche 911 GT2 RS 3D Car Frame – Centre Stripe",
+    "copy": "A wide white stripe cuts through the red backing behind a raised GT2 RS. The rear wing casts a small shadow over the print.",
+    "price": 1999,
+    "options": [
+      "White",
+      "Red",
+      "Skyblue"
+    ],
+    "active": true
+  },
+  {
+    "id": 16,
+    "name": "Dodge Challenger Demon 3D Car Frame – Diagonal",
+    "copy": "Broad diagonal bands run behind a Challenger miniature. The preview shows the purple version in a slim black frame.",
+    "price": 1999,
+    "options": [
+      "Blue",
+      "Purple",
+      "Green"
+    ],
+    "active": true
+  },
+  {
+    "id": 17,
+    "name": "Porsche GT2 RS LED Car Frame – Amber",
+    "copy": "A warm border lights a yellow GT2 RS above a printed side profile. One raised miniature is included.",
+    "price": 2499,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 18,
+    "name": "LED Graphic Frame – 8 × 12 Inches",
+    "copy": "An illuminated print with a choice of automotive, character or personalised artwork.",
+    "price": 2499,
+    "options": [
+      "Spider-Verse",
+      "Knightfall Glow",
+      "M4 Electric",
+      "Spiderglow",
+      "M5 Blue Velocity",
+      "Customised Design"
+    ],
+    "active": false
+  },
+  {
+    "id": 19,
+    "name": "Batman Truck LED Frame",
+    "copy": "A miniature truck sits across a yellow bat-themed backing inside a lit landscape frame.",
+    "price": 2499,
+    "options": [
+      "Standard"
+    ],
+    "active": false
+  },
+  {
+    "id": 21,
+    "name": "Bugatti Chiron 3D Car Frame – Twin Lines",
+    "copy": "A two-tone Chiron sits over a pair of parallel lines. The red version contrasts a bright nose with a dark roof.",
+    "price": 1999,
+    "options": [
+      "Blue",
+      "RED",
+      "Golden"
+    ],
+    "active": true
+  },
+  {
+    "id": 22,
+    "name": "GTA V Ford Crown Police LED Frame",
+    "copy": "A police car miniature sits above a blue game-inspired city scene.",
+    "price": 2499,
+    "options": [
+      "Standard"
+    ],
+    "active": false
+  },
+  {
+    "id": 23,
+    "name": "Forza Horizon 6 McLaren 720S Frame",
+    "copy": "A raised McLaren model is paired with a racing game landscape.",
+    "price": 1999,
+    "options": [
+      "White",
+      "Blue",
+      "RED",
+      "Purple"
+    ],
+    "active": false
+  },
+  {
+    "id": 24,
+    "name": "Mercedes G63 LED Car Frame – Ember",
+    "copy": "Amber edge lighting traces the square silhouette of a black G63 against a smoky background.",
+    "price": 2499,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 25,
+    "name": "Toyota Land Cruiser LED Car Frame",
+    "copy": "Warm lighting outlines the Land Cruiser miniature and picks out the roof rails against a dark backing.",
+    "price": 2499,
+    "options": [
+      "Black",
+      "White"
+    ],
+    "active": true
+  },
+  {
+    "id": 26,
+    "name": "Supercar Trio LED Car Frame – Deep Box",
+    "copy": "Three miniature supercars sit side by side in a deep illuminated landscape display. The preview shows the red, blue and yellow arrangement.",
+    "price": 5999,
+    "options": [
+      "Dark Horse Garage",
+      "The Elite Garage"
+    ],
+    "active": true
+  },
+  {
+    "id": 27,
+    "name": "NFS Heat Camaro Police LED Frame",
+    "copy": "A Camaro police miniature sits over a neon street racing graphic.",
+    "price": 2499,
+    "options": [
+      "Standard"
+    ],
+    "active": false
+  },
+  {
+    "id": 28,
+    "name": "Dodge Viper Police LED Car Frame",
+    "copy": "The Viper sits diagonally across a navy and silver print. White lighting picks out the police detailing.",
+    "price": 2499,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 29,
+    "name": "Bugatti Chiron LED Car Frame – Contrast",
+    "copy": "A light backing and a dark vertical stripe frame the two-tone Chiron. Built-in lighting highlights its curved roof.",
+    "price": 2499,
+    "options": [
+      "Red Obsidian",
+      "Blue Obsidian"
+    ],
+    "active": true
+  },
+  {
+    "id": 30,
+    "name": "Spider-Man LED Character Frame",
+    "copy": "A red illuminated display brings together a character portrait and miniature figures.",
+    "price": 2499,
+    "options": [
+      "Standard"
+    ],
+    "active": false
+  },
+  {
+    "id": 31,
+    "name": "Dodge Challenger SRT Demon 170 LED Frame",
+    "copy": "A lit border surrounds the muscle car miniature. Diagonal stripes echo the angle of the bonnet in the purple preview.",
+    "price": 2499,
+    "options": [
+      "Phantom Purple",
+      "Electric Blue",
+      "Toxic Green"
+    ],
+    "active": true
+  },
+  {
+    "id": 32,
+    "name": "Porsche 911 GT2 RS LED Frame – Aqua",
+    "copy": "A turquoise track graphic and white centre line run behind a blue Porsche miniature in this illuminated display.",
+    "price": 2499,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 33,
+    "name": "Luxury Car Trio LED Frame – Gold",
+    "copy": "Three dark miniature cars stand side by side against a golden yellow backing in a single landscape frame.",
+    "price": 5999,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 34,
+    "name": "Porsche 911 3D Car Frame – Red Track",
+    "copy": "The red and white track print opens out below a single Porsche miniature. The preview shows the white car.",
+    "price": 1999,
+    "options": [
+      "WHITE PORSCHE 911",
+      "BLACK PORSCHE 911"
+    ],
+    "active": true
+  },
+  {
+    "id": 35,
+    "name": "Toyota Supra MK5 LED Frame – Gold Line",
+    "copy": "A gold stripe follows the length of the Supra in a dark illuminated frame. The preview shows the black option.",
+    "price": 2499,
+    "options": [
+      "Black Aurelius",
+      "Yellow Aurelius",
+      "Red Aurelius"
+    ],
+    "active": true
+  },
+  {
+    "id": 36,
+    "name": "Bentley Continental GT LED Frame – Crimson",
+    "copy": "A red Continental GT sits beside a sweeping black curve. White edge lighting outlines the portrait display.",
+    "price": 2499,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 37,
+    "name": "Batman Miniature Wall Clock",
+    "copy": "A round wall clock uses miniature vehicles around the dial and a bat motif in the centre.",
+    "price": 2499,
+    "options": [
+      "White",
+      "Black"
+    ],
+    "active": false
+  },
+  {
+    "id": 38,
+    "name": "BMW M8 LED Car Frame – Motorsport Stripe",
+    "copy": "A narrow motorsport stripe runs behind the M8. The lit border separates the dark backing from the black frame.",
+    "price": 2499,
+    "options": [
+      "Carbon Black",
+      "M8 Inferno Edition",
+      "M8 Yellow Edition",
+      "Ocean Blue"
+    ],
+    "active": true
+  },
+  {
+    "id": 39,
+    "name": "Kawasaki Ninja H2R 3D Bike Frame",
+    "copy": "A side view of the Ninja H2R shows the green trellis frame and exhaust. Warm lighting adds depth to the landscape display.",
+    "price": 2499,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 40,
+    "name": "BMW S1000RR 3D Bike Frame",
+    "copy": "A white S1000RR miniature sits in profile over a racing print. White lighting brings out the blue and red fairing details.",
+    "price": 2499,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 41,
+    "name": "Red Bull Formula 1 3D Race Car Frame",
+    "copy": "The overhead view shows the open wheels and wide wings of a dark racing miniature on a white backing.",
+    "price": 1999,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 43,
+    "name": "Porsche 911 GT2 RS LED Frame – Night",
+    "copy": "A warm strip of light frames the GT2 RS against a dark print, with the rear wing and roofline visible from above.",
+    "price": 2499,
+    "options": [
+      "Signature Black",
+      "White"
+    ],
+    "active": true
+  },
+  {
+    "id": 44,
+    "name": "Batmobile Collection LED Frame",
+    "copy": "A row of miniature Batmobiles sits beneath a grouped bat-themed graphic.",
+    "price": 5999,
+    "options": [
+      "Dark Knight Yellow",
+      "Gotham White"
+    ],
+    "active": false
+  },
+  {
+    "id": 45,
+    "name": "Batmobile Timeline LED Frame",
+    "copy": "A wide horizontal display places successive Batmobile designs in a row against a pale backdrop.",
+    "price": 5999,
+    "options": [
+      "Standard"
+    ],
+    "active": false
+  },
+  {
+    "id": 46,
+    "name": "Porsche Duo 3D Car Frame",
+    "copy": "Two Porsche miniatures sit at different angles on a monochrome print. The red and dark cars share one portrait frame.",
+    "price": 4999,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  },
+  {
+    "id": 47,
+    "name": "Performance Trio 3D Car Frame",
+    "copy": "Three sports car miniatures in black, white and red sit diagonally across a red landscape display.",
+    "price": 5999,
+    "options": [
+      "Standard"
+    ],
+    "active": true
+  }
+]
