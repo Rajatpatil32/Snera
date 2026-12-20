@@ -22,9 +22,9 @@ test('the digital product and collection link directly to the studio and templat
   for (const { head, body, indexable } of [page, list]) {
     assert.equal(indexable, true);
     assert.match(body, /href="\/invitations\/index\.html"/);
-    assert.match(body, /href="\/invitations\/index\.html#templates"/);
-    assert.match(body, /href="\/invitation-guides\/whatsapp-invitation-message\.html"/);
-    assert.doesNotMatch(body, /href="\/invitations\/invitation-templates\.html"/);
+    assert.match(body, /href="\/invitations\/invitation-templates\.html"/);
+    assert.match(body, /href="\/invitations\/whatsapp-invitation-message\.html"/);
+    assert.doesNotMatch(body, /href="\/invitation-guides\//);
     assert.match(body, /₹249/);
     assert.doesNotMatch(head + body, /Unisex|standard shipping|before shipping|business days|shipping-policy|at checkout|shippingDetails|MerchantReturnPolicy/i);
   }
@@ -58,4 +58,23 @@ test('ordinary personalised gifts keep their shipping policies and checkout guid
   assert.match(page.head, /shippingDetails/);
   assert.match(page.head, /hasMerchantReturnPolicy/);
   assert.doesNotMatch(page.body, /href="\/invitations\//);
+});
+
+test('retired invitation guide paths consolidate to the exact canonical guide', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '../frontend/public');
+  const guides = ['wedding-invitation-wording', 'birthday-invitation-wording', 'whatsapp-invitation-message', 'hindi-invitation-maker'];
+  const discovery = fs.readFileSync(path.join(root, 'llms.txt'), 'utf8');
+  assert.ok(discovery.includes('https://snera.in/invitations/invitation-templates.html'));
+  assert.doesNotMatch(discovery, /https:\/\/snera\.in\/invitation-guides\//);
+  for (const guide of guides) {
+    const html = fs.readFileSync(path.join(root, 'invitation-guides', guide + '.html'), 'utf8');
+    const target = 'https://snera.in/invitations/' + guide + '.html';
+    assert.ok(html.includes('<meta http-equiv="refresh" content="0; url=' + target + '">'));
+    assert.ok(html.includes('<link rel="canonical" href="' + target + '">'));
+    assert.ok(html.includes('<a href="' + target + '">'));
+    assert.doesNotMatch(html, /content="noindex/);
+    assert.ok(discovery.includes(target));
+  }
 });

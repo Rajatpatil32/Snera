@@ -109,10 +109,12 @@ test('a single-colour phone case uses the decoded model link and handles a long 
   expect(mockDispatch.mock.calls[0][0].payload.size).toBe('Model 12');
 });
 
-test('the invitation product opens the existing catalogue even before a Studio upgrade', async () => {
+test('the invitation product opens the interactive catalogue and links to canonical public guides', async () => {
   display('', { slug: 'personalized-video-invitation', productType: 'digital-invitation', seoMeta: undefined });
   const action = await screen.findByRole('link', { name: 'Choose an invitation template' });
   expect(action.getAttribute('href')).toBe('/invitations/index.html#templates');
   expect(screen.getByRole('link', { name: 'Invitation messages' }).getAttribute('href'))
-    .toBe('/invitation-guides/whatsapp-invitation-message.html');
+    .toBe('/invitations/whatsapp-invitation-message.html');
+  expect(screen.getByRole('link', { name: 'Browse invitation templates' }).getAttribute('href'))
+    .toBe('/invitations/invitation-templates.html');
 });

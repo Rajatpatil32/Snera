@@ -34,7 +34,7 @@ Each product page lists its current options. Select the exact model, size or col
 ## Personalised video invitations
 
 - [SNERA Invitation Studio](https://snera.in/invitations/index.html)
-- [Browse animated invitation templates](https://snera.in/invitations/index.html#templates)
+- [Browse animated invitation templates](https://snera.in/invitations/invitation-templates.html)
 - [Current one-time price](https://snera.in/product/personalized-video-invitation)
 - [Wedding videos](https://snera.in/invitations/wedding-invitations.html)
 - [Birthday videos](https://snera.in/invitations/birthday-invitations.html)
@@ -42,10 +42,10 @@ Each product page lists its current options. Select the exact model, size or col
 - [Baby shower invitations](https://snera.in/invitations/baby-shower-invitations.html)
 - [Save the date](https://snera.in/invitations/save-the-date.html)
 - [Haldi and mehndi invitations](https://snera.in/invitations/haldi-mehndi-invitations.html)
-- [Wedding invitation wording](https://snera.in/invitation-guides/wedding-invitation-wording.html)
-- [Birthday messages](https://snera.in/invitation-guides/birthday-invitation-wording.html)
-- [WhatsApp invitation messages](https://snera.in/invitation-guides/whatsapp-invitation-message.html)
-- [हिंदी में वीडियो निमंत्रण](https://snera.in/invitation-guides/hindi-invitation-maker.html)
+- [Wedding invitation wording](https://snera.in/invitations/wedding-invitation-wording.html)
+- [Birthday messages](https://snera.in/invitations/birthday-invitation-wording.html)
+- [WhatsApp invitation messages](https://snera.in/invitations/whatsapp-invitation-message.html)
+- [हिंदी में वीडियो निमंत्रण](https://snera.in/invitations/hindi-invitation-maker.html)
 - [Public invitation sitemap](https://snera.in/invitations/sitemap.xml)
 
 Customers in India can preview templates, customise characters, add photos, event details and music, and download an HD MP4 after verified payment. Invitations are delivered digitally through My video orders. Shipping does not apply.
