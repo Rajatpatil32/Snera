@@ -23,6 +23,46 @@ export function WeddingMessageLink() {
   return <a href="/wedding-invitation-message" style={link}>Free WhatsApp wedding message maker</a>;
 }
 
+function StudioShortcuts() {
+  return <>
+    <a href="/invitations/invitation-templates.html" style={link}>All video templates</a>
+    <a href="/invitations/birthday-invitations.html" style={link}>Birthday invitations</a>
+    <a href="/invitations/whatsapp-invitation-message.html" style={link}>WhatsApp invitation messages</a>
+  </>;
+}
+
+const occasions = [
+  ['Wedding events', [
+    ['save-the-date', 'Save the date'],
+    ['engagement-invitations', 'Engagement'],
+    ['haldi-mehndi-invitations', 'Haldi and mehndi'],
+  ]],
+  ['Welcoming a baby', [
+    ['baby-shower-invitations', 'Baby shower'],
+    ['create-announcement', 'Family announcement'],
+    ['create-chhathi', 'Chhathi blessings'],
+    ['create-naming', 'Naming ceremony'],
+    ['create-dhund', 'Dhund Utsav for a first Holi'],
+  ]],
+  ['What to write', [
+    ['wedding-invitation-wording', 'Wedding wording'],
+    ['birthday-invitation-wording', 'Birthday wording'],
+    ['hindi-invitation-maker', 'Invitations in Hindi'],
+  ]],
+];
+
+export function InvitationIdeas() {
+  return <nav aria-label="More invitation ideas" style={{display:'grid', gap:20, marginBlock:'2rem',
+    gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', padding:'1.5rem',
+    background:'var(--cream)', borderRadius:12}}>
+    {occasions.map(([title, items]) => <div key={title}>
+      <h2 style={{fontFamily:'var(--serif)', fontSize:'1.4rem', marginBottom:8}}>{title}</h2>
+      {items.map(([slug, label]) => <a key={slug} href={'/invitations/'+slug+'.html'}
+        style={{...link, display:'block', width:'fit-content', paddingBlock:6, fontSize:15, lineHeight:1.6}}>{label}</a>)}
+    </div>)}
+  </nav>;
+}
+
 export default function InvitationFeature({ compact = false }) {
   if (compact) return (
     <nav aria-label="Wedding invitations" style={{...row, marginBottom:24, padding:'14px 18px',
@@ -30,6 +70,7 @@ export default function InvitationFeature({ compact = false }) {
       <strong><a href="/invitations/index.html" style={link}>SNERA Invitations</a></strong>
       {formats.map(item => <a key={item.href} href={item.href} style={link}>{item.title}</a>)}
       <WeddingMessageLink/>
+      <StudioShortcuts/>
     </nav>
   );
 
@@ -58,6 +99,7 @@ export default function InvitationFeature({ compact = false }) {
       <div style={{...row, padding:'12px 16px', borderTop:'1px solid var(--sand)', color:'var(--accent)'}}>
         <span><WeddingMessageLink/> in English, Hindi, Hinglish or Marathi</span>
         <a href="/invitations/index.html" style={link}>Invitations for all occasions</a>
+        <StudioShortcuts/>
       </div>
     </section>
   );

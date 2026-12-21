@@ -24,6 +24,11 @@ test('the digital product and collection link directly to the studio and templat
     assert.match(body, /href="\/invitations\/index\.html"/);
     assert.match(body, /href="\/invitations\/invitation-templates\.html"/);
     assert.match(body, /href="\/invitations\/whatsapp-invitation-message\.html"/);
+    for (const slug of ['save-the-date','engagement-invitations','haldi-mehndi-invitations',
+      'baby-shower-invitations','create-announcement','create-chhathi','create-naming','create-dhund',
+      'wedding-invitation-wording','birthday-invitation-wording','hindi-invitation-maker']) {
+      assert.equal(body.split('href="/invitations/' + slug + '.html"').length, 2, slug);
+    }
     assert.doesNotMatch(body, /href="\/invitation-guides\//);
     assert.match(body, /₹249/);
     assert.doesNotMatch(head + body, /Unisex|standard shipping|before shipping|business days|shipping-policy|at checkout|shippingDetails|MerchantReturnPolicy/i);

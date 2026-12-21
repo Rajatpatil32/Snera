@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 22;
+const SNAPSHOT_VERSION = 23;
 const packs = require('../data/packs.json');
 const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
@@ -80,6 +80,13 @@ function wrap(inner) {
 const invitationLinks = '<p><a href="/invitations/index.html">Create a video invitation online</a> · ' +
   '<a href="/invitations/invitation-templates.html">Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html">Wedding invitation videos</a> · <a href="/invitations/birthday-invitations.html">Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html">Invitation messages</a> · <a href="/invitations/weddings.html">Wedding websites with RSVP</a> · <a href="/wedding-invitation-message">Free WhatsApp wedding message maker</a></p>';
 
+// Keep the same short, occasion-specific routes before and after React mounts.
+// The product, collection and the Studio are separate public entry points.
+const occasionLinks = '<nav aria-label="More invitation ideas">' +
+  '<h2>Wedding events</h2><p><a href="/invitations/save-the-date.html">Save the date</a> · <a href="/invitations/engagement-invitations.html">Engagement</a> · <a href="/invitations/haldi-mehndi-invitations.html">Haldi and mehndi</a></p>' +
+  '<h2>Welcoming a baby</h2><p><a href="/invitations/baby-shower-invitations.html">Baby shower</a> · <a href="/invitations/create-announcement.html">Family announcement</a> · <a href="/invitations/create-chhathi.html">Chhathi blessings</a> · <a href="/invitations/create-naming.html">Naming ceremony</a> · <a href="/invitations/create-dhund.html">Dhund Utsav for a first Holi</a></p>' +
+  '<h2>What to write</h2><p><a href="/invitations/wedding-invitation-wording.html">Wedding wording</a> · <a href="/invitations/birthday-invitation-wording.html">Birthday wording</a> · <a href="/invitations/hindi-invitation-maker.html">Invitations in Hindi</a></p></nav>';
+
 function renderProductBody(p, s, related = [], topics = []) {
   const parts = [breadcrumbNav(s.breadcrumbs), '<main><article>'];
   parts.push(`<h1>${esc(s.h1)}</h1>`);
@@ -92,7 +99,7 @@ function renderProductBody(p, s, related = [], topics = []) {
   for (const line of String(s.longDescription || '').split(/[━─]{3,}|\n+/).map(t => t.trim()).filter(Boolean)) {
     parts.push(`<p>${esc(line)}</p>`);
   }
-  if (digital) parts.push(invitationLinks);
+  if (digital) parts.push(invitationLinks, occasionLinks);
   else if (p.category === 'Gifts' || /3d[ -]?print/i.test([p.category,p.name,...(p.tags || [])].join(' '))) parts.push(stlLink);
   // Same details and FAQ as the live product page (both come from seo.js), so crawlers and visitors read identical content
   parts.push(`<h2>About this product</h2><dl>${s.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl>`);
@@ -116,7 +123,7 @@ function renderCollectionBody(c, products, related = []) {
   const parts = [breadcrumbNav(c.breadcrumbs), '<main>', `<h1>${esc(c.h1)}</h1>`, `<p>${esc(c.intro)}</p>`];
   if (c.h1 === 'Gifts') parts.push(packLinks, stlLink);
   parts.push(collectionLinks('Explore related collections', related));
-  if (products.some(seo.isInvitation)) parts.push(invitationLinks);
+  if (products.some(seo.isInvitation)) parts.push(invitationLinks, occasionLinks);
   if (products.length) parts.push(`<h2>${esc(c.h1)} products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
   parts.push('<p><a href="/shop">Browse all products</a></p></main>');
   return wrap(parts.join(''));

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, Navigate, useSearchParams, useLocation } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
 import SEOHead from '../components/SEOHead';
-import { WeddingMessageLink } from '../components/InvitationFeature';
+import { InvitationIdeas, WeddingMessageLink } from '../components/InvitationFeature';
 import { Card, ShopByInterest } from '../components/ApprovedCatalogue';
 import { isGiftItem } from '../utils/giftItems';
 import useSEO from '../hooks/useseo';
@@ -114,6 +114,7 @@ function InvitationProduct({ product }) {
           </nav>
         </div>
       </div>
+      <InvitationIdeas/>
       {!!sm?.faq?.length && <section style={{marginTop:'2.5rem',lineHeight:1.6}}>
         <h2>Frequently asked questions</h2>
         {sm.faq.map(({q,a}) => <details key={q} style={{paddingBlock:'1rem',borderBottom:'1px solid var(--sand)'}}>

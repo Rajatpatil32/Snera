@@ -42,6 +42,8 @@ function checkLinks(scope) {
   const links = within(scope).getAllByRole('link').map(a => a.getAttribute('href'));
   expect(links).toEqual(expect.arrayContaining([
     '/invitations/weddings.html', '/invitations/wedding-invitations.html', '/wedding-invitation-message',
+    '/invitations/index.html', '/invitations/birthday-invitations.html',
+    '/invitations/invitation-templates.html', '/invitations/whatsapp-invitation-message.html',
   ]));
 }
 
@@ -75,4 +77,10 @@ test.each(['/collection/' + collection.slug, '/product/' + video.slug])(
     visit(path);
     await screen.findByRole('link', {name:/video templates|browse invitation templates/i});
     checkLinks(document.body);
+    const ideas = screen.getByRole('navigation', {name:'More invitation ideas'});
+    const slugs = ['save-the-date','engagement-invitations','haldi-mehndi-invitations',
+      'baby-shower-invitations','create-announcement','create-chhathi','create-naming','create-dhund',
+      'wedding-invitation-wording','birthday-invitation-wording','hindi-invitation-maker'];
+    expect(within(ideas).getAllByRole('link').map(a => a.getAttribute('href')))
+      .toEqual(slugs.map(slug => '/invitations/' + slug + '.html'));
   });
