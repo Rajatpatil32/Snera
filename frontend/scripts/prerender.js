@@ -208,7 +208,7 @@ function discoveryLinks(manifest) {
   const links = rows => (rows || []).filter(c => c.name && allowed.has('/collection/' + c.slug))
     .map(c => ({ name: String(c.name).replace(/\s+/g, ' ').trim(), slug: c.slug }));
   const topics = links(manifest.discovery?.topics);
-  const groups = [...links(manifest.discovery?.collections), ...topics];
+  const groups = [...links(manifest.discovery?.collections), ...links(manifest.discovery?.allTopics ?? manifest.discovery?.topics)];
   const source = path.join(ROOT, 'public', 'llms.txt');
   if (fs.existsSync(source)) {
     const directory = groups.map(c => `- [${c.name.replace(/[\[\]<>\\]/g, '')}](${manifest.siteUrl}/collection/${c.slug})`);

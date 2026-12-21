@@ -140,7 +140,7 @@ function getColours(product) {
 function imageAlt(product, { colour = null, position = 1 } = {}) {
   const override = clean(product.seo && product.seo.imageAlt);
   const base = override || clean(product.name);
-  let alt = colour ? `${base} – ${colour}` : base;
+  let alt = displayColour(colour) ? `${base} – ${colour}` : base;
   if (position > 1) alt += ` – view ${position}`;
   return truncate(alt, 125);
 }
@@ -342,8 +342,15 @@ function publicMaterial(value) {
   return clean(value).replace(/\s*\(exact filament type to be confirmed\)\.?$/i, '').replace(/\.+$/, '');
 }
 
+// A legacy single-colour record can have a placeholder group. Retain its
+// internal selector and SKU while keeping placeholders out of shopper copy.
+function displayColour(value) {
+  const name = clean(value);
+  return /^(?:default(?: title)?|new colou?r)$/i.test(name) ? '' : name;
+}
+
 function colourNames(colours) {
-  return unique(colours.map(c => c.name).filter(name => !/^(default|new colou?r)$/i.test(name)));
+  return unique(colours.map(c => displayColour(c.name)).filter(Boolean));
 }
 
 function buildTitle(product, name, fields) {
@@ -364,11 +371,11 @@ function buildTitle(product, name, fields) {
   if (concise.length > 65) concise = concise.replace(/\s+[–—]\s+.*$/, '');
   if (concise.length > 65) concise = concise.replace(/\s+for iPhone & Android$/i, '');
   if (concise && concise.length <= 65) return concise;
-  const head = safeSlice(concise, 31).replace(/\s+\S*$/, '').replace(/ (?:&|for|with|to|\|)$/i, '');
-  const tail = concise.slice(-(62 - head.length)).replace(/^\S*\s+/, '').replace(/^[&|,–—-]\s+/, '');
-  return head && tail && !/^[\uDC00-\uDFFF]/.test(tail)
-    ? `${head} … ${tail}`
-    : truncate(subject, 65);
+  // Preserve the exact source and target models even if this takes a few
+  // extra characters. The search engine can decide where to truncate.
+  return concise.replace(/\bPro Series to iPhone /i, 'Pro to ')
+    .replace(/^iPhone Converter Case MagSafe Compatible \| (.+) Series Adapter Back Cover/i, 'iPhone $1 Converter Case, MagSafe Compatible')
+    .replace(/^Cartoon 3D /i, '3D ') || subject;
 }
 
 // Use selectable, in-stock options only. Never infer compatibility from a product title.
@@ -377,6 +384,35 @@ function deviceOption(product, size) {
   return clean(size).split(/\s+\/\s+/).find(part =>
     /^(?:iPhone|Samsung Galaxy|Galaxy|Google Pixel|Pixel|OnePlus|Redmi|Nothing Phone|Vivo|Oppo|Realme)\s+[a-z0-9]+(?:[ .+-][a-z0-9]+)*$/i.test(part)
   ) || '';
+}
+
+// Explicit names from the catalogue's finish selectors. Keep the underlying
+// order option and variant URLs unchanged, including historical spellings.
+const namedFinishes = new Set([
+  'wine', 'anchor blue', 'purple fog', 'light moss', 'bright guava', 'vanilla', 'electric lavender',
+  'lime green', 'bright yellow', 'ultraviolet', 'grapefruit', 'antique white', 'pink sand',
+  'marigold', 'clover', 'blue jay', 'blue fog', 'eucalyptus', 'abyss blue', 'off white',
+  'elderberry', 'succulent', 'sunglow', 'canary yellow', 'sky', 'iris', 'sunshine', 'clay',
+  'orange sorbet', 'cypress', 'guava', 'terra cotta', 'taupe', 'titanium brown', 'titanium grey',
+  'transparent beige', 'blush pink', 'clear white', 'smoky black', 'glacier', 'denim',
+  'lake green', 'plum', 'star fruit', 'stone gray', 'ultramarine', 'evergreen', 'champagne',
+  'everest black', 'rocky blue', 'alpine grey', 'crisp blue', 'chambray blue', 'mulberry',
+  'black & burgundy', 'granite grey', 'bedrock blue', 'lime stone', 'pebble pink',
+]);
+const finishLabels = new Map([
+  ['seaira blue', 'Sierra Blue'], ['cosmic ornage','Cosmic Orange'], ['levender','Lavender'],
+  ['dessert titanium','Desert Titanium'], ['fuchisa','Fuchsia'], ['crips blue','Crisp Blue'],
+]);
+
+// Device selectors often combine the finish and model in either order.
+// Only explicit colour names qualify. Never treat a model, tier or option
+// number as a garment size, colour or pattern.
+function optionColour(product, value) {
+  if (!/phone cases|mobile accessories/i.test(product.category || '')) return '';
+  const colour = clean(value).split(/\s+\/\s+/).find(part =>
+    namedFinishes.has(part.toLowerCase()) || finishLabels.has(part.toLowerCase()) ||
+    /^(?:(?:light|dark|hot|baby|sand|pine|sky|navy|ocean|sierra|sea|wine|mint|cosmic|olive|charcoal|matt|matte|neon|glacier|storm|midnight|chalk|soft|carbon|winter|rose|deep|forest|pastel|pacific|royal|lavender|space|natural) )?(?:red|black|white|blue|green|pink|silver|gold|orange|yellow|grey|gray|purple|brown|lavender|maroon|beige|burgundy|cream|mint|olive|teal|violet|coral|turquoise|peach|lilac|magenta|charcoal|transparent|clear|ivory|navy|cyan|titanium|midnight|sienna|stone|rose)$/i.test(part));
+  return colour ? finishLabels.get(colour.toLowerCase()) || colour : '';
 }
 
 function devicePrices(product, options) {
@@ -397,7 +433,8 @@ function buildDescription(product, name, colours, sizes, options, fields) {
   const override = clean(fields.metaDescription);
   if (override) return override;
 
-  const subject = truncate(productSearchName(product, name), 92).replace(/[.\s]+$/, '');
+  const fullName = productSearchName(product, name);
+  const subject = truncate(fullName.length > 92 ? buildTitle(product, name, {}) : fullName, 105).replace(/[.\s]+$/, '');
   const choices = sizes.map(optionLabel).filter(Boolean);
   const material = publicMaterial(product.fabric);
   const palette = colourNames(colours);
@@ -410,6 +447,10 @@ function buildDescription(product, name, colours, sizes, options, fields) {
   if (material) add(`${material}.`);
   const models = devicePrices(product, options);
   if (models.length) {
+    const finishes = unique(options.stock.map(v => optionColour(product, v.size)).filter(Boolean));
+    if (finishes.length && models.length <= 2 && models.every(m => subject.toLowerCase().includes(m.model.toLowerCase()))) {
+      add('Colours include ' + finishes.slice(0, 3).join(', ') + '.');
+    }
     for (let count = Math.min(3, models.length); count; count--) {
       const detail = 'Options include ' + models.slice(0, count).map(x => x.model).join(', ') + '.';
       if (text.length + detail.length < 160) { add(detail); break; }
@@ -476,7 +517,7 @@ function buildFaq(product, name, customisable, noReturns, options) {
   }
   if (options.current) {
     const { current, range, min, max, stock } = options;
-    const label = [current.colour, optionLabel(current.size)].filter(Boolean).join(' / ');
+    const label = [displayColour(current.colour), optionLabel(current.size)].filter(Boolean).join(' / ');
     const answer = !stock.length ? `${name} is currently out of stock.`
       : min !== max && label ? `In-stock options range from ${inr(min)} to ${inr(max)}. The ${label} option costs ${inr(current.price)}.`
       : `${name} costs ${range} before shipping.`;
@@ -650,6 +691,13 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
   const grouped = priced.length > 1;
   const policies = grouped ? new Set() : null;
   const varyingSizes = new Set(priced.map(v => v.size)).size > 1;
+  const measured = !apparel && !frame && priced.every(v => /^\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?\s*(?:mm|cm|inches|inch)$/i.test(clean(v.size)));
+  const attributes = v => {
+    const frameAttrs = frameOption(product, v.size)?.attributes || {};
+    const color = frameAttrs.color || displayColour(v.colour) || optionColour(product, v.size);
+    const size = (apparel || measured) && (varyingSizes ? clean(v.size) : optionLabel(v.size));
+    return { ...frameAttrs, ...(color && {color}), ...(size && {size}) };
+  };
   const productFor = v => {
     // The storefront uses its size selector for phone models and other
     // custom options as well. Only actual clothing sizes go in schema:size.
@@ -659,17 +707,15 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
     return {
       '@type': 'Product',
       sku: v.sku,
-      ...(frameOption(product, v.size)?.attributes || {}),
-      ...(v.colour ? { color: v.colour } : {}),
+      ...attributes(v),
       ...(deviceOption(product, label) ? { isAccessoryOrSparePartFor: { '@type':'Product', name:deviceOption(product, label) } } : {}),
-      ...(label && apparel ? { size: label } : {}),
       ...(label && !apparel ? { additionalProperty: { '@type': 'PropertyValue', name: 'Option', value: label } } : {}),
       ...(grouped ? {
-        name: [name, v.colour, label].filter(Boolean).join(' – '),
+        name: [name, displayColour(v.colour), label].filter(Boolean).join(' – '),
         // Google evaluates the child Product as a merchant item in its own right.
         // Use the existing concise catalogue description and exact option labels.
         description: [seo.description || truncate(seo.longDescription, 160),
-          v.colour && v.colour !== 'Default' ? 'Colour: ' + clean(v.colour) + '.' : '',
+          displayColour(v.colour) ? 'Colour: ' + displayColour(v.colour) + '.' : '',
           label ? (apparel ? 'Size: ' : 'Option: ') + label + '.' : ''].filter(Boolean).join(' '),
       } : {}),
       ...(grouped && image ? { image } : {}),
@@ -677,21 +723,17 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
     };
   };
   if (!grouped) return { ...common, ...productFor(priced[0]) };
-  const varies = [];
-  if (frame) {
-    for (const key of ['color', 'pattern', 'size']) {
-      const values = priced.map(v => frameOption(product, v.size)?.attributes[key]);
-      if (values.every(Boolean) && new Set(values).size > 1) varies.push('https://schema.org/' + key);
-    }
-  }
-  if (new Set(priced.map(v => v.colour)).size > 1) varies.push('https://schema.org/color');
-  if (varyingSizes && apparel) varies.push('https://schema.org/size');
+  const children = priced.map(productFor);
+  const varies = ['color', 'pattern', 'size'].filter(key => {
+    const values = children.map(child => clean(child[key]).toLowerCase());
+    return values.every(Boolean) && new Set(values).size > 1;
+  }).map(key => 'https://schema.org/' + key);
   return {
     ...common,
     '@type': 'ProductGroup',
     productGroupID: id,
     ...(varies.length ? { variesBy: varies } : {}),
-    hasVariant: priced.map(productFor),
+    hasVariant: children,
   };
 }
 
@@ -772,7 +814,29 @@ function buildProductSeo(product, ctx = {}) {
     }
   }
   const faq = buildFaq(product, name, customisable, noReturns, options);
-  const longDescription = productCopy(original) || description;
+  let longDescription = productCopy(original) || description;
+  if (category === 'Just Mind Things' && longDescription === 'Premium cotton tee with relaxed fit and a quote on the back') {
+    const material = publicMaterial(product.fabric);
+    longDescription = productSearchName(product, name) + ' has a relaxed fit and a printed quote on the back.' +
+      (material ? ' Fabric: ' + material + '.' : '');
+  }
+  // Replace only the importer's boilerplate. Keep the seller's design notes
+  // and use the actual in-stock choices instead of a stale inventory dump.
+  const lead = /^Explore [^\n]+? at SNERA\. Choose the available (?:options that suit your device or accessory needs|personalisation options for your design)\.(?:\s+|$)/;
+  if (category === 'Phone Cases & Accessories' && lead.test(longDescription)) {
+    const notes = longDescription.replace(lead, '')
+      .replace(/^Available catalogue options: [^\n]+?\. Check the selected option before ordering\.(?:\s+|$)/, '')
+      .split('\n\n').filter(Boolean);
+    const models = devicePrices(product, options).map(m => m.model);
+    const colours = unique(options.stock.map(v => optionColour(product, v.size)).filter(Boolean));
+    const summary = [productSearchName(product, name) + (options.range && options.stock.length ? ' · ' + options.range : '') + '.'];
+    if (models.length) summary.push('Phone models: ' + shortList(models) + '.');
+    if (colours.length) summary.push('Colours: ' + shortList(colours) + '.');
+    if (/\bconverter\b/i.test(name)) summary.push('Choose the model you own. A converter changes the appearance of your phone, not its hardware.');
+    else if (/\b(charger|cable)\b/i.test(name) && /charger (?:case|cover)/i.test(name)) summary.push('Check the shape and wattage of your charger before choosing a cover.');
+    else if (models.length && /\b(case|cover)\b/i.test(name)) summary.push('Match your exact phone model and camera layout before ordering.');
+    longDescription = [summary.join(' '), ...notes].join('\n\n');
+  }
 
   const crumbs = [{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }];
   if (ctx.collection && ctx.collection.slug) crumbs.push({ name: clean(ctx.collection.name), url: collectionPath(ctx.collection.slug) });
@@ -830,9 +894,15 @@ function buildCollectionSeo(collection, products = []) {
   const invitations = collection.slug === 'digital-video-invitations';
   const hasKeys = collection.slug === 'gifts' && products.some(p => /keychain/i.test(p.name));
   const frames = collection.slug === '3d-car-frames';
-  const title = clean(s.metaTitle) || (frames && '3D Car Frames & Automotive Wall Art Online in India | SNERA') || (hasKeys && '3D Printed Keychains & Personalised Gifts in India | SNERA') || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
+  const tees = collection.slug === 'outerwear' && count > 0 && products.every(p => /\b(?:t[ -]?shirts?|tees?)\b/i.test(p.name));
+  const oldGiftsCopy = hasKeys && !products.some(p => /\bmugs?\b/i.test(p.name));
+  const oldGiftTitle = oldGiftsCopy && clean(s.metaTitle) === 'Custom Gifts Online India | Mugs, Keychains & More | SNERA';
+  const oldGiftMeta = oldGiftsCopy && clean(s.metaDescription) === 'Shop personalised gifts online at SNERA — custom photo mugs, keychains, LED lamps, showpieces and gift sets. Free shipping above ₹999 across India.';
+  const title = (!oldGiftTitle && clean(s.metaTitle)) || (tees && 'Graphic T-Shirts & Oversized Tees Online in India | SNERA') || (frames && '3D Car Frames & Automotive Wall Art Online in India | SNERA') || (hasKeys && '3D Printed Keychains & Personalised Gifts in India | SNERA') || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
   const sample = products.slice(0, 3).map((p) => clean(p.name)).filter(Boolean);
-  const generated = frames
+  const generated = tees
+    ? 'Shop graphic T-shirts from SNERA. Compare the front and back prints, fit and fabric, then use the size guide to choose your tee.'
+    : frames
     ? 'Browse 3D car frames and automotive wall art by model. Compare miniatures, colours and panel sets. Check the dimensions for your wall or desk.'
     : invitations
     ? 'Explore wedding, engagement and birthday video invitations for WhatsApp. Add photos and music, preview for free and buy a personalised HD MP4.'
@@ -840,8 +910,10 @@ function buildCollectionSeo(collection, products = []) {
     ? `Shop the ${BRAND} ${name} collection — ${count} ${count === 1 ? 'piece' : 'pieces'} including ${sample.join(', ')}. Free shipping above ${inr(POLICY.freeShippingThreshold)}.`
     : `The ${BRAND} ${name} collection.`;
   const supplied = clean(collection.description);
-  const intro = invitations && supplied === 'Personalized digital invitation videos for every celebration.' ? generated : supplied || generated;
-  const description = clean(s.metaDescription) || (hasKeys
+  const oldGiftIntro = oldGiftsCopy && supplied === 'Personalised gifts crafted and printed just for you — from custom photo mugs and keychains to LED lamps, showpieces, and curated gift sets. The perfect way to make any occasion memorable.';
+  const intro = oldGiftIntro ? 'Choose a 3D printed keychain or a personalised gift. Compare designs and check which details you can customise before ordering.'
+    : invitations && supplied === 'Personalized digital invitation videos for every celebration.' ? generated : supplied || generated;
+  const description = (!oldGiftMeta && clean(s.metaDescription)) || (hasKeys
     ? 'Shop 3D printed keychains and personalised gifts in India. Browse name tags, miniature designs and bag charms, or ask SNERA about an STL file for your own print.'
     : truncate(intro, 158));
   const image = absMedia(s.ogImage || collection.image) || `${SITE_URL}/images/og-share.webp`;

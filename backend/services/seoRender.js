@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 20;
+const SNAPSHOT_VERSION = 21;
 const packs = require('../data/packs.json');
 const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
@@ -295,8 +295,8 @@ function renderStaticBody(pg, extra = '') {
 }
 
 // ─── Manifest consumed by frontend/scripts/prerender.js ─────────────────────
-// Tokenise and sort each category once. Count repeated words on the candidate
-// side as before, and retain slug order for ties when selecting the top six.
+// Tokenise and sort each category once. Use the next slug in the same
+// category as a tie-breaker so equal scores don't all promote the same items.
 function relatedProducts(discoverable) {
   // Weight distinctive model names and numbers above shared catalogue words.
   const terms = p => {
@@ -318,10 +318,19 @@ function relatedProducts(discoverable) {
     peers.sort((a, b) => String(a.product.slug).localeCompare(String(b.product.slug)));
   }
   return current => {
+    const peers = categories.get(current.category) || [];
+    // The product API excludes the current slug, whereas the static build
+    // includes it. Start strictly after that slug in either case, wrapping
+    // from the last product to the first.
+    const start = Math.max(0, peers.findIndex(({ product }) =>
+      String(product.slug).localeCompare(String(current.slug)) > 0));
     const wanted = new Set(terms(current));
     const best = [];
-    for (const { product, words } of categories.get(current.category) || []) {
+    let next;
+    for (let i = 0; i < peers.length; i++) {
+      const { product, words } = peers[(start + i) % peers.length];
       if (product.slug === current.slug) continue;
+      if (!next) next = product;
       let score = 0;
       for (const word of words) if (wanted.has(word)) score += weight(word);
       if (best.length === 6 && score <= best[5].score) continue;
@@ -329,7 +338,11 @@ function relatedProducts(discoverable) {
       best.splice(at === -1 ? best.length : at, 0, { product, score });
       if (best.length > 6) best.pop();
     }
-    return best.map(entry => entry.product);
+    const links = best.map(entry => entry.product);
+    // Keep the strongest matches first, reserving at most one place so every
+    // product in a multi-item category receives an inbound product link.
+    if (next && !links.includes(next)) links[5] = next;
+    return links;
   };
 }
 
@@ -510,7 +523,9 @@ function buildManifest(products, collections, blogs = []) {
 
   return attachProductAliases({
     generatedAt: new Date().toISOString(), siteUrl: seo.SITE_URL, pages, redirects, gone,
-    snapshotVersion: SNAPSHOT_VERSION, discovery: { topics: menuTopics, collections: live, menu },
+    // The public search directory can list indexed topics even when their
+    // department is hidden from the shop's navigation.
+    snapshotVersion: SNAPSHOT_VERSION, discovery: { topics: menuTopics, allTopics: topicLinks, collections: live, menu },
   });
 }
 

@@ -13,12 +13,10 @@ import { trackGrowth } from '../utils/growth';
  * Open it from anywhere with:  window.dispatchEvent(new CustomEvent('snera:open-chat'))
  */
 const HIDDEN_ON = ['/checkout', '/order-success'];   // never distract from paying
-const TEASER_KEY = 'snera-chat-teaser';
 
 export default function EnquiryChat() {
   const { pathname } = useLocation();
   const [open, setOpen]     = useState(false);
-  const [teaser, setTeaser] = useState(false);
   const [text, setText]     = useState('');
   const [status, setStatus] = useState('idle');
   const inFlight = useRef(false);
@@ -26,21 +24,22 @@ export default function EnquiryChat() {
 
   // Open from anywhere (e.g. the homepage "Can't find it? Ask us" link)
   useEffect(() => {
-    const openChat = () => { setOpen(true); setTeaser(false); };
+    const openChat = () => { setOpen(true); };
     window.addEventListener('snera:open-chat', openChat);
     return () => window.removeEventListener('snera:open-chat', openChat);
   }, []);
 
   useEffect(() => {
-    let seen = true;
-    try { seen = !!window.sessionStorage.getItem(TEASER_KEY); } catch (_) { /* storage blocked */ }
-    if (seen) return undefined;
-    const t = setTimeout(() => {
-      setTeaser(true);
-      try { window.sessionStorage.setItem(TEASER_KEY, '1'); } catch (_) { /* ignore */ }
-    }, 9000);
-    return () => clearTimeout(t);
+    const onWhatsApp = () => trackGrowth('whatsapp');
+    window.addEventListener('snera:whatsapp', onWhatsApp);
+    return () => window.removeEventListener('snera:whatsapp', onWhatsApp);
   }, []);
+
+  // The shared public widget also serves pages outside React.
+  useEffect(() => {
+    setOpen(false);
+    window.dispatchEvent(new Event('snera:help-route'));
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -85,38 +84,16 @@ export default function EnquiryChat() {
   return (
     <>
       <style>{`
-        .snera-chat-launcher { position: fixed; right: 1rem; bottom: 1rem; z-index: 900; display: flex; align-items: center; gap: .55rem;
-          border: 0; border-radius: 999px; padding: .85rem 1.15rem; cursor: pointer; color: #fff; background: var(--gradient, #6c5ce7);
-          box-shadow: 0 8px 24px rgba(0,0,0,.2); font: 600 .8rem var(--sans, inherit); }
-        .snera-chat-teaser { position: fixed; right: 1rem; bottom: 4.6rem; z-index: 900; max-width: 240px; background: var(--white, #fff); color: var(--ink, #111);
-          border: 1px solid var(--sand, #eee); border-radius: 14px; padding: .8rem 2rem .8rem .9rem; font-size: .8rem; line-height: 1.45; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+        .snera-chat-launcher { position:fixed; right:16px; bottom:16px; z-index:20; border:0; border-radius:24px; background:#176447; color:white; padding:12px 20px; cursor:pointer; }
+        body[data-snera-help] .snera-chat-launcher { display:none; }
         .snera-chat-panel { position: fixed; right: 1rem; bottom: 1rem; z-index: 1050; width: 360px; max-height: calc(100vh - 2rem); display: flex; flex-direction: column;
           background: var(--white, #fff); border: 1px solid var(--sand, #eee); border-radius: 18px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.25); }
-        @media (max-width: 768px) {
-          .snera-chat-launcher { bottom: 5.4rem; }          /* clear the homepage "Design Your Tee" bar */
-          .snera-chat-teaser { bottom: 9rem; }
-        }
         @media (max-width: 480px) {
-          .snera-chat-launcher span.lbl { display: none; }
           .snera-chat-panel { left: .5rem; right: .5rem; bottom: .5rem; width: auto; }
         }
       `}</style>
 
-      {!open && teaser && (
-        <div className="snera-chat-teaser" role="status">
-          Not sure what to pick? Tell us what you need.
-          <button type="button" aria-label="Dismiss" onClick={() => setTeaser(false)}
-            style={{ position: 'absolute', top: 4, right: 8, border: 0, background: 'transparent', cursor: 'pointer', fontSize: '1.1rem', color: 'var(--stone)' }}>×</button>
-        </div>
-      )}
-
-      {!open && (
-        <button type="button" className="snera-chat-launcher" aria-label="Tell us what you need — open chat"
-          onClick={() => { setOpen(true); setTeaser(false); }}>
-          <span aria-hidden="true">💬</span><span className="lbl">Tell us what you need</span>
-        </button>
-      )}
-
+      {!open && <button type="button" className="snera-chat-launcher" aria-label="Tell us what you need — open chat" onClick={() => setOpen(true)}>Chat</button>}
       {open && (
         <section className="snera-chat-panel" role="dialog" aria-label="Tell us what you need">
           <header style={{ display: 'flex', alignItems: 'center', gap: '.7rem', padding: '.9rem 1rem', color: '#fff', background: 'var(--gradient, #6c5ce7)' }}>

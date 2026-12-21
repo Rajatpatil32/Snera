@@ -95,20 +95,26 @@ function InvitationProduct({ product }) {
   return (
     <main style={{maxWidth:1120,margin:'0 auto',padding:'calc(var(--nav-h) + 2rem) 1.25rem 4rem'}}>
       <SEOHead title={title} description={description} schemas={schemas} canonical={sm?.canonical} noindex={sm?.indexable === false} product={{price:product.price}} url={`https://snera.in/product/${product.slug}`} image={image}/>
-      <nav aria-label="Breadcrumb" style={{marginBottom:'1.5rem'}}><Link to="/shop">Shop</Link> / Digital invitations</nav>
+      <nav aria-label="Breadcrumb" style={{marginBottom:'1.5rem'}}><Link to="/shop">Shop</Link> / <Link to="/collection/digital-video-invitations">Digital video invitations</Link></nav>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',gap:'2rem',alignItems:'center'}}>
         {image && <img src={image} alt="Original wedding and celebration video invitation examples" style={{width:'100%',maxWidth:520,aspectRatio:'1/1',objectFit:'cover',borderRadius:12}}/>}
         <div>
           <p style={{color:'var(--accent)',fontSize:'.8rem',fontWeight:600,letterSpacing:'.12em',textTransform:'uppercase'}}>Digital product · No shipping</p>
           <h1 style={{fontFamily:'var(--serif)',fontSize:'clamp(2rem, 5vw, 3.5rem)',fontWeight:400,margin:'1rem 0'}}>{product.name}</h1>
           <p style={{fontSize:'1.3rem',fontWeight:600,marginBottom:'1rem'}}>From {fmt(product.price)}</p>
-          <p style={{lineHeight:1.75,marginBottom:'1rem'}}>{product.description}</p>
+          <p style={{lineHeight:1.75,marginBottom:'1rem'}}>{sm?.longDescription || product.description}</p>
           <ul style={{paddingLeft:'1.2rem',lineHeight:1.9,marginBottom:'1.4rem'}}><li>Regional and occasion-based invitation designs</li><li>Personalize names, dates, venue, photos and soundtrack</li><li>Preview before paying. Download your professionally rendered MP4.</li></ul>
           <a className="btn btn-dark" href="/invitations/index.html#templates" style={{display:'inline-flex',padding:'1rem 1.5rem'}}>Choose an invitation template</a>
           <p style={{marginTop:'1rem'}}><a href="/invitations/index.html" style={{textDecoration:'underline'}}>Explore the online invitation maker</a> · <a href="/invitations/invitation-templates.html" style={{textDecoration:'underline'}}>Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html" style={{textDecoration:'underline'}}>Wedding invitations</a> · <a href="/invitations/birthday-invitations.html" style={{textDecoration:'underline'}}>Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html" style={{textDecoration:'underline'}}>Invitation messages</a></p>
           <p style={{marginTop:'1rem',fontSize:'.85rem',color:'var(--stone)'}}>Pay securely with Razorpay in the invitation studio. This digital product is not added to the shipping cart.</p>
         </div>
       </div>
+      {!!sm?.faq?.length && <section style={{marginTop:'2.5rem',lineHeight:1.6}}>
+        <h2>Frequently asked questions</h2>
+        {sm.faq.map(({q,a}) => <details key={q} style={{paddingBlock:'1rem',borderBottom:'1px solid var(--sand)'}}>
+          <summary style={{cursor:'pointer'}}>{q}</summary><p>{a}</p>
+        </details>)}
+      </section>}
     </main>
   );
 }
@@ -174,6 +180,7 @@ function ProductView({ product, colour, size }) {
   // ── Derive active images & sold-out sizes ──────────────────────────────────
   const hasGroups   = product.colorGroups?.length > 0;
   const activeGroup = hasGroups ? product.colorGroups[activeColour] : null;
+  const showColour = activeGroup && !/^(default|new colou?r)$/i.test(activeGroup.name);
   const selectedPhoto = product.seoMeta?.optionImages?.[selSize];
   const images = selectedPhoto ? [selectedPhoto, ...(product.images || []).slice(1)]
     : activeGroup?.images?.length ? activeGroup.images : product.images || [];
@@ -207,7 +214,7 @@ function ProductView({ product, colour, size }) {
       },
     });
     dispatch({ type: 'OPEN' });
-    toast(`${product.name}${activeGroup ? ` (${activeGroup.name})` : ''} added`);
+    toast(`${product.name}${showColour ? ` (${activeGroup.name})` : ''} added`);
     setAdded(true);
   };
 
@@ -293,7 +300,7 @@ function ProductView({ product, colour, size }) {
                 {images[activeImg] ? (
                   <img
                     src={getImageUrl(images[activeImg])}
-                    alt={altFor(images[activeImg], `${product.name}${activeGroup ? ` — ${activeGroup.name}` : ''} view ${activeImg+1}`)}
+                    alt={altFor(images[activeImg], `${product.name}${showColour ? ` — ${activeGroup.name}` : ''} view ${activeImg+1}`)}
                     width="900" height="1200"
                     fetchpriority="high" loading="eager" decoding="async"
                     style={{ width:'100%', height:'100%', objectFit:sm?.optionImages ? 'contain' : 'cover' }}
@@ -310,7 +317,7 @@ function ProductView({ product, colour, size }) {
                 )}
 
                 {/* Colour name label overlay */}
-                {activeGroup && (
+                {showColour && (
                   <div style={{ position:'absolute', bottom:'1rem', right:'1rem', display:'flex', alignItems:'center', gap:'.45rem', background:'rgba(255,255,255,.92)', padding:'.35rem .65rem', backdropFilter:'blur(4px)' }}>
                     <span style={{ width:12, height:12, borderRadius:'50%', background:activeGroup.hex, border:'1px solid rgba(0,0,0,.18)', flexShrink:0 }}/>
                     <span style={{ fontSize:'.62rem', letterSpacing:'.1em', color:'var(--ink)', textTransform:'uppercase' }}>{activeGroup.name}</span>
@@ -332,7 +339,7 @@ function ProductView({ product, colour, size }) {
                         cursor:'pointer', background:'none', transition:'border-color var(--t)',
                       }}
                     >
-                      <img src={getImageUrl(img)} alt={altFor(img, `${product.name}${activeGroup ? ` ${activeGroup.name}` : ''} — view ${i + 1}`)} width="64" height="86" loading="lazy" decoding="async" style={{ width:'100%', height:'100%', objectFit:sm?.optionImages ? 'contain' : 'cover' }}/>
+                      <img src={getImageUrl(img)} alt={altFor(img, `${product.name}${showColour ? ` ${activeGroup.name}` : ''} — view ${i + 1}`)} width="64" height="86" loading="lazy" decoding="async" style={{ width:'100%', height:'100%', objectFit:sm?.optionImages ? 'contain' : 'cover' }}/>
                     </button>
                   ))}
                 </div>
@@ -370,7 +377,7 @@ function ProductView({ product, colour, size }) {
               <div style={{ height:1, background:'var(--sand)' }}/>
 
               {/* ── Colour picker ── */}
-              {hasGroups && product.colorGroups.length > 0 && (
+              {hasGroups && (product.colorGroups.length > 1 || !/^(default|new colou?r)$/i.test(product.colorGroups[0].name)) && (
                 <div>
                   <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'.65rem' }}>
                     <span style={{ fontSize:'.6rem', letterSpacing:'.18em', textTransform:'uppercase', color:'var(--stone)' }}>
@@ -413,7 +420,7 @@ function ProductView({ product, colour, size }) {
 
               {/* ── Size picker (only for products that actually have sizes/variants) ── */}
               {requiresSize && (
-              <div>
+              <div data-snera-buy="">
                 <div style={{ fontSize:'.6rem', letterSpacing:'.18em', textTransform:'uppercase', color:'var(--stone)', marginBottom:'.6rem' }}>{optionLabel}</div>
                 {product.sizes.length > 12 ? (
                   <select aria-label={optionLabel} value={selSize} onChange={e => setSelSize(e.target.value)}
@@ -476,7 +483,7 @@ function ProductView({ product, colour, size }) {
               )}
 
               {/* ── Qty + Add to cart ── */}
-              <div style={{ display:'flex', alignItems:'center', gap:'1rem' }}>
+              <div data-snera-buy="" style={{ display:'flex', alignItems:'center', gap:'1rem' }}>
                 <div style={{ display:'flex', alignItems:'center', border:'1px solid var(--sand)' }}>
                   <button type="button" onClick={() => qty>1 && setQty(q=>q-1)} style={{ width:36, height:36, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', color:'var(--stone2)', background:'none', border:'none', cursor:'pointer' }}>−</button>
                   <span style={{ width:42, textAlign:'center', fontSize:'.83rem', fontWeight:500, height:36, display:'flex', alignItems:'center', justifyContent:'center', borderLeft:'1px solid var(--sand)', borderRight:'1px solid var(--sand)' }}>{qty}</span>
