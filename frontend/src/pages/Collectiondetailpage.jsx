@@ -115,6 +115,12 @@ export default function CollectionDetailPage() {
         url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
       <div className="ap-head"><h1>{inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : c.description || sm?.intro}</p></div>
+      {slug === 'digital-video-invitations' && <nav aria-label="Invitation studio" style={{display:'flex', flexWrap:'wrap', gap:16, marginBottom:20, textDecoration:'underline'}}>
+        <a href="/invitations/invitation-templates.html">Compare video templates</a>
+        <a href="/invitations/wedding-invitations.html">Wedding videos</a>
+        <a href="/invitations/birthday-invitations.html">Birthday videos</a>
+        <a href="/invitations/weddings.html">Wedding websites with RSVP</a>
+      </nav>}
       {slug === 'gifts' && <p style={{marginBottom:18}}>Printing your own design? <Link style={{textDecoration:'underline'}} to="/stl-files">Request an STL file</Link> for a listed product or another idea.</p>}
       {keychains.length > 0 && <nav aria-label="Gift sections" style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:20}}>
         <Link className="ap-btn" aria-current={!inNfc && !inKeys ? 'page' : undefined} to={path}><GiftIcon name="gift"/>All gifts</Link>

@@ -20,7 +20,7 @@ cleanup(){
 }
 trap cleanup EXIT
 curl -fsSL --retry 3 "$base/$1/invitations/$file" -o "$work/new.js"
-echo "3ac04799ca618c4e374f5ad7fbe538069157d5556d91652395563497ef562733  $work/new.js" | sha256sum -c -
+echo "cbba69c52651879804075a6a2c94a8d10c4728c34f9231a10e3507bb70fec247  $work/new.js" | sha256sum -c -
 "$node" --check "$work/new.js"
 health(){
  curl -fsS --max-time 5 --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:5201/api/health |
@@ -36,6 +36,7 @@ systemctl restart snera-invitations-api
 after=$(health)
 [[ $before == "$after" ]]
 curl -fsS --max-time 20 "https://snera.in/invitations/create-emerald-elegance.html?check=$(date +%s%N)" -o "$work/result"
+grep -Fq 'Explore wedding websites with online RSVP' "$work/result"
 grep -Fq '"sku":"invite-emerald-elegance"' "$work/result"
 grep -Fq 'rel="canonical" href="https://snera.in/invitations/create-emerald-elegance.html"' "$work/result"
 changed=0

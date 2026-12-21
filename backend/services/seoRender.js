@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 19;
+const SNAPSHOT_VERSION = 20;
 const packs = require('../data/packs.json');
 const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
@@ -78,7 +78,7 @@ function wrap(inner) {
 }
 
 const invitationLinks = '<p><a href="/invitations/index.html">Create a video invitation online</a> · ' +
-  '<a href="/invitations/invitation-templates.html">Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html">Wedding invitations</a> · <a href="/invitations/birthday-invitations.html">Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html">Invitation messages</a></p>';
+  '<a href="/invitations/invitation-templates.html">Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html">Wedding invitations</a> · <a href="/invitations/birthday-invitations.html">Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html">Invitation messages</a> · <a href="/invitations/weddings.html">Wedding websites with RSVP</a></p>';
 
 function renderProductBody(p, s, related = [], topics = []) {
   const parts = [breadcrumbNav(s.breadcrumbs), '<main><article>'];
@@ -112,9 +112,10 @@ function renderProductBody(p, s, related = [], topics = []) {
   return wrap(parts.join(''));
 }
 
-function renderCollectionBody(c, products) {
+function renderCollectionBody(c, products, related = []) {
   const parts = [breadcrumbNav(c.breadcrumbs), '<main>', `<h1>${esc(c.h1)}</h1>`, `<p>${esc(c.intro)}</p>`];
   if (c.h1 === 'Gifts') parts.push(packLinks, stlLink);
+  parts.push(collectionLinks('Explore related collections', related));
   if (products.some(seo.isInvitation)) parts.push(invitationLinks);
   if (products.length) parts.push(`<h2>${esc(c.h1)} products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
   parts.push('<p><a href="/shop">Browse all products</a></p></main>');
@@ -128,8 +129,8 @@ function collectionLinks(title, items) {
 
 function renderHomeBody(collections, products, topics = []) {
   const parts = ['<main>', '<h1>Find your style. Make it yours.</h1>', `<p>${esc(seo.HOME.description)}</p>`];
-  parts.push('<p><a href="/shop">Browse all products</a> · <a href="/invitations/index.html">Personalised video invitations</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
-  parts.push(packLinks, collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
+  parts.push('<p><a href="/shop">Browse all products</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
+  parts.push(invitationLinks, packLinks, collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
   if (products.length) parts.push(`<h2>Featured products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
   parts.push('</main><footer><nav aria-label="Store information">' +
     STATIC_PAGES.map(pg => `<a href="${esc(pg.path)}">${esc(pg.h1)}</a>`).join(' · ') + '</nav></footer>');
@@ -138,7 +139,7 @@ function renderHomeBody(collections, products, topics = []) {
 
 function renderShopBody(collections, products, topics = []) {
   const parts = [breadcrumbNav([{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }]), '<main>', '<h1>All products</h1>', `<p>${esc(seo.SHOP.description)}</p>`];
-  parts.push(collectionLinks('Collections', collections), collectionLinks('Shop by interest', topics));
+  parts.push(invitationLinks, collectionLinks('Collections', collections), collectionLinks('Shop by interest', topics));
   if (products.length) parts.push(`<h2>Products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
   parts.push('</main>');
   return wrap(parts.join(''));
@@ -420,7 +421,10 @@ function buildManifest(products, collections, blogs = []) {
         title: cs.title, description: cs.description, canonical: cs.canonical, robots: cs.robots, keywords: cs.keywords,
         og: cs.og, jsonLd: [cs.jsonLd.collection, cs.jsonLd.breadcrumb],
       }),
-      body: renderCollectionBody(cs, prods),
+      body: renderCollectionBody(cs, prods, topics.filter(t =>
+        t.slug !== c.slug && t.products.some(p => prods.includes(p)) &&
+        (c.slug === '3d-car-frames' || c.slug === 'phone-cases-accessories' ||
+         (c.searchLanding && t.slug === 'phone-cases-accessories')))),
     });
   }
 

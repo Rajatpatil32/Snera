@@ -58,7 +58,7 @@ function html({key, title, desc, photo, body, entity, lang='en-IN', crumbs, page
       ...(entity.offers ? {'product:price:amount':entity.offers.price,'product:price:currency':'INR'} : {})} : {}),'og:title':title, 'og:description':desc, 'og:url':canonical, 'og:image':base+photo,
     'og:locale':lang.replace('-','_'), 'og:site_name':'SNERA', 'og:type':entity['@type']==='Article'?'article':product?'product':'website'};
   const head = `<title>${escape(title)}</title><meta name="description" content="${escape(desc)}">
-    <link rel="canonical" href="${canonical}"><meta name="robots" content="max-image-preview:large">
+    <link rel="canonical" href="${canonical}"><meta name="robots" content="index,follow,max-image-preview:large,max-video-preview:-1">
     <meta name="theme-color" content="#103e39"><meta name="twitter:card" content="summary_large_image">
     ${Object.entries(tags).map(([k,v])=>`<meta property="${k}" content="${escape(v)}">`).join('')}
     <script type="application/ld+json">${JSON.stringify(schema).replace(/</g,'\\u003c')}</script>`;
@@ -124,8 +124,21 @@ function detail(t,rows,amount,enabled) {
   const timeline = ['Opening','Personal message', ...rituals(t), separateVenue(t)?'Date & time':'Date & venue',
     ...(separateVenue(t)?['Venue']:[]),'Closing'];
   const categoryMatch = x => (x.category===t.category?4:0)+(x.language===t.language?2:0)+(x.style===t.style?1:0);
-  const related = rows.filter(x=>x!==t && groupFor(x)===groupFor(t))
-    .sort((a,b)=>categoryMatch(b)-categoryMatch(a)).slice(0,4);
+  // Reserve one slot for the next active design in the group so popular
+  // templates cannot crowd every other design out of the related links.
+  const group = rows.filter(x=>groupFor(x)===groupFor(t));
+  const next = group[(group.indexOf(t)+1)%group.length];
+  const related = group.filter(x=>x!==t && x!==next)
+    .sort((a,b)=>categoryMatch(b)-categoryMatch(a)).slice(0,3);
+  if(next && next!==t) related.push(next);
+  const occasion = t.category.includes('Wedding') ? 'wedding-invitations'
+    : /^(Haldi|Mehndi)$/.test(t.category) ? 'haldi-mehndi-invitations'
+    : /^(Engagement|Roka|Sakharpuda|Baat Pakki|Gol Dhana)$/.test(t.category) ? 'engagement-invitations'
+    : /^(Baby Shower|Godh Bharai|Seemantham|Simant Sanskar)$/.test(t.category) ? 'baby-shower-invitations'
+    : t.category==='Birthday' ? 'birthday-invitations'
+    : t.category==='Save the Date' ? 'save-the-date' : '';
+  const occasionLink = occasion ? ' / <a href="'+occasion+'.html">'+
+    escape(occasion.replaceAll('-', ' ').replace('haldi mehndi','haldi & mehndi'))+'</a>' : '';
   const events = new Intl.ListFormat('en-IN').format(rituals(t));
   const summary = t.name+' has a '+duration(t)+'-second sample with '+t.language+
     ' labels and '+timeline.length+' scenes'+(events?', including '+events:'')+'.';
@@ -142,7 +155,7 @@ function detail(t,rows,amount,enabled) {
         availability:'https://schema.org/InStock',seller:{'@type':'Organization',name:'SNERA',url:'https://snera.in/'}}}:{})},
     body:`<section class="studio-intro design-hero">
       <div class="studio-copy">
-        <div class="studio-kicker">${studio} / <a href="invitation-templates.html">Templates</a></div>
+        <div class="studio-kicker">${studio} / <a href="invitation-templates.html">Templates</a>${occasionLink}</div>
         <h1>${escape(t.name)} <em>${includesLabel?'Video invitation':escape(label)+' video invitation'}</em></h1>
         <p>${escape(intro)}</p>
         <div class="studio-buttons"><a class="go" href="index.html#editor/${t.id}">Personalise this design →</a>
@@ -157,6 +170,7 @@ function detail(t,rows,amount,enabled) {
       <div><h2>Inside the video</h2><p>${escape(detailText)}</p><p>Style · ${escape(t.style)}</p>
       <ol>${timeline.map((part,i)=>`<li><small>${i*6}s</small> ${part}</li>`).join('')}</ol>
       <p>Choose your language, photo and music in the editor. Each extra event adds six seconds. Once payment is verified and rendering finishes, download the MP4 from <a href="index.html#orders">My video orders</a> and share it on WhatsApp.</p></div></section>
+      ${occasion==='wedding-invitations'?'<p>Need a map and guest replies as well as a video? <a href="weddings.html">Explore wedding websites with online RSVP</a>.</p>':''}
       ${grid(related,'More designs')}${guideLinks()}</div>`
   });
 }
