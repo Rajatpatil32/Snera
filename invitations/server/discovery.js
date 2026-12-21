@@ -22,6 +22,25 @@ const allKeys = new Set(keys(catalog));
 const image = t => 'covers/' + t.id + '.webp';
 const catalogueLink = '<a href="invitation-templates.html">All invitation templates ↗</a>';
 const studio = '<a href="index.html">Invitation maker</a>';
+const messageMaker = '<a href="/wedding-invitation-message">Wedding WhatsApp message maker</a>';
+// These are editable personal-message suggestions, not automatic translations.
+// Display a sample only while the design and its starting language match.
+const weddingLines = {
+  'marathi-mangal':['Marathi','mr-IN','आमच्या विवाहसोहळ्याला कुटुंबासह उपस्थित राहून आम्हाला आशीर्वाद द्यावेत, ही नम्र विनंती.'],
+  'gujarati-ganesh':['Gujarati','gu-IN','અમારા લગ્ન પ્રસંગે આપ સહપરિવાર પધારી અમને આશીર્વાદ આપશો એવી હાર્દિક વિનંતી.'],
+  'tamil-temple':['Tamil','ta-IN','எங்கள் திருமண விழாவில் தாங்கள் குடும்பத்துடன் கலந்துகொண்டு எங்களை வாழ்த்த அன்புடன் அழைக்கிறோம்.'],
+  'hindi-royal':['Hindi','hi-IN','हमारे विवाह में आप सपरिवार पधारें और हमें अपना आशीर्वाद दें।'],
+  'bengali-shubho':['Bengali','bn-IN','আমাদের বিয়েতে সপরিবারে এসে আমাদের আশীর্বাদ করবেন।'],
+  'punjabi-phulkari':['Punjabi','pa-IN','ਸਾਡੇ ਵਿਆਹ ਵਿੱਚ ਪਰਿਵਾਰ ਸਮੇਤ ਪਹੁੰਚ ਕੇ ਸਾਨੂੰ ਆਪਣਾ ਅਸ਼ੀਰਵਾਦ ਦਿਓ ਜੀ।'],
+  'south-indian':['Telugu','te-IN','మా వివాహానికి మీరు కుటుంబ సమేతంగా విచ్చేసి మమ్మల్ని ఆశీర్వదించవలసిందిగా కోరుతున్నాము.'],
+  'nikah-noor':['Urdu','ur-IN','ہمارے نکاح میں اپنے اہلِ خانہ کے ساتھ تشریف لائیں اور ہمیں اپنی دعاؤں میں یاد رکھیں۔']
+};
+function messageExample(t) {
+  const sample = weddingLines[t.id];
+  if(!sample || sample[0] !== t.language || !t.category.includes('Wedding')) return '';
+  const [language, lang, line] = sample;
+  return `<p>Try this ${language} line in Personal message</p><div class="wording"><blockquote lang="${lang}" dir="auto">${escape(line)}</blockquote><button type="button" class="copy-example" hidden>Copy message</button></div>`;
+}
 const guideLinks = current => `<nav class="reading" aria-label="Invitation guides" lang="en-IN">
   <h2>Need help with the wording?</h2><div>${Object.entries(guides)
     .filter(([k]) => k !== current).map(([k,g]) =>
@@ -42,15 +61,16 @@ function listSchema(rows) {
     '@type':'ListItem', position:i+1, name:t.name, url:base+design(t)+'.html'
   }))};
 }
-function html({key, title, desc, photo, body, entity, lang='en-IN', crumbs, pageType='WebPage'}) {
+function html({key, title, desc, photo, body, entity, lang='en-IN', crumbs, pageType='WebPage', items}) {
   const canonical = base+key+'.html';
   const brand = {'@type':'Organization', name:'SNERA', url:'https://snera.in/'};
   const schema = {'@context':'https://schema.org', '@graph':[
     {'@type':pageType, '@id':canonical, name:title, url:canonical, description:desc,
       inLanguage:lang, publisher:brand, primaryImageOfPage:{'@type':'ImageObject',url:base+photo},
-      mainEntity:{'@id':canonical+'#main'}},
+      mainEntity:{'@id':canonical+'#main'},breadcrumb:{'@id':canonical+'#crumbs'},
+      ...(items?.numberOfItems ? {mentions:items} : {})},
     {...entity, '@id':canonical+'#main'},
-    {'@type':'BreadcrumbList', itemListElement:[['SNERA','https://snera.in/'],['Video invitations',base+'index.html'],...crumbs]
+    {'@type':'BreadcrumbList','@id':canonical+'#crumbs', itemListElement:[['SNERA','https://snera.in/'],['Video invitations',base+'index.html'],...crumbs]
       .map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}
   ]};
   const product = entity['@type']==='Product';
@@ -102,13 +122,18 @@ function guide(key, rows) {
   const g = guides[key], hi = g.lang==='hi-IN';
   const designs = g.templates.map(id=>rows.find(t=>t.id===id)).filter(Boolean);
   const photo = designs.length ? image(designs[0]) : 'assets/product-cover.webp';
+  const next = hi
+    ? '<p>अपनी तारीख और जगह जोड़ने के लिए <a href="/wedding-invitation-message">शादी का WhatsApp संदेश लिखें</a>। हिंदी, अंग्रेज़ी, हिंग्लिश या मराठी चुनें। साथ में <a href="wedding-invitations.html">शादी का वीडियो निमंत्रण</a> भी बना सकते हैं।</p>'
+    : key==='wedding-invitation-wording' || key==='whatsapp-invitation-message'
+      ? `<p>Use the ${messageMaker} to write a personal note in English, Hindi, Hinglish or Marathi. You can send it with a <a href="wedding-invitations.html">wedding invitation video</a> or a <a href="weddings.html">wedding website with RSVP</a>.</p>`
+      : '';
   return html({key, title:g.title+' | SNERA', lang:g.lang, desc:g.intro, photo,
     crumbs:[[g.label,base+key+'.html']],
     entity:{'@type':'Article', headline:g.heading, description:g.intro, inLanguage:g.lang,
       image:base+photo, author:{'@type':'Organization',name:'SNERA',url:'https://snera.in/'},
       mainEntityOfPage:base+key+'.html'},
     body:`<div class="studio-inner"><div class="way" lang="en-IN">${studio} / ${catalogueLink}</div>
-    <article class="invite-guide"><h1>${escape(g.heading)}</h1><p>${escape(g.intro)}</p>
+    <article class="invite-guide"><h1>${escape(g.heading)}</h1><p>${escape(g.intro)}</p>${next}
     ${g.sections.map(s=>`<section><h2>${escape(s.title)}</h2><p>${escape(s.body)}</p>
        ${s.example?`<div class="wording"><blockquote>${escape(s.example)}</blockquote><button type="button" class="copy-example" hidden>${hi?'संदेश कॉपी करें':'Copy message'}</button></div>`:''}</section>`).join('')}</article>
     ${grid(designs,'Try a design')}${guideLinks(key)}</div>`
@@ -131,7 +156,7 @@ function detail(t,rows,amount,enabled) {
   const related = group.filter(x=>x!==t && x!==next)
     .sort((a,b)=>categoryMatch(b)-categoryMatch(a)).slice(0,3);
   if(next && next!==t) related.push(next);
-  const occasion = t.category.includes('Wedding') ? 'wedding-invitations'
+  const occasion = t.category.includes('Wedding') || t.category==='Reception' ? 'wedding-invitations'
     : /^(Haldi|Mehndi)$/.test(t.category) ? 'haldi-mehndi-invitations'
     : /^(Engagement|Roka|Sakharpuda|Baat Pakki|Gol Dhana)$/.test(t.category) ? 'engagement-invitations'
     : /^(Baby Shower|Godh Bharai|Seemantham|Simant Sanskar)$/.test(t.category) ? 'baby-shower-invitations'
@@ -142,9 +167,14 @@ function detail(t,rows,amount,enabled) {
   const events = new Intl.ListFormat('en-IN').format(rituals(t));
   const summary = t.name+' has a '+duration(t)+'-second sample with '+t.language+
     ' labels and '+timeline.length+' scenes'+(events?', including '+events:'')+'.';
-  const detailText = summary+' '+(enabled?'Personalise it for '+money(price)+' and download the HD MP4 for WhatsApp.':'Preview and personalise it for free. Checkout is unavailable.');
+  const detailText = summary+' '+(enabled?'Preview for free. The finished HD MP4 for WhatsApp costs '+money(price)+'.':'Preview and personalise it for free. Checkout is unavailable.');
   const suffix = enabled ? ' HD MP4 for WhatsApp · '+money(price)+'.' : ' Preview for free.';
-  return html({key, title:(includesLabel ? t.name+' Video Invitation' : label+' Video Invitation – '+t.name)+' | SNERA', desc:intro.length+suffix.length<=160?intro+suffix:intro, photo:image(t),
+  const wedding = t.category.includes('Wedding');
+  const weddingRelated = groupFor(t) <= 1;
+  const searchLabel = label==='Wedding' && t.language!=='English' ? t.language+' Wedding' : label;
+  const format = weddingRelated ? ' Invitation Video' : ' Video Invitation';
+  const title = includesLabel ? t.name+format : searchLabel+format+' – '+t.name;
+  return html({key, title:title+' | SNERA', desc:intro.length+suffix.length<=160?intro+suffix:intro, photo:image(t),
     crumbs:[['Invitation templates',base+directory+'.html'],[t.name,canonical]],
     entity:{'@type':'Product', name:heading+' video invitation', description:detailText, url:canonical,
       image:base+image(t), sku:'invite-'+t.id, category:label+' video invitations',
@@ -166,11 +196,13 @@ function detail(t,rows,amount,enabled) {
     </section>
     <div class="studio-inner">
       <section class="planning"><div><h2>What to include</h2><ul>${checklist.map(v=>`<li>${escape(v)}</li>`).join('')}</ul>
-      <p>${escape(tip)}</p></div>
+      <p>${escape(tip)}</p>${messageExample(t)}</div>
       <div><h2>Inside the video</h2><p>${escape(detailText)}</p><p>Style · ${escape(t.style)}</p>
       <ol>${timeline.map((part,i)=>`<li><small>${i*6}s</small> ${part}</li>`).join('')}</ol>
       <p>Choose your language, photo and music in the editor. Each extra event adds six seconds. Once payment is verified and rendering finishes, download the MP4 from <a href="index.html#orders">My video orders</a> and share it on WhatsApp.</p></div></section>
-      ${occasion==='wedding-invitations'?'<p>Need a map and guest replies as well as a video? <a href="weddings.html">Explore wedding websites with online RSVP</a>.</p>':''}
+      ${weddingRelated?`<div class="invite-guide"><p>Sending this video to guests? Write a caption with the ${messageMaker}.</p>
+        ${wedding?'<p>Need a map and guest replies as well as a video? <a href="weddings.html">Explore wedding websites with online RSVP</a>.</p>':
+          '<p>Planning more functions? <a href="wedding-invitations.html">Make a wedding video with a separate schedule for each event</a>.</p>'}</div>`:''}
       ${grid(related,'More designs')}${guideLinks()}</div>`
   });
 }
@@ -182,4 +214,4 @@ function discover(key,templates,amount,enabled) {
   const t = rows.find(t=>design(t)===key);
   return t ? detail(t,rows,amount,enabled) : null;
 }
-module.exports={allKeys,keys,curated,discover,design,preview,item,guideLinks,listSchema,priceFor,html};
+module.exports={allKeys,keys,curated,discover,design,preview,item,guideLinks,listSchema,priceFor,html,messageMaker};

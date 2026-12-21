@@ -71,10 +71,11 @@
     if (productPath) {
       try { safeSlug = /^[\p{L}\p{M}\p{N}_-]+$/u.test(decodeURIComponent(productPath[1])); } catch (_) {}
     }
-    const publicPage = safeSlug ||
+    const maker = /^\/wedding-invitation-message\/?$/.test(path);
+    const publicPage = maker || safeSlug ||
       /^\/invitations\/[a-z0-9_-]+\.html$/i.test(path) ||
       /^\/(?:shop|custom|stl-files|build-your-(?:nfc|bag-charm)-pack)\/?$/.test(path);
-    const invitation = /^\/(?:invitations|wedding-websites)\//.test(path);
+    const invitation = maker || /^\/(?:invitations|wedding-websites)\//.test(path);
     const message = sensitive() ? 'Hi SNERA! I need help with an order.' :
       invitation ? 'Hi SNERA! Can you help me choose or customise an invitation?' :
       'Hi SNERA! Can you help me choose a product or discuss a custom design?';

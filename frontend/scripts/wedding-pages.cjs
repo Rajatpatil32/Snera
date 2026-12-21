@@ -6,6 +6,39 @@ const route=d=>'/wedding-websites/'+d.slug;
 const photo=d=>'/wedding-websites/'+d.id+'.webp';
 const nameLink=d=>`<a href="${route(d)}">${escape(d.name)}</a>`;
 const links=`<nav aria-label="Wedding website templates">${designs.map(nameLink).join(' · ')}</nav>`;
+// Example captions are public sample text, never a guest name or a real RSVP.
+const guide = {
+ royal: {
+  title:'Royal Udaipur Wedding Website with RSVP & Four Functions',
+  description:'Preview a palace wedding website with haldi, mehndi, sangeet and wedding timings. Add your photos and share directions and an RSVP link with guests.',
+  caption:'Our wedding weekend starts with haldi on [date]. Open the link for the four function timings and let us know by [date] if you can join us.',
+  video:['haldi-mehndi-invitations','Haldi and mehndi invitation videos']
+ },
+ 'desert-rose': {
+  title:'Rajasthani Wedding Website with RSVP | Desert Rose',
+  description:'Explore a Jaisalmer palace invitation with music, three editable events and online RSVP. Add travel notes and share your wedding venue on a map.',
+  caption:'Join us in [city] for our palace wedding. The shuttle leaves [pickup point] at [time]. Please use the link for the schedule and RSVP.',
+  video:['create-rajput-saga','Rajasthani wedding video invitation']
+ },
+ 'lotus-morning': {
+  title:'Kerala Wedding Website with RSVP | Lotus Morning',
+  description:'Plan a Kerala wedding invitation with muhurtham and sadya timings, photos and directions. Preview the lotus design and collect replies online.',
+  caption:'Please join us at [venue] by [time] for the muhurtham. Sadya follows at [time]. The invitation link has directions and a place to reply.',
+  video:['wedding-invitation-wording','Family invitation wording']
+ },
+ noor: {
+  title:'Nikah & Walima Invitation Website with RSVP | Noor',
+  description:'Invite guests to your Nikah and Walima with one wedding website. Preview Noor, add the event details and photos, and collect replies through a single link.',
+  caption:'With our families, we invite you to our Nikah on [date] and Walima on [date]. Please check the hall for each event and reply using the link.',
+  video:['create-nikah-noor','Nikah video invitation in Urdu']
+ },
+ 'salt-and-silk': {
+  title:'Goa Beach Wedding Website with RSVP | Salt & Silk',
+  description:'Preview a beach wedding website for your Goa celebration. Share arrival times, venue directions, music and a wedding RSVP link with travelling guests.',
+  caption:'We’re getting married by the sea in [city]. Please arrive at [meeting point] by [time] IST. Open the invitation for directions and RSVP.',
+  video:['save-the-date','Save the date videos for travelling guests']
+ }
+};
 function render(build,site){
  const dir=path.join(build,'wedding-websites');
  fs.mkdirSync(dir,{recursive:true});
@@ -13,8 +46,9 @@ function render(build,site){
  const rows=designs.map(d=>{
   const url=site+route(d),image=site+photo(d);
   if(!fs.existsSync(path.join(build,photo(d))))throw Error('Missing design image '+image);
-  const title=d.name+' | '+d.label+' | SNERA';
-  const description=d.intro;
+  const advice=guide[d.id];
+  const title=advice.title+' | SNERA';
+  const description=advice.description;
   const schema={'@context':'https://schema.org','@graph':[
    {'@type':'WebPage','@id':url,url,name:title,description,inLanguage:'en-IN',isPartOf:{'@type':'CollectionPage',url:hub,name:'SNERA Wedding Websites'},mainEntity:{'@id':url+'#template'},breadcrumb:{'@id':url+'#crumbs'},primaryImageOfPage:{'@type':'ImageObject',url:image,width:820,height:1640}},
    {'@type':'Service','@id':url+'#template',name:d.name+' wedding website',url,description,serviceType:d.label,image,provider:{'@type':'Organization',name:'SNERA',url:site+'/'},areaServed:'IN'},
@@ -27,7 +61,7 @@ function render(build,site){
 <meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:site_name" content="SNERA"><meta property="og:type" content="website">
 <meta property="og:url" content="${url}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}">
 <meta property="og:image" content="${image}"><meta property="og:image:alt" content="${escape(d.alt)}"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon-32x32.webp"><link rel="stylesheet" href="/invitations/wedding/studio.css?v=9"><link rel="stylesheet" href="/wedding-websites/design.css">
+<link rel="icon" href="/favicon-32x32.webp"><link rel="stylesheet" href="/invitations/wedding/studio.css?v=9"><link rel="stylesheet" href="/wedding-websites/design.css?v=2">
 <script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script></head>
 <body><header><a href="/" class="logo">snera<span>.</span></a><nav><a href="/invitations/weddings.html?view=gallery#designs">← Back to designs</a><a href="/invitations/weddings.html#orders">My websites</a><button data-do="logout" hidden>Sign out</button></nav></header>
 <main id="root"><div class="wed-detail" style="--ink:${d.accent}">
@@ -40,6 +74,13 @@ function render(build,site){
 <h2>What’s included with ${escape(d.name)}?</h2>
 <p>Personalise your wedding website with family details, up to six photos and the included music or your own licensed MP3. Guests can check the countdown, open directions and reply online. Review your one-time total before paying. After payment, share your link from My websites and track replies there.</p>
 <a class="chat" rel="noopener noreferrer" target="_blank" href="https://wa.me/919009651839?text=${encodeURIComponent('Hi SNERA! I have an idea for the '+d.name+' wedding website.')}">Discuss your ideas on WhatsApp</a>
+<section class="wed-wording"><h2>What can I write on WhatsApp with this link?</h2>
+<p>Replace the details in brackets and add the link from My websites.</p>
+<blockquote>${escape(advice.caption)}</blockquote>
+<nav aria-label="Wedding message and video ideas">
+<a href="/wedding-invitation-message">Write a WhatsApp wedding message</a>
+<a href="/invitations/${advice.video[0]}.html">${escape(advice.video[1])}</a>
+<a href="/invitations/wedding-invitations.html">Browse wedding invitation videos</a></nav></section>
 <h2 class="wed-next">More wedding websites</h2><nav class="wed-links" aria-label="Other wedding templates">${other}</nav></div></main>
 <footer><a href="/invitations/index.html">SNERA Invitations</a><a href="/invitations/weddings.html">All five designs</a></footer>
 <dialog id="checkout" aria-labelledby="checkoutTitle"></dialog><dialog id="modal"></dialog><div id="toast" role="status" hidden></div>

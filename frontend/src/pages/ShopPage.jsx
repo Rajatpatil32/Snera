@@ -3,6 +3,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import API from '../utils/api';
 import SEOHead from '../components/SEOHead';
+import InvitationFeature from '../components/InvitationFeature';
 import useSEO from '../hooks/useseo';
 import { Card, ShopByInterest, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList, useCollections } from '../components/ApprovedCatalogue';
 import { useReveal } from '../hooks/useReveal';
@@ -84,6 +85,8 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
 
   const filtered = catParam !== 'All' || genderParam !== 'All' || Boolean(query);
   const collection = collections.find(c => c.name === catParam && c.slug);
+  const showInvitations = page === 1 && (!filtered || collection?.slug === 'digital-video-invitations' ||
+    /\b(?:weddings?|invitations?|invites?|shaadi|shadi|vivah|nikah|haldi|mehndi|sangeet|rsvp)\b|शादी|विवाह|लग्न|निमंत्रण/i.test(query));
   const path = pageUrl('/shop', filtered ? 1 : page);
   const canonicalUrl = SITE + path;
   const categoryLabel = catParam !== 'All' ? catParam : 'All products';
@@ -185,6 +188,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
 
         {/* Products grid */}
         <div className="container sect">
+          {showInvitations && <InvitationFeature compact/>}
           {loading ? (
             <SneraLoader skeleton/>
           ) : error ? (<div role="alert" style={{textAlign:"center",padding:32}}>Unable to load products. <button className="ap-btn" onClick={fetchProducts}>Try again</button></div>) : products.length === 0 ? (

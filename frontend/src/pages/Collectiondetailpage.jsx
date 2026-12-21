@@ -7,6 +7,7 @@ import { ProductPreview } from '../components/ProductPreview';
 import SneraLoader from '../components/SneraLoader';
 import packs from '../data/packs.json';
 import SEOHead from '../components/SEOHead';
+import { WeddingMessageLink } from '../components/InvitationFeature';
 import { Card, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
 
 export default function CollectionDetailPage() {
@@ -120,6 +121,7 @@ export default function CollectionDetailPage() {
         <a href="/invitations/wedding-invitations.html">Wedding videos</a>
         <a href="/invitations/birthday-invitations.html">Birthday videos</a>
         <a href="/invitations/weddings.html">Wedding websites with RSVP</a>
+        <WeddingMessageLink/>
       </nav>}
       {slug === 'gifts' && <p style={{marginBottom:18}}>Printing your own design? <Link style={{textDecoration:'underline'}} to="/stl-files">Request an STL file</Link> for a listed product or another idea.</p>}
       {keychains.length > 0 && <nav aria-label="Gift sections" style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:20}}>

@@ -379,6 +379,10 @@ function updateShellImages(file) {
   const weddingModule=path.join(__dirname,'wedding-pages.cjs');
   const weddings=fs.existsSync(weddingModule)?require(weddingModule):null;
   const weddingPages=weddings?weddings.render(BUILD,manifest.siteUrl.replace(/\/$/,'')):[];
+  // The wording tool is a standalone document with a client-side composer.
+  // Keep it out of the SPA shell and validate its path against the catalogue.
+  const messageModule=path.join(__dirname,'wedding-message.cjs');
+  if(weddings) weddingPages.push(require(messageModule).render(BUILD,manifest.siteUrl.replace(/\/$/,'')));
   const paths = new Set(weddingPages.map(p=>p.path));
   for (const page of manifest.pages) {
     if (!/^\/(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*)?$/.test(page.path) || paths.has(page.path)) throw Error(`Invalid or duplicate page path: ${page.path}`);

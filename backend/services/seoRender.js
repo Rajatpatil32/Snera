@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 21;
+const SNAPSHOT_VERSION = 22;
 const packs = require('../data/packs.json');
 const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
@@ -78,7 +78,7 @@ function wrap(inner) {
 }
 
 const invitationLinks = '<p><a href="/invitations/index.html">Create a video invitation online</a> · ' +
-  '<a href="/invitations/invitation-templates.html">Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html">Wedding invitations</a> · <a href="/invitations/birthday-invitations.html">Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html">Invitation messages</a> · <a href="/invitations/weddings.html">Wedding websites with RSVP</a></p>';
+  '<a href="/invitations/invitation-templates.html">Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html">Wedding invitation videos</a> · <a href="/invitations/birthday-invitations.html">Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html">Invitation messages</a> · <a href="/invitations/weddings.html">Wedding websites with RSVP</a> · <a href="/wedding-invitation-message">Free WhatsApp wedding message maker</a></p>';
 
 function renderProductBody(p, s, related = [], topics = []) {
   const parts = [breadcrumbNav(s.breadcrumbs), '<main><article>'];

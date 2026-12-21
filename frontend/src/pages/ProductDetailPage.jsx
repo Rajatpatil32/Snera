@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, Navigate, useSearchParams, useLocation } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
 import SEOHead from '../components/SEOHead';
+import { WeddingMessageLink } from '../components/InvitationFeature';
 import { Card, ShopByInterest } from '../components/ApprovedCatalogue';
 import { isGiftItem } from '../utils/giftItems';
 import useSEO from '../hooks/useseo';
@@ -107,6 +108,10 @@ function InvitationProduct({ product }) {
           <a className="btn btn-dark" href="/invitations/index.html#templates" style={{display:'inline-flex',padding:'1rem 1.5rem'}}>Choose an invitation template</a>
           <p style={{marginTop:'1rem'}}><a href="/invitations/index.html" style={{textDecoration:'underline'}}>Explore the online invitation maker</a> · <a href="/invitations/invitation-templates.html" style={{textDecoration:'underline'}}>Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html" style={{textDecoration:'underline'}}>Wedding invitations</a> · <a href="/invitations/birthday-invitations.html" style={{textDecoration:'underline'}}>Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html" style={{textDecoration:'underline'}}>Invitation messages</a></p>
           <p style={{marginTop:'1rem',fontSize:'.85rem',color:'var(--stone)'}}>Pay securely with Razorpay in the invitation studio. This digital product is not added to the shipping cart.</p>
+          <nav aria-label="Wedding invitation tools" style={{display:'flex', flexWrap:'wrap', gap:'8px 18px', marginTop:'1rem'}}>
+            <a href="/invitations/weddings.html" style={{textDecoration:'underline'}}>Wedding websites with RSVP</a>
+            <WeddingMessageLink/>
+          </nav>
         </div>
       </div>
       {!!sm?.faq?.length && <section style={{marginTop:'2.5rem',lineHeight:1.6}}>

@@ -38,10 +38,10 @@ const guides = {
   },
   'wedding-invitation-wording': {
     lang: 'en-IN',
-    title: 'Indian Wedding Invitation Wording in English',
+    title: 'Indian Wedding Invitation Wording in English for WhatsApp',
     label: 'Wedding invitation wording',
     heading: 'Indian wedding invitation wording for families and couples',
-    intro: 'Say who’s hosting and which ceremony guests will attend. Adapt these examples for your wedding video, function schedule and WhatsApp message.',
+    intro: 'Adapt these English wedding invitation examples for a family announcement, a personal WhatsApp message, a sangeet schedule or a reception.',
     sections: [
       {
         title: 'A formal invitation from both families',
@@ -52,6 +52,11 @@ const guides = {
         title: 'A short message from the couple',
         body: 'If your names and wedding date already appear in the video, use the message scene for a personal line. SNERA’s Personal message field accepts up to 180 characters. Read it aloud once to check that it feels like something you would say.',
         example: 'You’ve been part of our story in so many ways. We’d love to have you beside us as we get married.'
+      },
+      {
+        title: 'A save the date before the formal invitation',
+        body: 'Give travelling guests the city and the confirmed date. If you are still deciding on the venue, leave the address out and say when you will send the details.',
+        example: 'Please save [date] for our wedding in [city]. We would love to celebrate with you! We’ll send the venue and timings in [month].\nWith love, [names]'
       },
       {
         title: 'Haldi, mehndi and sangeet on different days',
@@ -88,9 +93,14 @@ const guides = {
         example: 'हमारे बच्चों के विवाह पर आप सपरिवार पधारें और नवदंपती को अपना आशीर्वाद दें।'
       },
       {
-        title: 'हल्दी और मेहंदी का समय अलग रखें',
+        title: 'हल्दी, मेहंदी और संगीत का समय अलग रखें',
         body: 'Details में Event schedule खोलें। हर रस्म के लिए उसका नाम, तारीख, समय और जगह भरें। ज़रूरत हो तो Add an event चुनें। आप अधिकतम चार अतिरिक्त कार्यक्रम जोड़ सकते हैं। जो रस्में आपके कार्यक्रम में नहीं हैं, उन्हें Remove से हटा दें।',
-        example: 'हल्दी • [तारीख], सुबह १० बजे • [स्थान]\nमेहंदी • [तारीख], शाम ४ बजे • [स्थान]'
+        example: 'हल्दी • [तारीख], सुबह १० बजे • [स्थान]\nमेहंदी • [तारीख], शाम ४ बजे • [स्थान]\nसंगीत • [तारीख], शाम ७ बजे • [स्थान]'
+      },
+      {
+        title: 'सिर्फ़ रिसेप्शन का निमंत्रण कैसे लिखें?',
+        body: 'शुरुआत में ही बताएं कि आप मेहमानों को विवाह के बाद के स्वागत समारोह में बुला रहे हैं। समारोह और भोजन का समय अलग-अलग लिखें।',
+        example: 'हमारे विवाह की खुशी में आयोजित स्वागत समारोह में आप सपरिवार सादर आमंत्रित हैं।\n[तारीख] को [स्थान, शहर] में शाम [समय] बजे आपका इंतज़ार रहेगा। भोजन [समय] बजे से होगा।\nसप्रेम, [नाम]'
       },
       {
         title: 'जन्मदिन या गृह प्रवेश का न्योता',
