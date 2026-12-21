@@ -14,7 +14,9 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 24;
+const SNAPSHOT_VERSION = 25;
+// Keep the actual editorial revision date stable across unrelated rebuilds.
+const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
 const packs = require('../data/packs.json');
 const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
@@ -121,6 +123,7 @@ function renderProductBody(p, s, related = [], topics = []) {
 
 function renderCollectionBody(c, products, related = []) {
   const parts = [breadcrumbNav(c.breadcrumbs), '<main>', `<h1>${esc(c.h1)}</h1>`, `<p>${esc(c.intro)}</p>`];
+  if (c.guide) parts.push(`<p>${esc(c.guide)}${c.slug === 'just-mind-things' ? ' <a href="/size-guide">View size guide</a>' : ''}</p>`);
   if (c.h1 === 'Gifts') parts.push(packLinks, stlLink);
   parts.push(collectionLinks('Explore related collections', related));
   if (products.some(seo.isInvitation)) parts.push(invitationLinks, occasionLinks);
@@ -422,29 +425,37 @@ function buildManifest(products, collections, blogs = []) {
   // Collections
   const live = [];
   const topicLinks = [];
+  const relatedSlugs = {};
+  const departments = new Set(['3d-car-frames', 'phone-cases-accessories']);
   for (const c of [...manual, ...topics]) {
     const curated = (c.products || []).map(id => byId.get(String(id?._id || id))).filter(Boolean);
     const members = [...curated, ...discoverable.filter(p => p.category === c.name)];
     const prods = c.searchLanding ? c.products : [...new Map(members.map(p => [p.slug, p])).values()];
     const cs = seo.buildCollectionSeo(c, prods);
     if (cs.indexable) (c.searchLanding ? topicLinks : live).push({ slug: c.slug, name: cs.h1 });
+    // Only link departments and public topics that actually share products.
+    // An inactive phone menu is independent of the published phone topic.
+    const related = departments.has(c.slug)
+      ? topics.filter(t => t.slug !== c.slug && t.products.some(p => prods.includes(p)))
+      : c.searchLanding ? [...manual, ...topics].filter(t =>
+          departments.has(t.slug) && !t.seo?.noIndex && prods.some(p =>
+            t.searchLanding ? t.products.includes(p) : p.category === t.name))
+        : [];
+    if (cs.indexable && related.length) relatedSlugs[c.slug] = related.map(t => t.slug);
     const lastmod = [c, ...prods].reduce((latest, item) => {
       const time = Date.parse(item.updatedAt);
       return Number.isFinite(time) ? Math.max(time, latest) : latest;
-    }, 0);
+    }, cs.guide ? collectionGuideRevision : 0);
     pages.push({
       path: cs.path,
       indexable: cs.indexable,
       lastmod: lastmod ? new Date(lastmod).toISOString() : undefined,
-      images: c.image || c.seo?.ogImage ? [cs.image] : [],
+      images: cs.image && cs.image !== seo.absUrl('/images/og-share.webp') ? [cs.image] : [],
       head: renderHead({
         title: cs.title, description: cs.description, canonical: cs.canonical, robots: cs.robots, keywords: cs.keywords,
         og: cs.og, jsonLd: [cs.jsonLd.collection, cs.jsonLd.breadcrumb],
       }),
-      body: renderCollectionBody(cs, prods, topics.filter(t =>
-        t.slug !== c.slug && t.products.some(p => prods.includes(p)) &&
-        (c.slug === '3d-car-frames' || c.slug === 'phone-cases-accessories' ||
-         (c.searchLanding && t.slug === 'phone-cases-accessories')))),
+      body: renderCollectionBody(cs, prods, related),
     });
   }
 
@@ -532,7 +543,7 @@ function buildManifest(products, collections, blogs = []) {
     generatedAt: new Date().toISOString(), siteUrl: seo.SITE_URL, pages, redirects, gone,
     // The public search directory can list indexed topics even when their
     // department is hidden from the shop's navigation.
-    snapshotVersion: SNAPSHOT_VERSION, discovery: { topics: menuTopics, allTopics: topicLinks, collections: live, menu },
+    snapshotVersion: SNAPSHOT_VERSION, discovery: { topics: menuTopics, allTopics: topicLinks, collections: live, relatedSlugs, menu },
   });
 }
 

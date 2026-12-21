@@ -40,12 +40,12 @@ export function productList(products, total, page) {
 
 // The build embeds only the available topic collections. A missing or old
 // snapshot should still render the normal catalogue without a second request.
-let topics;
-export function readTopics() {
-  if (topics) return topics;
-  const source = typeof document !== 'undefined' && document.getElementById('snera-topics');
+const parsedTopics = new WeakMap();
+export function readTopics(id = 'snera-topics') {
+  const source = typeof document !== 'undefined' && document.getElementById(id);
   if (!source) return [];
-  topics = [];
+  if (parsedTopics.has(source)) return parsedTopics.get(source);
+  const topics = [];
   try {
     const rows = JSON.parse(source.textContent);
     if (!Array.isArray(rows)) return topics;
@@ -55,9 +55,12 @@ export function readTopics() {
       if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
           typeof name !== 'string' || !name.trim() || seen.has(slug)) continue;
       seen.add(slug);
-      topics.push({ slug, name: name.trim() });
+      const topic = { slug, name: name.trim() };
+      if (id === 'snera-related' && Array.isArray(row.related)) topic.related = row.related;
+      topics.push(topic);
     }
   } catch { /* Ignore invalid embedded data. */ }
+  parsedTopics.set(source, topics);
   return topics;
 }
 
@@ -73,8 +76,21 @@ export function FrameShortcuts() {
   );
 }
 
+export function CollectionShortcuts({ slug }) {
+  const groups = readTopics('snera-related');
+  const matches = groups.find(group => group.slug === slug)?.related;
+  const links = groups.filter(group => group.slug !== slug && matches?.includes(group.slug));
+  if (!links.length) return slug === '3d-car-frames' ? <FrameShortcuts/> : null;
+  return (
+    <nav className="sn-gift-shortcuts" aria-label={slug === '3d-car-frames' ? 'Browse car frames' : 'Related collections'}>
+      {links.map(group => <Link key={group.slug} to={collectionUrl(group)}>{group.name}</Link>)}
+    </nav>
+  );
+}
+
 export function ShopByInterest({ matches, framesShown = false } = {}) {
-  const links = readTopics().filter(topic => (!matches || matches.includes(topic.slug)) &&
+  const related = matches && readTopics('snera-related');
+  const links = (related?.length ? related : readTopics()).filter(topic => (!matches || matches.includes(topic.slug)) &&
     (!framesShown || !isFrameTopic(topic)));
   if (!links.length) return null;
   return (

@@ -3,13 +3,59 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { buildProductSeo } = require('../backend/services/seo');
+const { buildCollectionSeo, buildProductSeo } = require('../backend/services/seo');
+const { collectionCard } = require('../backend/services/catalogueCards');
 const phone = {
   name: 'Case', slug: 'case', price: 499, category: 'Phone Cases & Accessories',
   colorGroups: [{ name: 'Default', isDefault: true }],
   sizes: ['Blue / iPhone 15', 'iPhone 16 / Gold', 'Black / iPhone 17'],
   soldSizes: ['Black / iPhone 17'],
 };
+
+test('car frame cover stays consistent across listings and preserves seller choices', () => {
+  const collection = { name: '3D Car Frames', slug: '3d-car-frames' };
+  const frame = (slug, name) => ({ slug, name, price: 1999, images: ['https://cdn.snera.in/' + slug + '.webp'] });
+  const lead = frame('bugatti', 'Bugatti 3D Car Frame');
+  const products = [
+    frame('a-bike', 'BMW 3D Bike Frame'), frame('a-mixed', 'Motorcycle and Car Frame'),
+    { ...frame('a-car', 'Older Car Frame'), isActive: false },
+    { ...frame('a-empty', 'Another Car Frame'), images: [] },
+    frame('ferrari', 'Ferrari 3D Car Frame'), lead,
+  ];
+  const before = products.slice();
+  const seo = buildCollectionSeo(collection, products);
+  assert.deepEqual(products, before);
+  assert.equal(seo.og.image, lead.images[0]);
+  assert.equal(seo.jsonLd.collection.image, lead.images[0]);
+  const cards = products.filter(p => p.isActive !== false).reverse().map(collectionCard);
+  assert.equal(buildCollectionSeo(collection, cards).image, seo.image);
+  const seller = { ...collection, image: 'https://cdn.snera.in/new.webp' };
+  assert.equal(buildCollectionSeo(seller, products).image, seller.image);
+  const override = { ...seller, seo: { ogImage: 'https://cdn.snera.in/selected.webp' } };
+  assert.equal(buildCollectionSeo(override, products).image, override.seo.ogImage);
+  const onlyBikes = buildCollectionSeo(collection, products.slice(0, 2));
+  assert.equal(onlyBikes.jsonLd.collection.image, undefined);
+  assert.match(onlyBikes.image, /og-share\.webp$/);
+});
+
+test('collection guides add relevant advice without replacing seller copy or advertising missing quotes', () => {
+  const tee = { name: 'SNERA Ek Din Zaroor Tee', slug: 'tee' };
+  const collection = { name: 'Just Mind Things', slug: 'just-mind-things',
+    description: 'Seller intro.', seo: { metaDescription: 'Seller description.' } };
+  const result = buildCollectionSeo(collection, [tee, { name: 'Ruka Nahi Hoon Tee', isActive: false }]);
+  assert.match(result.guide, /Ek Din Zaroor/);
+  assert.doesNotMatch(result.guide, /Ruka Nahi Hoon/);
+  assert.equal(result.intro, collection.description);
+  assert.equal(result.description, collection.seo.metaDescription);
+  assert.equal(buildCollectionSeo(collection, []).guide, undefined);
+  assert.equal(buildCollectionSeo({ slug: 'other', name: 'Other' }, [tee]).guide, undefined);
+  for (const [slug, phrase] of [['3d-car-frames', /mounted miniature/], ['phone-cases-accessories', /Pro Max/],
+    ['digital-video-invitations', /time and venue/]]) {
+    const { guide } = buildCollectionSeo({ name: slug, slug }, [tee]);
+    assert.match(guide, phrase);
+    assert.doesNotMatch(guide, /https?:/);
+  }
+});
 
 test('use explicit finishes without changing selectors or treating models as sizes', () => {
   const { jsonLd, longDescription } = buildProductSeo({ ...phone,

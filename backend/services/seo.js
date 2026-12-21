@@ -1,4 +1,5 @@
 const { frameDetails, frameOption } = require('./frameDetails');
+const { listingCard } = require('./catalogueCards');
 const slugify = require('slugify');
 const { createHash } = require('node:crypto');
 /**
@@ -950,6 +951,39 @@ function buildProductSeo(product, ctx = {}) {
   return seo;
 }
 
+// The API and the static catalogue can list the same frames in different
+// orders. Keep the fallback cover stable without reordering the products.
+function carFrameCover(products) {
+  const cars = products.filter(p => p.isActive !== false && p.slug && /\bcar frame\b/i.test(p.name) &&
+    !/\b(?:(?:super|motor)[ -]?)?bikes?\b|\bmotor[ -]?cycles?\b/i.test(p.name));
+  cars.sort((a, b) => a.slug.localeCompare(b.slug, 'en'));
+  for (const p of cars) {
+    const image = absMedia(listingCard(p).images[0]);
+    if (image) return image;
+  }
+  return null;
+}
+
+function collectionGuide(slug, products) {
+  if (!products.length) return '';
+  switch (slug) {
+    case '3d-car-frames':
+      return 'Look for a mounted miniature if you want the car to stand out from the background. For a multi-panel print, allow space between the panels when measuring your wall.';
+    case 'just-mind-things': {
+      const quotes = ['Ek Din Zaroor', 'Ruka Nahi Hoon'].filter(quote =>
+        products.some(p => p.isActive !== false && clean(p.name).includes(quote)));
+      const example = quotes.length ? ' like ' + quotes.map(q => '“' + q + '”').join(' or ') : '';
+      return 'Pick a back print' + example + '. Check the size guide against a T-shirt you like to wear for a relaxed fit.';
+    }
+    case 'phone-cases-accessories':
+      return 'Find your model name in Settings. A Pro Max case may look like the Pro version in a photo, but the two phones need different sizes.';
+    case 'digital-video-invitations':
+      return 'For celebrations with several functions, check the time and venue for each one. Play the preview on a phone to see if guests have time to read every detail.';
+    default:
+      return '';
+  }
+}
+
 /**
  * @param {object} collection  { name, slug, description, image, seo }
  * @param {object[]} products  ACTIVE products in the collection
@@ -986,7 +1020,9 @@ function buildCollectionSeo(collection, products = []) {
   const description = (!oldGiftMeta && clean(s.metaDescription)) || (hasKeys
     ? 'Shop 3D printed keychains and personalised gifts in India. Browse name tags, miniature designs and bag charms, or ask SNERA about an STL file for your own print.'
     : truncate(intro, 158));
-  const image = absMedia(s.ogImage || collection.image) || `${SITE_URL}/images/og-share.webp`;
+  const guide = collectionGuide(collection.slug, products);
+  const cover = absMedia(s.ogImage || collection.image) || (frames && carFrameCover(products));
+  const image = cover || `${SITE_URL}/images/og-share.webp`;
   const indexable = count > 0 && !s.noIndex; // thin/empty collections stay out of the index
   const crumbs = [{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }, { name, url: path }];
 
@@ -994,6 +1030,7 @@ function buildCollectionSeo(collection, products = []) {
     slug: collection.slug, path, url, canonical: url, indexable,
     robots: indexable ? ROBOTS_INDEX : ROBOTS_NOINDEX,
     title, description, intro, h1: name, image, count,
+    ...(guide ? { guide } : {}),
     keywords: unique([name.toLowerCase(), `${name.toLowerCase()} ${BRAND.toLowerCase()}`, ...Array.from(s.keywords || []).map(clean)]).slice(0, 10),
     breadcrumbs: crumbs,
     og: { type: 'website', title: clean(s.ogTitle) || title, description: clean(s.ogDescription) || description, image, imageAlt: name },
@@ -1004,6 +1041,7 @@ function buildCollectionSeo(collection, products = []) {
         '@type': 'CollectionPage',
         '@id': `${url}#webpage`,
         url, name: title, description,
+        ...(guide && cover ? { image: cover } : {}),
         isPartOf: { '@id': `${SITE_URL}/#website` },
         mainEntity: {
           '@type': 'ItemList',

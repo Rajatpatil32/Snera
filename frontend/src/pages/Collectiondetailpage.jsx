@@ -8,7 +8,7 @@ import SneraLoader from '../components/SneraLoader';
 import packs from '../data/packs.json';
 import SEOHead from '../components/SEOHead';
 import { InvitationIdeas, WeddingMessageLink } from '../components/InvitationFeature';
-import { Card, collectionUrl, FrameShortcuts, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
+import { Card, collectionUrl, CollectionShortcuts, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
 
 export default function CollectionDetailPage() {
   const { slug } = useParams();
@@ -89,6 +89,8 @@ export default function CollectionDetailPage() {
   const outOfRange = page > pages;
   const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const hasFilters = Boolean(params.has('section') || q || model || kind || price || colour || sort !== 'featured');
+  const firstPage = page === 1 && !hasFilters;
+  const singleInvite = firstPage && slug === 'digital-video-invitations' && items.length === 1;
   const path = collectionUrl(c);
   const canonical = pageUrl(sm?.canonical || `https://snera.in${path}`, hasFilters || outOfRange ? 1 : page);
   const noindex = hasFilters || outOfRange || !items.length || sm?.indexable === false;
@@ -116,7 +118,10 @@ export default function CollectionDetailPage() {
         url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
       <div className="ap-head"><h1>{inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : sm?.intro || c.description}</p></div>
-      {slug === '3d-car-frames' && page === 1 && !hasFilters && <FrameShortcuts/>}
+      {firstPage && sm?.guide && <p style={{marginBottom:18, maxWidth:'72ch', lineHeight:1.6}}>
+        {sm.guide}{slug === 'just-mind-things' && <Link style={{textDecoration:'underline'}} to="/size-guide"> View size guide</Link>}
+      </p>}
+      {firstPage && <CollectionShortcuts slug={slug}/>}
       {slug === 'digital-video-invitations' && <nav aria-label="Invitation studio" style={{display:'flex', flexWrap:'wrap', gap:16, marginBottom:20, textDecoration:'underline'}}>
         <a href="/invitations/index.html">Open invitation studio</a>
         <a href="/invitations/invitation-templates.html">Compare video templates</a>
@@ -132,8 +137,8 @@ export default function CollectionDetailPage() {
         <Link className="ap-btn" aria-current={inKeys ? 'page' : undefined} to={path + '?section=keychains'}><GiftIcon name="keychain"/>Keychains ({keychains.length})</Link>
         <Link className="ap-btn" aria-current={inNfc ? 'page' : undefined} to={path + '?section=nfc'}><GiftIcon name="tap"/>NFC ({nfcItems.length})</Link>
       </nav>}
-      <div className="ap-layout">
-        <aside className="ap-filter">
+      <div className={singleInvite ? undefined : 'ap-layout'}>
+        {!singleInvite && <aside className="ap-filter">
           <label>Search / model<input value={q} onChange={e => updateFilter('q', e.target.value)}/></label>
           <label>Maximum price
             <select value={price} onChange={e => updateFilter('price', e.target.value)}>
@@ -150,17 +155,17 @@ export default function CollectionDetailPage() {
           <button className="ap-btn" onClick={() => setParams(inNfc ? {section:'nfc'} : inKeys ? {section:'keychains'} : {})}>
             Clear filters
           </button>
-        </aside>
+        </aside>}
         <div>
-          <div className="ap-sort">
-            <span>{filtered.length} products</span>
+          {!singleInvite && <div className="ap-sort">
+            <span>{filtered.length} {filtered.length === 1 ? 'product' : 'products'}</span>
             <select aria-label="Sort products" value={sort} onChange={e => updateFilter('sort', e.target.value === 'featured' ? '' : e.target.value)}>
               <option value="featured">Featured</option>
               <option value="az">Name A–Z</option>
               <option value="low">Price low to high</option>
               <option value="high">Price high to low</option>
             </select>
-          </div>
+          </div>}
           <div className="ap-grid">
             {visible.map(p => <Card key={p._id || p.slug} p={p}/>)}
           </div>

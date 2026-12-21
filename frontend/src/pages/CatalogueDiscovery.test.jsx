@@ -5,6 +5,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import ShopPage from './ShopPage';
 import HomePage from './HomePage';
 import CollectionDetailPage from './Collectiondetailpage';
+import { ShopByInterest } from '../components/ApprovedCatalogue';
 import API from '../utils/api';
 
 jest.mock('../utils/api', () => ({
@@ -42,6 +43,50 @@ function browse(path) {
 }
 
 const canonical = () => document.head.querySelector('link[rel="canonical"]')?.href;
+
+test('phone product and collection links survive hydration without restoring the archived navigation', async () => {
+  const phone = { name: 'Phone Cases & Accessories', slug: 'phone-cases-accessories' };
+  const group = { name: 'iPhone Cases', slug: 'browse-iphone-cases' };
+  const data = document.createElement('script');
+  data.id = 'snera-related';
+  data.type = 'application/json';
+  data.textContent = JSON.stringify([
+    { ...phone, related: [group.slug, '../private'] }, { ...group, related: [phone.slug] },
+    { name: 'Invalid', slug: '../private' },
+  ]);
+  document.head.appendChild(data);
+  try {
+    const links = render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <ShopByInterest/><ShopByInterest matches={[phone.slug]}/>
+    </MemoryRouter>);
+    expect(screen.queryByText('Shop by interest')).toBeNull();
+    expect(screen.getByText(phone.name)).toHaveAttribute('href', '/collection/' + phone.slug);
+    links.unmount();
+    API.get.mockImplementation(async url => ({ data: {
+      ...(url.endsWith(phone.slug) ? phone : group), products, seoMeta: { guide: 'Check your model.' },
+    } }));
+    browse('/collection/' + phone.slug);
+    expect(await screen.findByText('Check your model.')).toBeInTheDocument();
+    expect(screen.queryByText('Invalid')).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: group.name }));
+    expect(await screen.findByRole('link', { name: phone.name })).toHaveAttribute('href', '/collection/' + phone.slug);
+  } finally {
+    data.remove();
+  }
+});
+
+test('the invitation collection gives guidance, with filters available when needed', async () => {
+  API.get.mockResolvedValue({ data: { slug: 'digital-video-invitations', name: 'Video Invitations',
+    products: products.slice(0, 1), seoMeta: { guide: 'Check each venue.' } } });
+  const view = browse('/collection/digital-video-invitations');
+  expect(await screen.findByText('Check each venue.')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Maximum price')).toBeNull();
+  expect(screen.queryByLabelText('Sort products')).toBeNull();
+  view.unmount();
+  browse('/collection/digital-video-invitations?q=other');
+  fireEvent.click(await screen.findByText('Clear filters'));
+  expect(await screen.findByText('Check each venue.')).toBeInTheDocument();
+});
 const robots = () => document.head.querySelector('meta[name="robots"]')?.content || '';
 const schema = type => Array.from(document.head.querySelectorAll('script[type="application/ld+json"]'))
   .map(element => JSON.parse(element.textContent)).find(item => item['@type'] === type);

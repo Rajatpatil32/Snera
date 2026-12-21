@@ -103,6 +103,9 @@ test('first release refreshes old snapshots, preserves redirects and fails close
     const out = run();
     assert.equal(out.status, 0, out.stderr);
     assert.equal(read('_shell.html').match(/id="snera-topics"/g).length, 1);
+    assert.equal(read('_shell.html').match(/id="snera-related"/g).length, 1);
+    const related = JSON.parse(read('_shell.html').match(/id="snera-related" type="application\/json">([^<]*)</)[1]);
+    assert.deepEqual(related.find(c => c.slug === 'browse-iphone-cases').related, ['phone-cases-accessories']);
     assert.match(read('product/iphone-case-11.html'), /ProductGroup/);
     assert.match(read('llms.txt'), /collection\/browse-iphone-cases/);
     assert.match(read('sitemap.xml'), /collection\/browse-iphone-cases/);
