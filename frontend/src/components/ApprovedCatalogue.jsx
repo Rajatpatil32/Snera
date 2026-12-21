@@ -162,16 +162,29 @@ export function useCollections() {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
+// Remount the same image once after a transient failure. A changed photo
+// gets a new component so it cannot inherit another product's error.
+function CardPhoto({ photo, name }) {
+  const [phase, setPhase] = useState('initial');
+  useEffect(() => {
+    if (phase !== 'waiting') return;
+    const timer = setTimeout(() => setPhase('retry'), 1500);
+    return () => clearTimeout(timer);
+  }, [phase]);
+  if (phase === 'waiting') return <span>Loading image…</span>;
+  if (phase === 'failed') return <span>Image unavailable</span>;
+  return <img src={photo} alt={name} loading="lazy" decoding="async" width="250" height="250"
+    onError={() => setPhase(phase === 'initial' ? 'waiting' : 'failed')}/>;
+}
+
 export const Card = memo(function Card({ p }) {
   const url = p.prices ? p.path : `/product/${p.slug}`;
-  const [failed, setFailed] = useState(null);
   const photo = thumb(p);
   return (
     <Link className="ap-card" to={url} aria-label={`View & order ${p.name}`}>
       <span className="ap-photo">
-        {photo && failed !== photo
-          ? <img src={photo} alt={p.name} loading="lazy" decoding="async" width="250" height="250"
-              onError={() => setFailed(photo)}/>
+        {photo
+          ? <CardPhoto key={photo} photo={photo} name={p.name}/>
           : <span>Image unavailable</span>}
       </span>
       <div className="ap-in">

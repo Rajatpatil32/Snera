@@ -28,16 +28,30 @@ export default function CollectionDetailPage() {
     const { signal } = controller;
     setStatus('loading');
     setC(null);
-    API.get('/collections/slug/' + encodeURIComponent(slug), { params: { view: 'card' }, signal })
-      .then(({ data }) => {
+    let retryTimer;
+    async function load(canRetry) {
+      try {
+        const { data } = await API.get('/collections/slug/' + encodeURIComponent(slug), { params: { view: 'card' }, signal });
         if (signal.aborted) return;
         setC(data);
         setStatus('ready');
-      })
-      .catch(error => {
-        if (!signal.aborted) setStatus(error.response?.status === 404 ? 'missing' : 'error');
-      });
-    return () => controller.abort();
+      } catch (error) {
+        if (signal.aborted) return;
+        const statusCode = error.response?.status;
+        const temporary = !error.response || [502, 503, 504].includes(statusCode);
+        // Keep the page snapshot visible during a single network retry.
+        if (canRetry && temporary && !error.response?.headers?.['retry-after']) {
+          retryTimer = setTimeout(() => load(false), 1500);
+          return;
+        }
+        setStatus(statusCode === 404 ? 'missing' : 'error');
+      }
+    }
+    load(true);
+    return () => {
+      clearTimeout(retryTimer);
+      controller.abort();
+    };
   }, [slug]);
 
   // Normalize once per collection. Model matching can inspect every variant,

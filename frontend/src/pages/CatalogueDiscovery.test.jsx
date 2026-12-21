@@ -44,6 +44,27 @@ function browse(path) {
 
 const canonical = () => document.head.querySelector('link[rel="canonical"]')?.href;
 
+test('temporary collection failures and missing thumbnails retry once and stop', async () => {
+  API.get.mockRejectedValueOnce({ response: { status: 503 } }).mockResolvedValue({ data: collection });
+  browse('/collection/cases');
+  const photo = await screen.findByAltText('Case 0', {}, { timeout: 3200 });
+  expect(API.get).toHaveBeenCalledTimes(2);
+  fireEvent.error(photo);
+  expect(screen.getByText('Loading image…')).toBeInTheDocument();
+  const next = await screen.findByAltText('Case 0', {}, { timeout: 3200 });
+  expect(next).toHaveAttribute('src', '/case.webp');
+  fireEvent.error(next);
+  expect(screen.getByText('Image unavailable')).toBeInTheDocument();
+  expect(screen.queryByText('Loading image…')).toBeNull();
+}, 9000);
+
+test.each([404, 429, 503])('respects permanent errors and server retry instructions for %s', async status => {
+  API.get.mockRejectedValue({ response: { status, headers: status === 503 ? { 'retry-after': '120' } : {} } });
+  browse('/collection/cases');
+  expect(await screen.findByText(status === 404 ? /Collection not found/ : /Collection temporarily unavailable/)).toBeInTheDocument();
+  expect(API.get).toHaveBeenCalledTimes(1);
+});
+
 test('phone product and collection links survive hydration without restoring the archived navigation', async () => {
   const phone = { name: 'Phone Cases & Accessories', slug: 'phone-cases-accessories' };
   const group = { name: 'iPhone Cases', slug: 'browse-iphone-cases' };
