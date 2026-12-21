@@ -90,7 +90,7 @@ export default function HomePage() {
       {shelves.length > 0 && <Rail key={shelves[0].c.slug} {...shelves[0]}/>}
       <InvitationFeature/>
       {shelves.slice(1).map(s => <Rail key={s.c.slug} {...s}/>)}
-      <ShopByInterest/>
+      <ShopByInterest framesShown={shelves.some(s => s.c.slug === '3d-car-frames')}/>
       {featured.length > 0 && <Rail c={trending} products={featured}/>}
       {latest.length > 0 && <Rail c={arrivals} products={latest}/>}
       <section className="sn-personal">

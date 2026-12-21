@@ -9,7 +9,7 @@ const express = deps('express');
 const { ObjectId } = deps('mongoose').Types;
 const Product = deps('./models/Product');
 const Collection = deps('./models/Collection');
-const { buildSearchCollections } = deps('./services/searchCollections');
+const { buildSearchCollections, collectionProducts } = deps('./services/searchCollections');
 const { buildCollectionSeo } = deps('./services/seo');
 
 const phone = 'Phone Cases & Accessories';
@@ -77,6 +77,35 @@ async function fixture(t, existing, rows) {
   const get = slug => fetch(`http://127.0.0.1:${server.address().port}/collections/slug/${slug}`);
   return { get, collections, products };
 }
+
+test('BMW car links, cover and API exclude bikes while the motor department keeps them', async t => {
+  const category = '3D Car Frames';
+  const cars = ['m4-red', 'm4-blue', 'm8', 'm8-led'].map(slug =>
+    product(slug, { name: 'BMW ' + slug + ' Frame', category }));
+  const bikes = ['M1000RR 3D Bike', 'S1000RR 3D Bike', 'Motorcycle', 'Superbike'].map((name, i) =>
+    product('bike-' + i, { name: 'BMW ' + name + ' Frame', category }));
+  const rows = [...bikes, ...cars];
+  const department = { name: category, slug: '3d-car-frames', isActive: true };
+  const topic = 'browse-bmw-car-frames';
+  const [bmw] = buildSearchCollections(rows, [department]);
+  assert.equal(bmw.slug, topic);
+  assert.deepEqual(slugs(bmw.products), slugs(cars).sort());
+  assert.equal(bmw.seo.ogImage, bmw.products[0].images[0]);
+  assert.match(bmw.seo.metaTitle, /BMW M4 & M8/);
+  assert.match(bmw.description, /BMW M4 and M8/);
+  const [onlyM4] = buildSearchCollections(cars.map(p => ({ ...p, name: 'BMW M4 Frame' })));
+  assert.doesNotMatch(onlyM4.seo.metaTitle + onlyM4.description, /M8/i);
+  assert.deepEqual(slugs(collectionProducts(department, rows)), slugs(rows));
+  assert.deepEqual(buildSearchCollections([...bikes, ...cars.slice(0, 3)]), []);
+  const { get } = await fixture(t, [department], rows);
+  for (const suffix of ['', '?view=card']) {
+    const response = await get(topic + suffix);
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.deepEqual(slugs(result.products), slugs(bmw.products));
+    assert.equal(result.seo.ogImage, bmw.seo.ogImage);
+  }
+});
 
 test('unknown URLs and archived slugs never query the product catalogue, active manual pages win', async t => {
   const owner = { slug: target, name: 'Handpicked', isActive: false, products: [] };

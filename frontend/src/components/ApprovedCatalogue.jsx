@@ -61,8 +61,21 @@ export function readTopics() {
   return topics;
 }
 
-export function ShopByInterest({ matches } = {}) {
-  const links = matches ? readTopics().filter(topic => matches.includes(topic.slug)) : readTopics();
+const isFrameTopic = topic => /^browse-[a-z0-9-]+-car-frames$/.test(topic.slug);
+
+export function FrameShortcuts() {
+  const frames = readTopics().filter(isFrameTopic);
+  if (!frames.length) return null;
+  return (
+    <nav className="sn-gift-shortcuts" aria-label="Browse car frames">
+      {frames.map(topic => <Link key={topic.slug} to={collectionUrl(topic)}>{topic.name}</Link>)}
+    </nav>
+  );
+}
+
+export function ShopByInterest({ matches, framesShown = false } = {}) {
+  const links = readTopics().filter(topic => (!matches || matches.includes(topic.slug)) &&
+    (!framesShown || !isFrameTopic(topic)));
   if (!links.length) return null;
   return (
     <nav aria-labelledby="interest-heading" style={{ margin: '2rem 0' }}>
@@ -195,6 +208,7 @@ export const Rail = memo(function Rail({ c, products }) {
         <Link to="/build-your-bag-charm-pack"><GiftIcon name="bag"/>Bag charms</Link>
         <Link to="/stl-files"><GiftIcon name="model"/>Request an STL file</Link>
       </nav>}
+      {c.slug === '3d-car-frames' && <FrameShortcuts/>}
       <div className="ap-track" ref={ref} tabIndex={0} role="group" aria-label={`${c.name} products`}>
         {products.map(p => <Card key={p._id || p.slug} p={p}/>)}
         <Link className="ap-more" to={url} aria-label={`View more ${c.name} products`}>View more →</Link>

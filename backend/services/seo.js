@@ -282,8 +282,41 @@ function genderLabel(gender) {
 }
 
 // ─── Product SEO text (auto-generated unless overridden in admin) ────────────
+// These four imports use the destination design in the name. The buyer must
+// select their existing phone, which can differ between the ring and bumper.
+const sideBumper = {
+  part: 'Converter Kit with Side Bumper',
+  detail: 'The kit pairs a snap-on side bumper with a frame around the rear cameras.',
+  imported: 'Transform Your iPhone into the iPhone 17 Pro Look Instantly',
+};
+const converterKits = new Map([
+  ['iphone-13-16-pro-series-to-iphone-17-pro-converter-with-side-bumper-camera-frame-upgrade-kit', {
+    design: 'iPhone 17 Pro', ...sideBumper,
+  }],
+  ['iphone-13-17-pro-series-to-iphone-18-pro-converter-with-side-bumper-camera-frame-upgrade-kit', {
+    design: 'iPhone 18 Pro', ...sideBumper,
+  }],
+  ['iphone-13-16-pro-series-to-iphone-17-pro-converter-camera-ring-upgrade-adapter', {
+    design: 'iPhone 17 Pro', part: 'Camera Ring Converter Kit',
+    detail: 'The aluminium rings use an adhesive backing to fit around the camera lenses.',
+    imported: 'Upgrade your older iPhone to the latest iPhone 17 Pro look with our Premium Converter Adapter Kit',
+  }],
+  ['iphone-13-17-pro-series-to-iphone-18-pro-converter-case-camera-ring-upgrade-adapter', {
+    design: 'iPhone 18 Pro', part: 'Converter Case with Camera Ring',
+    detail: 'The camera ring is part of the case design and frames the rear lenses.',
+    imported: '✨ CONVERTER CASE FOR IPHONE',
+  }],
+]);
+
+function converterKit(product) {
+  const kit = converterKits.get(product.slug);
+  if (kit && product.category === 'Phone Cases & Accessories' && clean(product.name).includes('to ' + kit.design + ' Converter')) return kit;
+}
+
 // Search terms must describe actual catalogue attributes, never inferred compatibility.
 function productSearchName(product, name = clean(product.name)) {
+  const kit = converterKit(product);
+  if (kit) return `${kit.design} Style ${kit.part}`;
   const category = clean(product.category);
   let subject = name.replace(/^SNERA\s+/i, '').replace(/\s*\|\s*(?:SNERA|CaseSafe(?:\.in)?)$/i, '').trim() || name;
   if (/phone cases/i.test(category) && !/\b(case|cover|holder|strap|charm|protector|accessor\w*)\b/i.test(subject)) return subject;
@@ -329,6 +362,11 @@ function catalogueText(product) {
   if (![seo.metaDescription, seo.ogDescription].some(value => clean(value) === description)) return { fields: seo, original };
   for (const key of ['metaTitle', 'ogTitle']) if (clean(fields[key]) === title) delete fields[key];
   for (const key of ['metaDescription', 'ogDescription']) if (clean(fields[key]) === description) delete fields[key];
+  if (converterKit(product) && /^iPhone 13–1[67] Pro Series to 2$/.test(focus)) {
+    fields.focusKeyword = productSearchName(product, name).toLowerCase();
+    const obsolete = [focus.toLowerCase(), focus.toLowerCase() + ' india'];
+    fields.keywords = Array.from(fields.keywords || []).filter(k => !obsolete.includes(clean(k).toLowerCase()));
+  }
   const tail = '\n\n' + name + '. ' + details;
   return { fields, original: original.endsWith(tail) ? original.slice(0, -tail.length) : original };
 }
@@ -444,8 +482,16 @@ function buildDescription(product, name, colours, sizes, options, fields) {
     if (fact && text.length + fact.length < 160) text += ' ' + fact;
   };
   if (options.priced.length && !options.stock.length) add('Currently out of stock.');
-  if (material) add(`${material}.`);
   const models = devicePrices(product, options);
+  if (converterKit(product)) {
+    if (models.length) {
+      const prefix = models.length > 2 ? `${models.length} models available, including ` : 'Available for ';
+      add(prefix + models.slice(0, 2).map(m => m.model).join(' and ') + '.');
+      add('Check your exact model.');
+    }
+    return text;
+  }
+  if (material) add(`${material}.`);
   if (models.length) {
     const finishes = unique(options.stock.map(v => optionColour(product, v.size)).filter(Boolean));
     if (finishes.length && models.length <= 2 && models.every(m => subject.toLowerCase().includes(m.model.toLowerCase()))) {
@@ -525,6 +571,16 @@ function buildFaq(product, name, customisable, noReturns, options) {
   }
   const models = devicePrices(product, options);
   if (models.length) {
+    if (converterKit(product)) {
+      const series = models.map(m => m.model).filter(model => /^iPhone 13\b/i.test(model));
+      if (series.length && !series.some(model => /^iPhone 13$/i.test(model))) {
+        faq.push({
+          q: 'Can I order this converter for a standard iPhone 13?',
+          a: 'There is currently no option for the standard iPhone 13. The only iPhone 13 series ' +
+            (series.length === 1 ? 'option in stock is ' : 'options in stock are ') + series.join(' and ') + '.',
+        });
+      }
+    }
     const examples = models.slice(0, 12).map(({model, min, max}) =>
       model + ' (' + inr(min) + (max > min ? '–' + inr(max) : '') + ')');
     faq.push({
@@ -561,8 +617,7 @@ function faqJsonLd(faq) {
   };
 }
 
-function buildKeywords(product, name, category, colours) {
-  const seo = product.seo || {};
+function buildKeywords(product, name, category, colours, seo) {
   const focus = clean(seo.focusKeyword) || name.toLowerCase();
   const g = genderLabel(product.gender);
   const list = [
@@ -829,13 +884,28 @@ function buildProductSeo(product, ctx = {}) {
       .split('\n\n').filter(Boolean);
     const models = devicePrices(product, options).map(m => m.model);
     const colours = unique(options.stock.map(v => optionColour(product, v.size)).filter(Boolean));
+    const kit = converterKit(product);
     const summary = [productSearchName(product, name) + (options.range && options.stock.length ? ' · ' + options.range : '') + '.'];
-    if (models.length) summary.push('Phone models: ' + shortList(models) + '.');
-    if (colours.length) summary.push('Colours: ' + shortList(colours) + '.');
-    if (/\bconverter\b/i.test(name)) summary.push('Choose the model you own. A converter changes the appearance of your phone, not its hardware.');
-    else if (/\b(charger|cable)\b/i.test(name) && /charger (?:case|cover)/i.test(name)) summary.push('Check the shape and wattage of your charger before choosing a cover.');
-    else if (models.length && /\b(case|cover)\b/i.test(name)) summary.push('Match your exact phone model and camera layout before ordering.');
-    longDescription = [summary.join(' '), ...notes].join('\n\n');
+    if (kit) {
+      // One imported paragraph mixes design generations and lists stale
+      // options. Keep any additional seller paragraphs and future rewrites.
+      if (notes[0]?.normalize('NFKC').startsWith(kit.imported)) notes.shift();
+      summary.push(kit.detail, 'This changes the appearance only. Your camera hardware stays the same.');
+      longDescription = [
+        summary.join(' '),
+        models.length && 'Choose the exact model shown in Settings → General → About. Available models include ' + models.join(', ') + '.',
+        colours.length && 'Available colours include ' + colours.join(', ') + '.',
+        !options.stock.length && 'Currently out of stock.',
+        ...notes,
+      ].filter(Boolean).join('\n\n');
+    } else {
+      if (models.length) summary.push('Phone models: ' + shortList(models) + '.');
+      if (colours.length) summary.push('Colours: ' + shortList(colours) + '.');
+      if (/\bconverter\b/i.test(name)) summary.push('Choose the model you own. A converter changes the appearance of your phone, not its hardware.');
+      else if (/\b(charger|cable)\b/i.test(name) && /charger (?:case|cover)/i.test(name)) summary.push('Check the shape and wattage of your charger before choosing a cover.');
+      else if (models.length && /\b(case|cover)\b/i.test(name)) summary.push('Match your exact phone model and camera layout before ordering.');
+      longDescription = [summary.join(' '), ...notes].join('\n\n');
+    }
   }
 
   const crumbs = [{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }];
@@ -857,7 +927,7 @@ function buildProductSeo(product, ctx = {}) {
     longDescription,
     h1: name,
     focusKeyword: clean(seoFields.focusKeyword) || productSearchName(product, name).toLowerCase(),
-    keywords: buildKeywords(product, name, category, colours),
+    keywords: buildKeywords(product, name, category, colours, seoFields),
     images,
     image: images[0] ? images[0].url : null,
     imageAlt: images[0] ? images[0].alt : name,

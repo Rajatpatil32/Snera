@@ -8,7 +8,7 @@ import SneraLoader from '../components/SneraLoader';
 import packs from '../data/packs.json';
 import SEOHead from '../components/SEOHead';
 import { InvitationIdeas, WeddingMessageLink } from '../components/InvitationFeature';
-import { Card, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
+import { Card, collectionUrl, FrameShortcuts, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
 
 export default function CollectionDetailPage() {
   const { slug } = useParams();
@@ -116,6 +116,7 @@ export default function CollectionDetailPage() {
         url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
       <div className="ap-head"><h1>{inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : sm?.intro || c.description}</p></div>
+      {slug === '3d-car-frames' && page === 1 && !hasFilters && <FrameShortcuts/>}
       {slug === 'digital-video-invitations' && <nav aria-label="Invitation studio" style={{display:'flex', flexWrap:'wrap', gap:16, marginBottom:20, textDecoration:'underline'}}>
         <a href="/invitations/index.html">Open invitation studio</a>
         <a href="/invitations/invitation-templates.html">Compare video templates</a>

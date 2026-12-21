@@ -7,6 +7,8 @@ const { listingCard } = require('./catalogueCards');
 const MIN_PRODUCTS = 4;
 const PHONE = 'Phone Cases & Accessories';
 const CAR = '3D Car Frames';
+// The parent department carries bike frames too. Brand pages promise cars.
+const BIKE_FRAME = /\b(?:(?:super|motor)[ -]?)?bikes?\b|\bmotor[ -]?cycles?\b/i;
 const ANIME = /\b(anime|naruto|one piece|gojo|jujutsu|demon slayer|dragon ball|akatsuki)\b/i;
 const ACCESSORY = /\b(airpods?|earbuds?|charger|cable|adapter|ipad|tablet|watch|converter|screen protector)\b/i;
 
@@ -61,7 +63,7 @@ const definitions = [
     const pattern = new RegExp('\\b' + model + '\\b', 'i');
     return topic(model.toLowerCase() + '-car-frames', model + ' 3D Car Frames',
       `Compare the ${model} model, paint colour and background in each frame. Check the listed dimensions against the space where you plan to display it.`,
-      p => p.category === CAR && pattern.test(p.name));
+      p => p.category === CAR && pattern.test(p.name) && !BIKE_FRAME.test(p.name));
   }),
   topic('personalised-photo-gifts', 'Personalised Photo Gifts',
     'Choose a photo gift by the shape of its print area. Check the crop and file requirements for the item before sending your picture.',
@@ -138,7 +140,7 @@ function buildSearchCollections(products, existing = []) {
   const names = new Set(live.map(c => String(c.name).trim().toLowerCase()));
   const groups = live.map(c => new Set(manualProducts(c, pool).map(p => p.slug)));
   const topics = [];
-  for (const { slug, name, description, matches, minimum = MIN_PRODUCTS } of definitions) {
+  for (const { slug, name, description: defaultDescription, matches, minimum = MIN_PRODUCTS } of definitions) {
     if (occupied.has(slug) || names.has(name.toLowerCase())) continue;
     const rows = pool.filter(matches);
     if (rows.length < minimum) continue;
@@ -150,9 +152,15 @@ function buildSearchCollections(products, existing = []) {
       const at = p.updatedAt && new Date(p.updatedAt);
       if (at && Number.isFinite(at.getTime()) && (!updatedAt || at > updatedAt)) updatedAt = at;
     }
+    const showMSeries = slug === 'browse-bmw-car-frames' &&
+      [/\bBMW M4\b/i, /\bBMW M8\b/i].every(model => rows.some(p => model.test(p.name)));
+    const description = showMSeries
+      ? 'Compare BMW M4 and M8 3D car frames for your wall or as a gift. Choose a car colour and background, then check the frame size before ordering.'
+      : defaultDescription;
+    const metaTitle = showMSeries ? 'BMW M4 & M8 3D Car Frames Online in India | SNERA' : `${name} Online in India | SNERA`;
     topics.push({
       slug, name, description, updatedAt, isActive: true, searchLanding: true, products: rows,
-      seo: { metaTitle: `${name} Online in India | SNERA`, metaDescription: description, ogImage: topicImage(rows) },
+      seo: { metaTitle, metaDescription: description, ogImage: topicImage(rows) },
     });
   }
   return topics;

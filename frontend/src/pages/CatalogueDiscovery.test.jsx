@@ -29,7 +29,7 @@ function LocationProbe() {
 }
 
 function browse(path) {
-  render(<HelmetProvider>
+  return render(<HelmetProvider>
     <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <LocationProbe/>
       <Routes>
@@ -124,25 +124,44 @@ test('embedded interests provide direct links on home and shop without duplicate
   script.textContent = JSON.stringify([
     { name: 'iPhone cases', slug: 'iphone-cases' },
     { name: 'Duplicate', slug: 'iphone-cases' },
+    { name: 'BMW 3D Car Frames', slug: 'browse-bmw-car-frames' },
+    { name: 'Other BMW link', slug: 'browse-bmw-car-frames' },
     { name: 'Invalid', slug: '../private' }, null, { name: ' ', slug: 'empty' },
   ]);
   document.head.appendChild(script);
+  const frames = { name: '3D Car Frames', slug: '3d-car-frames' };
   API.get.mockImplementation(async url => {
-    if (url === '/homepage') return { data: { shelves: [] } };
+    if (url === '/homepage') return { data: { shelves: [{ c: frames, products: products.slice(0, 1) }] } };
+    if (url === '/collections/slug/3d-car-frames') return { data: { ...frames, products } };
     if (url === '/collections') return { data: { collections: [] } };
     return { data: { products: [], total: 0, pages: 0 } };
   });
   try {
-    browse('/');
+    const store = browse('/');
+    const shortcut = await screen.findByRole('navigation', { name: 'Browse car frames' });
+    expect(shortcut.querySelector('a')).toHaveAttribute('href', '/collection/browse-bmw-car-frames');
+    expect(screen.getAllByText('BMW 3D Car Frames')).toHaveLength(1);
     const nav = screen.getByRole('navigation', { name: 'Shop by interest' });
     expect(nav.querySelectorAll('a')).toHaveLength(1);
     expect(screen.getByText('iPhone cases')).toHaveAttribute('href', '/collection/iphone-cases');
     fireEvent.click(screen.getByText('Shop all products'));
     expect(await screen.findByText('All products')).toBeInTheDocument();
+    expect(screen.getByText('BMW 3D Car Frames')).toHaveAttribute('href', '/collection/browse-bmw-car-frames');
     expect(screen.getByText('iPhone cases')).toHaveAttribute('href', '/collection/iphone-cases');
     expect(API.get.mock.calls.map(([url]) => url)).toEqual([
       '/homepage', '/products', '/products', '/collections', '/products',
     ]);
+    store.unmount();
+    browse('/collection/3d-car-frames');
+    const guide = await screen.findByRole('navigation', { name: 'Browse car frames' });
+    expect(guide.querySelectorAll('a')).toHaveLength(1);
+    expect(guide.querySelector('a')).toHaveAttribute('href', '/collection/browse-bmw-car-frames');
+    fireEvent.click(screen.getByRole('link', { name: 'Next' }));
+    expect(screen.queryByRole('navigation', { name: 'Browse car frames' })).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Previous' }));
+    expect(screen.getByRole('navigation', { name: 'Browse car frames' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Maximum price'), { target: { value: '500' } });
+    expect(screen.queryByRole('navigation', { name: 'Browse car frames' })).toBeNull();
   } finally {
     script.remove();
   }
