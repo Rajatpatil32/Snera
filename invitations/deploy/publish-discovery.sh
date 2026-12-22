@@ -20,7 +20,7 @@ cleanup(){
 }
 trap cleanup EXIT
 curl -fsSL --retry 3 "$base/$1/invitations/$file" -o "$work/new.js"
-echo "cbba69c52651879804075a6a2c94a8d10c4728c34f9231a10e3507bb70fec247  $work/new.js" | sha256sum -c -
+echo "8395852425743ccc3962b1b20ce5ea2deaa92c51cd134405fd00c1ccaf905f4e  $work/new.js" | sha256sum -c -
 "$node" --check "$work/new.js"
 health(){
  curl -fsS --max-time 5 --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:5201/api/health |
