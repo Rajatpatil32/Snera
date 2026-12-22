@@ -392,6 +392,74 @@ function colourNames(colours) {
   return unique(colours.map(c => displayColour(c.name)).filter(Boolean));
 }
 
+// SEO audit 2026-12-22: targeted, descriptive titles. Preserve subsequent editor changes.
+const reviewedTitles = new Map(Object.entries({
+  "my-bodyguard-since-2001-raksha-bandhan-oversized-t-shirt": [
+    "My Bodyguard Since 2001 Raksha Bandhan Oversized T-Shirt | SNERA",
+    "My Bodyguard Since 2001 Rakhi Oversized Tee | SNERA"
+  ],
+  "my-bodyguard-since-2001-cartoon-raksha-bandhan-oversized-t-shirt": [
+    "My Bodyguard Since 2001 Cartoon Raksha Bandhan Oversized T-Shirt",
+    "My Bodyguard Since 2001 Cartoon Rakhi Tee | SNERA"
+  ],
+  "personalized-name-purple-girl-phone-case-custom-floral-cover": [
+    "Personalized Name Purple Girl Phone Case – Custom Floral Cover",
+    "Personalised Purple Floral Girl Phone Case | SNERA"
+  ],
+  "still-stuck-with-you-raksha-bandhan-oversized-t-shirt": [
+    "Still Stuck With You Raksha Bandhan Oversized T-Shirt | SNERA",
+    "Still Stuck With You Rakhi Oversized T-Shirt | SNERA"
+  ],
+  "snera-balance-0-tee-1": [
+    "Balance 0 Tee | SNERA",
+    "Balance 0 Graphic T-Shirt | SNERA"
+  ],
+  "barbie-cartoon-charger-cover-20w-18w-iphone-adapter-case-with-cable-protector": [
+    "Barbie Cartoon Charger Cover",
+    "Barbie Cartoon iPhone Charger Cover & Cable Protector"
+  ],
+  "black-crystal-glitter-case-for-iphone-17-rhinestone-phone-cover": [
+    "Black Crystal Glitter Case for iPhone 17 – Rhinestone Phone Cover",
+    "Black Crystal Glitter Case for iPhone 17 | SNERA"
+  ],
+  "santa-barbara-polo-club-leather-case-for-iphone-series": [
+    "Santa Barbara Polo Club Leather Case for iPhone Series | SNERA",
+    "Santa Barbara Polo Club iPhone Leather Case | SNERA"
+  ],
+  "snera-aaj-se-baat-band-tee-1": [
+    "Aaj Se Baat Band Tee | SNERA",
+    "Aaj Se Baat Band Graphic T-Shirt | SNERA"
+  ],
+  "groot-bust-keychain": [
+    "Groot Bust Keychain | SNERA",
+    "Groot Bust Keychain for Bags & Keys | SNERA"
+  ],
+  "bmw-roundel-keychain": [
+    "BMW Roundel Keychain | SNERA",
+    "BMW Roundel Keychain for Car Keys | SNERA"
+  ],
+  "only-you-aesthetic-oversized-t-shirt-or-romantic-eyes-graphic-tee-or-snera": [
+    "Only You Aesthetic Oversized T-Shirt | Romantic Eyes Graphic Tee",
+    "Only You Romantic Eyes Oversized T-Shirt | SNERA"
+  ],
+  "snera-ruka-nahi-hoon-tee-1": [
+    "Ruka Nahi Hoon Tee | SNERA",
+    "Ruka Nahi Hoon Graphic T-Shirt | SNERA"
+  ],
+  "snera-toxic-nahi-hoon-tee-1": [
+    "Toxic Nahi Hoon Tee | SNERA",
+    "Toxic Nahi Hoon Graphic T-Shirt | SNERA"
+  ],
+  "snera-sabko-jawab-dunga-tee-1": [
+    "Sabko Jawab Dunga Tee | SNERA",
+    "Sabko Jawab Dunga Graphic T-Shirt | SNERA"
+  ]
+}));
+function reviewedTitle(slug, title) {
+  const review = reviewedTitles.get(slug);
+  return review && review[0] === title ? review[1] : title;
+}
+
 function buildTitle(product, name, fields) {
   const override = clean(fields.metaTitle);
   if (override) return override;
@@ -764,7 +832,7 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
       '@type': 'Product',
       sku: v.sku,
       ...attributes(v),
-      ...(deviceOption(product, label) ? { isAccessoryOrSparePartFor: { '@type':'Product', name:deviceOption(product, label) } } : {}),
+      ...(deviceOption(product, label) ? { isAccessoryOrSparePartFor: { '@type':'ProductModel', name:deviceOption(product, label) } } : {}),
       ...(label && !apparel ? { additionalProperty: { '@type': 'PropertyValue', name: 'Option', value: label } } : {}),
       ...(grouped ? {
         name: [name, displayColour(v.colour), label].filter(Boolean).join(' – '),
@@ -856,7 +924,7 @@ function buildProductSeo(product, ctx = {}) {
   const canonical = resolveCanonical(product, ctx);
   const indexable = !!(name && product.slug && options.priced.length) && !seoFields.noIndex && product.isActive !== false && Number.isFinite(Number(product.price)) && Number(product.price) > 0;
 
-  const title = buildTitle(product, name, seoFields);
+  const title = reviewedTitle(product.slug, buildTitle(product, name, seoFields));
   const noReturns = !!options.current?.comparePrice || customisable ||
     /\b(personali[sz]ed|customi[sz]ed|final sale|innerwear|intimate apparel)\b/i.test(`${name} ${category}`);
   const facts = buildFacts(product, category, colours, sizes, customisable, noReturns, options);
