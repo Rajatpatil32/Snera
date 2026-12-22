@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 33;
+const SNAPSHOT_VERSION = 34;
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
 const packs = require('../data/packs.json');
@@ -427,7 +427,7 @@ function buildManifest(products, collections, blogs = []) {
           `<meta property="product:price:amount" content="${esc(s.price)}" />`,
           `<meta property="product:price:currency" content="${seo.CURRENCY}" />`,
         ],
-        jsonLd: [s.jsonLd.product, s.jsonLd.breadcrumb, {
+        jsonLd: [s.jsonLd.product, s.jsonLd.breadcrumb, ...(s.editorialRevision && s.jsonLd.faq && /^(Anime|Just Mind Things)$/.test(p.category) ? [s.jsonLd.faq] : []), {
           '@context': 'https://schema.org', '@type': 'WebPage', '@id': s.url + '#webpage',
           url: s.url, name: s.title, description: s.description, inLanguage: 'en-IN',
           isPartOf: { '@id': seo.SITE_URL + '/#website' }, publisher: { '@id': seo.ORG_ID },
