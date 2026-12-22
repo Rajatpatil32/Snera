@@ -20,7 +20,7 @@ cleanup(){
 }
 trap cleanup EXIT
 curl -fsSL --retry 3 "$base/$1/invitations/$file" -o "$work/new.js"
-echo "03256cd1cfb2142784a91aafb5bda99135423eb243b7ba4fba884060d5fe95ba  $work/new.js" | sha256sum -c -
+echo "4f0919a5c234483ee4a033bb6fbd1d559f058a0152ce789750e1a9a74e8c3ba0  $work/new.js" | sha256sum -c -
 "$node" --check "$work/new.js"
 health(){
  curl -fsS --max-time 5 --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:5201/api/health |
@@ -42,5 +42,11 @@ grep -Fq 'rel="canonical" href="https://snera.in/invitations/create-emerald-eleg
 curl -fsS --max-time 20 "https://snera.in/invitations/create-house.html?check=$(date +%s%N)" -o "$work/result"
 grep -Fq 'Planning your invitation' "$work/result"
 grep -Fq 'For a housewarming, use the new address' "$work/result"
+for route in whatsapp-invitation-message wedding-invitation-wording hindi-invitation-maker birthday-invitation-wording; do
+  curl -fsS --max-time 20 "https://snera.in/invitations/$route.html?check=$(date +%s%N)" -o "$work/result"
+  grep -Fq '"datePublished":"2026-12-17"' "$work/result"
+done
+curl -fsS --max-time 20 "https://snera.in/invitations/create-teej.html?check=$(date +%s%N)" -o "$work/result"
+grep -Fq 'For Teej, tell guests' "$work/result"
 changed=0
 echo "Invitation SEO live. Checkout enabled=$after"
