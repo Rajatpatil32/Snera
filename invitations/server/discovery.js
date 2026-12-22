@@ -171,11 +171,11 @@ function guide(key, rows) {
       : '';
   return html({key, title:reviewedTitle(key,g.title+' | SNERA'), lang:g.lang, desc:g.intro, photo,
     crumbs:[[g.label,base+key+'.html']],
-    entity:{'@type':'Article', headline:g.heading, description:g.intro, inLanguage:g.lang,
+    entity:{'@type':'Article', datePublished:'2026-12-17', headline:g.heading, description:g.intro, inLanguage:g.lang,
       image:base+photo, author:{'@type':'Organization',name:'SNERA',url:'https://snera.in/'},
       mainEntityOfPage:base+key+'.html'},
     body:`<div class="studio-inner"><div class="way" lang="en-IN">${studio} / ${catalogueLink}</div>
-    <article class="invite-guide"><h1>${escape(g.heading)}</h1><p>${escape(g.intro)}</p>${next}
+    <article class="invite-guide"><h1>${escape(g.heading)}</h1><p><time datetime="2026-12-17">${hi?"प्रकाशित 17 दिसंबर 2026":"Published 17 December 2026"}</time></p><p>${escape(g.intro)}</p>${next}
     ${g.sections.map(s=>`<section><h2>${escape(s.title)}</h2><p>${escape(s.body)}</p>
        ${s.example?`<div class="wording"><blockquote>${escape(s.example)}</blockquote><button type="button" class="copy-example" hidden>${hi?'संदेश कॉपी करें':'Copy message'}</button></div>`:''}</section>`).join('')}</article>
     ${grid(designs,'Try a design')}${guideLinks(key)}</div>`
@@ -183,6 +183,15 @@ function guide(key, rows) {
 }
 
 const invitationPlanningNotes = Object.freeze({
+  "birthday-dream": "For a surprise birthday, include the time guests should arrive before the guest of honour. Ask a friend to check that the age and name match the cake or decorations. Keep surprise details in a private message if the video may be forwarded.",
+  "mundan": "For a Mundan ceremony, confirm the wording with the family and decide whether the video invites guests to the ritual, a meal or both. If the ceremony is at a temple and lunch is elsewhere, put both addresses and travel time in the accompanying message.",
+  "retirement": "For a retirement gathering, check the spelling of the guest of honour’s name and the job title they prefer. If you include years of service, confirm the dates with a colleague first. Mention how guests can contribute a short memory or photograph and give a separate deadline for those messages.",
+  "annaprashan": "For a first rice ceremony, confirm whether your family wants the greeting to say Annaprashan or a regional name for the occasion. Distinguish the first feeding from the guest meal and tell relatives when to arrive if they are taking part.",
+  "seemantham": "Check how the family spells Seemantham in the chosen language. If the host is arranging a blessing followed by lunch, show the gathering time clearly. Ask the expectant parent which photograph and family details they are comfortable sharing with guests.",
+  "simant": "For Simant Sanskar, choose the family’s preferred name for the celebration and ask a fluent reader to check names in the preview. Include the start of the blessing and tell guests separately about any planned meal or seating arrangements.",
+  "godh": "For a Godh Bharai gathering, agree on how the family wants to introduce the expectant parent. Use the actual invitation time and indicate whether guests should stay for refreshments. Keep any surprise activity in a separate note to the people organising it.",
+  "announcement": "Decide whether you are sharing news or inviting people to an event. For a family announcement, confirm the names and date with the parents. If a visit is planned, send visiting times privately so a forwarded video does not disclose the home address.",
+  "teej": "For Teej, tell guests whether the invitation is for a family observance or a larger gathering. If the programme includes songs, mehndi or a meal, include the confirmed times in the caption. Share any colour theme as an optional suggestion.",
   "moon-and-stars": "For a moon-and-stars theme, keep the child's name or birthday message short enough to read against the celestial artwork. Choose a clear portrait if the editor allows photos; a dark or busy background may hide facial details. Send the final video with a plain-text venue and RSVP message.",
   "ear-piercing": "For an ear-piercing celebration, indicate whether guests are invited to the ceremony, a meal afterward or both. Confirm the child's name spelling with the family. If the ceremony and gathering are in different places, include the second address in the accompanying message rather than crowding the video.",
   "cradle": "For a cradle celebration, agree on how the child's name or family name should appear. Some families also combine a naming ceremony; if that applies, clarify which events guests are invited to attend. Send any parking or venue directions separately for guests who are unfamiliar with the location.",
