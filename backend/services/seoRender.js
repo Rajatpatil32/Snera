@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 26;
+const SNAPSHOT_VERSION = 27;
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
 const packs = require('../data/packs.json');
@@ -202,7 +202,7 @@ function buildLandingPage(page, allPages) {
     `<h2>Frequently asked questions</h2>${faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}` +
     `<h2>Related</h2><ul>${related.map((r) => `<li><a href="/custom/${esc(r.slug)}">${esc(r.h1)}</a></li>`).join('')}<li><a href="/custom">All custom printing</a></li><li><a href="/shop">Shop</a></li></ul></main>`,
   );
-  return { path: p, indexable: true, head, body };
+  return { path: p, indexable: true, lastmod: page.editorialRevision, head, body };
 }
 
 function buildHubPage(allPages, groups) {
@@ -394,7 +394,7 @@ function buildManifest(products, collections, blogs = []) {
     pages.push({
       path: s.path,
       indexable: s.indexable && s.canonical === s.url,
-      lastmod: p.updatedAt, images: s.images.slice(0,10).map(i=>i.url),
+      lastmod: s.editorialRevision && (!p.updatedAt || Date.parse(s.editorialRevision) > Date.parse(p.updatedAt)) ? s.editorialRevision : p.updatedAt, images: s.images.slice(0,10).map(i=>i.url),
       head: renderHead({
         title: s.title, description: s.description, canonical: s.canonical, robots: s.robots, keywords: s.keywords,
         og: s.og,
@@ -445,7 +445,7 @@ function buildManifest(products, collections, blogs = []) {
     const lastmod = [c, ...prods].reduce((latest, item) => {
       const time = Date.parse(item.updatedAt);
       return Number.isFinite(time) ? Math.max(time, latest) : latest;
-    }, cs.guide ? collectionGuideRevision : 0);
+    }, cs.slug === 'digital-video-invitations' ? Date.parse('2026-12-22T00:00:00Z') : cs.guide ? collectionGuideRevision : 0);
     pages.push({
       path: cs.path,
       indexable: cs.indexable,

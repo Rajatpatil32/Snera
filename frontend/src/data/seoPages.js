@@ -59,6 +59,14 @@ export const SEO_PAGES = [
    [
     "What fabric do you use?",
     "All SNERA t-shirts use 220 GSM super-combed, pre-shrunk, bio-washed cotton."
+   ],
+   [
+    "How do I go from an idea to print-ready artwork?",
+    "Start with the purpose, colour and garment type. Choose a print location and a readable design size. Provide original artwork or a precise description, then compare the proof against your reference. Check each size independently and confirm the selected method and cost before approval."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -72,7 +80,8 @@ export const SEO_PAGES = [
    "design your own t-shirt",
    "personalised t-shirt printing",
    "customised t shirts online"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "product",
@@ -131,6 +140,14 @@ export const SEO_PAGES = [
    [
     "Do you do bulk hoodie orders?",
     "Yes. Message us with the quantity and sizes for a quote."
+   ],
+   [
+    "How can I place artwork on a hoodie?",
+    "Consider whether the hood will cover a high back print when down, and leave room around pockets, seams and drawstrings. If the design uses fine lettering, confirm the size on the garment preview. Choose the fit based on whether a T-shirt or other layer will be worn underneath."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -144,7 +161,8 @@ export const SEO_PAGES = [
    "personalised hoodie online",
    "printed hoodie with logo",
    "team hoodie printing"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "product",
@@ -167,6 +185,14 @@ export const SEO_PAGES = [
    [
     "Can I get different sizes in one order?",
     "Yes. Share the sizes for each person when you order."
+   ],
+   [
+    "Where should a logo go on a polo shirt?",
+    "A small chest logo can suit a professional setting; a large back print may be better for event identification. Avoid placing artwork across the button placket or under the collar. Consider how the garment will be worn under jackets and whether the design remains visible while sitting or standing."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -180,7 +206,8 @@ export const SEO_PAGES = [
    "company polo t-shirt printing",
    "embroidered polo shirt india",
    "corporate polo t-shirts"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "product",
@@ -203,6 +230,14 @@ export const SEO_PAGES = [
    [
     "Is there a minimum order?",
     "No. A single tank top is fine."
+   ],
+   [
+    "How can artwork fit a tank top?",
+    "The available printing area is shaped by armholes and neckline, so keep the main design inside the central panel. Measure a tank you already own rather than relying on the size of a different garment. Decide whether it will be worn on its own or layered, and check artwork contrast."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -216,7 +251,8 @@ export const SEO_PAGES = [
    "personalised sleeveless t-shirt",
    "custom vest printing",
    "printed tank tops india"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "product",
@@ -275,6 +311,14 @@ export const SEO_PAGES = [
    [
     "Can I print more than one photo?",
     "Yes. Collage layouts are possible; share the images and we will send a preview."
+   ],
+   [
+    "How do I select a photo suitable for printing?",
+    "Use a clear original image with good lighting and enough resolution at the intended print size. Leave margins around faces and avoid stretching the image to fill a rectangular print area. Discuss how the design will appear on the chosen fabric colour. Use photos you have permission to reproduce."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -288,7 +332,8 @@ export const SEO_PAGES = [
    "custom photo t-shirt india",
    "personalised photo tee",
    "picture printed t-shirt"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "product",
@@ -311,6 +356,14 @@ export const SEO_PAGES = [
    [
     "Can every shirt carry a different name?",
     "Yes. Share a list of names and sizes in your order message."
+   ],
+   [
+    "How do I make a name print easy to read?",
+    "Send the name exactly as it should appear, including capitalization, spacing and diacritics. Choose a font with clear letter shapes rather than an intricate script if the name must be readable at a distance. Check the placement and the contrast against the selected garment colour."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -324,7 +377,8 @@ export const SEO_PAGES = [
    "quote t-shirt printing",
    "personalised name t-shirt",
    "slogan t-shirt printing india"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "product",
@@ -347,6 +401,14 @@ export const SEO_PAGES = [
    [
     "Do you do bulk mug orders for gifting?",
     "Yes. Message us with the quantity for a quote."
+   ],
+   [
+    "How do I design artwork for a mug?",
+    "Choose a clear image or short text that looks right on a curved surface. Decide whether the design is for the side facing the person holding it or the opposite side, and check handle position if a preview shows it. Keep important text away from artwork edges and follow the listed care instructions."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -360,7 +422,8 @@ export const SEO_PAGES = [
    "photo mug printing",
    "name mug online",
    "printed coffee mug gift"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "product",
@@ -383,6 +446,14 @@ export const SEO_PAGES = [
    [
     "Do you make keychains in bulk?",
     "Yes. Share the quantity and we will quote."
+   ],
+   [
+    "What artwork suits a small keychain?",
+    "Keep initials, a name or a simple logo readable at the small physical size. Avoid long paragraphs, fine lines and crowded photographs. Confirm the shape and attachment intended for your bag or keys and verify any personalization before production. A keychain is decorative and should not be used as a safety clip. Check whether the design can be read when attached to a bag."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -396,7 +467,8 @@ export const SEO_PAGES = [
    "photo keychain",
    "logo keychain bulk",
    "return gift keychain"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "product",
@@ -419,6 +491,14 @@ export const SEO_PAGES = [
    [
     "Can I use my own photo?",
     "Yes. A high-resolution image gives the best print."
+   ],
+   [
+    "How can I make sure my photo fits a phone case?",
+    "Find the exact device model in Settings and confirm the camera opening in the design preview. Keep faces, names and small text away from the camera area and outer edges. Use the original image file, not a screenshot, and allow space around the main subject for cropping and print alignment."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -432,7 +512,8 @@ export const SEO_PAGES = [
    "photo phone case",
    "name phone case online",
    "custom mobile cover"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "product",
@@ -455,6 +536,14 @@ export const SEO_PAGES = [
    [
     "Can I print on both sides?",
     "Tell us your design and we will confirm placement options in the preview."
+   ],
+   [
+    "How do I prepare a tote bag design?",
+    "Measure the desired printed area against the selected bag's dimensions. Leave margins so text does not run into seams or handles. Pick a design that looks good when the bag is folded as well as when it is flat. Avoid tiny lettering for a design intended to be read from a distance."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -468,7 +557,8 @@ export const SEO_PAGES = [
    "logo tote bag",
    "personalised canvas bag",
    "promotional tote bags"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -563,6 +653,14 @@ export const SEO_PAGES = [
    [
     "Do you give invoices for company orders?",
     "Contact us at contact@snera.in with your requirements and billing details."
+   ],
+   [
+    "How do corporate teams keep branding consistent?",
+    "Send a current approved logo file and specify the colours or brand guidelines. Decide whether departments need different names, whether the logo should be on the chest or back, and whether shirts will be worn at a formal event or casual offsite. Collect sizes from actual garment measurements. Have the brand owner sign off before ordering the full batch."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -576,7 +674,8 @@ export const SEO_PAGES = [
    "branded t-shirts for employees",
    "office team t-shirts",
    "corporate gifting t-shirts"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -599,6 +698,14 @@ export const SEO_PAGES = [
    [
     "Can each shirt carry a role like \"Bridesmaid\"?",
     "Yes. Share the list of roles, names and sizes."
+   ],
+   [
+    "What details help avoid mistakes on wedding group shirts?",
+    "Create a list of names and roles such as bride's friend, groom's friend or family member, and decide which labels are appropriate. Keep wording comfortable for everyone who will wear it. Check how the garments look together in the planned photo setting and arrange delivery before the first function."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -612,7 +719,8 @@ export const SEO_PAGES = [
    "groom squad t-shirts",
    "bachelor party t-shirts",
    "bridal shower tshirts"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -635,6 +743,14 @@ export const SEO_PAGES = [
    [
     "Can I add a photo?",
     "Yes. Full-colour DTG printing works well for photos."
+   ],
+   [
+    "How do I design a birthday shirt that can be worn again?",
+    "Choose a name, nickname or favourite theme; use an age or date only if the wearer wants it. Check the spelling and avoid exposing private information in photos. For family matching shirts, decide whether everyone shares the same artwork or has a role such as birthday person, sibling or friend."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -648,7 +764,8 @@ export const SEO_PAGES = [
    "birthday gift t-shirt india",
    "custom birthday tee",
    "birthday squad t-shirts"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -671,6 +788,14 @@ export const SEO_PAGES = [
    [
     "Which print lasts well with frequent washing?",
     "Screen and DTG prints on 220 GSM cotton are durable; follow the Care Guide for best results."
+   ],
+   [
+    "What should I consider when choosing fitness clothing?",
+    "Decide whether the garment is for active training or casual wear after exercise. Compare the listed material and fit against your movement needs; a printed casual tee is not automatically technical sportswear. Avoid large artwork in high-friction positions and follow the supplied fabric care guidance after workouts."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -684,7 +809,8 @@ export const SEO_PAGES = [
    "custom gym tank tops",
    "trainer t-shirts with logo",
    "crossfit team t-shirts"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -707,6 +833,14 @@ export const SEO_PAGES = [
    [
     "Can we reorder the same design later?",
     "Yes. Send us the same artwork and sizes any time."
+   ],
+   [
+    "What should a startup put on team merchandise?",
+    "Use a vector company mark if available and decide whether the shirt is for staff, a launch event or customer giveaways. For staff, a discreet chest logo may be more versatile; for a launch, a larger graphic or message can work well. Decide whether names or roles need separate artwork before approving the batch."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -720,7 +854,8 @@ export const SEO_PAGES = [
    "merch printing for startups",
    "small batch t-shirt printing",
    "custom brand tees india"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -743,6 +878,14 @@ export const SEO_PAGES = [
    [
     "How do I make sure it arrives in time?",
     "Delivery is 5–7 business days after dispatch. Order early and tell us your event date."
+   ],
+   [
+    "How should event organisers prepare artwork?",
+    "Make separate lists for volunteers, organisers and participants if they need different designs. Choose a readable event name and contrast that works in outdoor photos and indoor lighting. Keep sponsor logos clear of the garment seams; verify you are allowed to reproduce them. Account for any late registrations when planning quantities."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -756,7 +899,8 @@ export const SEO_PAGES = [
    "marathon t-shirt printing",
    "fundraiser t-shirts",
    "custom event merchandise india"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -779,6 +923,14 @@ export const SEO_PAGES = [
    [
     "How early should I order?",
     "Allow 5–7 business days after dispatch plus time to approve the preview."
+   ],
+   [
+    "How do I plan matching clothing for a trip?",
+    "Choose a graphic that members will still enjoy wearing after returning. A route, group name or trip year makes a design personal without exposing travel details unnecessarily. Confirm each person's measurements and choose a colour that works in group photographs. Arrange delivery before departure so everyone can try their garment on."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -792,7 +944,8 @@ export const SEO_PAGES = [
    "road trip t-shirts custom",
    "trekking group t-shirts",
    "goa trip t-shirts"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -815,6 +968,14 @@ export const SEO_PAGES = [
    [
     "Can each person have a different nickname?",
     "Yes. Send the names with sizes."
+   ],
+   [
+    "How should a family coordinate matching designs?",
+    "Choose a shared colour or illustration, then decide whether the text differs for each family member. Collect actual garment sizes, especially for children and adults with different fits. Use a single spelling list and verify dates or names before approval. Plan enough time to exchange or correct any eligible order issue before the photo session."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -828,7 +989,8 @@ export const SEO_PAGES = [
    "custom family t-shirts india",
    "matching family tees",
    "family trip t-shirts"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -851,6 +1013,14 @@ export const SEO_PAGES = [
    [
     "Can we order for a school event?",
     "Yes. Tell us the date and quantity."
+   ],
+   [
+    "How can a school avoid incorrect names and sizes?",
+    "Use an approved class roster and check spellings with participants. A simple class mascot or year graphic can be shared, with optional names kept in a separate list. Compare garment measurements rather than using age alone. Obtain permission from the school before reproducing its crest or other protected artwork. Ask the teacher or class representative to approve the final list before ordering."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -864,7 +1034,8 @@ export const SEO_PAGES = [
    "house t-shirts school",
    "farewell class t-shirts",
    "school event t-shirts"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -887,6 +1058,14 @@ export const SEO_PAGES = [
    [
     "Which print is best for numbers?",
     "Screen print gives clean, bold numbers and names."
+   ],
+   [
+    "How can a sports captain collect order details?",
+    "Use a spreadsheet with player name, number, size and any captain or support role. Check whether two players use similar names or duplicate numbers. Decide whether the team needs training clothing or matching spectator merchandise; do not assume a casual T-shirt meets a competition's technical kit rules."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -900,7 +1079,8 @@ export const SEO_PAGES = [
    "custom jersey style t-shirts",
    "football team tees",
    "tournament t-shirts"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -959,6 +1139,14 @@ export const SEO_PAGES = [
    [
     "Can I use a photo of us?",
     "Yes. DTG printing handles photographs well."
+   ],
+   [
+    "Should matching couple tees have the same artwork?",
+    "Identical art works for a coordinated look, while two complementary designs can tell a story when photographed together. Confirm which text and graphic belongs to which garment. Choose each person's fit and size independently, and review both designs side by side before approval."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -972,7 +1160,8 @@ export const SEO_PAGES = [
    "anniversary t-shirts custom",
    "custom couple tees india",
    "his and hers t-shirts"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -1103,6 +1292,14 @@ export const SEO_PAGES = [
    [
     "Is it durable?",
     "Yes. Follow the Care Guide for best results."
+   ],
+   [
+    "What artwork works well for screen printing?",
+    "Simple shapes and distinct solid colours are easier to separate than complex photographic gradients. Provide vector artwork where possible and discuss how many ink colours are needed before selecting this method. Ask how the garment colour will interact with the design, especially for light ink on a darker shirt. Discuss the number of placements and a sample print if the artwork includes subtle tones or small details."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -1116,7 +1313,8 @@ export const SEO_PAGES = [
    "silk screen printing tshirt",
    "high density print t-shirt",
    "screen printed tees"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "method",
@@ -1211,6 +1409,14 @@ export const SEO_PAGES = [
    [
     "Do you have a store in Indore?",
     "SNERA is an online studio and does not run a physical store in Indore. You order online and we deliver to your address."
+   ],
+   [
+    "Can I plan an Indore group pickup or delivery?",
+    "Confirm available fulfilment options directly with SNERA rather than assuming a local walk-in shop. For college clubs or office groups, send one consolidated size list and a delivery address with a PIN. Allow time to distribute shirts and verify each participant's size before the event."
+   ],
+   [
+    "How do I confirm delivery before placing an order?",
+    "Share your delivery PIN, the quantity, the artwork and the date the items are needed. Ask for the current production and transit estimate; the city name alone does not establish delivery timing. This page is for online ordering and delivery, not a claim that SNERA has a physical shop in the city."
    ]
   ],
   "related": [
@@ -1224,7 +1430,8 @@ export const SEO_PAGES = [
    "custom t shirts indore",
    "online t-shirt printing indore",
    "bulk t-shirt printing indore"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "city",
@@ -1247,6 +1454,14 @@ export const SEO_PAGES = [
    [
     "Do you have a store in Mumbai?",
     "SNERA is an online studio and does not run a physical store in Mumbai. You order online and we deliver to your address."
+   ],
+   [
+    "What should a Mumbai group consider for delivery?",
+    "If shirts are for a society function, workplace outing or college programme, choose a reliable central address and supply the building and PIN details. Coordinate one person to receive the package and distribute sizes. Account for the date everyone assembles rather than only the date of the event."
+   ],
+   [
+    "How do I confirm delivery before placing an order?",
+    "Share your delivery PIN, the quantity, the artwork and the date the items are needed. Ask for the current production and transit estimate; the city name alone does not establish delivery timing. This page is for online ordering and delivery, not a claim that SNERA has a physical shop in the city."
    ]
   ],
   "related": [
@@ -1260,7 +1475,8 @@ export const SEO_PAGES = [
    "custom t shirts mumbai",
    "online t-shirt printing mumbai",
    "bulk t-shirt printing mumbai"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "city",
@@ -1283,6 +1499,14 @@ export const SEO_PAGES = [
    [
     "Do you have a store in Delhi?",
     "SNERA is an online studio and does not run a physical store in Delhi. You order online and we deliver to your address."
+   ],
+   [
+    "How do Delhi customers coordinate multi-person orders?",
+    "For college events, office groups or family occasions, consolidate the artwork and sizes with a single coordinator rather than collecting separate unverified files. Confirm the full address and PIN, particularly if participants are across Delhi NCR. Plan how garments will be distributed prior to the gathering."
+   ],
+   [
+    "How do I confirm delivery before placing an order?",
+    "Share your delivery PIN, the quantity, the artwork and the date the items are needed. Ask for the current production and transit estimate; the city name alone does not establish delivery timing. This page is for online ordering and delivery, not a claim that SNERA has a physical shop in the city."
    ]
   ],
   "related": [
@@ -1296,7 +1520,8 @@ export const SEO_PAGES = [
    "custom t shirts delhi",
    "online t-shirt printing delhi",
    "bulk t-shirt printing delhi"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "city",
@@ -1319,6 +1544,14 @@ export const SEO_PAGES = [
    [
     "Do you have a store in Bengaluru?",
     "SNERA is an online studio and does not run a physical store in Bengaluru. You order online and we deliver to your address."
+   ],
+   [
+    "How can a Bengaluru workplace organise a batch?",
+    "For a distributed team, collect individual sizes before finalising the order. Decide whether garments will be sent to a central office or another confirmed address. Share a single approved artwork file so different reviewers do not introduce inconsistent logo treatments. Confirm the delivery deadline and building access instructions."
+   ],
+   [
+    "How do I confirm delivery before placing an order?",
+    "Share your delivery PIN, the quantity, the artwork and the date the items are needed. Ask for the current production and transit estimate; the city name alone does not establish delivery timing. This page is for online ordering and delivery, not a claim that SNERA has a physical shop in the city."
    ]
   ],
   "related": [
@@ -1332,7 +1565,8 @@ export const SEO_PAGES = [
    "custom t shirts bengaluru",
    "online t-shirt printing bengaluru",
    "bulk t-shirt printing bengaluru"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "city",
@@ -1355,6 +1589,14 @@ export const SEO_PAGES = [
    [
     "Do you have a store in Pune?",
     "SNERA is an online studio and does not run a physical store in Pune. You order online and we deliver to your address."
+   ],
+   [
+    "How can a Pune office or student group plan its order?",
+    "Pick one person to consolidate the artwork and participant sizes. If people work across offices or attend classes on different schedules, decide how the shirts will be distributed. Share the exact delivery PIN and available receiving hours; confirm an arrival deadline ahead of the planned gathering."
+   ],
+   [
+    "How do I confirm delivery before placing an order?",
+    "Share your delivery PIN, the quantity, the artwork and the date the items are needed. Ask for the current production and transit estimate; the city name alone does not establish delivery timing. This page is for online ordering and delivery, not a claim that SNERA has a physical shop in the city."
    ]
   ],
   "related": [
@@ -1368,7 +1610,8 @@ export const SEO_PAGES = [
    "custom t shirts pune",
    "online t-shirt printing pune",
    "bulk t-shirt printing pune"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "city",
@@ -1391,6 +1634,14 @@ export const SEO_PAGES = [
    [
     "Do you have a store in Hyderabad?",
     "SNERA is an online studio and does not run a physical store in Hyderabad. You order online and we deliver to your address."
+   ],
+   [
+    "What should a Hyderabad coordinator send?",
+    "For a technology team, college festival or family event, provide a confirmed logo or message, preferred garment colour, sizes and a single delivery contact. Specify the correct PIN and building details, particularly for large campuses or office complexes. Confirm time for distribution ahead of the occasion."
+   ],
+   [
+    "How do I confirm delivery before placing an order?",
+    "Share your delivery PIN, the quantity, the artwork and the date the items are needed. Ask for the current production and transit estimate; the city name alone does not establish delivery timing. This page is for online ordering and delivery, not a claim that SNERA has a physical shop in the city."
    ]
   ],
   "related": [
@@ -1404,7 +1655,8 @@ export const SEO_PAGES = [
    "custom t shirts hyderabad",
    "online t-shirt printing hyderabad",
    "bulk t-shirt printing hyderabad"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "city",
@@ -1427,6 +1679,14 @@ export const SEO_PAGES = [
    [
     "Do you have a store in Chennai?",
     "SNERA is an online studio and does not run a physical store in Chennai. You order online and we deliver to your address."
+   ],
+   [
+    "What should Chennai event customers confirm?",
+    "For a family occasion, college society or work event, decide on clothing appropriate for the setting and check the listed fabric. Confirm individual sizes and whether the artwork uses any non-Latin lettering; proofread the original text. Supply a reliable delivery address and PIN and plan for distribution before the event."
+   ],
+   [
+    "How do I confirm delivery before placing an order?",
+    "Share your delivery PIN, the quantity, the artwork and the date the items are needed. Ask for the current production and transit estimate; the city name alone does not establish delivery timing. This page is for online ordering and delivery, not a claim that SNERA has a physical shop in the city."
    ]
   ],
   "related": [
@@ -1440,7 +1700,8 @@ export const SEO_PAGES = [
    "custom t shirts chennai",
    "online t-shirt printing chennai",
    "bulk t-shirt printing chennai"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "city",
@@ -1499,6 +1760,14 @@ export const SEO_PAGES = [
    [
     "Do you have a store in Ahmedabad?",
     "SNERA is an online studio and does not run a physical store in Ahmedabad. You order online and we deliver to your address."
+   ],
+   [
+    "How do I organise an Ahmedabad team order?",
+    "For a community gathering, office event or festive group, decide whether the clothing should coordinate with existing outfits or use a contrasting colour. Collect participant sizes before finalising artwork; if two groups need different labels, use separate lists. Verify the delivery PIN and deadline with SNERA."
+   ],
+   [
+    "How do I confirm delivery before placing an order?",
+    "Share your delivery PIN, the quantity, the artwork and the date the items are needed. Ask for the current production and transit estimate; the city name alone does not establish delivery timing. This page is for online ordering and delivery, not a claim that SNERA has a physical shop in the city."
    ]
   ],
   "related": [
@@ -1512,7 +1781,8 @@ export const SEO_PAGES = [
    "custom t shirts ahmedabad",
    "online t-shirt printing ahmedabad",
    "bulk t-shirt printing ahmedabad"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "city",
@@ -1535,6 +1805,14 @@ export const SEO_PAGES = [
    [
     "Do you have a store in Jaipur?",
     "SNERA is an online studio and does not run a physical store in Jaipur. You order online and we deliver to your address."
+   ],
+   [
+    "How can a Jaipur event group prepare its order?",
+    "For a wedding group, family trip or community celebration, choose artwork that complements the occasion's planned colours. Collect garment sizes and role names before finalising the print. Give a complete delivery PIN and address, and set the deadline before guests travel or arrive."
+   ],
+   [
+    "How do I confirm delivery before placing an order?",
+    "Share your delivery PIN, the quantity, the artwork and the date the items are needed. Ask for the current production and transit estimate; the city name alone does not establish delivery timing. This page is for online ordering and delivery, not a claim that SNERA has a physical shop in the city."
    ]
   ],
   "related": [
@@ -1548,7 +1826,8 @@ export const SEO_PAGES = [
    "custom t shirts jaipur",
    "online t-shirt printing jaipur",
    "bulk t-shirt printing jaipur"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "city",
@@ -1571,6 +1850,14 @@ export const SEO_PAGES = [
    [
     "Do you have a store in Lucknow?",
     "SNERA is an online studio and does not run a physical store in Lucknow. You order online and we deliver to your address."
+   ],
+   [
+    "How should a Lucknow group plan delivery?",
+    "For a family celebration or campus society order, use one coordinator to collect garment sizes and artwork approvals. Confirm the delivery PIN and full address, including the institution or venue name if applicable. Arrange delivery before the event, not to the venue on the day itself."
+   ],
+   [
+    "How do I confirm delivery before placing an order?",
+    "Share your delivery PIN, the quantity, the artwork and the date the items are needed. Ask for the current production and transit estimate; the city name alone does not establish delivery timing. This page is for online ordering and delivery, not a claim that SNERA has a physical shop in the city."
    ]
   ],
   "related": [
@@ -1584,7 +1871,8 @@ export const SEO_PAGES = [
    "custom t shirts lucknow",
    "online t-shirt printing lucknow",
    "bulk t-shirt printing lucknow"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "city",
@@ -1607,6 +1895,14 @@ export const SEO_PAGES = [
    [
     "Do you have a store in Bhopal?",
     "SNERA is an online studio and does not run a physical store in Bhopal. You order online and we deliver to your address."
+   ],
+   [
+    "How can Bhopal customers plan an occasion order?",
+    "For a school reunion, sports club or family gathering, nominate a person to consolidate garment sizes and check each name. Send the full delivery address and PIN even if the event is nearby. Set a deadline that allows participants to receive and check their shirts before gathering."
+   ],
+   [
+    "How do I confirm delivery before placing an order?",
+    "Share your delivery PIN, the quantity, the artwork and the date the items are needed. Ask for the current production and transit estimate; the city name alone does not establish delivery timing. This page is for online ordering and delivery, not a claim that SNERA has a physical shop in the city."
    ]
   ],
   "related": [
@@ -1620,7 +1916,8 @@ export const SEO_PAGES = [
    "custom t shirts bhopal",
    "online t-shirt printing bhopal",
    "bulk t-shirt printing bhopal"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "gift",
@@ -1893,6 +2190,14 @@ export const SEO_PAGES = [
    [
     "How early should I order?",
     "Order as early as you can. Items are printed to order and dispatched within 24–48 hours of confirmation, then delivery takes 5–7 business days."
+   ],
+   [
+    "How can I make an anniversary gift meaningful?",
+    "Choose a memory that both people recognise, such as a shared song, original photo or date. Match the gift to how it will be used: a display piece for a home, a wearable item or an everyday keepsake. Check the inscription and date format with the recipient's preferences in mind."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -1907,7 +2212,8 @@ export const SEO_PAGES = [
    "anniversary gift for husband wife",
    "couple anniversary t-shirt",
    "personalised anniversary mug"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "gift",
@@ -1934,6 +2240,14 @@ export const SEO_PAGES = [
    [
     "Can I order for a friend who lives in another city?",
     "Yes. SNERA delivers across India; add the friend’s address at checkout or tell us on WhatsApp."
+   ],
+   [
+    "What makes a personalized friend gift feel individual?",
+    "Use a shared joke, an original illustration, a photo from a memorable outing or a message that reflects your friendship. Keep the recipient's preferences in mind rather than adding personal details that might embarrass them. Select an item they can use and check the preview before production."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -1948,7 +2262,8 @@ export const SEO_PAGES = [
    "friendship gift custom t-shirt",
    "best friend gift personalised",
    "group gift custom printed"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "gift",
@@ -1975,6 +2290,14 @@ export const SEO_PAGES = [
    [
     "Can I send it directly to her?",
     "Yes. Enter her address at checkout, or tell us on WhatsApp, and it is delivered across India."
+   ],
+   [
+    "How can I choose a gift my mother will actually use?",
+    "Think about whether she enjoys displaying family photos, using personalized daily accessories or wearing custom clothing. Select a clear photograph and a short message she would want others to see. Keep the design uncluttered and verify the names or family dates before sending the order."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -1989,7 +2312,8 @@ export const SEO_PAGES = [
    "gift ideas for mom",
    "photo gift for mom",
    "custom mug for mom"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "gift",
@@ -2098,6 +2422,14 @@ export const SEO_PAGES = [
    [
     "Can I order for a team or group?",
     "Yes. Team and group orders are supported; see the group and team t-shirt printing pages."
+   ],
+   [
+    "How do I choose a personalised men's garment?",
+    "Compare the requested cut with a garment already in your wardrobe. Decide whether you want a graphic, minimal lettering or a photo, and where it should appear. Check the actual fabric and available size rather than assuming every style has the same measurements or weight."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -2112,7 +2444,8 @@ export const SEO_PAGES = [
    "customised hoodies for men",
    "custom clothes for men online",
    "design your own t-shirt men"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "wear",
@@ -2139,6 +2472,14 @@ export const SEO_PAGES = [
    [
     "Can I make something for a bride squad or a trip?",
     "Yes. Group designs for weddings, trips and events are a popular order; see the related pages."
+   ],
+   [
+    "How do I choose a silhouette for a custom outfit?",
+    "Start with a garment you already wear comfortably and compare its dimensions with the selected style. Choose print placement with the neckline, shape and usual layering in mind. A small chest design may work differently from a large back print. Confirm the garment type and available colour before committing."
+   ],
+   [
+    "What should I include in my design enquiry?",
+    "Send the artwork or idea, selected product, quantity, desired print placement and the date you need it. If various names or sizes are required, identify them separately. Check the proof for spelling, colour, cropping and layout. Confirm the current price, available options and delivery estimate before approving production."
    ]
   ],
   "related": [
@@ -2153,6 +2494,7 @@ export const SEO_PAGES = [
    "customised tops for women",
    "custom clothes for women online",
    "design your own t-shirt women"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  }
 ];
