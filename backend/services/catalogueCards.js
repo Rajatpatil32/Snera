@@ -1,6 +1,6 @@
 const studio = require('./studio');
 const { storeCanonical } = require('./productUrls');
-const LISTING_FIELDS = 'name slug productType category price comparePrice images colorGroups.images designColors.image';
+const LISTING_FIELDS = 'name slug productType category tags price comparePrice images colorGroups.images designColors.image';
 const CARD_FIELDS = LISTING_FIELDS + ' colorGroups.isDefault designColors.isDefault designMode';
 // Project storefront data explicitly, so raw design uploads, historic slugs
 // and importer metadata stay private even on unpaginated/lean responses.
@@ -17,11 +17,11 @@ function publicProduct(product) {
   return result;
 }
 
-// Just Mind Things uses a back print first and its matching chest view second.
+// Just Mind Things and tagged anime tees use a back print first and its matching chest view second.
 // Never mix colours or send the rest of the gallery to listing pages.
 function cardImages(p, primary) {
   if (!primary) return [];
-  if (p.category === 'Just Mind Things') {
+  if (p.category === 'Just Mind Things' || (p.category === 'Anime' && p.tags?.includes('back-print-pair'))) {
     const pair = [p.images, ...(p.colorGroups || []).map(group => group.images)]
       .find(images => images?.[0] === primary && images[1] && images[1] !== primary);
     if (pair) return pair.slice(0, 2);

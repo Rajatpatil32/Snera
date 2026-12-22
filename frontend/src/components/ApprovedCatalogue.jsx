@@ -183,7 +183,7 @@ export const Card = memo(function Card({ p }) {
   const photo = thumb(p);
   // Compact cards only include a second image for the tee preview.
   const second = p.images?.[1];
-  const front = second && (!p.category || p.category === 'Just Mind Things') &&
+  const front = second && (!p.category || p.category === 'Just Mind Things' || p.category === 'Anime') &&
     photo === getImageUrl(p.images[0]) && second !== p.images[0] ? getImageUrl(second) : null;
   const [loaded, setLoaded] = useState(null);
   const [held, setHeld] = useState(false);
