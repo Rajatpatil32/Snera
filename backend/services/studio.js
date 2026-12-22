@@ -13,7 +13,9 @@ module.exports = function studio(product) {
     : gallery;
   const result = { ...product, images: [url, ...rest] };
   if (mode && product.description) {
-    const note = mode === 'illustration'
+    const note = mode === 'accessory'
+      ? 'Illustrative preview. Confirm the phone model and selected option before ordering. The shape and number of pieces can vary by model.'
+      : mode === 'illustration'
       ? 'Design preview. The phone is shown for scale. The artwork position and camera opening depend on your phone model.'
       : 'Illustrative case preview. Camera openings and button positions vary by model. Check the model and colour before ordering.';
     result.description = product.description + '\n\n' + note;
