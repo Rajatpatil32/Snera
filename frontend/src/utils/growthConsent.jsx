@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { startGrowth, useGrowthChoice, setGrowthChoice, useGrowthExposure } from './growth';
+import { trafficOnly, startGrowth, useGrowthChoice, setGrowthChoice, useGrowthExposure } from './growth';
 
 const control = {
   border: '1px solid #456050', color: '#20372b', background: '#fff',
@@ -23,7 +23,7 @@ export default function GrowthConsent() {
       <div className="ap-wrap" style={{ display: 'flex', gap: '10px 22px', alignItems: 'center', flexWrap: 'wrap', paddingBlock: 12 }}>
         <div style={{ flex: '1 1 460px', font: '400 .85rem/1.5 var(--sans)' }}>
           <strong>Optional shop analytics{choice && (choice === 'allow' ? ' · On' : ' · Off')}</strong>
-          <p>Allow SNERA to link how you found us and your shopping activity to an order? We use a temporary tab ID and keep activity for 90 days. No marketing messages. Change your choice under <Link to="/privacy-policy" style={{ textDecoration: 'underline' }}>Privacy</Link>.</p>
+          <p>{trafficOnly() ? 'May we count page views and WhatsApp clicks? We don’t read your chats.' : 'Allow SNERA to link how you found us and your shopping activity, including WhatsApp clicks, to an order?'} We use a temporary tab ID and keep activity for 90 days. No marketing messages. Change your choice under <Link to="/privacy-policy" style={{ textDecoration: 'underline' }}>Privacy</Link>.</p>
           {blocked && <p role="status">Your browser blocked the change. Check site storage permissions.</p>}
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
