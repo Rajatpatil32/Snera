@@ -9,7 +9,7 @@ const links=`<nav aria-label="Wedding website templates">${designs.map(nameLink)
 // Example captions are public sample text, never a guest name or a real RSVP.
 const guide = {
  royal: {
-  title:'Royal Udaipur Wedding Website with RSVP & Four Functions',
+  title:'Royal Udaipur Wedding Website with RSVP',
   description:'Preview a palace wedding website with haldi, mehndi, sangeet and wedding timings. Add your photos and share directions and an RSVP link with guests.',
   caption:'Our wedding weekend starts with haldi on [date]. Open the link for the four function timings and let us know by [date] if you can join us.',
   video:['haldi-mehndi-invitations','Haldi and mehndi invitation videos']
