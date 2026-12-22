@@ -1,6 +1,6 @@
 const studio = require('./studio');
 const { storeCanonical } = require('./productUrls');
-const LISTING_FIELDS = 'name slug productType price comparePrice images colorGroups.images designColors.image';
+const LISTING_FIELDS = 'name slug productType category price comparePrice images colorGroups.images designColors.image';
 const CARD_FIELDS = LISTING_FIELDS + ' colorGroups.isDefault designColors.isDefault designMode';
 // Project storefront data explicitly, so raw design uploads, historic slugs
 // and importer metadata stay private even on unpaginated/lean responses.
@@ -17,6 +17,18 @@ function publicProduct(product) {
   return result;
 }
 
+// Just Mind Things uses a back print first and its matching chest view second.
+// Never mix colours or send the rest of the gallery to listing pages.
+function cardImages(p, primary) {
+  if (!primary) return [];
+  if (p.category === 'Just Mind Things') {
+    const pair = [p.images, ...(p.colorGroups || []).map(group => group.images)]
+      .find(images => images?.[0] === primary && images[1] && images[1] !== primary);
+    if (pair) return pair.slice(0, 2);
+  }
+  return [primary];
+}
+
 // The shop uses the product's default variant.
 function card(p) {
   p = studio(p);
@@ -24,7 +36,7 @@ function card(p) {
   const group = colorGroups.find(x => x.isDefault) || colorGroups[0];
   const design = designColors.find(x => x.isDefault) || designColors[0];
   const primary = (p.designMode && design?.image) || group?.images?.[0] || images[0] || design?.image;
-  return { _id, name, slug, productType: p.productType, price, comparePrice, designMode, images: primary ? [primary] : [], colorGroups: [], designColors: [] };
+  return { _id, name, slug, productType: p.productType, price, comparePrice, designMode, images: cardImages(p, primary), colorGroups: [], designColors: [] };
 }
 
 // Match ApprovedCatalogue.thumb on shelves and collection pages, including
@@ -33,7 +45,7 @@ function listingCard(p) {
   p = studio(p);
   const { _id, name, slug, price, comparePrice, homepageImage } = p;
   const primary = homepageImage || p.images?.[0] || p.colorGroups?.[0]?.images?.[0] || p.designColors?.[0]?.image;
-  return { _id, name, slug, productType: p.productType, price, comparePrice, homepageImage, images: primary ? [primary] : [] };
+  return { _id, name, slug, productType: p.productType, price, comparePrice, homepageImage, images: cardImages(p, primary) };
 }
 
 function collectionCard(p) {
