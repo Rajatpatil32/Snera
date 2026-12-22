@@ -9,6 +9,48 @@ const catalog = require('./catalog.json');
 const base = 'https://snera.in/invitations/';
 const shell = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
 const directory = 'invitation-templates';
+const reviewedTitles = new Map(Object.entries({
+  "create-rajput-saga": [
+    "Rajasthani Wedding Invitation Video – Palace of Promises | SNERA",
+    "Rajasthani Wedding Video – Palace of Promises | SNERA"
+  ],
+  "create-heritage-wedding": [
+    "Gujarati Wedding Invitation Video – Heritage Celebrations | SNERA",
+    "Gujarati Wedding Video – Heritage Celebrations | SNERA"
+  ],
+  "create-cradle": [
+    "Cradle Ceremony Video Invitation – Welcome Little One | SNERA",
+    "Cradle Ceremony Invitation – Welcome Little One | SNERA"
+  ],
+  "create-half-saree": [
+    "Half Saree Function Video Invitation – Blossoming Grace | SNERA",
+    "Half Saree Invitation Video – Blossoming Grace | SNERA"
+  ],
+  "create-south-indian": [
+    "South Indian Wedding Invitation Video – Jasmine & Vows | SNERA",
+    "South Indian Wedding Video – Jasmine & Vows | SNERA"
+  ],
+  "birthday-invitation-wording": [
+    "Birthday Invitation Messages for Kids, Teens and Adults | SNERA",
+    "Birthday Invitation Messages for All Ages | SNERA"
+  ],
+  "create-dhoti": [
+    "Dhoti Ceremony Video Invitation – Sacred Cloth Ceremony | SNERA",
+    "Dhoti Ceremony Video Invitation – Sacred Cloth | SNERA"
+  ],
+  "hindi-invitation-maker": [
+    "हिंदी में शादी और जन्मदिन का वीडियो निमंत्रण कैसे बनाएँ | SNERA",
+    "हिंदी में शादी और जन्मदिन का वीडियो निमंत्रण | SNERA"
+  ],
+  "wedding-invitation-wording": [
+    "Indian Wedding Invitation Wording in English for WhatsApp | SNERA",
+    "Indian Wedding Invitation Wording for WhatsApp | SNERA"
+  ]
+}));
+function reviewedTitle(key, title) {
+  const review = reviewedTitles.get(key);
+  return review && review[0] === title ? review[1] : title;
+}
 const known = new Set(catalog.map(t => t.id));
 const curated = rows => rows.filter(t => t.active !== false && known.has(t.id));
 const escape = value => String(value).replace(/[&<>"']/g, c =>
@@ -127,7 +169,7 @@ function guide(key, rows) {
     : key==='wedding-invitation-wording' || key==='whatsapp-invitation-message'
       ? `<p>Use the ${messageMaker} to write a personal note in English, Hindi, Hinglish or Marathi. You can send it with a <a href="wedding-invitations.html">wedding invitation video</a> or a <a href="weddings.html">wedding website with RSVP</a>.</p>`
       : '';
-  return html({key, title:g.title+' | SNERA', lang:g.lang, desc:g.intro, photo,
+  return html({key, title:reviewedTitle(key,g.title+' | SNERA'), lang:g.lang, desc:g.intro, photo,
     crumbs:[[g.label,base+key+'.html']],
     entity:{'@type':'Article', headline:g.heading, description:g.intro, inLanguage:g.lang,
       image:base+photo, author:{'@type':'Organization',name:'SNERA',url:'https://snera.in/'},
@@ -174,7 +216,7 @@ function detail(t,rows,amount,enabled) {
   const searchLabel = label==='Wedding' && t.language!=='English' ? t.language+' Wedding' : label;
   const format = weddingRelated ? ' Invitation Video' : ' Video Invitation';
   const title = includesLabel ? t.name+format : searchLabel+format+' – '+t.name;
-  return html({key, title:title+' | SNERA', desc:intro.length+suffix.length<=160?intro+suffix:intro, photo:image(t),
+  return html({key, title:reviewedTitle(key,title+' | SNERA'), desc:intro.length+suffix.length<=160?intro+suffix:intro, photo:image(t),
     crumbs:[['Invitation templates',base+directory+'.html'],[t.name,canonical]],
     entity:{'@type':'Product', name:heading+' video invitation', description:detailText, url:canonical,
       image:base+image(t), sku:'invite-'+t.id, category:label+' video invitations',
