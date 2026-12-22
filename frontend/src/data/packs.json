@@ -75,6 +75,10 @@
       [
         "How should I care for my pack?",
         "Wipe with a soft, dry cloth. Avoid high heat and pulling on the fittings. Colours and details may vary slightly from the design previews."
+      ],
+      [
+        "How should I prepare links for several NFC tags?",
+        "Make a numbered list with the design and destination for each tag. Open every link from a browser where you are signed out. If a private document asks for access, change its sharing settings or choose a public page. Do not send account passwords."
       ]
     ]
   },
@@ -142,6 +146,10 @@
       [
         "How should I care for my pack?",
         "Wipe with a soft, dry cloth. Avoid high heat and pulling on the fittings. Colours and details may vary slightly from the design previews."
+      ],
+      [
+        "How do I plan a charm pack for several bags?",
+        "Count the bags first and decide whether each person needs a specific design. Match the finish to the loop or handle on each bag. For a shared order, pair the recipient name with the selected charm on your own list. Choose a surprise mix only if the exact combination is flexible."
       ]
     ]
   }
