@@ -71,7 +71,7 @@ export default function BlogDetailPage() {
   return (
     <>
       <Helmet>
-        <title>{seo.metaTitle || blog.title} | SNERA</title>
+        <title>{(seo.metaTitle || blog.title) === 'SNERA: Premium Oversized T-Shirts That Tell Your Story' ? 'Oversized T-Shirts That Tell Your Story' : (seo.metaTitle || blog.title)} | SNERA</title>
         <meta name="description" content={seo.metaDescription || blog.excerpt} />
         <meta property="og:title" content={seo.ogTitle || blog.title} />
         <meta property="og:description" content={seo.ogDescription || blog.excerpt} />
