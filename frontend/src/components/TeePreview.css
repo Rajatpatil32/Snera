@@ -1,0 +1,28 @@
+.ap-card .tee-view {
+  display: block;
+  perspective: 900px;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.tee-sides {
+  display: block;
+  position: relative;
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+  transition: transform 320ms ease-in-out;
+}
+.tee-back, .ap-photo img.tee-front {
+  display: block;
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.ap-photo img.tee-front { transform: rotateY(180deg); visibility: hidden; }
+.tee-view.ready img.tee-front { visibility: visible; }
+.tee-view.turned .tee-sides, .ap-card:focus-visible .tee-view.ready .tee-sides {
+  transform: rotateY(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tee-sides { transition: none; }
+}
