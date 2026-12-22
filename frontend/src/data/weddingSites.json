@@ -1,7 +1,88 @@
 [
-{"id":"royal","slug":"royal-udaipur","name":"Royal Udaipur","label":"Udaipur palace wedding website","accent":"#7d2a43","alt":"Aarav and Meera in a lakeside palace courtyard framed by pink flowers","intro":"Royal Udaipur opens like a sealed wedding card. Guests lift the envelope to meet the couple, then scroll through family introductions and a four-part wedding schedule set to gentle chimes.","events":["Haldi","Mehndi","Sangeet","Wedding"],"tip":"Hosting a full wedding weekend? Put the date and time beside each function. Save the main address for the wedding venue so guests opening directions on the day reach the right entrance.","q":"How is Royal Udaipur different from Desert Rose?","a":"Royal Udaipur uses a blue lakeside setting and a sealed envelope. It has separate sections for haldi, mehndi, sangeet and the wedding. Desert Rose opens with palace doors and has three editable event titles."},
-{"id":"desert-rose","slug":"desert-rose","name":"Desert Rose","label":"Rajasthani wedding website with palace doors","accent":"#952f24","alt":"Ishani and Veer in red and gold at a sandstone fort in Jaisalmer","intro":"Desert Rose pairs a Jaisalmer sunset with a red and gold palace entrance. Guests tap to open the doors, hear sitar and strings, and follow a three-event wedding itinerary.","events":["Haldi","Sangeet","Pheras"],"tip":"For a fort wedding, include the courtyard or hall name under each ceremony. Add the pickup point and shuttle time to the event notes if guests are staying outside the fort.","q":"Can I replace the sample pheras with a reception?","a":"Yes. Rename any of the three events and edit its time and description. The wedding countdown uses the main wedding date and time, so check it separately after changing your schedule."},
-{"id":"lotus-morning","slug":"lotus-morning","name":"Lotus Morning","label":"Kerala wedding website with a lotus opening","accent":"#15594d","alt":"Devika and Arjun dressed in ivory and gold beside the Kerala backwaters","intro":"Lotus Morning opens with unfolding petals, flute and harp. The palm-lined Kumarakom setting frames a Kerala wedding programme that takes guests from welcome tea to the muhurtham and sadya.","events":["Welcome tea","Muhurtham","Sadya"],"tip":"For a morning ceremony, set the countdown to the muhurtham and give the earlier arrival time its own event. If the sadya has several sittings, list them in the lunch notes.","q":"Can I use Lotus Morning for a different venue?","a":"Yes. Keep the backwater artwork and replace Kumarakom with your own town and venue address. The directions button searches Google Maps using the details you enter."},
-{"id":"noor","slug":"noor","name":"Noor","label":"Nikah and Walima wedding website","accent":"#193e66","alt":"Zoya and Ayaan beneath a midnight blue arch with gold lanterns and a domed palace","intro":"Noor is a Muslim wedding website template for sharing a Nikah and Walima invitation in one link. A moving crescent and stars reveal a midnight blue Hyderabad palace scene with guitar and clarinet.","events":["Mehndi","Nikah","Walima"],"tip":"If the Nikah and Walima are on different days, give each its own date, arrival time and hall name. Label the main map location clearly and include the second address in the event notes.","q":"Can guests reply separately for the Nikah and Walima?","a":"The RSVP records one attendance reply per invitation response. If you need separate counts for each function, discuss this with SNERA on WhatsApp before ordering."},
-{"id":"salt-and-silk","slug":"salt-and-silk","name":"Salt & Silk","label":"Goa beach wedding website with a postcard reveal","accent":"#994631","alt":"Maya and Neil walking on a South Goa beach under flowering branches at sunset","intro":"Salt & Silk opens with a turning postcard and a piano and guitar soundtrack. Guests see a South Goa shoreline and a weekend schedule for welcome drinks, beach vows and the first dance.","events":["Welcome drinks","Wedding vows","First dance"],"tip":"For sunset vows, include a meeting point and a time to arrive before the ceremony. Add a rain venue to the notes and use the resort entrance for directions if beach access is private.","q":"Can guests outside India use the invitation?","a":"Yes. Share the website link with guests abroad. Times are shown in Indian Standard Time, so include IST in any travel or pickup notes you send separately."}
+  {
+    "id": "royal",
+    "slug": "royal-udaipur",
+    "name": "Royal Udaipur",
+    "label": "Udaipur palace wedding website",
+    "accent": "#7d2a43",
+    "alt": "Aarav and Meera in a lakeside palace courtyard framed by pink flowers",
+    "intro": "Royal Udaipur opens like a sealed wedding card. Guests lift the envelope to meet the couple, then scroll through family introductions and a four-part wedding schedule set to gentle chimes.",
+    "events": [
+      "Haldi",
+      "Mehndi",
+      "Sangeet",
+      "Wedding"
+    ],
+    "tip": "Hosting a full wedding weekend? Put the date and time beside each function. Save the main address for the wedding venue so guests opening directions on the day reach the right entrance. For guests attending only one of the four functions, repeat the function name and its date in the message that accompanies the link. Ask a relative to open the page on a phone and check that the main wedding map leads to the correct gate.",
+    "q": "How is Royal Udaipur different from Desert Rose?",
+    "a": "Royal Udaipur uses a blue lakeside setting and a sealed envelope. It has separate sections for haldi, mehndi, sangeet and the wedding. Desert Rose opens with palace doors and has three editable event titles."
+  },
+  {
+    "id": "desert-rose",
+    "slug": "desert-rose",
+    "name": "Desert Rose",
+    "label": "Rajasthani wedding website with palace doors",
+    "accent": "#952f24",
+    "alt": "Ishani and Veer in red and gold at a sandstone fort in Jaisalmer",
+    "intro": "Desert Rose pairs a Jaisalmer sunset with a red and gold palace entrance. Guests tap to open the doors, hear sitar and strings, and follow a three-event wedding itinerary.",
+    "events": [
+      "Haldi",
+      "Sangeet",
+      "Pheras"
+    ],
+    "tip": "For a fort wedding, include the courtyard or hall name under each ceremony. Add the pickup point and shuttle time to the event notes if guests are staying outside the fort. If transport is arranged from more than one hotel, include a meeting point for each group in the accompanying message. Use local arrival times for the haldi and sangeet. Check the pheras time separately with both families before sharing the link.",
+    "q": "Can I replace the sample pheras with a reception?",
+    "a": "Yes. Rename any of the three events and edit its time and description. The wedding countdown uses the main wedding date and time, so check it separately after changing your schedule."
+  },
+  {
+    "id": "lotus-morning",
+    "slug": "lotus-morning",
+    "name": "Lotus Morning",
+    "label": "Kerala wedding website with a lotus opening",
+    "accent": "#15594d",
+    "alt": "Devika and Arjun dressed in ivory and gold beside the Kerala backwaters",
+    "intro": "Lotus Morning opens with unfolding petals, flute and harp. The palm-lined Kumarakom setting frames a Kerala wedding programme that takes guests from welcome tea to the muhurtham and sadya.",
+    "events": [
+      "Welcome tea",
+      "Muhurtham",
+      "Sadya"
+    ],
+    "tip": "For a morning ceremony, set the countdown to the muhurtham and give the earlier arrival time its own event. If the sadya has several sittings, list them in the lunch notes. For a morning ceremony, distinguish the time for welcome tea from the muhurtham. If the dining hall is in another part of the venue, include a short walking direction in the message with the link. Check the spelling of each family name in the final preview.",
+    "q": "Can I use Lotus Morning for a different venue?",
+    "a": "Yes. Keep the backwater artwork and replace Kumarakom with your own town and venue address. The directions button searches Google Maps using the details you enter."
+  },
+  {
+    "id": "noor",
+    "slug": "noor",
+    "name": "Noor",
+    "label": "Nikah and Walima wedding website",
+    "accent": "#193e66",
+    "alt": "Zoya and Ayaan beneath a midnight blue arch with gold lanterns and a domed palace",
+    "intro": "Noor is a Muslim wedding website template for sharing a Nikah and Walima invitation in one link. A moving crescent and stars reveal a midnight blue Hyderabad palace scene with guitar and clarinet.",
+    "events": [
+      "Mehndi",
+      "Nikah",
+      "Walima"
+    ],
+    "tip": "If the Nikah and Walima are on different days, give each its own date, arrival time and hall name. Label the main map location clearly and include the second address in the event notes. When the Nikah and Walima are on different days, put a date beside each event. If only one function applies to some guests, name it in their personal message. Confirm how the hosts want both families introduced and which contact should receive travel questions.",
+    "q": "Can guests reply separately for the Nikah and Walima?",
+    "a": "The RSVP records one attendance reply per invitation response. If you need separate counts for each function, discuss this with SNERA on WhatsApp before ordering."
+  },
+  {
+    "id": "salt-and-silk",
+    "slug": "salt-and-silk",
+    "name": "Salt & Silk",
+    "label": "Goa beach wedding website with a postcard reveal",
+    "accent": "#994631",
+    "alt": "Maya and Neil walking on a South Goa beach under flowering branches at sunset",
+    "intro": "Salt & Silk opens with a turning postcard and a piano and guitar soundtrack. Guests see a South Goa shoreline and a weekend schedule for welcome drinks, beach vows and the first dance.",
+    "events": [
+      "Welcome drinks",
+      "Wedding vows",
+      "First dance"
+    ],
+    "tip": "For sunset vows, include a meeting point and a time to arrive before the ceremony. Add a rain venue to the notes and use the resort entrance for directions if beach access is private. For a beach venue, give guests a landmark on the road as well as the ceremony location. Include the meeting time for the walk to the shore. If the weather changes, send the confirmed alternative location directly to guests.",
+    "q": "Can guests outside India use the invitation?",
+    "a": "Yes. Share the website link with guests abroad. Times are shown in Indian Standard Time, so include IST in any travel or pickup notes you send separately."
+  }
 ]
