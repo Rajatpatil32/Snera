@@ -27,3 +27,6 @@
 .stl-faq a{text-decoration:underline}
 .stl-grid>section{min-width:0}
 @media(max-width:760px){.stl h1{margin:12px 0;font-size:2.15rem}.stl-grid{gap:20px}}
+
+@media(min-width:760px){.stl-examples>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stl .stl-wa{box-sizing:border-box;max-width:100%}
