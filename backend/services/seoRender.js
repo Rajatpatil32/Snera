@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 30;
+const SNAPSHOT_VERSION = 31;
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
 const packs = require('../data/packs.json');
@@ -131,6 +131,7 @@ function renderCollectionBody(c, products, related = []) {
   if (c.guide) parts.push(`<p>${esc(c.guide)}${c.slug === 'just-mind-things' ? ' <a href="/size-guide">View size guide</a>' : ''}</p>`);
   if (c.shoppingLinks?.length) parts.push('<h2>Compare phone accessories</h2><ul>' + c.shoppingLinks.map(x => '<li><a href="' + esc(x.path) + '">' + esc(x.label) + '</a></li>').join('') + '</ul>');
   if (c.h1 === 'Gifts') parts.push(packLinks, stlLink);
+  if (['browse-bmw-car-frames','browse-fortuner-car-frames'].includes(c.slug)) parts.push('<p>Printing a stand for your miniature? <a href="/stl-files">Request a custom STL design</a>.</p>');
   parts.push(collectionLinks('Explore related collections', related));
   if (products.some(seo.isInvitation)) parts.push(invitationLinks, occasionLinks);
   if (products.length) parts.push(`<h2>${esc(c.h1)} products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
@@ -145,6 +146,7 @@ function collectionLinks(title, items) {
 
 function renderHomeBody(collections, products, topics = []) {
   const parts = ['<main>', '<h1>Find your style. Make it yours.</h1>', `<p>${esc(seo.HOME.description)}</p>`];
+  parts.push('<h2>Need a custom STL file?</h2><p>Send a photo, sketch or product link for a <a href="/stl-files">custom STL file for 3D printing</a>.</p>');
   parts.push("<h2>Find the right design</h2><p>Shopping for a driver? Compare <a href=\"/collection/browse-bmw-car-frames\">BMW car frames</a> and <a href=\"/collection/browse-fortuner-car-frames\">Fortuner frames</a> by model, colour and display format. For a phone accessory, match the exact handset in Settings before selecting a case. A converter changes the look of the phone while the camera and internal hardware stay the same.</p><p>For a personal gift, explore <a href=\"/custom/personalised-gifts-for-men\">gifts for him</a>, <a href=\"/custom/personalised-gifts-for-women\">gifts for her</a> or <a href=\"/custom/customised-clothing-online-india\">custom clothing</a>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p>");
   parts.push('<p><a href="/shop">Browse all products</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
   parts.push(invitationLinks, packLinks, collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
@@ -286,7 +288,10 @@ const STATIC_PAGES = [
     '<h2>Design previews</h2><p>'+p.designs.map(esc).join(', ')+'</p>'+
     p.faq.map(([q,a])=>'<h2>'+esc(q)+'</h2><p>'+esc(a)+'</p>').join('')+
     '<p><a href="https://wa.me/919009651839">Ask about this pack</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
-  { ...stl, details: '<p><a href="https://wa.me/919009651839">Ask SNERA on WhatsApp</a> or <a href="mailto:contact@snera.in">enquire by email</a>.</p>' +
+  { ...stl, details: '<p>'+esc(stl.intro)+'</p><a href="https://wa.me/919009651839?text='+encodeURIComponent(stl.message)+'">Connect on WhatsApp</a>' +
+    '<p>Attach photos in WhatsApp and press Send. Prefer an email reply? <a href="mailto:contact@snera.in">Email SNERA</a>.</p>' +
+    '<h2>What to send for a custom 3D model</h2>' + stl.examples.map(([name,tip,draft]) =>
+      '<h3>'+esc(name)+'</h3><p>'+esc(tip)+'</p><a href="https://wa.me/919009651839?text='+encodeURIComponent(stl.message+'\n'+draft)+'">Request on WhatsApp</a>').join('') +
     '<h2>Before you request a file</h2>' + stl.questions.map(([q,a]) => '<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('') +
     '<p><a href="/collection/gifts">Gifts and keychains</a></p>' },
   {
@@ -521,7 +526,7 @@ function buildManifest(products, collections, blogs = []) {
         og: pg.image ? {image: seo.absUrl(pg.image), imageAlt: pg.h1} : {},
         jsonLd: [...(pg.prices ? [seo.packProductJsonLd(pg)] : []), ...(pg.path === stl.path ? [
           {'@context':'https://schema.org','@type':'Service',name:stl.h1,url:seo.absUrl(stl.path),description:stl.description,
-            serviceType:'STL file enquiries for 3D printing',provider:{'@type':'Organization',name:'SNERA','@id':seo.ORG_ID}},
+            '@id':seo.absUrl(stl.path)+'#service',serviceType:'Custom STL file design for 3D printing',areaServed:'India',provider:{'@type':'Organization',name:'SNERA','@id':seo.ORG_ID}},
           {'@context':'https://schema.org','@type':'FAQPage',mainEntity:stl.questions.map(([name,text])=>({
             '@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}
           }))}
@@ -531,6 +536,7 @@ function buildManifest(products, collections, blogs = []) {
           '@id': seo.absUrl(pg.path) + '#webpage', name: pg.title, url: seo.absUrl(pg.path),
           description: pg.description, inLanguage: 'en-IN', isPartOf: { '@id': seo.SITE_URL + '/#website' },
           publisher: { '@id': seo.ORG_ID },
+          ...(pg.path === stl.path && {mainEntity:{'@id':seo.absUrl(stl.path)+'#service'}}),
           ...(pg.path === '/about' && { mainEntity: { '@id': seo.ORG_ID } }),
         }],
       }),
