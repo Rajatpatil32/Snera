@@ -132,9 +132,14 @@ export default function CollectionDetailPage() {
         url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
       <div className="ap-head"><h1>{inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : sm?.intro || c.description}</p></div>
-      {firstPage && sm?.guide && <p style={{marginBottom:18, maxWidth:'72ch', lineHeight:1.6}}>
-        {sm.guide}{slug === 'just-mind-things' && <Link style={{textDecoration:'underline'}} to="/size-guide"> View size guide</Link>}
-      </p>}
+      {firstPage && sm?.guide && <details open={sm.guide.length < 550} style={{marginBottom:18,maxWidth:'72ch',lineHeight:1.6}}>
+        <summary style={{cursor:'pointer'}}>Choosing from {c.name}</summary>
+        <p>{sm.guide}{slug === 'just-mind-things' && <Link to="/size-guide"> View size guide</Link>}</p>
+      </details>}
+      {firstPage && !!sm?.shoppingLinks?.length && <details style={{marginBottom:18}}>
+        <summary style={{cursor:'pointer'}}>Compare phone accessories</summary>
+        <ul style={{lineHeight:1.8}}>{sm.shoppingLinks.map(x=><li key={x.path}><Link to={x.path}>{x.label}</Link></li>)}</ul>
+      </details>}
       {firstPage && <CollectionShortcuts slug={slug}/>}
       {slug === 'digital-video-invitations' && <nav aria-label="Invitation studio" style={{display:'flex', flexWrap:'wrap', gap:16, marginBottom:20, textDecoration:'underline'}}>
         <a href="/invitations/index.html">Open invitation studio</a>
