@@ -17,7 +17,7 @@ export default function BlogListPage() {
   const selectedCategory = (searchParams.get('category') || '').trim();
   const selectedTag = (searchParams.get('tag') || '').trim();
   const filtered = searchParams.has('tag') || searchParams.has('category') || currentPage > 1;
-  const title = selectedTag ? `Posts tagged “${selectedTag}”` : selectedCategory || 'Fashion & Style Blog';
+  const title = selectedTag ? `Posts tagged “${selectedTag}”` : selectedCategory || 'Fashion, Gifts & Style Blog';
   const allCount = categories.reduce((sum, item) => sum + item.count, 0);
 
   useEffect(() => {
