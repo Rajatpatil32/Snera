@@ -123,6 +123,7 @@ export default function AdminGrowthPage() {
           </button>}
         </div>}
       </header>
+      <StoreTraffic />
       {error && <div className="gr-box gr-row" role="alert"><span>{error}</span><button onClick={load} disabled={loading}>Retry</button></div>}
       {!data && loading && <p role="status">Loading Growth…</p>}
       {notice && <div role="status" className="gr-box gr-row">{notice}<button onClick={() => setNotice('')}>Dismiss</button></div>}
@@ -159,4 +160,33 @@ export default function AdminGrowthPage() {
       </>}
     </div>
   );
+}
+
+
+function StoreTraffic() {
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    API.get('/admin/store-traffic', { signal:ctrl.signal, timeout:12000 })
+      .then(r => setData(r.data)).catch(() => { if (!ctrl.signal.aborted) setFailed(true); });
+    return () => ctrl.abort();
+  }, []);
+  return <section className="gr-box" style={{overflowX:'auto'}}>
+    <h2>Store visits &amp; WhatsApp clicks</h2>
+    <p className="gr-note">IST · Today is partial. Only consenting sessions appear. A click opens WhatsApp and does not confirm a message.</p>
+    {failed ? <p role="alert">Traffic report unavailable. Reload to retry.</p> : !data ? <p>Loading traffic…</p> : <>
+      {!data.enabled && <p>Collection is off.</p>}
+      {['stl','store'].map(key => <div key={key}>
+        <h3>{key === 'stl' ? 'STL files' : 'Store including STL'}</h3>
+        {!data[key]?.length ? <p>No measured activity in this period.</p> :
+          <table style={{width:'100%',minWidth:530,textAlign:'left',lineHeight:2}}>
+            <thead><tr><th>Period</th><th>Sessions</th><th>Views</th><th>Clicks</th><th>Sessions clicking</th><th>Rate</th></tr></thead>
+            <tbody>{[...data[key+'Week'],...data[key]].map(r =>
+              <tr key={r._id}><td>{r._id}</td><td>{r.sessions}</td><td>{r.views}</td><td>{r.clicks}</td>
+              <td>{r.clicked}</td><td>{(100*r.clicked/r.sessions).toFixed(1)}%</td></tr>)}</tbody>
+          </table>}
+      </div>)}
+    </>}
+  </section>;
 }
