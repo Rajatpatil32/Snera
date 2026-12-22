@@ -377,6 +377,11 @@ function updateShellImages(file) {
   const custom = customPages(renderer);
   const customPaths = new Set(custom.map((c) => c.path));
   manifest.pages = [...manifest.pages.filter((p) => !customPaths.has(p.path)), ...custom];
+  // Blog posts come from the previous API release while the new catalogue builds.
+  for (const page of manifest.pages) {
+    if (page.path === '/blog') page.head = page.head.replaceAll('Fashion & Style Blog | SNERA','Fashion, Gifts & Style Blog | SNERA').replaceAll('Fashion &amp; Style Blog | SNERA','Fashion, Gifts &amp; Style Blog | SNERA');
+    if (page.path === '/blog/why-snera-isnt-just-another-clothing-brand') page.head = page.head.replaceAll('SNERA: Premium Oversized T-Shirts That Tell Your Story | SNERA','Oversized T-Shirts That Tell Your Story | SNERA');
+  }
   checkStoreUrls(base, manifest);
   if (renderer?.attachProductAliases) manifest = renderer.attachProductAliases(manifest);
 
