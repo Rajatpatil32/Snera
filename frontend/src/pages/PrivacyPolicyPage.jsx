@@ -10,7 +10,7 @@ export default function PrivacyPolicyPage() {
   const schemas = useSEO({
     type: 'webpage',
     pageUrl: '/privacy-policy',
-    pageName: 'Privacy Policy | SNERA',
+    pageName: 'Privacy Policy & Data Choices | SNERA',
     pageDescription: 'Read SNERA\'s Privacy Policy — how we collect, use, and protect your personal information.',
     datePublished: '2025-05-01',
     breadcrumbs: [
