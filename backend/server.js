@@ -55,6 +55,8 @@ if (growth.enabled()) {
     app.use('/api/growth/events', express.json({ limit: '1kb' }), require('./routes/growthEvents'));
   }
 }
+const storeTraffic = require('./routes/storeTraffic');
+app.use('/api', storeTraffic.router);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -109,6 +111,7 @@ app.get('/api/health', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     codEnabled: String(process.env.COD_ENABLED).toLowerCase() === 'true',
+    storeTraffic: storeTraffic.enabled(),
     growthTracking: growth.enabled() && process.env.GROWTH_TRACKING_ENABLED === 'true',
   });
 });
