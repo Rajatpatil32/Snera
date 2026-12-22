@@ -394,6 +394,258 @@ function colourNames(colours) {
 
 // SEO audit 2026-12-22: targeted, descriptive titles. Preserve subsequent editor changes.
 const reviewedTitles = new Map(Object.entries({
+  "g-wagon-3d-car-frame": [
+    "G Wagon 3D Car Frame | SNERA",
+    "G Wagon 3D Car Frame for Display | SNERA"
+  ],
+  "dulero-magnetic-transparent-case-for-iphone-17-17-pro-17-pro-max": [
+    "Dulero Magnetic Transparent Case for iPhone 17, 17 Pro & Pro Max",
+    "Dulero Clear Magnetic Case for iPhone 17, 17 Pro & Pro Max"
+  ],
+  "defender-3d-car-frame": [
+    "Defender 3D Car Frame | SNERA",
+    "Defender 3D Car Frame for Display | SNERA"
+  ],
+  "iphone-18-pro-18-pro-max-8k-borderless-tempered-glass": [
+    "iPhone 18 Pro & 18 Pro Max 8K Borderless Tempered Glass | SNERA",
+    "iPhone 18 Pro & Pro Max 8K Borderless Tempered Glass"
+  ],
+  "njoyny-leather-metal-magsafe-case-for-iphone-17-18-pro-series": [
+    "NJOYNY Leather Metal MagSafe Case for iPhone 17/18 Pro Series",
+    "NJOYNY Leather Metal MagSafe Case for iPhone 17/18 Pro"
+  ],
+  "beats-rugged-case-for-18-pro-iphone-18-pro-max-magsafe-protective-cover": [
+    "Beats Rugged Case for 18 Pro & Pro Max – MagSafe Protective Cover",
+    "Beats Rugged MagSafe Case for iPhone 18 Pro & Pro Max"
+  ],
+  "njoyny-clear-magsafe-case-for-iphone-18-pro-18-pro-max-design-2": [
+    "NJOYNY Clear MagSafe Case for iPhone 18 Pro & Pro Max – Design 2",
+    "NJOYNY Clear MagSafe Case – iPhone 18 Pro & Pro Max, No. 2"
+  ],
+  "dark-brown-silicone-case-for-iphone-16-16-plus-16-pro-16-pro-max": [
+    "Dark Brown Silicone Case for iPhone 16, 16 Plus, 16 Pro & Pro Max",
+    "Dark Brown Silicone Case – iPhone 16, Plus, Pro & Pro Max"
+  ],
+  "snera-bhai-tu-bol-tee-1": [
+    "Bhai Tu Bol Tee | SNERA",
+    "Bhai Tu Bol Graphic T-Shirt | SNERA"
+  ],
+  "xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max": [
+    "Xmart 8K Borderless Tempered Glass for iPhone 18 Pro & 18 Pro Max",
+    "Xmart 8K Borderless Glass for iPhone 18 Pro & Pro Max"
+  ],
+  "wine-red-silicone-case-for-iphone-16-16e-16-plus-16-pro-16-pro-max": [
+    "Wine Red Silicone Case for iPhone 16, 16E, 16 Plus, 16 Pro & Pro Max",
+    "Wine Red Case – iPhone 16, 16e, Plus, Pro & Pro Max"
+  ],
+  "bmw-m8-3d-car-frame": [
+    "BMW M8 3D Car Frame | SNERA",
+    "BMW M8 3D Car Frame for Display | SNERA"
+  ],
+  "njoyny-fabric-military-magsafe-case-for-iphone-18-pro-18-pro-max": [
+    "NJOYNY Fabric Military MagSafe Case for iPhone 18 Pro & Pro Max",
+    "NJOYNY Military Fabric MagSafe Case – iPhone 18 Pro/Pro Max"
+  ],
+  "thar-red-3d-car-frame": [
+    "Thar Red 3D Car Frame | SNERA",
+    "Red Thar 3D Car Frame for Display | SNERA"
+  ],
+  "wine-red-silicone-case-for-iphone-18-pro-18-pro-max": [
+    "Wine Red Silicone Case for iPhone 18 Pro & 18 Pro Max | SNERA",
+    "Wine Red Silicone Case for iPhone 18 Pro & Pro Max | SNERA"
+  ],
+  "wine-red-silicone-case-for-iphone-17-17-air-17-pro-17-pro-max": [
+    "Wine Red Silicone Case for iPhone 17, 17 Air, 17 Pro & 17 Pro Max",
+    "Wine Red Silicone Case – iPhone 17, Air, Pro & Pro Max"
+  ],
+  "iphone-converter-case-magsafe-compatible-13-16-pro-to-17-pro-series-adapter-back-cover": [
+    "iPhone 13–16 Pro to 17 Pro Converter Case, MagSafe Compatible",
+    "iPhone 13–16 Pro to 17 Pro Style Converter Case, MagSafe"
+  ],
+  "snera-udhaar-baaki-hai-tee-1": [
+    "Udhaar Baaki Hai Tee | SNERA",
+    "Udhaar Baaki Hai Graphic T-Shirt | SNERA"
+  ],
+  "njoyny-clear-magsafe-case-for-iphone-18-pro-18-pro-max-design-1": [
+    "NJOYNY Clear MagSafe Case for iPhone 18 Pro & Pro Max – Design 1",
+    "NJOYNY Clear MagSafe Case – iPhone 18 Pro & Pro Max, No. 1"
+  ],
+  "cartoon-3d-pokemon-charger-case-for-iphone-18w-20w-with-cable-protector": [
+    "3D Pokémon Charger Case for iPhone 18W/20W with Cable Protector",
+    "3D Pokémon iPhone Charger Case & Cable Guard, 18W/20W"
+  ],
+  "trendy-polka-dot-phone-case-with-charm-iphone-13-to-17-pro-max": [
+    "Trendy Polka Dot Phone Case with Charm – iPhone 13 to 17 Pro Max",
+    "Polka Dot Case with Charm for iPhone 13 to 17 Pro Max"
+  ],
+  "iphone-18-pro-iphone-18-pro-max-premium-silicone-case": [
+    "iPhone 18 Pro & iPhone 18 Pro Max Premium Silicone Case | SNERA",
+    "iPhone 18 Pro & Pro Max Premium Silicone Case | SNERA"
+  ],
+  "midnight-lantern-glow-glass-case-starry-night-aesthetic-cover": [
+    "Midnight Lantern Glow Glass Case – Starry Night Aesthetic Cover",
+    "Midnight Lantern Glow Glass Case – Starry Night | SNERA"
+  ],
+  "brother-sister-phone-case-raksha-bandhan-special-transparent-case": [
+    "Brother Sister Phone Case",
+    "Brother Sister Phone Case | SNERA"
+  ],
+  "njoyny-iphone-17-18-pro-metal-magsafe-ring-stand-case": [
+    "NJOYNY iPhone 17/18 Pro Metal MagSafe Ring Stand Case | SNERA",
+    "NJOYNY iPhone 17/18 Pro Metal MagSafe Ring Stand Case"
+  ],
+  "techwoven-magsafe-case-for-iphone-18-pro-18-pro-max": [
+    "TechWoven MagSafe Case for iPhone 18 Pro & 18 Pro Max | SNERA",
+    "TechWoven MagSafe Case for iPhone 18 Pro & Pro Max"
+  ],
+  "bmw-m-badge-keychain": [
+    "BMW M Badge Keychain | SNERA",
+    "BMW M Badge Keychain for Car Keys | SNERA"
+  ],
+  "luxury-z-shape-metal-case-for-iphone-magsafe-compatible-full-protection": [
+    "Z Shape Metal Case for iPhone",
+    "Z Shape Metal Case for iPhone | SNERA"
+  ],
+  "pitaka-magsafe-case-for-iphone-ultra-slim-aramid-fiber-cover": [
+    "Pitaka MagSafe Case for iPhone – Ultra Slim Aramid Fiber Cover",
+    "Pitaka Slim Aramid Fiber MagSafe Case for iPhone"
+  ],
+  "fashion-magsafe-matte-case-for-iphone-17-air-17-pro-17-pro-max": [
+    "Fashion MagSafe Matte Case for iPhone 17, Air, 17 Pro & Pro Max",
+    "Matte MagSafe Case for iPhone 17, Air, 17 Pro & Pro Max"
+  ],
+  "snera-ek-din-zaroor-tee-1": [
+    "Ek Din Zaroor Tee | SNERA",
+    "Ek Din Zaroor Graphic T-Shirt | SNERA"
+  ],
+  "vexo-magsafe-silicone-case-with-metal-camera-protection": [
+    "VEXO MagSafe Silicone Case with Metal Camera Protection | SNERA",
+    "VEXO MagSafe Silicone Case with Metal Camera Guard"
+  ],
+  "personalized-name-butterfly-girl-phone-case-custom-floral-cover": [
+    "Personalized Name Butterfly Girl Phone Case – Custom Floral Cover",
+    "Butterfly Girl Floral Phone Case with Custom Name | SNERA"
+  ],
+  "floral-girl-with-flower-basket-personalized-name-phone-case": [
+    "Floral Girl with Flower Basket – Personalized Name Phone Case",
+    "Flower Basket Girl Phone Case with Custom Name | SNERA"
+  ],
+  "kitten-nfc-keychain": [
+    "Kitten NFC Keychain | SNERA",
+    "Kitten NFC Keychain for Bags & Keys | SNERA"
+  ],
+  "i-love-you-keychain": [
+    "I Love You Keychain | SNERA",
+    "I Love You Keychain for Bags & Keys | SNERA"
+  ],
+  "gta-v-wasted-keychain": [
+    "GTA V Wasted Keychain | SNERA",
+    "GTA V Wasted Keychain for Bags & Keys | SNERA"
+  ],
+  "gta-v-busted-keychain": [
+    "GTA V Busted Keychain | SNERA",
+    "GTA V Busted Keychain for Bags & Keys | SNERA"
+  ],
+  "mini-chair-keychain": [
+    "Mini Chair Keychain | SNERA",
+    "Mini Chair Keychain for Bags & Keys | SNERA"
+  ],
+  "red-spider-keychain": [
+    "Red Spider Keychain | SNERA",
+    "Red Spider Keychain for Bags & Keys | SNERA"
+  ],
+  "carrot-fidget-toy": [
+    "Carrot Fidget Toy | SNERA",
+    "Carrot Fidget Toy for Desk Breaks | SNERA"
+  ],
+  "pizza-slice-keychain": [
+    "Pizza Slice Keychain | SNERA",
+    "Pizza Slice Keychain for Bags & Keys | SNERA"
+  ],
+  "iphone-leather-wallet": [
+    "iPhone Leather Wallet | SNERA",
+    "Leather Wallet for iPhone | SNERA"
+  ],
+  "iphone-u1-metal-stand-case-with-camera-lens-back-cover": [
+    "iPhone U1 Metal Stand Case With Camera Lens Back Cover | SNERA",
+    "iPhone U1 Metal Stand Case with Camera Lens Cover"
+  ],
+  "alpin-loop-for-apple-watch-rugged-stylish-band-for-adventurers": [
+    "Alpin Loop for Apple Watch",
+    "Alpin Loop for Apple Watch | SNERA"
+  ],
+  "3d-tom-charger-cover-for-iphone-18w-20w-with-spiral-cable-protector": [
+    "3D Tom Charger Cover for iPhone 18W/20W with Spiral Cable Protector",
+    "3D Tom iPhone Charger Cover & Spiral Cable Guard, 18W/20W"
+  ],
+  "iphone-16-series-u1-metal-stand-case-with-camera-lens-protection": [
+    "iPhone 16 Series U1 Metal Stand Case with Camera Lens Protection",
+    "iPhone 16 Series U1 Metal Stand Case with Lens Guard"
+  ],
+  "nillkin-super-frosted-shield-pro-case-for-samsung-galaxy": [
+    "Nillkin Super Frosted Shield Pro Case for Samsung Galaxy | SNERA",
+    "Nillkin Super Frosted Shield Pro Case for Samsung Galaxy"
+  ],
+  "3d-heart-embossed-soft-silicone-case-for-iphone-11-to-18-series": [
+    "3D Heart Embossed Soft Silicone Case for iPhone (11 to 18 Series)",
+    "3D Heart Silicone Case for iPhone 11 to 18 Series"
+  ],
+  "iphone-converter-case-magsafe-compatible-13-16-pro-to-17-pro-series-adapter-back-cover-with-apple-logo": [
+    "iPhone 13–16 Pro to 17 Pro Converter Case, MagSafe Compatible with Apple Logo",
+    "iPhone 13–16 Pro to 17 Pro Style MagSafe Case – Apple Logo"
+  ],
+  "personalized-floral-girl-phone-case-custom-name-aesthetic-cover": [
+    "Personalized Floral Girl Phone Case – Custom Name Aesthetic Cover",
+    "Personalised Floral Girl Phone Case with Name | SNERA"
+  ],
+  "personalized-pink-bow-girl-phone-case-with-name-floral-aesthetic-cover": [
+    "Personalized Pink Bow Girl Phone Case with Name – Floral Cover",
+    "Pink Bow Girl Floral Phone Case with Custom Name | SNERA"
+  ],
+  "beats-kickstand-case-with-magsafe-for-iphone-17-pro-iphone-17-pro-max": [
+    "Beats Kickstand Case with MagSafe for iPhone 17 Pro & Pro Max",
+    "Beats MagSafe Kickstand Case for iPhone 17 Pro & Pro Max"
+  ],
+  "fifa-world-cup-edition-phone-case-for-iphone-13-14-15-16-17-series": [
+    "FIFA World Cup Edition Phone Case for iPhone 13, 14, 15, 16 & 17 Series",
+    "FIFA World Cup Phone Case for iPhone 13 to 17 Series"
+  ],
+  "personalized-couple-illustration-phone-case-for-iphone-android": [
+    "Personalized Couple Illustration Phone Case for iPhone & Android",
+    "Custom Couple Illustration Case for iPhone & Android"
+  ],
+  "snera-mind-nahi-karta-tee-1": [
+    "Mind Nahi Karta Tee | SNERA",
+    "Mind Nahi Karta Graphic T-Shirt | SNERA"
+  ],
+  "personalized-football-boy-name-phone-case-for-iphone-android-custom-sports-cover": [
+    "Personalized Football Boy Name Phone Case for iPhone & Android",
+    "Football Boy Name Case for iPhone & Android | SNERA"
+  ],
+  "personalized-name-girl-floral-phone-case-custom-phone-cover": [
+    "Personalized Name Girl Floral Phone Case – Custom Phone Cover",
+    "Girl Floral Phone Cover with Personalised Name | SNERA"
+  ],
+  "iphone-18-17-pro-series-clear-anti-yellow-magsafe-case": [
+    "iPhone 18/17 Pro Series Clear Anti-Yellow MagSafe Case | SNERA",
+    "iPhone 18/17 Pro Series Clear Anti-Yellow MagSafe Case"
+  ],
+  "personalized-couple-name-phone-case-romantic-hug-design": [
+    "Personalized Couple Name Phone Case – Romantic Hug Design | SNERA",
+    "Romantic Hug Phone Case with Couple Names | SNERA"
+  ],
+  "snera-struggle-ki-story-tee-1": [
+    "Struggle Ki Story Tee | SNERA",
+    "Struggle Ki Story Graphic T-Shirt | SNERA"
+  ],
+  "snera-meri-kaun-sunega-tee-1": [
+    "Meri Kaun Sunega Tee | SNERA",
+    "Meri Kaun Sunega Graphic T-Shirt | SNERA"
+  ],
+  "snera-papa-ko-proud-tee-1": [
+    "Papa Ko Proud Tee | SNERA",
+    "Papa Ko Proud Graphic T-Shirt | SNERA"
+  ],
   "my-bodyguard-since-2001-raksha-bandhan-oversized-t-shirt": [
     "My Bodyguard Since 2001 Raksha Bandhan Oversized T-Shirt | SNERA",
     "My Bodyguard Since 2001 Rakhi Oversized Tee | SNERA"
@@ -608,7 +860,8 @@ function buildFacts(product, category, colours, sizes, customisable, noReturns, 
   if (palette.length) facts.push({ label: 'Colours', value: shortList(palette) });
   const choices = sizes.map(optionLabel).filter(Boolean);
   if (choices.length) facts.push({ label: isApparel(product) ? 'Sizes' : 'Options', value: shortList(choices) });
-  if (product.fabric) facts.push({ label: 'Material', value: publicMaterial(product.fabric) });
+  const fabric = publicMaterial(product.fabric);
+  if (fabric) facts.push({ label: 'Material', value: fabric });
   if (product.careInstructions) facts.push({ label: 'Care', value: clean(product.careInstructions) });
   if (options.range) facts.push({ label: 'Price', value: options.range });
   if (customisable) facts.push({ label: 'Personalisation', value: 'Enter your instructions at checkout or choose to send them later on WhatsApp.' });
@@ -641,6 +894,12 @@ function buildFaq(product, name, customisable, noReturns, options) {
   const models = devicePrices(product, options);
   if (models.length) {
     if (converterKit(product)) {
+      const kit = converterKit(product);
+      faq.push({
+        q: 'Does this converter turn my phone into an ' + kit.design + '?',
+        a: 'No. It changes the appearance of your phone. ' + kit.detail +
+          ' The camera, processor and software stay the same. Choose the model you own in Settings → General → About.',
+      });
       const series = models.map(m => m.model).filter(model => /^iPhone 13\b/i.test(model));
       if (series.length && !series.some(model => /^iPhone 13$/i.test(model))) {
         faq.push({
@@ -666,7 +925,24 @@ function buildFaq(product, name, customisable, noReturns, options) {
       faq.push({q: 'How does the price vary by option?', a: prices.join(', ') + ' before shipping.'});
     }
   }
-  if (product.fabric) faq.push({ q: `What is ${name} made of?`, a: `The listed material is ${publicMaterial(product.fabric)}.` });
+  if (isApparel(product) && options.stock.length) {
+    const sizesByColour = new Map();
+    for (const v of options.stock) {
+      const size = optionLabel(v.size);
+      if (!size) continue;
+      const colour = displayColour(v.colour) || '';
+      if (!sizesByColour.has(colour)) sizesByColour.set(colour, new Set());
+      sizesByColour.get(colour).add(size);
+    }
+    const rows = [...sizesByColour].map(([colour, sizes]) =>
+      (colour ? colour + ': ' : '') + [...sizes].join(', '));
+    if (rows.length && rows.length <= 8) faq.push({
+      q: 'Which sizes are available for ' + name + '?',
+      a: rows.join('. ') + '. Compare the size guide with a garment you wear comfortably. Check the selected size and colour together before ordering.',
+    });
+  }
+  const fabric = publicMaterial(product.fabric);
+  if (fabric) faq.push({ q: `What is ${name} made of?`, a: `The listed material is ${fabric}.` });
   if (customisable) faq.push({ q: `How do I personalise ${name}?`, a: 'Enter your instructions at checkout or choose to send them later on WhatsApp.' });
   faq.push({ q: 'How long does delivery take?', a: `Processing takes ${POLICY.handlingDays.min}–${POLICY.handlingDays.max} business days after payment confirmation. Standard shipping in India takes an estimated ${POLICY.transitDays.min}–${POLICY.transitDays.max} business days.` });
   faq.push({
@@ -1106,6 +1382,12 @@ function carFrameCover(products) {
 function collectionGuide(slug, products) {
   if (!products.length) return '';
   switch (slug) {
+    case 'browse-bmw-car-frames':
+      return 'Looking for a BMW 3D photo frame? Compare the car model and colour in the product photos. A mounted miniature stands out from the backing, while a flat print shows the artwork on one surface. Check the product details for the format, frame dimensions and mounting options before measuring your wall.';
+    case 'browse-fortuner-car-frames':
+      return 'Compare the Fortuner artwork with the vehicle you want to display. Check the body colour, viewing angle and background in each listing. For a shelf, measure the available depth as well as the width. For a wall, confirm the mounting method and allow space around the outer edge.';
+    case 'gifts':
+      return 'For keys or a bag, compare the attachment and shape of the charm. For an NFC gift, decide which public link you want to share and check that the recipient has a compatible phone. To print a design yourself, request the STL file separately. A physical purchase does not include a digital model.';
     case '3d-car-frames':
       return 'Look for a mounted miniature if you want the car to stand out from the background. For a multi-panel print, allow space between the panels when measuring your wall.';
     case 'just-mind-things': {
@@ -1157,7 +1439,7 @@ function buildCollectionSeo(collection, products = []) {
   const intro = oldGiftIntro ? 'Choose a 3D printed keychain or a personalised gift. Compare designs and check which details you can customise before ordering.'
     : invitations && supplied === 'Personalized digital invitation videos for every celebration.' ? generated : supplied || generated;
   const description = (!oldGiftMeta && clean(s.metaDescription)) || (hasKeys
-    ? 'Shop 3D printed keychains and personalised gifts in India. Browse name tags, miniature designs and bag charms, or ask SNERA about an STL file for your own print.'
+    ? 'Shop 3D printed keychains and personalised gifts in India. Compare name tags, miniatures and bag charms, or request an STL file for your own print.'
     : truncate(intro, 158));
   const guide = collectionGuide(collection.slug, products);
   const cover = absMedia(s.ogImage || collection.image) || (frames && carFrameCover(products));
