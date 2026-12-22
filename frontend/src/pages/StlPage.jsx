@@ -9,7 +9,7 @@ import './StlPage.css';
 const url = 'https://snera.in' + page.path;
 const schemas = [
   {'@context':'https://schema.org','@type':'Service',name:page.h1,url,description:page.description,
-    serviceType:'STL file enquiries for 3D printing',provider:{'@type':'Organization',name:'SNERA','@id':'https://snera.in/#organization'}},
+    '@id':url+'#service',serviceType:'Custom STL file design for 3D printing',areaServed:'India',provider:{'@type':'Organization',name:'SNERA','@id':'https://snera.in/#organization'}},
   {'@context':'https://schema.org','@type':'FAQPage',mainEntity:page.questions.map(([name,text])=>({
     '@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}
   }))}
@@ -23,7 +23,7 @@ export default function StlPage(){
   const [status,setStatus] = useState('');
   const lock = useRef(false);
   const busy = status === 'sending';
-  const message = 'Hi SNERA, I’d like to request an STL file for 3D printing. '+details.trim();
+  const message = [page.message, details.trim()].filter(Boolean).join('\n');
   async function submit(e){
     e.preventDefault();
     if(lock.current) return;
@@ -45,26 +45,43 @@ export default function StlPage(){
     <SEOHead title={page.title} description={page.description} url={url} canonical={url} schemas={schemas}/>
     <div className="stl-grid">
       <section>
-        <Link to="/collection/gifts">Gifts &amp; keychains</Link>
+        <strong className="stl-kicker">SNERA / 3D DESIGN</strong>
         <h1>{page.h1}</h1>
-        <p>{page.description}</p>
-        <p>For a custom fit, include dimensions in mm. For a photo or sketch, attach it in WhatsApp after opening the chat.</p>
-        <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a>
-        <small>{WA_LABEL} · Press Send in WhatsApp to finish.</small>
+        <p>{page.intro}</p>
+        <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
+          onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Connect on WhatsApp ↗</a>
+        <small>{WA_LABEL} · Attach photos in WhatsApp and press Send.</small>
       </section>
-      <form onSubmit={submit} onChange={()=>{if(!busy)setStatus('');}}>
-        <h2>Enquire by email</h2>
-        <label>Model, product link or design idea<textarea required minLength={2} maxLength={900} rows={5} disabled={busy} value={details} onChange={e=>setDetails(e.target.value)} placeholder="Example: A keychain with the name AARAV, 60 mm wide, for personal use."/></label>
-        <small>WhatsApp also uses the design details above.</small>
+      <section className="stl-brief">
+        <h2>What would you like to make?</h2>
+        <label htmlFor="stl-design">Describe your idea or paste a product link (optional)</label>
+        <textarea id="stl-design" maxLength={800} rows={3} readOnly={busy} value={details}
+          onChange={e=>{setDetails(e.target.value);setStatus('');}}
+          placeholder="A name keychain, 60 mm wide, with a 5 mm hole for the ring…"/>
+        <small>Your details will appear in the WhatsApp draft. You can edit it before sending.</small>
+        <details><summary>Prefer an email reply?</summary>
+        <form onSubmit={submit} onChange={()=>{if(!busy)setStatus('');}}>
         <label>Your name<input required name="name" autoComplete="name" minLength={2} maxLength={80} readOnly={busy}/></label>
         <label>Reply email<input required type="email" name="email" autoComplete="email" maxLength={254} readOnly={busy}/></label>
         <input hidden name="website" autoComplete="off" tabIndex={-1}/>
         <button disabled={busy} type="submit">{busy?'Sending…':'Send STL enquiry'}</button>
         <div role="status">{status==='sent'?'Enquiry sent. We’ll reply by email.':status==='invalid'?'Please enter your name and design details.':status==='error'?'We couldn’t confirm delivery. Your details are still here. Check your email address or try WhatsApp.':''}</div>
-      </form>
+        </form></details>
+      </section>
     </div>
+    <section className="stl-examples">
+      <h2>What to send for a custom 3D model</h2>
+      <p>Start with a photo, sketch or link. Choose an example below to open an editable WhatsApp request with the measurements to include.</p>
+      <div>{page.examples.map(([name,tip,draft])=><article key={name}>
+        <h3>{name}</h3><p>{tip}</p>
+        <a className="stl-wa" href={whatsAppLink([page.message,details.trim(),draft].filter(Boolean).join('\n'))}
+           target="_blank" rel="noopener noreferrer" aria-label={'Request on WhatsApp: '+name}
+           onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Request on WhatsApp ↗</a>
+      </article>)}</div>
+    </section>
     <section className="stl-faq"><h2>Before you request a file</h2>
       {page.questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+      <p>Looking for a finished product? <Link to="/collection/gifts">Shop gifts and keychains</Link>.</p>
     </section>
   </div>;
 }

@@ -107,7 +107,7 @@ export default function EnquiryChat() {
 
           <div style={{ padding: '1rem', background: 'var(--off, #fafafa)', display: 'grid', gap: '.6rem' }}>
             <div style={{ maxWidth: '88%', padding: '.6rem .85rem', fontSize: '.85rem', lineHeight: 1.45, borderRadius: '14px 14px 14px 2px', background: 'var(--white, #fff)', border: '1px solid var(--sand, #eee)', color: 'var(--ink, #111)' }}>
-              Hi! 👋 Tell us what you’re looking for — a custom T-shirt, a personalised gift, a bulk order — and we’ll continue the chat with you on WhatsApp.
+              Can’t find what you’re looking for? Tell us what you have in mind. Let’s bring your idea to life.
             </div>
             {status !== 'idle' && (
               <div role="status" style={{ maxWidth: '88%', padding: '.6rem .85rem', fontSize: '.8rem', lineHeight: 1.45, borderRadius: '14px 14px 14px 2px', background: 'var(--white, #fff)', border: '1px solid var(--sand, #eee)', color: 'var(--ink, #111)' }}>
@@ -126,7 +126,7 @@ export default function EnquiryChat() {
             {message.length === 1 && <small role="status">Please type at least 2 characters.</small>}
             <button type="submit" className="btn" disabled={!canSend}
               style={{ background: '#25D366', color: '#fff', justifyContent: 'center', opacity: canSend ? 1 : .55 }}>
-              {status === 'unconfirmed' ? 'Retry website copy only' : 'Send on WhatsApp →'}
+              {status === 'unconfirmed' ? 'Retry website copy only' : 'Connect on WhatsApp →'}
             </button>
           </form>
         </section>

@@ -29,10 +29,10 @@
       @media(max-width:600px){:host{right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom,0px))}:host([expanded]){padding:14px;width:min(250px,calc(100vw - 24px))}}
       @media print{:host{display:none!important}}
     </style>
-    <div><b>Need help choosing?</b><p>Want something customised? Tell us what you have in mind.</p></div>
-    <a aria-label="Chat with SNERA on WhatsApp" target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer">
+    <div><b>Can’t find what you’re looking for?</b><p>Tell us what’s on your mind. Let’s bring your idea to life.</p></div>
+    <a aria-label="Connect on WhatsApp with SNERA" target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 1.3a10.6 10.6 0 0 0-9.22 15.84L1.3 22.7l5.7-1.46A10.6 10.6 0 1 0 12 1.3Zm0 1.86a8.74 8.74 0 1 1-4.42 16.28l-.34-.2-3.33.86.88-3.25-.23-.36A8.74 8.74 0 0 1 12 3.16Z"/><path d="M8.36 6.87c-.37 0-.7.19-.94.45-.55.57-.94 1.3-.94 2.33 0 1.57 1.14 3.06 1.35 3.32 1.56 2.12 3.21 3.42 5.68 4.15 1.46.44 2.97.04 3.68-1.22.2-.38.33-1.27.19-1.44-.17-.21-2.38-1.3-2.64-1.34-.26-.04-.4.1-.55.3l-.88 1.06c-.15.18-.36.22-.61.1a7.51 7.51 0 0 1-3.29-2.89c-.16-.29-.07-.42.11-.63.26-.28.68-.78.76-1.08.07-.24-.02-.44-.12-.69l-.91-2.13c-.15-.32-.58-.29-.89-.29Z"/></svg>
-      <span>Chat on WhatsApp</span>
+      <span>Connect on WhatsApp</span>
     </a>
     <button type="button" aria-label="Minimise WhatsApp help">×</button>`;
 
@@ -76,12 +76,18 @@
       /^\/invitations\/[a-z0-9_-]+\.html$/i.test(path) ||
       /^\/(?:shop|custom|stl-files|build-your-(?:nfc|bag-charm)-pack)\/?$/.test(path);
     const invitation = maker || /^\/(?:invitations|wedding-websites)\//.test(path);
+    const stl = /^\/stl-files\/?$/.test(path);
     const message = sensitive() ? 'Hi SNERA! I need help with an order.' :
+      stl ? 'Hi SNERA! I need a custom STL file for 3D printing. Can I share my design for a quote?' :
       invitation ? 'Hi SNERA! Can you help me choose or customise an invitation?' :
-      'Hi SNERA! Can you help me choose a product or discuss a custom design?';
+      'Hi SNERA! I have an idea in mind. Can you help me make it?';
     link.href = 'https://wa.me/919009651839?text=' + encodeURIComponent(message +
       (publicPage && !privateRoute() ? '\nhttps://snera.in' + path : ''));
-    root.querySelector('b').textContent = invitation ? 'Need help with a design?' : 'Need help choosing?';
+    root.querySelector('b').textContent = 'Can’t find what you’re looking for?';
+    root.querySelector('p').textContent = stl
+      ? 'Send a photo or sketch. Let’s turn your idea into an STL file.'
+      : invitation ? 'Tell us about your celebration. Let’s bring your invitation idea to life.'
+      : 'Share a photo, sketch or idea. Let’s bring it to life together.';
   }
 
   function sync() {
@@ -92,7 +98,7 @@
     if (host.hidden) return;
     // Keep buy and navigation controls usable even on small phone screens.
     const box = host.getBoundingClientRect();
-    const blockers = document.querySelectorAll('[data-snera-buy],.ap-add,.pack-actions,.checkout-actions,.studio-buttons,.wed-actions,.ap-footer,.btn-dark,button[type="submit"]');
+    const blockers = document.querySelectorAll('[data-snera-buy],.ap-add,.pack-actions,.checkout-actions,.studio-buttons,.wed-actions,.stl-wa,.ap-footer,.btn-dark,button[type="submit"]');
     for (const el of blockers) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height || r.left >= box.right || r.right <= box.left || r.top >= box.bottom || r.bottom <= box.top) continue;
