@@ -1550,6 +1550,7 @@ function buildProductSeo(product, ctx = {}) {
       imageAlt: images[0] ? images[0].alt : name,
     },
   };
+  require('./teeEditorial')(product, seo);
   seo.jsonLd = { product: productJsonLd(product, seo, variants), breadcrumb: breadcrumbJsonLd(crumbs), faq: faqJsonLd(faq) };
   return seo;
 }
