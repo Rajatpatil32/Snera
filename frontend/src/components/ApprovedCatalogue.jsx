@@ -1,3 +1,4 @@
+import './TeePreview.css';
 import GiftIcon from './GiftIcon';
 import React, { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
@@ -180,12 +181,61 @@ function CardPhoto({ photo, name }) {
 export const Card = memo(function Card({ p }) {
   const url = p.prices ? p.path : `/product/${p.slug}`;
   const photo = thumb(p);
+  // Compact cards only include a second image for the tee preview.
+  const second = p.images?.[1];
+  const front = second && (!p.category || p.category === 'Just Mind Things') &&
+    photo === getImageUrl(p.images[0]) && second !== p.images[0] ? getImageUrl(second) : null;
+  const [loaded, setLoaded] = useState(null);
+  const [held, setHeld] = useState(false);
+  const [hover, setHover] = useState(false);
+  const touch = useRef(null);
+  const ignoreClickUntil = useRef(0);
+  const ready = front && loaded === front;
+
+  function release(cancelled) {
+    const press = touch.current;
+    if (!press) return;
+    if (!cancelled && press.preview && performance.now() - press.start >= 240) {
+      ignoreClickUntil.current = performance.now() + 650;
+    }
+    touch.current = null;
+    setHeld(false);
+  }
+  const previewEvents = front ? {
+    onPointerEnter: e => { if (e.pointerType === 'mouse') setHover(true); },
+    onPointerLeave: () => { setHover(false); release(true); },
+    onPointerDown: e => {
+      ignoreClickUntil.current = 0;
+      if (e.pointerType === 'mouse' || !e.isPrimary) return;
+      touch.current = { x: e.clientX, y: e.clientY, start: performance.now(), preview: ready };
+      setHeld(true);
+    },
+    onPointerMove: e => {
+      const press = touch.current;
+      if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) release(true);
+    },
+    onPointerUp: () => release(false),
+    onPointerCancel: () => release(true),
+    onContextMenu: e => { if (touch.current && ready) e.preventDefault(); },
+    onClick: e => {
+      if (e.detail && performance.now() < ignoreClickUntil.current) e.preventDefault();
+      ignoreClickUntil.current = 0;
+    },
+  } : {};
   return (
-    <Link className="ap-card" to={url} aria-label={`View & order ${p.name}`}>
+    <Link className="ap-card" {...previewEvents} to={url} aria-label={`View & order ${p.name}`}>
       <span className="ap-photo">
-        {photo
-          ? <CardPhoto key={photo} photo={photo} name={p.name}/>
-          : <span>Image unavailable</span>}
+        {front ? (
+          <span className={'tee-view' + (ready ? ' ready' : '') + (ready && (held || hover) ? ' turned' : '')}>
+            <span className="tee-sides">
+              <span className="tee-back"><CardPhoto key={photo} photo={photo} name={p.name + ' — back view'}/></span>
+              <img key={front} className="tee-front" src={front} alt={p.name + ' — front view'}
+                width="250" height="250" loading="lazy" decoding="async" draggable={false}
+                onLoad={() => { setLoaded(front); if (touch.current) touch.current.preview = true; }}
+                onError={() => setLoaded(null)}/>
+            </span>
+          </span>
+        ) : photo ? <CardPhoto key={photo} photo={photo} name={p.name}/> : <span>Image unavailable</span>}
       </span>
       <div className="ap-in">
         <h3>{p.name}</h3>
