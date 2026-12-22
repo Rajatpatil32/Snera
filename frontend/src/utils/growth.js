@@ -1,13 +1,16 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import API from './api';
 
-const CHOICE = 'snera_measurement_v1';
-const SESSION = 'snera_measurement_tab_v1';
+let CHOICE = 'snera_measurement_v1';
+let SESSION = 'snera_measurement_tab_v1';
 const CHANGE = 'snera:measurement-change';
 const IDLE = 30 * 60 * 1000;
 const requests = new Set();
 let stopThisTab = false;
 let configured = false;
+let traffic = false;
+let fullGrowth = false;
+export const trafficOnly = () => traffic && !fullGrowth;
 let configRequest;
 const PAGES = new Set(['shop', 'product', 'checkout', 'order-success', 'track-order', 'contact',
   'custom', 'collection', 'blog', 'about', 'privacy-policy', 'refund-policy',
@@ -32,7 +35,12 @@ export function startGrowth() {
   if (!eligible()) return;
   let active = true;
   storefrontConfig().then(({ data }) => {
-    if (!active || !eligible() || data?.growthTracking !== true) return;
+    if (!active || !eligible()) return;
+    fullGrowth = data?.growthTracking === true;
+    traffic = data?.storeTraffic === true;
+    if (!fullGrowth && !traffic) return;
+    CHOICE = trafficOnly() ? 'snera_traffic_v1' : 'snera_measurement_v1';
+    SESSION = trafficOnly() ? 'snera_traffic_tab_v1' : 'snera_measurement_tab_v1';
     configured = true;
     window.dispatchEvent(new Event(CHANGE));
   }).catch(() => { /* optional measurement stays off if config is unavailable */ });
@@ -45,7 +53,11 @@ export function startGrowth() {
 export function growthChoice() {
   if (!configured || !eligible()) return 'off';
   if (stopThisTab) return 'decline';
-  try { return localStorage.getItem(CHOICE); } catch { return 'off'; }
+  try {
+    const choice = localStorage.getItem(CHOICE);
+    if (!choice && trafficOnly() && localStorage.getItem('snera_measurement_v1') === 'decline') return 'decline';
+    return choice;
+  } catch { return 'off'; }
 }
 
 function reset() {
@@ -134,6 +146,17 @@ function currentSession() {
 }
 
 function emit(session, kind, productId) {
+  if (traffic && (kind === 'visit' || kind === 'whatsapp')) {
+    const controller = new AbortController();
+    requests.add(controller);
+    const data = { consent: true, eventId: randomId(), session: session.id, kind,
+      stl: /^\/stl-files\/?$/i.test(window.location.pathname) };
+    fetch(API.getUri({url:'/store-traffic/events'}), {
+      method:'POST', headers:{'Content-Type':'application/json'}, credentials:'omit',
+      keepalive:true, signal:controller.signal, referrerPolicy:'no-referrer', body:JSON.stringify(data)
+    }).catch(() => {}).finally(() => requests.delete(controller));
+  }
+  if (!fullGrowth) return;
   const section = window.location.pathname.split('/')[1];
   const path = !section ? '/' : PAGES.has(section) ? '/' + section : '/other';
   const data = { consent: true, eventId: randomId(), session: session.id, kind, path,
@@ -146,11 +169,11 @@ function emit(session, kind, productId) {
 }
 
 export function trackGrowth(kind, productId) {
-  if (growthChoice() !== 'allow') return;
+  if (growthChoice() !== 'allow' || (!fullGrowth && !['visit', 'whatsapp'].includes(kind))) return;
   try {
     let session = currentSession();
     const newVisit = !session;
-    if (!session) session = { id: randomId(), ...landingSource(window.location.search, document.referrer) };
+    if (!session) session = { id: randomId(), ...(fullGrowth ? landingSource(window.location.search, document.referrer) : {}) };
     session.last = Date.now();
     sessionStorage.setItem(SESSION, JSON.stringify(session));
     if (newVisit && kind !== 'visit') emit(session, 'visit');
@@ -159,7 +182,7 @@ export function trackGrowth(kind, productId) {
 }
 
 export function growthOrderFields() {
-  if (growthChoice() !== 'allow') return {};
+  if (!fullGrowth || growthChoice() !== 'allow') return {};
   try {
     const session = currentSession();
     if (session) return { growthSession: session.id, growthConsent: true };
