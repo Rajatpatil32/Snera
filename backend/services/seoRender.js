@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 28;
+const SNAPSHOT_VERSION = 29;
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
 const packs = require('../data/packs.json');
@@ -73,7 +73,12 @@ function breadcrumbNav(crumbs) {
   return `<nav aria-label="Breadcrumb"><ol>${items.join('')}</ol></nav>`;
 }
 
-const productLink = (p) => `<a href="${esc(seo.productPath(p.slug))}">${esc(seo.clean(p.name))}</a> — ${esc(seo.inr(p.price))}`;
+function productLink(p) {
+  const { options } = seo.productDetails(p);
+  const link = `<a href="${esc(seo.productPath(p.slug))}">${esc(seo.clean(p.name))}</a>`;
+  if (!options.priced.length) return link;
+  return link + ' — ' + (options.stock.length ? esc(options.range) : 'Out of stock');
+}
 
 function wrap(inner) {
   return `<div id="seo-snapshot">${inner}</div>`;
