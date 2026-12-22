@@ -49,7 +49,7 @@ export default function StlPage(){
         <h1>{page.h1}</h1>
         <p>{page.intro}</p>
         <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
-          onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Connect on WhatsApp ↗</a>
+          onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Get an STL quote on WhatsApp ↗</a>
         <small>{WA_LABEL} · Attach photos in WhatsApp and press Send.</small>
       </section>
       <section className="stl-brief">
@@ -70,8 +70,8 @@ export default function StlPage(){
       </section>
     </div>
     <section className="stl-examples">
-      <h2>What to send for a custom 3D model</h2>
-      <p>Start with a photo, sketch or link. Choose an example below to open an editable WhatsApp request with the measurements to include.</p>
+      <h2>{page.heading}</h2>
+      <p>{page.guide}</p>
       <div>{page.examples.map(([name,tip,draft])=><article key={name}>
         <h3>{name}</h3><p>{tip}</p>
         <a className="stl-wa" href={whatsAppLink([page.message,details.trim(),draft].filter(Boolean).join('\n'))}
