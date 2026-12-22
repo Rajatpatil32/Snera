@@ -1,9 +1,13 @@
 {
   "path": "/stl-files",
-  "title": "Custom STL File Design for 3D Printing in India | SNERA",
+  "title": "STL Files for 3D Printing | Image to STL in India | SNERA",
   "h1": "Custom STL files for 3D printing",
-  "description": "Need an STL file for a product or an idea? Send SNERA a photo, sketch or product link on WhatsApp. Get a quote for a custom 3D model before work begins.",
+  "description": "Get a custom STL file from a photo, logo, sketch or product link. Send your idea to SNERA on WhatsApp for a 3D modelling quote and delivery estimate in India.",
   "questions": [
+    [
+      "Can I download free STL files here?",
+      "SNERA designs custom 3D STL files to order. If a free model already fits your project, check its licence before printing. If you need a different size, a specific fit or your own artwork, send the reference and the changes you need for a quote."
+    ],
     [
       "Can I request a design that isn’t on SNERA?",
       "Yes. Share a public link, describe your idea or send a photo or sketch on WhatsApp. Include the size in millimetres and how you plan to use the part."
@@ -11,6 +15,10 @@
     [
       "Can you turn a photo or sketch into an STL file?",
       "Yes, for suitable designs. A front view gives us the outline, but it won’t show the depth or hidden surfaces. Add a side view and one known measurement for scale. If you only have a rough idea, start with a description and we’ll tell you what else we need."
+    ],
+    [
+      "Can you convert a PNG or JPG logo to STL for 3D printing?",
+      "For a logo keychain or sign, send the highest resolution artwork you have. Tell us the finished width and whether the letters should stand out or be engraved. For example, a 60 mm logo on a 65 mm base leaves only 2.5 mm on each side. Let us know if that space also needs to hold a ring or mounting hole."
     ],
     [
       "How much does a custom STL file cost and how long will it take?",
@@ -37,16 +45,16 @@
       "Send a sketch of the open and closed positions. Mark which parts must stay fixed, how far the moving piece should travel and where it must stop. Include the dimensions of any existing pin or fastener. Mention whether you want separate printable components or an assembled model. If you have already tested a print, share which surfaces rubbed or failed to meet and how the part was oriented. This helps us assess the request before quoting."
     ]
   ],
-  "intro": "Can’t find the STL file you need? Show us what you have in mind. We’ll check the design, confirm the price and timeline, then make the digital file for you once you approve.",
+  "intro": "Can’t find a 3D model that fits? Send us a photo, sketch or product link on WhatsApp. We’ll review your design, quote the cost and delivery time, then create your STL file once you approve.",
   "message": "Hi SNERA! I need a custom STL file for 3D printing. Can you quote the price and delivery time?",
   "examples": [
     [
-      "Name or logo keychain",
+      "Logo or name keychain STL",
       "Send the exact spelling or artwork, overall width and ring size. For example, a 60 mm name tag needs space for the loop as well as the letters.",
       "I want a keychain STL. The text or logo is … The total width is … mm and the ring hole is … mm."
     ],
     [
-      "Replacement knob or clip",
+      "Replacement part STL",
       "Photograph the intact side and the surface it fits against. Measure the shaft or slot and show any flat edge. Two knobs can look identical from above but fit different shafts.",
       "I need a replacement part STL. It fits onto … The opening measures … mm. I’ll attach photos from two angles."
     ],
@@ -54,6 +62,13 @@
       "Miniature car display stand",
       "Send the car’s length, track width and wheelbase. If the stand goes inside a frame, measure the available depth with the frame closed and show where the wheels should rest.",
       "I need an STL for a miniature car stand. The wheelbase is … mm, track width is … mm and available depth is … mm."
+    ],
+    [
+      "Photo or sketch to 3D model",
+      "For a new shape, mark the width, height and depth on your sketch. Circle any area that must fit another part. Show us the back if it needs a recess, slot or mounting point.",
+      "I’d like to turn an image into an STL file. The overall size is … mm. I’ll share the reference and show which details need to fit."
     ]
-  ]
+  ],
+  "heading": "From image to STL file: what to send",
+  "guide": "For a flat logo, send a clear PNG or JPG and tell us which details should be raised or cut out. For a physical object, include front and side photos with a ruler in the same plane as the part. A single image won’t show the depth or back. Pick the closest example to start a WhatsApp request."
 }

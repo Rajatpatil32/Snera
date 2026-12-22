@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 31;
+const SNAPSHOT_VERSION = 32;
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
 const packs = require('../data/packs.json');
@@ -288,9 +288,9 @@ const STATIC_PAGES = [
     '<h2>Design previews</h2><p>'+p.designs.map(esc).join(', ')+'</p>'+
     p.faq.map(([q,a])=>'<h2>'+esc(q)+'</h2><p>'+esc(a)+'</p>').join('')+
     '<p><a href="https://wa.me/919009651839">Ask about this pack</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
-  { ...stl, details: '<p>'+esc(stl.intro)+'</p><a href="https://wa.me/919009651839?text='+encodeURIComponent(stl.message)+'">Connect on WhatsApp</a>' +
+  { ...stl, details: '<p>'+esc(stl.intro)+'</p><a href="https://wa.me/919009651839?text='+encodeURIComponent(stl.message)+'">Get an STL quote on WhatsApp</a>' +
     '<p>Attach photos in WhatsApp and press Send. Prefer an email reply? <a href="mailto:contact@snera.in">Email SNERA</a>.</p>' +
-    '<h2>What to send for a custom 3D model</h2>' + stl.examples.map(([name,tip,draft]) =>
+    '<h2>'+esc(stl.heading)+'</h2><p>'+esc(stl.guide)+'</p>' + stl.examples.map(([name,tip,draft]) =>
       '<h3>'+esc(name)+'</h3><p>'+esc(tip)+'</p><a href="https://wa.me/919009651839?text='+encodeURIComponent(stl.message+'\n'+draft)+'">Request on WhatsApp</a>').join('') +
     '<h2>Before you request a file</h2>' + stl.questions.map(([q,a]) => '<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('') +
     '<p><a href="/collection/gifts">Gifts and keychains</a></p>' },
