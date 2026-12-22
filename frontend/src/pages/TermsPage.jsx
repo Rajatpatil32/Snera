@@ -8,7 +8,7 @@ export default function TermsPage() {
   const schemas = useSEO({
     type: 'webpage',
     pageUrl: '/terms',
-    pageName: 'Terms & Conditions | SNERA',
+    pageName: 'Website Terms & Conditions | SNERA',
     pageDescription: 'Read SNERA\'s Terms & Conditions governing your use of our website and purchase of products.',
     datePublished: '2025-05-01',
     breadcrumbs: [

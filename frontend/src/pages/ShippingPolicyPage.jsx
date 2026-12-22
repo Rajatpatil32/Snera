@@ -8,7 +8,7 @@ export default function ShippingPolicyPage() {
   const schemas = useSEO({
     type: 'webpage',
     pageUrl: '/shipping-policy',
-    pageName: 'Shipping Policy | SNERA',
+    pageName: 'Shipping Policy & Delivery Times in India | SNERA',
     pageDescription: 'SNERA offers standard and express delivery across India. Free shipping above ₹999.',
     datePublished: '2025-05-01',
     breadcrumbs: [

@@ -68,7 +68,7 @@ export default function ContactPage() {
   const schemas = useSEO({
     type: 'webpage',
     pageUrl: '/contact',
-    pageName: 'Contact Us | SNERA',
+    pageName: 'Contact SNERA for Orders & Product Support',
     pageDescription: "Get in touch with SNERA's team. We respond within 24–48 hours, Monday–Saturday.",
     datePublished: '2025-05-01',
     breadcrumbs: [
@@ -266,6 +266,7 @@ export default function ContactPage() {
         </div>
       </div>
 
+      <section className="container" style={{maxWidth:820,lineHeight:1.75,paddingBlock:'2rem'}}><h2>What to include in your message</h2><h3>Questions before ordering</h3><p style={{marginBottom:'1rem'}}>Choose Product Question and paste the link to the item you are considering. Include the colour, size or design you selected. For a phone case, send the model name from Settings. Leave out the serial number and device identifiers. For a frame, give us the available wall or shelf measurements and tell us whether you are comparing a print with a mounted model.</p><h3>Orders and deliveries</h3><p style={{marginBottom:'1rem'}}>For an existing purchase, choose Order Inquiry and include the order number and the item that needs attention. If the question concerns a shipment, choose Shipping Query and tell us the latest tracking update and the date it appeared. For a parcel containing several items, list which ones arrived and which ones you are asking about. Avoid posting your address in a public comment.</p><h3>Returns and product concerns</h3><p style={{marginBottom:'1rem'}}>Choose Return or Refund and describe what you received, the date of delivery and how the item differs from your order. Keep the packaging and photographs available. If a picture would help, ask us how to share it privately. Check the refund policy for eligibility and exclusions before sending an item back.</p><h3>Digital orders and custom projects</h3><p style={{marginBottom:'1rem'}}>For an invitation, include the template name and the step where you need help, such as preview, payment or download. For a custom project, send the quantity, the date you need it and a short description of the artwork. Keep private guest information out of the initial message. Never include passwords, verification codes or full payment card numbers.</p><p style={{marginBottom:'1rem'}}>If you use the email draft option, check the recipient and press send in your email app. Opening a draft alone does not deliver the message.</p></section>
       <style>{`
         .contact-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
         .contact-actions .btn { min-height: 46px; justify-content: center; padding-inline: 1rem; }

@@ -23,6 +23,10 @@ export const SEO_PAGES = [
    [
     "Do I need to buy stock or reach a minimum quantity?",
     "No. You can order a single custom t-shirt or hundreds. Everything is printed to order."
+   ],
+   [
+    "Can I test a design before a larger run?",
+    "Order a single piece in the fabric and colour you have in mind. Check the artwork at normal viewing distance, photograph it in daylight and follow the wash instructions before deciding on a larger order. Keep the original artwork file and record the selected size and placement so you can explain what should stay the same."
    ]
   ],
   "related": [
@@ -36,7 +40,8 @@ export const SEO_PAGES = [
    "print on demand t-shirts india",
    "on demand tshirt printing online",
    "printable t-shirt on demand"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "product",
@@ -104,6 +109,10 @@ export const SEO_PAGES = [
    [
     "Which print works best on oversized tees?",
     "Large chest, back and puff prints are the most popular because the wider panel gives them room."
+   ],
+   [
+    "How do I choose the size of an oversized print?",
+    "Mark the top and bottom of the artwork on a loose tee with paper strips. Try the shirt on and check the position from the front and back. A centred image on a flat shirt may fall lower than expected when the shoulder seam drops. Check the smallest and largest garment in the order and ask how the print area will be scaled. Confirm who will review the final proof and keep a copy of the agreed design and quantities for your records."
    ]
   ],
   "related": [
@@ -117,7 +126,8 @@ export const SEO_PAGES = [
    "print on oversized tee",
    "oversized tee with custom design",
    "baggy t-shirt printing"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "product",
@@ -275,6 +285,10 @@ export const SEO_PAGES = [
    [
     "Can I print on the back?",
     "Yes. Front, back and sleeve prints are all available."
+   ],
+   [
+    "Where should the artwork sit on a drop shoulder tee?",
+    "Use the centre of the neckline as the starting point for a front graphic. The shoulder seam sits farther down the arm, so measuring from that seam alone can put a sleeve design lower than intended. Put on a similar tee and mark the proposed location with a piece of paper. Check it with your arms at your sides and bent. If the design wraps towards the edge, make sure the most important lettering stays on the visible panel. Ask for placement measurements on the smallest shirt as well as the largest. Confirm who will review the final proof and keep a copy of the agreed design and quantities for your records."
    ]
   ],
   "related": [
@@ -288,7 +302,8 @@ export const SEO_PAGES = [
    "streetwear t-shirt printing india",
    "drop shoulder tee with design",
    "print on drop shoulder t-shirt"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "product",
@@ -581,6 +596,10 @@ export const SEO_PAGES = [
    [
     "Can each person have a different name?",
     "Yes. Send the list of names and sizes."
+   ],
+   [
+    "How do I prevent mix-ups in a group order?",
+    "Assign one row to each person and include the exact printed name, garment size, colour and quantity. Keep the spelling for the print separate from the name used for delivery. Ask each person to approve their row, then check the total count by size and colour. If late additions are likely, agree on a closing date. Give the final list a version number and nominate one coordinator to send it with the approved artwork. Confirm who will review the final proof and keep a copy of the agreed design and quantities for your records."
    ]
   ],
   "related": [
@@ -594,7 +613,8 @@ export const SEO_PAGES = [
    "custom t-shirts for group",
    "team t-shirt printing",
    "friends group t-shirt design"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -617,6 +637,10 @@ export const SEO_PAGES = [
    [
     "Do you print club or committee logos?",
     "Yes. Send the logo file and we will confirm placement in a preview."
+   ],
+   [
+    "How do I handle multiple college fest teams?",
+    "Create one approved master design with the festival name and year. Mark the part that changes for each committee and send each team a proof with its own role. Check whether sponsor logos have a required order or minimum size. Coordinate the final quantity with registrations and plan distribution before rehearsals. If shirts will be worn with volunteer passes, place key text where a lanyard will not cover it. Keep participant names out of public mockups unless they have agreed to share them. Confirm who will review the final proof and keep a copy of the agreed design and quantities for your records."
    ]
   ],
   "related": [
@@ -630,7 +654,8 @@ export const SEO_PAGES = [
    "farewell t-shirt printing",
    "college club tshirts",
    "committee t-shirt printing"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -1103,6 +1128,10 @@ export const SEO_PAGES = [
    [
     "Can you print on both sides?",
     "Yes. Tell us the front and back designs."
+   ],
+   [
+    "How do I make volunteer roles easy to spot?",
+    "Choose short role names that visitors can recognise from a distance, such as Help Desk or Registration. Use high contrast between the lettering and the shirt. Try a mock photo in the lighting expected at the venue. A lanyard can cover a centre chest logo, while a backpack can hide a back print. Choose the placement with the actual duties in mind. For teams that rotate between roles, consider a shared organisation shirt with a separate removable role badge. Get approval for sponsor marks and community logos. Give the coordinator a list of sizes by shift and keep an agreed collection point for volunteers arriving later. Confirm who will review the final proof and keep a copy of the agreed design and quantities for your records."
    ]
   ],
   "related": [
@@ -1116,7 +1145,8 @@ export const SEO_PAGES = [
    "campaign t-shirts",
    "charity run t-shirts",
    "awareness t-shirts printing"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -1184,6 +1214,10 @@ export const SEO_PAGES = [
    [
     "How do I get a bulk price?",
     "Message us on WhatsApp or email contact@snera.in with the design, quantity and sizes."
+   ],
+   [
+    "What should be in a bulk printing brief?",
+    "Break down the quantity by colour and size. Note which pieces share the same artwork and which require individual names, numbers or roles. Include the intended print width and position for each side. Ask for a quote that identifies the garment, print method, additional placements and delivery cost so you can compare the total. For a large run, decide who can approve the sample and how corrections will be recorded. Count the finished pieces against the original list at distribution. If the order is split across locations, confirm which addresses and packing arrangements can be supported before agreeing on a deadline. Confirm who will review the final proof and keep a copy of the agreed design and quantities for your records."
    ]
   ],
   "related": [
@@ -1197,7 +1231,8 @@ export const SEO_PAGES = [
    "bulk custom tshirt order",
    "t-shirt printing in bulk",
    "bulk printed tees"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "use",
@@ -1220,9 +1255,14 @@ export const SEO_PAGES = [
    [
     "Is a single piece more expensive?",
     "Prices are shown per piece in the shop; contact us for custom quotes."
+   ],
+   [
+    "What should I check when ordering one custom shirt?",
+    "Start with the one detail you most want to keep, such as a signature, a line of text or a face in a photograph. Send the original reference and explain where you want it on the shirt. Include your preferred size and garment colour in the same message. Compare the proof with a garment you wear often. Check the distance from the collar and make sure the lower edge will stay visible if you tuck the shirt in. If the piece is a gift, verify the spelling independently and confirm the date you need it before production. Confirm who will review the final proof and keep a copy of the agreed design and quantities for your records."
    ]
   ],
   "related": [
+   "customised-clothing-online-india",
    "on-demand-tshirt-printing",
    "custom-tshirt-printing",
    "birthday-tshirt-printing"
@@ -1233,7 +1273,8 @@ export const SEO_PAGES = [
    "1 piece t-shirt printing",
    "low moq t-shirt printing",
    "order one custom tee"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "method",
@@ -1256,6 +1297,10 @@ export const SEO_PAGES = [
    [
     "When is screen print better?",
     "For bold, few-colour designs in larger quantities."
+   ],
+   [
+    "How can I prepare a photograph for direct to garment printing?",
+    "Send the largest original file you have. A picture copied from a chat preview can look clear on a phone but soft across a shirt. Crop a copy to the proportions you want and leave the original available for adjustments. Check whether a white background should appear as part of the print or should reveal the garment underneath. For portraits, look at the detail around hair and faces. For gradients, ask to see the artwork against the actual shirt colour. Avoid sharpening a small image until edges look jagged. If matching a particular colour matters, discuss a sample because screens and fabric reflect light differently."
    ]
   ],
   "related": [
@@ -1269,7 +1314,8 @@ export const SEO_PAGES = [
    "dtg printing online",
    "dtg vs screen printing",
    "digital t-shirt printing"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "method",
@@ -1337,6 +1383,10 @@ export const SEO_PAGES = [
    [
     "Can I combine puff with a normal print?",
     "Tell us your design and we will advise in the preview."
+   ],
+   [
+    "What parts of a design suit a raised finish?",
+    "Start with one bold shape or a few large letters. Check the spaces inside letters such as A, B and O at the intended print size. Closely spaced strokes can lose definition when the surface rises. Ask which parts of the design can stay flat and which can be raised. For a layered illustration, mark the preferred raised areas on a separate copy so the original artwork stays clean. Compare the proof with the garment curved as it would be when worn. Avoid planning an effect across a seam or a fold. If a precise height or texture is important, discuss a physical sample before confirming the batch."
    ]
   ],
   "related": [
@@ -1350,7 +1400,8 @@ export const SEO_PAGES = [
    "raised print t-shirt",
    "puff printing custom",
    "puff print hoodie"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "method",
@@ -1373,6 +1424,10 @@ export const SEO_PAGES = [
    [
     "Is embroidery suitable for photos?",
     "No. Embroidery suits logos and simple shapes."
+   ],
+   [
+    "How should I simplify a logo for embroidery?",
+    "View the logo at the physical width you want on the garment. Remove tiny text that is difficult to read and check that the spaces between strokes stay open. A simple outline can preserve a recognisable symbol better than a miniature version of a detailed illustration. Supply the original logo and a second version showing which elements may be simplified. Specify the thread colours you prefer and ask how closely they can be matched. For a chest design, check the distance from the collar and the edge of any pocket. Request a sample if thread texture, small lettering or the feel of the backing is important to the wearer. Confirm who will review the final proof and keep a copy of the agreed design and quantities for your records."
    ]
   ],
   "related": [
@@ -1386,7 +1441,8 @@ export const SEO_PAGES = [
    "logo embroidery polo",
    "embroidered hoodie",
    "embroidery on tshirt"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "city",
@@ -1724,6 +1780,10 @@ export const SEO_PAGES = [
    [
     "Do you have a store in Kolkata?",
     "SNERA is an online studio and does not run a physical store in Kolkata. You order online and we deliver to your address."
+   ],
+   [
+    "What details help with Kolkata group deliveries?",
+    "For a club, office or community event, share the exact PIN code, building name and a contact who can receive the parcel. If the programme uses Bengali lettering, check the final proof with a fluent reader, especially combined characters and line breaks. Set the distribution date before the event and confirm the delivery estimate for that address. Confirm who will review the final proof and keep a copy of the agreed design and quantities for your records."
    ]
   ],
   "related": [
@@ -1737,7 +1797,8 @@ export const SEO_PAGES = [
    "custom t shirts kolkata",
    "online t-shirt printing kolkata",
    "bulk t-shirt printing kolkata"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "city",
@@ -2029,6 +2090,7 @@ export const SEO_PAGES = [
    ]
   ],
   "related": [
+   "personalised-gifts-for-men",
    "couple-tshirt-printing",
    "photo-tshirt-printing",
    "custom-keychain-printing",
@@ -2070,6 +2132,7 @@ export const SEO_PAGES = [
    ]
   ],
   "related": [
+   "personalised-gifts-for-women",
    "couple-tshirt-printing",
    "custom-tote-bag-printing",
    "custom-phone-case-printing",
@@ -2108,6 +2171,10 @@ export const SEO_PAGES = [
    [
     "Is this suitable for an anniversary or a wedding?",
     "Yes. Many couples use matching prints for anniversaries, weddings and trips; see the related pages for those occasions."
+   ],
+   [
+    "How do we choose complementary gifts?",
+    "Start with a memory both people recognise. Use one shared element, such as a date or a line from a trip, and choose a colour or photo for each person separately. Check the two proofs together before approval."
    ]
   ],
   "related": [
@@ -2122,7 +2189,8 @@ export const SEO_PAGES = [
    "matching couple t-shirts gift",
    "customised gifts for couples",
    "couple gift mug and t-shirt"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "gift",
@@ -2149,6 +2217,10 @@ export const SEO_PAGES = [
    [
     "Can I order matching birthday t-shirts for a group?",
     "Yes. Birthday group tees are a popular order; see the birthday t-shirt printing page for details."
+   ],
+   [
+    "How do I keep a birthday gift useful after the party?",
+    "Use a shared phrase, a drawing or a favourite photo on the item itself. Put the birthday year or age on a separate note if you want the design to work beyond this year."
    ]
   ],
   "related": [
@@ -2163,7 +2235,8 @@ export const SEO_PAGES = [
    "customised birthday gift",
    "birthday gift with name printed",
    "custom birthday t-shirt gift"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "gift",
@@ -2301,6 +2374,7 @@ export const SEO_PAGES = [
    ]
   ],
   "related": [
+   "personalised-gifts-for-women",
    "custom-mug-printing",
    "custom-tote-bag-printing",
    "photo-tshirt-printing",
@@ -2340,13 +2414,17 @@ export const SEO_PAGES = [
    [
     "Can I add a message he will like?",
     "Yes. Short messages can be printed. Send the text on WhatsApp and check it in the preview."
+   ],
+   [
+    "How do I personalise a gift for Dad without a long message?",
+    "Pick a detail from something you do together. The name of a route, a workshop nickname or the date of a shared trip can make a small item personal. Keep the longer story for a handwritten card."
    ]
   ],
   "related": [
+   "personalised-gifts-for-men",
    "custom-mug-printing",
    "family-matching-tshirts",
-   "custom-keychain-printing",
-   "personalised-gifts-for-men"
+   "custom-keychain-printing"
   ],
   "keywords": [
    "personalised gifts for dad",
@@ -2354,7 +2432,8 @@ export const SEO_PAGES = [
    "gift ideas for dad",
    "custom mug for dad",
    "father gift custom t-shirt"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "wear",
@@ -2381,6 +2460,10 @@ export const SEO_PAGES = [
    [
     "Do I need a finished design?",
     "No. Describe your idea or send a photo on WhatsApp and we help turn it into a print-ready design for you to approve."
+   ],
+   [
+    "Which clothing style should I start with?",
+    "For a single piece, decide where the graphic should sit before selecting a cut. For a group, first choose the garment everyone can wear, then compare available sizes and print positions. Check the proof on the actual colour you plan to order."
    ]
   ],
   "related": [
@@ -2395,7 +2478,8 @@ export const SEO_PAGES = [
    "custom clothes online",
    "design your own clothes india",
    "custom printed clothing"
-  ]
+  ],
+  "editorialRevision": "2026-12-22T00:00:00Z"
  },
  {
   "group": "wear",
