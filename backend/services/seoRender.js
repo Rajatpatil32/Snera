@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 27;
+const SNAPSHOT_VERSION = 28;
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
 const packs = require('../data/packs.json');
