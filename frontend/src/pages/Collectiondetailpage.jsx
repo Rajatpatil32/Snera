@@ -150,6 +150,7 @@ export default function CollectionDetailPage() {
         <a href="/invitations/whatsapp-invitation-message.html">WhatsApp invitation messages</a>
         <WeddingMessageLink/>
       </nav>}
+      {firstPage && ['browse-bmw-car-frames','browse-fortuner-car-frames'].includes(slug) && <p style={{marginBottom:18}}>Printing a stand for your miniature? <Link style={{textDecoration:'underline'}} to="/stl-files">Request a custom STL design</Link>.</p>}
       {slug === 'gifts' && <p style={{marginBottom:18}}>Printing your own design? <Link style={{textDecoration:'underline'}} to="/stl-files">Request an STL file</Link> for a listed product or another idea.</p>}
       {keychains.length > 0 && <nav aria-label="Gift sections" style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:20}}>
         <Link className="ap-btn" aria-current={!inNfc && !inKeys ? 'page' : undefined} to={path}><GiftIcon name="gift"/>All gifts</Link>
