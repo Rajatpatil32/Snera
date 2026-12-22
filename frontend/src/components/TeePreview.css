@@ -1,6 +1,5 @@
 .ap-card .tee-view {
   display: block;
-  perspective: 900px;
   -webkit-touch-callout: none;
   user-select: none;
 }
@@ -8,21 +7,28 @@
   display: block;
   position: relative;
   aspect-ratio: 1;
-  transform-style: preserve-3d;
-  transition: transform 320ms ease-in-out;
 }
+/* Keep the original photo painted underneath, even during rapid reversals
+   or while the alternate photo is still loading. */
 .tee-back, .ap-photo img.tee-front {
   display: block;
   position: absolute;
   inset: 0;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
 }
-.ap-photo img.tee-front { transform: rotateY(180deg); visibility: hidden; }
-.tee-view.ready img.tee-front { visibility: visible; }
-.tee-view.turned .tee-sides, .ap-card:focus-visible .tee-view.ready .tee-sides {
-  transform: rotateY(180deg);
+.ap-photo .tee-back img, .ap-photo img.tee-front {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ap-photo img.tee-front {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.tee-view.ready.turned img.tee-front,
+.ap-card:focus-visible .tee-view.ready img.tee-front {
+  opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  .tee-sides { transition: none; }
+  .ap-photo img.tee-front { transition: none; }
 }
