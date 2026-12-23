@@ -59,7 +59,7 @@ function addProducts(products, receipt) {
 // Receipt creation already verifies live captures or an explicit offline
 // receipt, and the database enforces unique orderId and method/reference.
 // Payment flags alone never qualify, including legacy "paid" callbacks.
-async function sales(from, to) {
+async function sales(from, to, daily = null) {
   const salt = randomBytes(32);
   const people = new Map();
   const products = new Map();
@@ -77,7 +77,7 @@ async function sales(from, to) {
       _id: 0, orderId: 1, paidAt: 1, amountPaise: 1, netPaise: 1, refundedPaise: 1, method: 1, reference: 1,
       'order.customer.email': 1, 'order.customer.phone': 1, 'order.createdAt': 1, 'order.growthSession': 1,
       'order.total': 1, 'order.status': 1, 'order.payment.status': 1, 'order.payment.method': 1,
-      lines: { $cond: [from ? { $gte: ['$paidAt', from] } : true, { $map: {
+      lines: { $cond: [daily ? false : from ? { $gte: ['$paidAt', from] } : true, { $map: {
         input: '$order.items', as: 'line', in: { productId: '$$line.productId', name: '$$line.name', price: '$$line.price', qty: '$$line.qty' },
       } }, []] },
     } },
@@ -98,7 +98,15 @@ async function sales(from, to) {
     }
     seenOrders.add(String(orderId));
     seenReceipts.add(receiptKey);
+    if (daily && !inPeriod) continue;
     const key = buyerKey(order.customer, salt);
+    if (daily) {
+      const day = daily[Math.floor((paidAt - from) / DAY)];
+      day.orders++;
+      if (key) day.buyers.add(key);
+      else day.unknown++;
+      continue;
+    }
     if (key) {
       const buyer = people.get(key) || { previous: 0, current: 0 };
       if (inPeriod) buyer.current++;
@@ -275,4 +283,20 @@ async function measure({ from = null, to = new Date(), spendPaise = null } = {})
   };
 }
 
-module.exports = { measure };
+// Count a repeat buyer once per IST date. Keep buyer keys inside the request.
+async function dailyBuyers(to = new Date()) {
+  const offset = 330 * 60000;
+  const from = new Date(Math.floor((+to + offset) / DAY) * DAY - offset - 7 * DAY);
+  const days = Array.from({ length: 8 }, (_, i) => ({
+    date: new Date(+from + offset + i * DAY).toISOString().slice(0, 10),
+    orders: 0, buyers: new Set(), unknown: 0,
+  }));
+  const { metrics } = await sales(from, to, days);
+  return {
+    excluded: metrics.excludedReceipts,
+    days: days.reverse().map(({ date, orders, buyers, unknown }) =>
+      ({ date, orders, customers: buyers.size, unknown })),
+  };
+}
+
+module.exports = { measure, dailyBuyers };

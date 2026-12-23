@@ -217,7 +217,16 @@ function discoveryLinks(manifest) {
   const source = path.join(ROOT, 'public', 'llms.txt');
   if (fs.existsSync(source)) {
     const directory = groups.map(c => `- [${c.name.replace(/[\[\]<>\\]/g, '')}](${manifest.siteUrl}/collection/${c.slug})`);
-    fs.writeFileSync(path.join(BUILD, 'llms.txt'), [fs.readFileSync(source, 'utf8').trimEnd(), ...directory, ''].join('\n'));
+    const entries = [fs.readFileSync(source, 'utf8').trimEnd(), ...directory];
+    for (const [prefix, label] of [['/custom/', 'Custom orders and gift guides'], ['/product/', 'Individual products']]) {
+      const rows = manifest.pages.filter(p => p.directoryName && p.path.startsWith(prefix) && allowed.has(p.path))
+        .map(p => {
+          const name = p.directoryName.replace(/[\[\]<>\\]/g, '').replace(/\s+/g, ' ').trim();
+          return `- [${name}](${manifest.siteUrl}${p.path})`;
+        }).sort();
+      if (rows.length) entries.push('', '## ' + label, '', ...rows);
+    }
+    fs.writeFileSync(path.join(BUILD, 'llms.txt'), [...entries, ''].join('\n'));
   }
   const embed = (id, rows) => `<script id="snera-${id}" type="application/json">${JSON.stringify(rows).replace(/</g, '\\u003c')}</script>`;
   const spotlight = (manifest.discovery?.spotlight || []).filter(p => allowed.has('/product/' + p.slug));

@@ -123,6 +123,7 @@ export default function AdminGrowthPage() {
           </button>}
         </div>}
       </header>
+      {data && tab === 'Overview' && <DailyBuyers report={data.dailyBuyers}/>}
       <StoreTraffic />
       {error && <div className="gr-box gr-row" role="alert"><span>{error}</span><button onClick={load} disabled={loading}>Retry</button></div>}
       {!data && loading && <p role="status">Loading Growth…</p>}
@@ -162,6 +163,26 @@ export default function AdminGrowthPage() {
   );
 }
 
+
+function DailyBuyers({ report }) {
+  const target = 50;
+  return <section className="gr-box" style={{overflowX:'auto'}}>
+    <h2>Daily paying customers</h2>
+    {!report?.days?.length ? <p>Verified daily counts unavailable.</p> : <>
+      <p className="gr-note">Goal of {target} per day · IST · Today is partial. Only verified payments count.
+        Guest buyers are estimated by email or phone and counted once per day.
+        Unidentified orders count only toward orders.</p>
+      <table style={{width:'100%',textAlign:'left',lineHeight:2}}>
+        <thead><tr><th>Date</th><th>Buyers</th><th>Orders</th><th>To goal</th><th>Unidentified</th></tr></thead>
+        <tbody>{report.days.map((day,i) => <tr key={day.date}>
+          <th scope="row">{day.date}{i === 0 ? ' (today)' : ''}</th>
+          <td>{day.customers}</td><td>{day.orders}</td><td>{Math.max(0,target-day.customers)}</td><td>{day.unknown}</td>
+        </tr>)}</tbody>
+      </table>
+      {report.excluded > 0 && <p>{report.excluded} receipts excluded during verification.</p>}
+    </>}
+  </section>;
+}
 
 function StoreTraffic() {
   const [data, setData] = useState(null);

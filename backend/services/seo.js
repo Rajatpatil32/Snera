@@ -938,9 +938,30 @@ function buildFaq(product, name, customisable, noReturns, options) {
       : min !== max && label ? `In-stock options range from ${inr(min)} to ${inr(max)}. The ${label} option costs ${inr(current.price)}.`
       : `${name} costs ${range} before shipping.`;
     faq.push({ q: stock.length ? `How much does ${name} cost?` : `Is ${name} in stock?`, a: answer });
+    if (stock.length) {
+      const totals = stock.map(({price}) => round2(price + (price >= POLICY.freeShippingThreshold ? 0 : POLICY.standardShippingFee)));
+      const low = Math.min(...totals), high = Math.max(...totals);
+      const estimate = low === high ? inr(low) : inr(low) + ' to ' + inr(high) + ', depending on the option';
+      faq.push({
+        q: 'How much is one item with standard shipping in India?',
+        a: `For one ${name}, the estimated total is ${estimate}. This includes standard shipping before any discounts. Check the final amount at checkout.`,
+      });
+    }
   }
   if (product.category === 'Phone Cases & Accessories' && accessoryAnswers.has(product.slug)) {
     faq.push({ ...accessoryAnswers.get(product.slug) });
+  }
+  if (product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain') {
+    faq.push({
+      q: 'Does the Hanuman Chalisa book keychain open?',
+      a: 'Yes. The 3D-printed miniature book folds open and attaches to keys or a bag. If you need readable verses inside, ask SNERA to confirm the interior before ordering.',
+    });
+  }
+  if (product.category === 'Gifts' && /keychain|keyring/i.test(name) && /3d[ -]?print/i.test(name)) {
+    faq.push({
+      q: 'Does this keychain come with an STL file?',
+      a: 'The order is for the physical keychain. To print your own, use Request an STL file and share the design and dimensions. SNERA confirms availability, permissions and pricing separately.',
+    });
   }
   const frame = frameDetails(product);
   if (frame) {
@@ -1567,6 +1588,9 @@ function buildProductSeo(product, ctx = {}) {
   }
   const faq = buildFaq(product, name, customisable, noReturns, options);
   let longDescription = productCopy(original) || description;
+  if (product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain') {
+    longDescription = longDescription.replace('Its detailed orange finish makes it a distinctive devotional keepsake', 'It is a devotional keepsake');
+  }
   if (category === 'Just Mind Things' && longDescription === 'Premium cotton tee with relaxed fit and a quote on the back') {
     const material = publicMaterial(product.fabric);
     longDescription = productSearchName(product, name) + ' has a relaxed fit and a printed quote on the back.' +
@@ -1623,7 +1647,9 @@ function buildProductSeo(product, ctx = {}) {
     indexable,
     robots: indexable ? ROBOTS_INDEX : ROBOTS_NOINDEX,
     title,
-    description,
+    description: product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain' && !seoFields.metaDescription
+      ? 'A 3D-printed Hanuman Chalisa keychain shaped like a tiny folding book. Attach it to keys or a backpack, or give it as a devotional gift in India.'
+      : description,
     manualMetadata: !!(seoFields.metaTitle && seoFields.metaDescription),
     enquiry: productEnquiry(product, name, url),
     longDescription,
@@ -1641,6 +1667,9 @@ function buildProductSeo(product, ctx = {}) {
     comparePrice: options.current?.comparePrice ?? null,
     currency: CURRENCY,
     inStock: options.stock.length > 0,
+    ...(!isInvitation(product) && options.stock.length ? {
+      standardDelivery: { threshold: POLICY.freeShippingThreshold, fee: POLICY.standardShippingFee },
+    } : {}),
     colours: colours.map((c) => ({ name: c.name, hex: c.hex })),
     sizes,
     breadcrumbs: crumbs,
@@ -1652,7 +1681,12 @@ function buildProductSeo(product, ctx = {}) {
       imageAlt: images[0] ? images[0].alt : name,
     },
   };
+  if (!clean(seoFields.ogDescription)) seo.og.description = seo.description;
   require('./teeEditorial')(product, seo);
+  // The delivered-price answer was added once, independently of build time.
+  if (seo.standardDelivery && !(Date.parse(seo.editorialRevision) >= Date.parse('2026-12-23T00:00:00Z'))) {
+    seo.editorialRevision = '2026-12-23T00:00:00Z';
+  }
   seo.jsonLd = { product: productJsonLd(product, seo, variants), breadcrumb: breadcrumbJsonLd(crumbs), faq: faqJsonLd(faq) };
   return seo;
 }

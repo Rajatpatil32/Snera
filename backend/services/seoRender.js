@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 38;
+const SNAPSHOT_VERSION = 39;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -235,7 +235,7 @@ function buildLandingPage(page, allPages, allowed) {
     `<h2>Related</h2><ul>${related.map((r) => `<li><a href="/custom/${esc(r.slug)}">${esc(r.h1)}</a></li>`).join('')}<li><a href="/custom">All custom printing</a></li><li><a href="/shop">Shop</a></li></ul></main>`,
   );
   const lastmod = Date.parse(page.editorialRevision) > Date.parse(discoveryRevision) ? page.editorialRevision : discoveryRevision;
-  return { path: p, indexable: true, lastmod, head, body, giftSlugs: actions.picks.map(([slug]) => slug) };
+  return { path: p, directoryName: page.h1, indexable: true, lastmod, head, body, giftSlugs: actions.picks.map(([slug]) => slug) };
 }
 
 function buildHubPage(allPages, groups) {
@@ -447,7 +447,7 @@ function buildManifest(products, collections, blogs = []) {
     const coll = collByName.get(seo.clean(p.category).toLowerCase());
     const s = seo.buildProductSeo(p, { collection: coll, activeSlugs: canonicalSlugs });
     pages.push({
-      path: s.path,
+      path: s.path, directoryName: s.h1,
       indexable: s.indexable && s.canonical === s.url,
       lastmod: s.editorialRevision && (!p.updatedAt || Date.parse(s.editorialRevision) > Date.parse(p.updatedAt)) ? s.editorialRevision : p.updatedAt, images: s.images.slice(0,10).map(i=>i.url),
       head: renderHead({
