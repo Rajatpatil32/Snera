@@ -121,19 +121,34 @@
   function schedule() {
     if (frame == null) frame = requestAnimationFrame(sync);
   }
+  // A tab visit includes reloads, SPA navigation and trips to static pages.
+  // Keep a memory fallback when browser storage is unavailable.
+  const promptKey = 'snera_help_shown_v1';
+  let shown = false;
+  function alreadyShown() {
+    try { return shown || sessionStorage.getItem(promptKey) === '1'; }
+    catch { return shown; }
+  }
   function setExpanded(value) {
+    if (value && !shown) {
+      shown = true;
+      try { sessionStorage.setItem(promptKey, '1'); } catch { /* Memory only. */ }
+    }
     clearTimeout(show);
     expanded = value;
     sync();
   }
-  function visit() {
+  function visit(event) {
     const page = location.pathname + location.hash;
-    if (route === page) { schedule(); return; }
+    // A cached document may still contain an open panel from before dismissal.
+    if (route === page && !event?.persisted) { schedule(); return; }
     route = page;
     setExpanded(false);
     updateLink();
-    if (sensitive() || privateRoute()) return;
-    show = setTimeout(() => setExpanded(true), 1400);
+    if (sensitive() || privateRoute() || alreadyShown()) return;
+    show = setTimeout(() => {
+      if (!alreadyShown() && !host.hidden && !sensitive() && !privateRoute()) setExpanded(true);
+    }, 1400);
   }
   toggle.addEventListener('click', () => {
     setExpanded(!expanded);
