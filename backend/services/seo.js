@@ -920,6 +920,11 @@ const accessoryAnswers = new Map([
 
 function buildFaq(product, name, customisable, noReturns, options) {
   const faq = [];
+  const questions = require('./buyerQuestions');
+  if (Object.hasOwn(questions, product.slug)) {
+    const [q,a] = questions[product.slug];
+    faq.push({q,a});
+  }
   if (isInvitation(product)) {
     if (options.stock.length) faq.push({
       q: 'What is included in the price?',
@@ -927,6 +932,7 @@ function buildFaq(product, name, customisable, noReturns, options) {
     });
     faq.push(
       { q: 'Where do I create my video invitation?', a: 'Open SNERA Invitation Studio, choose a template and check your event details in the preview before paying.' },
+      { q: 'What should I check in my wedding video preview?', a: 'Watch the full preview on a phone. Check the spelling of both names, event date, venue and photo crops before paying for the finished MP4.' },
       { q: 'How do I share my invitation on WhatsApp?', a: 'SNERA renders your video after payment verification. When it is ready, download the MP4 from My video orders and attach it to a WhatsApp chat.' },
     );
     return faq;
@@ -1071,11 +1077,10 @@ function buildKeywords(product, name, category, colours, seo) {
     category && category.toLowerCase(),
     category && g && `${category.toLowerCase()} for ${g}`,
     ...Array.from(seo.keywords || []).map(clean),
-    ...Array.from(product.tags || []).map(clean),
-    ...colours.map((c) => `${c.name.toLowerCase()} ${name.toLowerCase()}`),
+    ...colours.filter(c => displayColour(c.name)).map((c) => `${c.name.toLowerCase()} ${name.toLowerCase()}`),
     BRAND.toLowerCase(),
   ].filter(Boolean);
-  return unique(list).slice(0, 12);
+  return unique(list).filter(word => !/^(?:default\s|rights-review$|snera-keychains-|keychains-source-|motor-collection-|back-print-pair$)/i.test(word)).slice(0, 8);
 }
 
 /**
@@ -1683,6 +1688,33 @@ function buildProductSeo(product, ctx = {}) {
   };
   if (!clean(seoFields.ogDescription)) seo.og.description = seo.description;
   require('./teeEditorial')(product, seo);
+  // Use the public design title rather than truncated import terms. Keep
+  // model numbers and distinct designs intact. Never expose workflow tags.
+  const subject = clean(seo.title).replace(/\s*[|—–-]\s*SNERA$/i, '').trim();
+  if (subject) {
+    seo.keywords = unique([subject, ...seo.keywords.filter(k => k.toLowerCase() !== subject.toLowerCase())]).slice(0,8);
+  }
+  if (!isInvitation(product)) {
+    const models = devicePrices(product, options);
+    const frameSize = facts.find(f=>f.label === 'Dimensions')?.value;
+    const sizes = unique(options.stock.map(v=>optionLabel(v.size)).filter(Boolean));
+    if (Object.hasOwn(require('./buyerQuestions'), product.slug)) {
+      seo.buyerTip = { ...faq[0] };
+    } else if (!options.stock.length) {
+      seo.buyerTip = {q:'Can I order this design now?', a:'This design is currently out of stock. Check related products below or ask SNERA about alternatives before placing an order.'};
+    } else if (models.length) {
+      const examples = models.slice(0,3).map(m=>m.model + ' (' + (m.min === m.max ? '' : 'from ') + inr(m.min) + ')');
+      seo.buyerTip = {q:'Which phone should I select?', a:'Match the model in your phone settings. Available options include ' + examples.join(', ') + '.'};
+    } else if (frameSize) {
+      seo.buyerTip = {q:'Will it fit my wall?', a:'Check the listed dimensions against your display space. ' + frameSize};
+    } else if (isApparel(product) && sizes.length) {
+      seo.buyerTip = {q:'Which size should I order?', a:'Compare a favourite tee with the size guide. Current size options include ' + shortList(sizes) + '. Check your chosen colour for availability.', href:'/size-guide', label:'See size guide'};
+    } else if (customisable) {
+      seo.buyerTip = {q:'What should I prepare?', a:'Have your exact spelling or original photo ready. Add instructions at checkout or ask about the layout on WhatsApp.'};
+    } else if (options.stock.length) {
+      seo.buyerTip = {q:'What will I pay with delivery?', a:faq.find(f=>f.q.includes('standard shipping in India'))?.a};
+    }
+  }
   // The delivered-price answer was added once, independently of build time.
   if (seo.standardDelivery && !(Date.parse(seo.editorialRevision) >= Date.parse('2026-12-23T00:00:00Z'))) {
     seo.editorialRevision = '2026-12-23T00:00:00Z';

@@ -416,6 +416,11 @@ function updateShellImages(file) {
   }
   validateRedirects(manifest, paths);
   const navigation = discoveryLinks(manifest);
+  const catalogue = manifest.pages.filter(p=>p.indexable && p.directoryName && p.path.startsWith('/product/'))
+    .map(p=>[p.directoryCategory || 'Other products', p.directoryName, p.path])
+    .sort((a,b)=>a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+  const serialized = JSON.stringify(catalogue).replace(/</g, '\\u003c');
+  fs.writeFileSync(path.join(BUILD, 'shop-directory.json'), serialized);
   const withTopics = html => html.replace('</head>', () => navigation + '</head>');
   const shell = withTopics(template);
   const home = await homeSnapshot(base);
@@ -426,7 +431,10 @@ function updateShellImages(file) {
     const file = outFile(page.path);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const pageData=page.path==='/'&&weddings?{...page,body:page.body.replace('</main>',weddings.links+'</main>')}:page;
-    fs.writeFileSync(file, inject(page.path === '/' ? homeShell : shell, pageData));
+    const pageShell = page.path === '/shop'
+      ? shell.replace('</head>', () => '<script id="snera-directory" type="application/json">' + serialized + '</script></head>')
+      : page.path === '/' ? homeShell : shell;
+    fs.writeFileSync(file, inject(pageShell, pageData));
     n += 1;
   }
   writeHtaccess(manifest);

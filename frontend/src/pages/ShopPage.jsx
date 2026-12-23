@@ -235,6 +235,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
             </>
           )}
           <ShopByInterest/>
+          {!filtered && page===1 && <CatalogueDirectory/>}
         </div>
       </div>
 
@@ -242,6 +243,37 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
       <ShopFAQ />
     </>
   );
+}
+
+function CatalogueDirectory() {
+  const [rows, setRows] = useState(() => {
+    try { return JSON.parse(document.getElementById('snera-directory')?.textContent || 'null'); }
+    catch { return null; }
+  });
+  useEffect(() => {
+    if (rows) return;
+    const controller = new AbortController();
+    fetch('/shop-directory.json', {signal:controller.signal})
+      .then(r=>r.ok ? r.json() : []).then(data=>{ if (!controller.signal.aborted) setRows(data); })
+      .catch(()=>{}); // Keep the product grid usable even during a release.
+    return () => controller.abort();
+  }, [rows]);
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const sections = new Map();
+  for (const row of rows) {
+    if (!Array.isArray(row) || !/^\/product\/[a-z0-9_-]+$/i.test(row[2])) continue;
+    if (!sections.has(row[0])) sections.set(row[0], []);
+    sections.get(row[0]).push(row);
+  }
+  return <nav aria-label="Products by category" style={{marginTop:'2rem'}}>
+    <h2 style={{fontSize:'1.3rem',marginBottom:12}}>Find a product by name</h2>
+    {Array.from(sections, ([category,items])=><details key={category} style={{borderBottom:'1px solid var(--sand)'}}>
+      <summary style={{cursor:'pointer',paddingBlock:15,fontWeight:600}}>{category} ({items.length})</summary>
+      <ul style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,270px),1fr))',gap:'0 1.2rem',listStyle:'none',padding:'0 0 1rem'}}>
+        {items.map(([,name,path])=><li key={path}><Link style={{display:'block',paddingBlock:12,fontSize:'.9rem',lineHeight:1.5,textDecoration:'underline'}} to={path}>{name}</Link></li>)}
+      </ul>
+    </details>)}
+  </nav>;
 }
 
 const SHOP_FAQS = [

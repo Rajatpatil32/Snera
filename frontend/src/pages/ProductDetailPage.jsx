@@ -249,7 +249,8 @@ function ProductView({ product, colour, size }) {
     { label: 'Fabric', value: product.fabric },
     { label: 'Care', value: product.careInstructions },
   ].filter(f => f.value);
-  const faq = sm?.faq || [];
+  const tip = sm?.buyerTip;
+  const faq = (sm?.faq || []).filter(f => f.a !== tip?.a);
   const related = product.relatedProducts || [];
 
   const crumbs = sm?.breadcrumbs || [
@@ -397,6 +398,10 @@ function ProductView({ product, colour, size }) {
 
               <div style={{ height:1, background:'var(--sand)' }}/>
 
+              {tip?.a && <details style={{background:'var(--off)',padding:'0 1rem',borderRadius:8,fontSize:'.9rem',lineHeight:1.6}}>
+                <summary style={{cursor:'pointer',fontWeight:600,paddingBlock:12}}>{tip.q}</summary>
+                <p style={{paddingBottom:14}}>{tip.a}{tip.href && <> <Link style={{textDecoration:'underline'}} to={tip.href}>{tip.label}</Link></>}</p>
+              </details>}
               {/* ── Colour picker ── */}
               {hasGroups && (product.colorGroups.length > 1 || !/^(default|new colou?r)$/i.test(product.colorGroups[0].name)) && (
                 <div>
