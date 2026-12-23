@@ -1,3 +1,4 @@
+import { collectionLabel } from '../utils/collectionLabel';
 import SneraLoader from '../components/SneraLoader';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -97,7 +98,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
     /\b(?:weddings?|invitations?|invites?|shaadi|shadi|vivah|nikah|haldi|mehndi|sangeet|rsvp)\b|शादी|विवाह|लग्न|निमंत्रण/i.test(query));
   const path = pageUrl('/shop', filtered ? 1 : page);
   const canonicalUrl = SITE + path;
-  const categoryLabel = catParam !== 'All' ? catParam : 'All products';
+  const categoryLabel = catParam !== 'All' ? collectionLabel(catParam) : 'All products';
   const pageLabel = page > 1 ? ` | Page ${page}` : '';
   const shopTitle = `Shop Phone Cases, T-Shirts & Personalised Gifts${pageLabel} | SNERA`;
   const shopDesc = 'Browse phone cases, graphic tees, car frames, 3D prints and personalised gifts. Compare designs and prices in rupees and order online across India.';
@@ -147,7 +148,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
                   {categoryLabel}{page > 1 ? ` · Page ${page}` : ''}
                 </h1>
                 {!loading && !error && <p style={{fontSize:'.82rem',color:'var(--stone2)',marginTop:'.35rem',fontWeight:500}}>{total} {total === 1 ? 'product' : 'products'}</p>}
-                {collection && <Link to={collectionUrl(collection)} style={{ textDecoration: 'underline' }}>Browse the full {collection.name} collection</Link>}
+                {collection && <Link to={collectionUrl(collection)} style={{ textDecoration: 'underline' }}>Browse the full {collectionLabel(collection.name)} collection</Link>}
               </div>
 
               {/* Filters */}
@@ -166,7 +167,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
                         borderColor:catParam === c ? 'transparent' : 'var(--sand)',
                         transition:'all var(--t)',
                         boxShadow:  catParam === c ? '0 4px 15px rgba(108,92,231,.25)' : 'none'
-                      }}>{c}</button>
+                      }}>{collectionLabel(c)}</button>
                     ))}
                   </div>
                 </div>
@@ -273,7 +274,7 @@ function CatalogueDirectory() {
   return <nav aria-label="Products by category" style={{marginTop:'2rem'}}>
     <h2 style={{fontSize:'1.3rem',marginBottom:12}}>Find a product by name</h2>
     {Array.from(sections, ([category,items])=><details key={category} style={{borderBottom:'1px solid var(--sand)'}}>
-      <summary style={{cursor:'pointer',paddingBlock:15,fontWeight:600}}>{category} ({items.length})</summary>
+      <summary style={{cursor:'pointer',paddingBlock:15,fontWeight:600}}>{collectionLabel(category)} ({items.length})</summary>
       <ul style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,270px),1fr))',gap:'0 1.2rem',listStyle:'none',padding:'0 0 1rem'}}>
         {items.map(([,name,path])=><li key={path}><Link style={{display:'block',paddingBlock:12,fontSize:'.9rem',lineHeight:1.5,textDecoration:'underline'}} to={path}>{name}</Link></li>)}
       </ul>

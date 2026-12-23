@@ -1,3 +1,4 @@
+import { collectionLabel } from '../utils/collectionLabel';
 import './TeePreview.css';
 import GiftIcon from './GiftIcon';
 import React, { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -67,11 +68,12 @@ export function readTopics(id = 'snera-topics') {
 
 const isFrameTopic = topic => /^browse-[a-z0-9-]+-car-frames$/.test(topic.slug);
 
-export function FrameShortcuts() {
+export function FrameShortcuts({ showDevotional = false } = {}) {
   const frames = readTopics().filter(isFrameTopic);
-  if (!frames.length) return null;
+  if (!frames.length && !showDevotional) return null;
   return (
-    <nav className="sn-gift-shortcuts" aria-label="Browse car frames">
+    <nav className="sn-gift-shortcuts" aria-label="Browse frames">
+      {showDevotional && <Link to="/collection/3d-car-frames?section=devotional">Devotional frames</Link>}
       {frames.map(topic => <Link key={topic.slug} to={collectionUrl(topic)}>{topic.name}</Link>)}
     </nav>
   );
@@ -84,7 +86,7 @@ export function CollectionShortcuts({ slug }) {
   if (!links.length) return slug === '3d-car-frames' ? <FrameShortcuts/> : null;
   return (
     <nav className="sn-gift-shortcuts" aria-label={slug === '3d-car-frames' ? 'Browse car frames' : 'Related collections'}>
-      {links.map(group => <Link key={group.slug} to={collectionUrl(group)}>{group.name}</Link>)}
+      {links.map(group => <Link key={group.slug} to={collectionUrl(group)}>{collectionLabel(group.name)}</Link>)}
     </nav>
   );
 }
@@ -268,10 +270,10 @@ export const Rail = memo(function Rail({ c, products }) {
     };
   }, [products.length]);
   return (
-    <section className="ap-section" data-shelf={c.slug} aria-label={c.name}>
+    <section className="ap-section" data-shelf={c.slug} aria-label={collectionLabel(c.name)}>
       <div className="ap-sh">
-        <h2><Link to={url}>{c.name}</Link></h2>
-        <Link className="sn-view" to={url} aria-label={`View all ${c.name} products`}>View all <GiftIcon name="forward"/></Link>
+        <h2><Link to={url}>{collectionLabel(c.name)}</Link></h2>
+        <Link className="sn-view" to={url} aria-label={`View all ${collectionLabel(c.name)} products`}>View all <GiftIcon name="forward"/></Link>
         <div className="ap-arrows">
           {[-1, 1].map(n => (
             <button key={n} type="button" disabled={n < 0 ? edges.start : edges.end}
@@ -288,10 +290,10 @@ export const Rail = memo(function Rail({ c, products }) {
         <Link to="/build-your-bag-charm-pack"><GiftIcon name="bag"/>Bag charms</Link>
         <Link to="/stl-files"><GiftIcon name="model"/>Request an STL file</Link>
       </nav>}
-      {c.slug === '3d-car-frames' && <FrameShortcuts/>}
-      <div className="ap-track" ref={ref} tabIndex={0} role="group" aria-label={`${c.name} products`}>
+      {c.slug === '3d-car-frames' && <FrameShortcuts showDevotional/>}
+      <div className="ap-track" ref={ref} tabIndex={0} role="group" aria-label={`${collectionLabel(c.name)} products`}>
         {products.map(p => <Card key={p._id || p.slug} p={p}/>)}
-        <Link className="ap-more" to={url} aria-label={`View more ${c.name} products`}>View more →</Link>
+        <Link className="ap-more" to={url} aria-label={`View more ${collectionLabel(c.name)} products`}>View more →</Link>
       </div>
     </section>
   );

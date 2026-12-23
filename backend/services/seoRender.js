@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 43;
+const SNAPSHOT_VERSION = 44;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -99,7 +99,7 @@ function renderProductBody(p, s, related = [], topics = []) {
   const parts = [breadcrumbNav(s.breadcrumbs), '<main><article>'];
   parts.push(`<h1>${esc(s.h1)}</h1>`);
   const digital = seo.isInvitation(p);
-  const subtitle = digital ? 'Digital download · HD MP4' : [p.category, seo.isApparel(p) && p.gender].filter(Boolean).join(' · ');
+  const subtitle = digital ? 'Digital download · HD MP4' : [seo.collectionLabel(p.category), seo.isApparel(p) && p.gender].filter(Boolean).join(' · ');
   if (subtitle) parts.push(`<p>${esc(subtitle)}</p>`);
   parts.push(
     `<p><strong>${esc(seo.inr(s.price))}</strong>${s.comparePrice ? ` <s>${esc(seo.inr(s.comparePrice))}</s>` : ''} · ${s.inStock ? (digital ? 'One-time purchase' : s.madeToOrder ? 'Made to order · Design preview' : 'In stock') : 'Out of stock'}</p>`,
@@ -147,7 +147,7 @@ function renderCollectionBody(c, products, related = []) {
 
 function collectionLinks(title, items) {
   if (!items.length) return '';
-  return `<h2>${esc(title)}</h2><ul>${items.map(c => `<li><a href="${esc(seo.collectionPath(c.slug))}">${esc(seo.clean(c.name))}</a></li>`).join('')}</ul>`;
+  return `<h2>${esc(title)}</h2><ul>${items.map(c => `<li><a href="${esc(seo.collectionPath(c.slug))}">${esc(seo.collectionLabel(c.name))}</a></li>`).join('')}</ul>`;
 }
 
 function renderHomeBody(collections, products, topics = [], spotlight = []) {
