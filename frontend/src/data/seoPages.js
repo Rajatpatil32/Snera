@@ -47,7 +47,7 @@ export const SEO_PAGES = [
   "group": "product",
   "slug": "custom-tshirt-printing",
   "h1": "Custom T-Shirt Printing Online in India",
-  "title": "Custom T-Shirt Printing India | Your Design on Cotton",
+  "title": "Custom T-Shirt Printing India | Your Own Design",
   "desc": "Print your own design on a 220 GSM cotton T-shirt in India. Ask for a single tee or a group order and check artwork placement on WhatsApp before printing.",
   "intro": "Send your artwork or a description on WhatsApp. Include the T-shirt colour, size and where you want the print. For a white tee, mention any white parts of your design so you can check their contrast in the preview.",
   "points": [
