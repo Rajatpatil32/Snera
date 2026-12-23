@@ -239,6 +239,7 @@ export const Card = memo(function Card({ p }) {
       </span>
       <div className="ap-in">
         <h3>{p.name}</h3>
+        {photo?.endsWith('-3d-frame-preview.webp') && <small>Design preview · Made to order</small>}
         <div className="ap-price"><b>{p.prices && "From "}{fmt(p.price)}</b>{p.comparePrice > p.price && <s>{fmt(p.comparePrice)}</s>}</div>
         <span className="ap-add">View &amp; order</span>
       </div>

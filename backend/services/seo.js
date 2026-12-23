@@ -1135,7 +1135,7 @@ function returnPolicy(noReturns) {
 
 // In a large group, describe each shipping rate and the returns policy once.
 // A local JSON-LD @id lets all other offers reference that same policy.
-function offerFor(url, variant, noReturns, policies, digital) {
+function offerFor(url, variant, noReturns, policies, digital, madeToOrder) {
   const { price, comparePrice, inStock } = variant;
   const share = (key, getPolicy) => {
     if (!policies) return getPolicy();
@@ -1153,7 +1153,7 @@ function offerFor(url, variant, noReturns, policies, digital) {
       '@type': 'UnitPriceSpecification', priceType: 'https://schema.org/StrikethroughPrice',
       priceCurrency: CURRENCY, price: comparePrice,
     } } : {}),
-    availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    availability: inStock ? (madeToOrder ? 'https://schema.org/OnlineOnly' : 'https://schema.org/InStock') : 'https://schema.org/OutOfStock',
     seller: { '@id': ORG_ID },
     ...(digital ? {
       availableDeliveryMethod: 'http://purl.org/goodrelations/v1#DeliveryModeDirectDownload',
@@ -1224,7 +1224,7 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
           label ? (apparel ? 'Size: ' : 'Option: ') + label + '.' : ''].filter(Boolean).join(' '),
       } : {}),
       ...(grouped && image ? { image } : {}),
-      offers: offerFor(url, v, noReturns, policies, isInvitation(product)),
+      offers: offerFor(url, v, noReturns, policies, isInvitation(product), seo.madeToOrder),
     };
   };
   if (!grouped) {
@@ -1720,6 +1720,13 @@ function buildProductSeo(product, ctx = {}) {
     seo.editorialRevision = '2026-12-23T00:00:00Z';
   }
   // Stable links let shoppers cite an answer without preserving tracking or option parameters.
+  if (product.tags?.includes('made to order')) {
+    seo.madeToOrder = true;
+    seo.buyerTip = {q:'Is this frame ready to ship?', a:'This frame is made to order. The image is a design preview. Confirm the finish, dimensions and dispatch timing with SNERA before ordering.'};
+    const timing = faq.findIndex(row => row.q === 'How long does delivery take?');
+    if (timing >= 0) faq.splice(timing, 1);
+    faq.unshift(seo.buyerTip);
+  }
   const anchors = new Set();
   seo.faq = seo.faq.map(row => {
     const stem = 'answer-' + (toSlug(row.q).slice(0,84).replace(/-+$/, '') || 'detail');

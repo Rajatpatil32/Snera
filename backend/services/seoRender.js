@@ -102,7 +102,7 @@ function renderProductBody(p, s, related = [], topics = []) {
   const subtitle = digital ? 'Digital download · HD MP4' : [p.category, seo.isApparel(p) && p.gender].filter(Boolean).join(' · ');
   if (subtitle) parts.push(`<p>${esc(subtitle)}</p>`);
   parts.push(
-    `<p><strong>${esc(seo.inr(s.price))}</strong>${s.comparePrice ? ` <s>${esc(seo.inr(s.comparePrice))}</s>` : ''} · ${s.inStock ? (digital ? 'One-time purchase' : 'In stock') : 'Out of stock'}</p>`,
+    `<p><strong>${esc(seo.inr(s.price))}</strong>${s.comparePrice ? ` <s>${esc(seo.inr(s.comparePrice))}</s>` : ''} · ${s.inStock ? (digital ? 'One-time purchase' : s.madeToOrder ? 'Made to order · Design preview' : 'In stock') : 'Out of stock'}</p>`,
   );
   const tip = s.buyerTip;
   if (tip?.a) parts.push(`<details><summary>${esc(tip.q)}</summary><p>${esc(tip.a)}${tip.href ? ' <a href="' + esc(tip.href) + '">' + esc(tip.label) + '</a>' : ''}</p></details>`);
