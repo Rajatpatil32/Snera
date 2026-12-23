@@ -879,6 +879,21 @@ function buildFacts(product, category, colours, sizes, customisable, noReturns, 
   return facts;
 }
 
+const accessoryAnswers = new Map([
+  ['airpods-pro-pro-2-cartoon-cover', {
+    q: 'Does the cartoon cover replace my AirPods charging case?',
+    a: 'The cartoon cover fits over your existing charging case. Keep the original case to store and charge your earbuds. If you have a replacement case, check its shape and openings against the cover before choosing the Pro or Pro 2 version.',
+  }],
+  ['spigen-rugged-armor-airpods-pro-cover', {
+    q: 'How do I check the fit of the Spigen Rugged Armor cover?',
+    a: 'Line up the charging port with the opening in the cover before pressing the case into place. Check that the lid opens fully and that your usual cable plugs in without force. A wide cable housing can touch the edge of the cutout even when the connector is correct.',
+  }],
+  ['premium-silicone-iphone-case-77-colors', {
+    q: 'Can I choose any of the 77 colours for my iPhone?',
+    a: 'The number describes the full colour range. Start with the exact iPhone model you own and check which shades you can select for it. To match an existing accessory, send SNERA a photo in natural light and ask which available shade is closest.',
+  }],
+]);
+
 function buildFaq(product, name, customisable, noReturns, options) {
   const faq = [];
   if (isInvitation(product)) {
@@ -899,6 +914,9 @@ function buildFaq(product, name, customisable, noReturns, options) {
       : min !== max && label ? `In-stock options range from ${inr(min)} to ${inr(max)}. The ${label} option costs ${inr(current.price)}.`
       : `${name} costs ${range} before shipping.`;
     faq.push({ q: stock.length ? `How much does ${name} cost?` : `Is ${name} in stock?`, a: answer });
+  }
+  if (product.category === 'Phone Cases & Accessories' && accessoryAnswers.has(product.slug)) {
+    faq.push({ ...accessoryAnswers.get(product.slug) });
   }
   const frame = frameDetails(product);
   if (frame) {
@@ -1482,7 +1500,7 @@ function productEnquiry(product, name, url) {
   const [label, question] = isInvitation(product)
     ? ['Ask about a video template', 'Can you help me choose a template for my event?']
     : product.category === 'Phone Cases & Accessories'
-    ? ['Check compatibility', 'Can you help me check compatibility with my phone?']
+    ? ['Check compatibility', 'Can you help me check compatibility with my device?']
     : product.category === '3D Car Frames'
     ? ['Ask about the frame', 'Can you confirm the display format and dimensions?']
     : isApparel(product)
@@ -1571,7 +1589,8 @@ function buildProductSeo(product, ctx = {}) {
     manualMetadata: !!(seoFields.metaTitle && seoFields.metaDescription),
     enquiry: productEnquiry(product, name, url),
     longDescription,
-    ...(frame || (category === 'Phone Cases & Accessories' && original !== String(product.description || '') && /(?:Illustrative (?:case )?preview|Design preview)\./.test(original))
+    ...(frame || (category === 'Phone Cases & Accessories' && (accessoryAnswers.has(product.slug) ||
+      (original !== String(product.description || '') && /(?:Illustrative (?:case )?preview|Design preview)\./.test(original))))
       ? { editorialRevision: '2026-12-23T00:00:00Z' }
       : Object.hasOwn(reviewedBuyerGuides, product.slug) ? { editorialRevision: '2026-12-22T00:00:00Z' } : {}),
     h1: name,
