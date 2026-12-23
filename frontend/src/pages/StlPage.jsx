@@ -19,11 +19,11 @@ function ScaleCalculator({onUse,disabled}) {
   const [current,setCurrent] = useState('');
   const [target,setTarget] = useState('');
   const ratio = Number(target) / Number(current);
-  const valid = Number(current)>0 && Number(target)>0 && Number.isFinite(ratio) && ratio>=0.0001 && ratio<=10000;
+  const valid = Number(current)>0 && Number(target)>0 && current.length<=24 && target.length<=24 && Number.isFinite(ratio) && ratio>=0.0001 && ratio<=10000;
   const scale = valid ? Number((ratio*100).toFixed(4)) : null;
   return <section className="stl-brief" id="scale" style={{marginBlock:24,scrollMarginTop:170}}>
     <h2>STL scale calculator</h2>
-    <p>Measure the same edge in your slicer and on the part you want to make. For example, going from 40 mm to 60 mm takes 150% scale.</p>
+    <p>Measure the same edge in your slicer and on the part you want to make. Divide the desired length by the current length and multiply by 100. For example, going from 40 mm to 60 mm takes 150% scale.</p>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(190px,100%),1fr))',gap:16}}>
       <label>Current length (mm)<input type="number" min="0" step="any" inputMode="decimal" placeholder="40" value={current} onChange={e=>setCurrent(e.target.value)}/></label>
       <label>Desired length (mm)<input type="number" min="0" step="any" inputMode="decimal" placeholder="60" value={target} onChange={e=>setTarget(e.target.value)}/></label>

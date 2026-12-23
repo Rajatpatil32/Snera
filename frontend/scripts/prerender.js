@@ -139,8 +139,8 @@ function firstHome(html, home, manifest) {
     <div class="ap-wrap sn-home"><section class="ap-home-hero">
     <div class="sn-campaign"><a href="/shop"><img src="/snera-be-you.webp" alt="SNERA — Be different. Be you. Shop now" width="2172" height="724" fetchpriority="high"></a></div>
     <nav class="sn-home-picks" aria-label="Personalised products">
-    <a href="/build-your-nfc-pack" class="sn-pick-tap"><img src="/nfc-pack.webp" width="124" height="124" alt=""><span>Personalised NFC<small>Build a keychain pack</small></span></a>
-    <a href="/invitations/index.html" class="sn-pick-wedding"><img src="/invitations/covers/rajput-saga.webp" width="124" height="124" alt=""><span>SNERA Invitations<small>Video invites &amp; wedding websites</small></span></a>
+    <a href="/build-your-nfc-pack" class="sn-pick-tap"><img src="/nfc-pack.webp" width="124" height="124" alt="NFC keychain pack preview"><span>Personalised NFC<small>Build a keychain pack</small></span></a>
+    <a href="/invitations/index.html" class="sn-pick-wedding"><img src="/invitations/covers/rajput-saga.webp" width="124" height="124" alt="Rajput Saga wedding invitation cover"><span>SNERA Invitations<small>Video invites &amp; wedding websites</small></span></a>
     </nav></section></div></div>`;
   // Only inline the small local entry sheet on the landing page. Other
   // routes still share the cacheable CSS file. Keep relative assets intact.

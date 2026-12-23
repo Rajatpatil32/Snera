@@ -6,11 +6,11 @@ export default function HomePicks() {
   return (
     <nav className="sn-home-picks" aria-label="Personalised products">
       <Link to="/build-your-nfc-pack" className="sn-pick-tap">
-        <img src="/nfc-pack.webp" width="124" height="124" alt="" decoding="async"/>
+        <img src="/nfc-pack.webp" width="124" height="124" alt="NFC keychain pack preview" decoding="async"/>
         <span>Personalised NFC<small>Build a keychain pack <GiftIcon name="forward"/></small></span>
       </Link>
       <a href="/invitations/index.html" className="sn-pick-wedding">
-        <img src="/invitations/covers/rajput-saga.webp" width="124" height="124" alt="" decoding="async"/>
+        <img src="/invitations/covers/rajput-saga.webp" width="124" height="124" alt="Rajput Saga wedding invitation cover" decoding="async"/>
         <span>SNERA Invitations<small>Video invites &amp; wedding websites <GiftIcon name="forward"/></small></span>
       </a>
     </nav>
