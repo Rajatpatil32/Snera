@@ -9,12 +9,25 @@ const aliases = new Map([
   ['silicon','silicone?'], ['silicone','silicone?'],
   ['tshirt','(?:t[ -]?shirt|tee)s?'], ['tee','(?:t[ -]?shirt|tee)s?'],
   ['keychain','key[ -]?(?:chain|ring)s?'], ['keyring','key[ -]?(?:chain|ring)s?'],
-  ['frame','frames?'], ['sticker','stickers?'], ['pad','pads?'],
+  ['gift','gifts?'], ['frame','frames?'], ['sticker','stickers?'], ['pad','pads?'],
 ]);
+// Only a trailing INR limit is accepted. Do not drop model numbers,
+// ranges, other currencies or unsupported conditions to force a match.
+function budgetQuery(query) {
+  if (typeof query !== 'string' || query.length>100) return null;
+  const found = query.trim().match(/^(.+?)\s+(under|below|less than|up to|upto|at most)\s*(?:₹|rs\.?|inr)?\s*([1-9]\d{0,5}|[1-9]\d{0,2},\d{3})(?:\s*(?:rupees|rs\.?|inr))?\??$/i);
+  if (!found) return null;
+  return {subject: found[1], amount:Number(found[3].replace(',','')), inclusive:/^(?:up|at)/i.test(found[2])};
+}
 function shoppingSearch(query) {
   const raw = String(query || '').trim().toLowerCase();
   if (!raw || raw.length > 100 || /[^a-z0-9 ?,.'’&-]/.test(raw)) return null;
-  const terms = raw.replace(/\bt[ -]+shirts?\b/g,'tshirt').replace(/\bkey[ -]+(chain|ring)s?\b/g,'key$1')
+  const terms = raw.replace(/\b(?:i am|i'm|im) (?:looking|searching) for\b/g,' ')
+    .replace(/\b(?:how much (?:is|does)|do you (?:have|sell)|where (?:can|do) i (?:get|find|order)|i (?:need|want)|can you (?:show|find) me)\b/g,' ')
+    .replace(/\b(?:cost|costs|ki price|ka price|kitne ka hai|kitna hai|chahiye|mujhe|kahan milega)\??$/,' ')
+    .replace(/\b(?:three d|3 d)\b/g,'3d').replace(/\bi phone\b/g,'iphone')
+    .replace(/\b(?:mujhe|chahiye)\b/g,' ')
+    .replace(/\bb m w\b/g,'bmw').replace(/\bt[ -]+shirts?\b/g,'tshirt').replace(/\bkey[ -]+(chain|ring)s?\b/g,'key$1')
     .replace(/\biphone(?=\d)/g,'iphone ').split(/[^a-z0-9]+/).filter(Boolean);
   const words = [...new Set(terms.filter(t => !/^(?:where|can|i|buy|online|price|of|a|the|in|india|for|to|is|what|please|show|me)$/.test(t)))];
   if (!words.length || words.length > 7 || !words.some(w=>w.length >= 3)) return null;
@@ -28,4 +41,4 @@ function shoppingSearch(query) {
   });
   return { $and: filters };
 }
-module.exports = { shoppingSearch };
+module.exports = { shoppingSearch, budgetQuery };

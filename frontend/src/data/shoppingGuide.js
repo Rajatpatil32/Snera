@@ -8,13 +8,20 @@ function shoppingGuide(value, topics = [], spotlight = []) {
     const found = spotlight.find(t => t.slug === slug);
     return found ? ['/product/' + slug, found.name] : null;
   };
-  if (/\bstl\b/.test(q)) return ['/stl-files', 'Request a custom STL file for 3D printing'];
+  if (/\b(?:stl|s t l)\b/.test(q) && /\b(?:scale|scaling|resize|enlarge|shrink|percentage)\b/.test(q)) {
+    return ['/stl-files#scale','Calculate the scale for a 3D print'];
+  }
+  if (/\b(?:nfc|n f c)\b/.test(q) && /\b(?:keychains?|key rings?|keyrings?|packs?|tags?)\b/.test(q)) {
+    return ['/build-your-nfc-pack','Choose a personalised NFC keychain pack'];
+  }
+  if (/\b(?:stl|s t l)\b/.test(q)) return ['/stl-files', 'Request a custom STL file for 3D printing'];
   if (/\b(?:convert(?:er|or)?|conversion)\b/.test(q) && /\biphone|\b1[3-8]\b/.test(q)) {
     return topic('browse-iphone-converter-kits', 'Compare iPhone converter styles and check which models fit');
   }
   if (/\bbmw\b/.test(q) && /\bframes?\b/.test(q) && !/\b(?:bikes?|motorcycles?|[ms]1000rr)\b/.test(q)) {
     return topic('browse-bmw-car-frames', 'Compare BMW 3D car frames by model and finish');
   }
+  if (/\bfortuner\b/.test(q) && /\bframes?\b/.test(q)) return topic('browse-fortuner-car-frames','Compare Fortuner 3D car frames');
   if (/\bsuction\b/.test(q) && /\b(?:stickers?|pads?|phone|mirror)\b/.test(q)) return item('multi-color-silicone-suction-pads');
   if (/\b(?:iphone )?camera rings?\b/.test(q) && !/samsung|galaxy|android|oneplus/.test(q)) return item('luxury-iphone-diamond-camera-ring');
   if (/\bgifts?\b/.test(q)) {

@@ -71,4 +71,7 @@ Customers in India can preview templates, customise characters, add photos, even
 
 ## Product discovery
 
+- [Product questions and source pages](https://snera.in/product-sources.json) lists public product names, categories and links to individual answers. Each product page is the source for current options, stock and price. Confirm the exact size, colour or phone model before comparing prices.
+- [STL scale calculator](https://snera.in/stl-files#scale) gives the uniform scale percentage for a change in dimensions. Specify any holes or fittings that must keep their original size.
+
 - [Public pages and product images](https://snera.in/sitemap.xml)

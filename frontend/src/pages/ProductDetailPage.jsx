@@ -1,3 +1,4 @@
+import ProductAnswers from '../components/ProductAnswers';
 import SneraLoader from '../components/SneraLoader';
 import { ProductPreview } from '../components/ProductPreview';
 import React, { useEffect, useState } from 'react';
@@ -127,12 +128,7 @@ function InvitationProduct({ product }) {
       </div>
       <InvitationIdeas/>
       <ProductEnquiry product={product}/>
-      {!!sm?.faq?.length && <section style={{marginTop:'2.5rem',lineHeight:1.6}}>
-        <h2>Frequently asked questions</h2>
-        {sm.faq.map(({q,a}) => <details key={q} style={{paddingBlock:'1rem',borderBottom:'1px solid var(--sand)'}}>
-          <summary style={{cursor:'pointer'}}>{q}</summary><p>{a}</p>
-        </details>)}
-      </section>}
+      {!!sm?.faq?.length && <ProductAnswers product={product} rows={sm.faq}/>}
     </main>
   );
 }
@@ -518,9 +514,9 @@ function ProductView({ product, colour, size }) {
               {/* ── Qty + Add to cart ── */}
               <div data-snera-buy="" style={{ display:'flex', alignItems:'center', gap:'1rem' }}>
                 <div style={{ display:'flex', alignItems:'center', border:'1px solid var(--sand)' }}>
-                  <button type="button" onClick={() => qty>1 && setQty(q=>q-1)} style={{ width:36, height:36, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', color:'var(--stone2)', background:'none', border:'none', cursor:'pointer' }}>−</button>
+                  <button type="button" onClick={() => qty>1 && setQty(q=>q-1)} style={{ width:44, height:44, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', color:'var(--stone2)', background:'none', border:'none', cursor:'pointer' }}>−</button>
                   <span style={{ width:42, textAlign:'center', fontSize:'.83rem', fontWeight:500, height:36, display:'flex', alignItems:'center', justifyContent:'center', borderLeft:'1px solid var(--sand)', borderRight:'1px solid var(--sand)' }}>{qty}</span>
-                  <button type="button" onClick={() => qty<10 && setQty(q=>q+1)} style={{ width:36, height:36, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', color:'var(--stone2)', background:'none', border:'none', cursor:'pointer' }}>+</button>
+                  <button type="button" onClick={() => qty<10 && setQty(q=>q+1)} style={{ width:44, height:44, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', color:'var(--stone2)', background:'none', border:'none', cursor:'pointer' }}>+</button>
                 </div>
 
                 <button
@@ -545,6 +541,7 @@ function ProductView({ product, colour, size }) {
               <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
                 {(product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
                   <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request an STL file</Link>}
+                {faq.length > 0 && <a href="#product-faq" style={{textDecoration:'underline'}}>Find an answer</a>}
                 <Link to="/shipping-policy">Shipping policy</Link>
                 <Link to="/refund-policy">Refund policy</Link>
                 {optionLabel === 'Size' && requiresSize && <Link to="/size-guide">Size guide</Link>}
@@ -570,17 +567,7 @@ function ProductView({ product, colour, size }) {
             </section>
           )}
 
-          {faq.length > 0 && (
-            <section className="snera-product-info" aria-labelledby="product-faq">
-              <h2 id="product-faq">Frequently asked questions</h2>
-              {faq.map(({ q, a }) => (
-                <details key={q}>
-                  <summary>{q}</summary>
-                  <p>{a}</p>
-                </details>
-              ))}
-            </section>
-          )}
+          {faq.length > 0 && <ProductAnswers product={product} rows={faq}/>}
 
           {sm?.topicSlugs?.length > 0 && <ShopByInterest matches={sm.topicSlugs}/>}
           {related.length > 0 && (

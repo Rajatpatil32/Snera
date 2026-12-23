@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 42;
+const SNAPSHOT_VERSION = 43;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -120,7 +120,7 @@ function renderProductBody(p, s, related = [], topics = []) {
         '</div>',
     );
   }
-  parts.push(`<h2>Frequently asked questions</h2>${s.faq.filter(f=>f.a!==tip?.a).map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}`);
+  parts.push(`<h2 id="product-faq">Frequently asked questions</h2>${s.faq.filter(f=>f.a!==tip?.a).map((f) => `<h3 id="${esc(f.anchor)}">${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}`);
   parts.push('<p>' + (digital ? '' : '<a href="/shipping-policy">Shipping policy</a> · ') + '<a href="/refund-policy">Refund policy</a>' +
     (seo.isApparel(p) ? ' · <a href="/size-guide">Size guide</a>' : '') + '</p>');
   if (s.enquiry) parts.push(`<p><a href="https://wa.me/919009651839?text=${esc(encodeURIComponent(s.enquiry.message))}" target="_blank" rel="noopener noreferrer">${esc(s.enquiry.label)}</a></p>`);
@@ -450,6 +450,8 @@ function buildManifest(products, collections, blogs = []) {
     const coll = collByName.get(seo.clean(p.category).toLowerCase());
     const s = seo.buildProductSeo(p, { collection: coll, activeSlugs: canonicalSlugs });
     pages.push({
+      answerLinks: s.indexable && s.canonical === s.url
+        ? s.faq.filter(f => f.a !== s.buyerTip?.a).map(f => [f.q, f.anchor]) : [],
       path: s.path, directoryName: s.h1, directoryCategory: s.facts.find(f=>f.label==='Category')?.value || 'Other products',
       indexable: s.indexable && s.canonical === s.url,
       lastmod: s.editorialRevision && (!p.updatedAt || Date.parse(s.editorialRevision) > Date.parse(p.updatedAt)) ? s.editorialRevision : p.updatedAt, images: s.images.slice(0,10).map(i=>i.url),
