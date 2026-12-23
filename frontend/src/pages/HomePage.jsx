@@ -84,6 +84,7 @@ export default function HomePage() {
         </h1>
         <HomePicks/>
       </section>
+      <div id="home-analytics-choice"/>
       {!shelves.length && status === 'loading' && <p role="status">Loading collections…</p>}
       {status === 'error' && <p role="status">
         {shelves.length ? 'Showing saved collections.' : 'Collections could not load.'}{' '}
