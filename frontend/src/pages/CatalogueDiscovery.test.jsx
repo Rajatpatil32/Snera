@@ -278,3 +278,19 @@ test('frame choices survive budget, sort, empty results and navigation between m
     expect(screen.getByRole('link',{name:'Devotional frames'})).toHaveAttribute('href','/collection/3d-car-frames?section=devotional');
   } finally { data.remove(); }
 });
+
+test('photo gifts keep their section after price reset and keychains overlap', async () => {
+  const tags = [['photo gifts','keychains'],['photo gifts','keychains'],['photo gifts'],['keychains']];
+  API.get.mockResolvedValue({data:{name:'Gifts',slug:'gifts',products:tags.map((t,i)=>({...products[i],tags:t,price:[299,399,799,599][i]}))}});
+  browse('/collection/gifts?section=photo-gifts');
+  expect(await screen.findByRole('heading',{name:'Personalised Photo Gifts'})).toBeInTheDocument();
+  expect(screen.getByText('3 products')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText(/Maximum price/),{target:{value:'500'}});
+  expect(screen.getByText('2 products')).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Clear filters'));
+  expect(screen.getByText('3 products')).toBeInTheDocument();
+  expect(screen.getByRole('link',{name:/Personalised Photo Gifts/})).toHaveAttribute('aria-current','page');
+  fireEvent.click(screen.getByRole("link",{name:/^Keychains /}));
+  expect(screen.queryByAltText('Case 2')).not.toBeInTheDocument();
+  expect(screen.getByAltText('Case 0')).toBeInTheDocument();
+});
