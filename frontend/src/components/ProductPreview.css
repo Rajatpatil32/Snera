@@ -7,3 +7,4 @@
 .snera-product-preview article a { text-decoration: underline; }
 .snera-product-preview article > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(140px,100%),1fr)); gap: 12px; margin: 20px 0; }
 .snera-product-preview img { width: 100%; max-width: 400px; margin: auto; border-radius: 10px; }
+.snera-product-preview article > div img { aspect-ratio: 3 / 4; object-fit: contain; }
