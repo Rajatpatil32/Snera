@@ -1719,6 +1719,15 @@ function buildProductSeo(product, ctx = {}) {
   if (seo.standardDelivery && !(Date.parse(seo.editorialRevision) >= Date.parse('2026-12-23T00:00:00Z'))) {
     seo.editorialRevision = '2026-12-23T00:00:00Z';
   }
+  // Stable links let shoppers cite an answer without preserving tracking or option parameters.
+  const anchors = new Set();
+  seo.faq = seo.faq.map(row => {
+    const stem = 'answer-' + (toSlug(row.q).slice(0,84).replace(/-+$/, '') || 'detail');
+    let anchor = stem;
+    for (let i=2; anchors.has(anchor); i++) anchor = stem + '-' + i;
+    anchors.add(anchor);
+    return {...row, anchor};
+  });
   seo.jsonLd = { product: productJsonLd(product, seo, variants), breadcrumb: breadcrumbJsonLd(crumbs), faq: faqJsonLd(faq) };
   return seo;
 }

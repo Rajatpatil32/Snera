@@ -34,6 +34,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
   const [products, setProducts] = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [total,    setTotal]    = useState(0);
+  const [budget,setBudget] = useState(null);
   const [suggested, setSuggested] = useState(false);
   const page = pageNumber(searchParams);
   const [pages,    setPages]    = useState(1);
@@ -59,7 +60,8 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
 
       const r = await API.get('/products', { params, signal });
       if (signal.aborted) return;
-      const extra = query.trim() && genderParam === 'All' && ['All','Gifts'].includes(catParam)
+      setBudget(r.data.budget || null);
+      const extra = !r.data.budget && query.trim() && genderParam === 'All' && ['All','Gifts'].includes(catParam)
         ? packs.filter(p => query.toLowerCase().trim().split(/\s+/).every(word =>
           [p.name, ...p.tags, ...p.designs].join(' ').toLowerCase().includes(word.replace(/s$/, '')))) : [];
       setProducts([...(page === 1 ? extra : []), ...(r.data.products || [])]);
@@ -195,7 +197,10 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
         {/* Products grid */}
         <div className="container sect">
           {showInvitations && <InvitationFeature compact/>}
-          {guide && <Link to={guide[0]} style={{display:'block',padding:'1rem',marginBottom:'1.25rem',background:'var(--sand)',borderRadius:8,textDecoration:'underline'}}>
+          {budget && !loading && !error && <p role="status" style={{marginBottom:16}}>
+            Listed base prices {budget.inclusive ? 'up to' : 'under'} ₹{budget.amount.toLocaleString('en-IN')}. Check stock, option charges and delivery on the product page.
+          </p>}
+          {guide && !loading && !budget && <Link to={guide[0]} style={{display:'block',padding:'1rem',marginBottom:'1.25rem',background:'var(--sand)',borderRadius:8,textDecoration:'underline'}}>
             {guide[1]} <span aria-hidden="true">→</span>
           </Link>}
           {loading ? (

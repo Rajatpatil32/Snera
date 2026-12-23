@@ -116,8 +116,15 @@ router.get('/', async (req, res) => {
     if (typeof category === "string" && category) filter.category   = category;
     if (typeof gender === "string" && gender)   filter.gender     = gender;
     if (featured === "true" || featured === "1") filter.isFeatured = true;
-    if (typeof req.query.q === 'string' && req.query.q.trim()) {
-      const term = req.query.q.trim().slice(0,100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const {shoppingSearch, budgetQuery} = require('../services/shoppingSearch');
+    const budget = req.query.view === 'card' && budgetQuery(req.query.q);
+    const query = budget ? budget.subject : req.query.q;
+    if (budget) {
+      filter.price = { $gt: 0, [budget.inclusive ? '$lte' : '$lt']:budget.amount };
+      filter['seo.noIndex'] = { $ne:true };
+    }
+    if (typeof query === 'string' && query.trim()) {
+      const term = query.trim().slice(0,100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.$or = ['name','category','sizes'].map(field => ({[field]: {$regex: term, $options:'i'}}));
     }
 
@@ -131,14 +138,14 @@ router.get('/', async (req, res) => {
     let [products, total] = await lookup(filter);
     let suggested = false;
     if (!total && filter.$or && req.query.view === 'card') {
-      const fallback = require('../services/shoppingSearch').shoppingSearch(req.query.q);
+      const fallback = shoppingSearch(query);
       if (fallback) {
         delete filter.$or;
-        [products, total] = await lookup({ ...filter, ...fallback, 'seo.noIndex': { $ne: true }, price: { $gt: 0 } });
+        [products, total] = await lookup({ ...filter, ...fallback, 'seo.noIndex': { $ne: true }, price: filter.price || { $gt: 0 } });
         suggested = total > 0;
       }
     }
-    res.json({ products: products.map(req.query.view === 'card' ? card : publicProduct), total, page: pageNum, pages: Math.ceil(total / pageSize), ...(suggested ? { suggested } : {}) });
+    res.json({ products: products.map(req.query.view === 'card' ? card : publicProduct), total, page: pageNum, pages: Math.ceil(total / pageSize), ...(suggested ? { suggested } : {}), ...(budget ? {budget:{amount:budget.amount,inclusive:budget.inclusive}} : {}) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

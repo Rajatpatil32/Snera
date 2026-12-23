@@ -457,6 +457,19 @@ function updateShellImages(file) {
     .sort((a,b)=>a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
   const serialized = JSON.stringify(catalogue).replace(/</g, '\\u003c');
   fs.writeFileSync(path.join(BUILD, 'shop-directory.json'), serialized);
+  // Public destinations and questions only. Prices, availability and answers
+  // stay on their source pages so a stale directory cannot quote an old offer.
+  const sources = manifest.pages.filter(p => p.indexable === true && p.directoryName &&
+    /^\/product\/[a-z0-9_-]+$/i.test(p.path)).map(p => {
+    const url = manifest.siteUrl.replace(/\/$/,'') + p.path;
+    const questions = (p.answerLinks || []).filter(([q, id]) =>
+      q && /^answer-[a-z0-9-]+$/.test(id) && p.body.includes('id="' + id + '"'))
+      .map(([question,id]) => ({question, url:url + '#' + id}));
+    return {name:p.directoryName, category:p.directoryCategory, url, questions};
+  });
+  fs.writeFileSync(path.join(BUILD, 'product-sources.json'), JSON.stringify({
+    store:'SNERA', language:'en-IN', currency:'INR', products:sources
+  }));
   const withTopics = html => html.replace('</head>', () => navigation + '</head>');
   const shell = withTopics(template);
   const home = await homeSnapshot(base);
