@@ -108,6 +108,7 @@ test('first release refreshes old snapshots, preserves redirects and fails close
     assert.deepEqual(related.find(c => c.slug === 'browse-iphone-cases').related, ['phone-cases-accessories']);
     assert.match(read('product/iphone-case-11.html'), /ProductGroup/);
     assert.match(read('llms.txt'), /collection\/browse-iphone-cases/);
+    assert.match(read('llms.txt'), /product\/iphone-case-11\)/);
     assert.match(read('sitemap.xml'), /collection\/browse-iphone-cases/);
     assert.match(read('blog/guide.html'), /Retain this/);
     assert.match(read('.htaccess'), /R=301/);

@@ -17,7 +17,8 @@ function ProductEnquiry({ product, selection }) {
   if (!enquiry) return null;
   const text = selection ? enquiry.message + '\nSelected option: ' + selection : enquiry.message;
   return <a href={whatsAppLink(text)} target="_blank" rel="noopener noreferrer"
-    style={{display:'inline-block',textDecoration:'underline',paddingBlock:10}}
+    style={{display:'inline-flex',alignItems:'center',justifyContent:'center',minHeight:44,
+      padding:'8px 14px',border:'1px solid #176444',borderRadius:8,color:'#125338',background:'#f3fcf6',fontWeight:600}}
     onClick={() => trackGrowth('whatsapp')}>{enquiry.label}</a>;
 }
 
@@ -211,6 +212,9 @@ function ProductView({ product, colour, size }) {
   const sizeExtra = sz => Number(product.sizePricing?.find(row => row.size === sz)?.extraPrice) || 0;
   const adjusted = price => Math.round((Number(price) + sizeExtra(selSize)) * 100) / 100;
   const finalPrice = adjusted(product.price);
+  const delivery = product.seoMeta?.standardDelivery;
+  const subtotal = Math.round(finalPrice * qty * 100) / 100;
+  const shipping = delivery && subtotal >= delivery.threshold ? 0 : delivery?.fee;
   const finalCompare = Number(product.comparePrice) > Number(product.price) ? adjusted(product.comparePrice) : null;
 
   // ── Add to cart ────────────────────────────────────────────────────────────
@@ -499,6 +503,13 @@ function ProductView({ product, colour, size }) {
                 </p>
               )}
 
+              {!unavailable && Number.isFinite(shipping) && subtotal > 0 && (
+                <div aria-live="polite" style={{fontSize:'.86rem',lineHeight:1.6}}>
+                  <strong>{fmt(subtotal + shipping)} estimated for {qty}</strong>
+                  <span> · {shipping ? fmt(shipping) + ' standard shipping included' : 'Free standard shipping'} in India</span>
+                  <div style={{fontSize:'.78rem'}}>Before discounts, for this selection alone. Final total at checkout.</div>
+                </div>
+              )}
               {/* ── Qty + Add to cart ── */}
               <div data-snera-buy="" style={{ display:'flex', alignItems:'center', gap:'1rem' }}>
                 <div style={{ display:'flex', alignItems:'center', border:'1px solid var(--sand)' }}>

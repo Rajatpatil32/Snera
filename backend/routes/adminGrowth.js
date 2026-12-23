@@ -43,13 +43,14 @@ router.post('/outreach/:id', handle(async (req,res)=>res.json(await outreach.cha
 const taskFields = 'agent kind title reason priority payload scheduledFor mode target metric status createdAt updatedAt expiresAt approvedAt completedAt result.message outcome';
 router.get('/', handle(async (req, res) => {
   const restricted = req.growth.canApprove ? {} : { kind: { $ne: 'receipt' } };
-  const [report, job, current, history] = await Promise.all([
+  const [report, job, current, history, dailyBuyers] = await Promise.all([
     Report.findOne().sort({ generatedAt: -1 }).select('-actor -__v').lean(),
     Job.findById('audit').lean(),
     Task.find({ ...restricted, status: { $in: ['pending','approved','running','uncertain'] } })
       .select(taskFields).sort({ priority: -1, scheduledFor: 1 }).limit(250).lean(),
     Task.find({ ...restricted, status: { $in: ['completed','expired','rejected','failed'] } })
       .select(taskFields).sort({ updatedAt: -1 }).limit(60).lean(),
+    require('../services/growth/analytics').dailyBuyers().catch(() => null),
   ]);
   const disabled = process.env.GROWTH_WORKER_DISABLED === 'true';
   const running = !disabled && (!job || job.leaseUntil > new Date() || job.nextAt <= new Date());
@@ -57,7 +58,7 @@ router.get('/', handle(async (req, res) => {
     enabled: true, ...req.growth, canRun: req.growth.canRun && !disabled,
     running, nextAt: job?.nextAt || null, lastSuccess: job?.lastSuccess || null,
     lastError: disabled ? 'The scheduled worker is paused.' : job?.lastError || null,
-    report, tasks: current.concat(history),
+    report, dailyBuyers, tasks: current.concat(history),
     readiness: {
       ...paymentReadiness(), ...connectors.readiness(), ...publishing.readiness(),
       openai: ai.readiness(), site: process.env.GROWTH_SITE_CHECKS === 'true', tracking: process.env.GROWTH_TRACKING_ENABLED === 'true',

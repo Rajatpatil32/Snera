@@ -124,11 +124,21 @@ router.get('/', async (req, res) => {
     const pageNum = Math.min(10000, Math.max(1, parseInt(page, 10) || 1));
     const pageSize = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
     const skip = (pageNum - 1) * pageSize;
-    const [products, total] = await Promise.all([
-      Product.find(filter).select(req.query.view === 'card' ? CARD_FIELDS : PUBLIC_FIELDS).sort({ createdAt: -1, _id: 1 }).skip(skip).limit(pageSize).lean(),
-      Product.countDocuments(filter),
+    const lookup = criteria => Promise.all([
+      Product.find(criteria).select(req.query.view === 'card' ? CARD_FIELDS : PUBLIC_FIELDS).sort({ createdAt: -1, _id: 1 }).skip(skip).limit(pageSize).lean(),
+      Product.countDocuments(criteria),
     ]);
-    res.json({ products: products.map(req.query.view === 'card' ? card : publicProduct), total, page: pageNum, pages: Math.ceil(total / pageSize) });
+    let [products, total] = await lookup(filter);
+    let suggested = false;
+    if (!total && filter.$or && req.query.view === 'card') {
+      const fallback = require('../services/shoppingSearch').shoppingSearch(req.query.q);
+      if (fallback) {
+        delete filter.$or;
+        [products, total] = await lookup({ ...filter, ...fallback, 'seo.noIndex': { $ne: true }, price: { $gt: 0 } });
+        suggested = total > 0;
+      }
+    }
+    res.json({ products: products.map(req.query.view === 'card' ? card : publicProduct), total, page: pageNum, pages: Math.ceil(total / pageSize), ...(suggested ? { suggested } : {}) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

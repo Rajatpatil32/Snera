@@ -1,0 +1,49 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { buildProductSeo, POLICY } = require('../backend/services/seo');
+const { shoppingSearch } = require('../backend/services/shoppingSearch');
+
+test('related matches require model numbers and tolerate word order and synonyms',()=>{
+  const match=(query,name)=>shoppingSearch(query).$and.every(term=>
+    new RegExp(term.$or[0].name.$regex,'i').test(name));
+  assert.ok(match('Where can I buy BMW photo frame 3D in India?', 'BMW M4 3D Car Frame'));
+  assert.ok(match('silicon suction sticker','Multi Color Silicone Suction Pads'));
+  assert.ok(match('iphone17 cover','Magnetic Case iPhone 17'));
+  assert.ok(!match('iphone17 cover','iPhone 16 Case'));
+  assert.ok(!match('iphone17 cover','iPhone 170 Case'));
+  assert.equal(shoppingSearch('.*'),null);
+  assert.equal(shoppingSearch('buy online'),null);
+});
+test('shipping answer uses checkout threshold, sold variants and digital exclusions',()=>{
+  const p={name:'Personalised Keychain',category:'Gifts',slug:'personalised-keychain',price:POLICY.freeShippingThreshold-1,sizes:['Small','Large'],sizePricing:[{size:'Large',extraPrice:1}]};
+  const shipping=x=>buildProductSeo(x).faq.find(f=>f.q.includes('standard shipping in India'))?.a;
+  assert.ok(shipping(p).includes('₹'+POLICY.freeShippingThreshold.toLocaleString('en-IN')+' to ₹'+(p.price+POLICY.standardShippingFee).toLocaleString('en-IN')));
+  assert.ok(!shipping({...p,soldSizes:['Small']}).includes('depending on'));
+  assert.equal(shipping({...p,soldSizes:p.sizes}),undefined);
+  assert.equal(shipping({...p,productType:'digital-invitation'}),undefined);
+});
+test('IST days count distinct guests, omit refunded and duplicate receipts, never expose identifiers',async()=>{
+  const code=fs.readFileSync(require.resolve('../backend/services/growth/analytics'),'utf8');
+  const receipt=(id,time,email='a@example.com')=>({orderId:id,method:'online',reference:id,paidAt:new Date(time),amountPaise:10000,netPaise:10000,refundedPaise:0,
+    order:{total:100,payment:{method:'online'},customer:{email}}});
+  const a=receipt('1','2026-12-22T18:29:59Z');
+  const b=receipt('2','2026-12-22T18:30:00Z');
+  const rows=[a,b,b,receipt('3',b.paidAt,' A@example.com '),receipt('4',b.paidAt,''),{...receipt('5',b.paidAt),netPaise:0}];
+  const model={collection:{aggregate:()=>rows},schema:{path:()=>({enumValues:[]})}};
+  const api={};
+  new Function('require','module',code)(n=>n.startsWith('node:')?require(n):model,api);
+  const result=await api.exports.dailyBuyers(new Date('2026-12-23T06:00:00Z'));
+  assert.equal(result.days.length,8);
+  assert.deepEqual(result.days[0],{date:'2026-12-23',orders:3,customers:1,unknown:1});
+  assert.equal(result.days[1].customers,1);
+  assert.equal(result.excluded,1);
+  assert.ok(!JSON.stringify(result).includes('example.com'));
+});
+
+test('voice answers identify the folding keychain and distinguish physical purchases from files',()=>{
+  const s=buildProductSeo({slug:'3d-printed-hanuman-chalisa-mini-book-keychain',name:'3D Printed Hanuman Chalisa Mini Book Keychain',category:'Gifts',price:250});
+  assert.ok(s.faq.some(f=>f.q.includes('open?')&&f.a.includes('folds open')));
+  assert.ok(s.faq.some(f=>f.q.includes('STL file')&&f.a.includes('physical')));
+  assert.equal(s.description,s.og.description);
+});

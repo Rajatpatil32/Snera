@@ -7,6 +7,8 @@ import InvitationFeature from '../components/InvitationFeature';
 import useSEO from '../hooks/useseo';
 import { Card, ShopByInterest, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList, useCollections, readTopics } from '../components/ApprovedCatalogue';
 import { shoppingGuide } from '../data/shoppingGuide';
+import { whatsAppLink } from '../utils/whatsapp';
+import { trackGrowth } from '../utils/growth';
 import { useReveal } from '../hooks/useReveal';
 
 import packs from '../data/packs.json';
@@ -32,6 +34,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
   const [products, setProducts] = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [total,    setTotal]    = useState(0);
+  const [suggested, setSuggested] = useState(false);
   const page = pageNumber(searchParams);
   const [pages,    setPages]    = useState(1);
   const collections = useCollections();
@@ -61,6 +64,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
           [p.name, ...p.tags, ...p.designs].join(' ').toLowerCase().includes(word.replace(/s$/, '')))) : [];
       setProducts([...(page === 1 ? extra : []), ...(r.data.products || [])]);
       setTotal((r.data.total || 0) + extra.length);
+      setSuggested(r.data.suggested === true);
       setPages(r.data.pages || 1);
     } catch {
       if (signal.aborted) return;
@@ -197,12 +201,16 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
           {loading ? (
             <SneraLoader skeleton/>
           ) : error ? (<div role="alert" style={{textAlign:"center",padding:32}}>Unable to load products. <button className="ap-btn" onClick={fetchProducts}>Try again</button></div>) : products.length === 0 ? (
-            <div style={{textAlign:'center',padding:'5rem 0',color:'var(--stone)'}}>
+            <div style={{textAlign:'center',padding:'2rem 0',color:'var(--stone2)'}}>
               <p style={{fontFamily:'var(--sans)',fontSize:'1.5rem',fontWeight:600,marginBottom:'1rem'}}>{page > pages ? 'This page is no longer available.' : 'No products match your filters.'}</p>
               <p style={{fontSize:'.88rem'}}>Try adjusting your filters or <Link to="/shop" style={{ textDecoration: 'underline' }}>browse all products</Link>.</p>
+              {query.trim() && page === 1 && <a className="ap-btn" style={{marginTop:18}}
+                href={whatsAppLink('Hi SNERA, can you help me find a product or discuss a custom design?')}
+                onClick={() => trackGrowth('whatsapp')} target="_blank" rel="noopener noreferrer">Ask SNERA on WhatsApp</a>}
             </div>
           ) : (
             <>
+              {suggested && <p role="status" style={{marginBottom:'1rem'}}>Related matches for “{query.slice(0,100)}”. Check the exact model or size on the product page.</p>}
               <div className="ap-grid">
                 {products.map(p => <Card key={p._id || p.slug} p={p} />)}
               </div>
