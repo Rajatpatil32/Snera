@@ -70,3 +70,20 @@ test('enquiry drafts identify the item and include its clean URL without any tra
     assert.ok(enquiry.message.endsWith(url));
   }
 });
+
+test('the three accessory answers are visible in HTML and specific to the correct item', () => {
+  const cases = [
+    ['airpods-pro-pro-2-cartoon-cover', 'AirPods Pro Cartoon Cover', 'existing charging case'],
+    ['spigen-rugged-armor-airpods-pro-cover', 'Spigen Rugged Armor AirPods Pro Cover', 'cable housing'],
+    ['premium-silicone-iphone-case-77-colors', 'Premium Silicone iPhone Case', 'full colour range'],
+  ];
+  for (const [slug, name, words] of cases) {
+    const p = product(slug, name);
+    const data = buildProductSeo(p);
+    const page = buildManifest([p], []).pages.find(x => x.path === data.path);
+    assert.ok(data.faq.some(answer => answer.a.includes(words)));
+    assert.ok(page.body.includes(words));
+    assert.ok(page.lastmod.startsWith('2026-12-23'));
+    assert.ok(!buildProductSeo({...p, slug:slug + '-different'}).faq.some(answer => answer.a.includes(words)));
+  }
+});
