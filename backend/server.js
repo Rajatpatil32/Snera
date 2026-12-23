@@ -148,6 +148,9 @@ mongoose.connect(mongoUri, mongoOptions)
     reminders.start().catch(reminders.warn);
     if (growth.enabled()) require('./services/growth/runner').start();
     if (!isVps) seedAdmin();
+    if (isVps) require('./services/devotionalFrames').publish(
+      require('./models/Product'), require('./models/Collection'), mongoose.connection.collection('catalogue_migrations')
+    ).catch(err => console.error('Devotional frame import paused', err.code || err.name));
     if (isVps) require('./services/keychainDrafts').publish(
       require('./models/Product'), require('./models/Collection'), mongoose.connection.collection('catalogue_migrations')
     ).catch(err => console.error('Keychain draft import paused', err.code || err.name));

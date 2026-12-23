@@ -494,7 +494,7 @@ function ProductView({ product, colour, size }) {
               )}
 
               <p role="status" style={{ fontSize:'.82rem', margin:0, color:'var(--accent)' }}>
-                {unavailable ? (selSize ? `${selSize} is out of stock` : 'Out of stock') : 'In stock'}
+                {unavailable ? (selSize ? `${selSize} is out of stock` : 'Out of stock') : sm?.madeToOrder ? 'Made to order · Design preview' : 'In stock'}
               </p>
 
               {/* Customised gifts: set expectations before the buyer reaches checkout */}
