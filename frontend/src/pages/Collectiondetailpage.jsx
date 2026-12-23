@@ -121,6 +121,18 @@ export default function CollectionDetailPage() {
     });
   }
 
+  // Keep a shopper's budget and sorting across sibling collections. A new
+  // collection has its own models and colours, and always starts on page one.
+  function destination(target, section) {
+    const next = new URLSearchParams();
+    if (section) next.set('section', section);
+    if (price) next.set('price', price);
+    if (sort !== 'featured') next.set('sort', sort);
+    if (target === path && q) next.set('q', q);
+    if (target === path && colour) next.set('colour', colour);
+    return pageUrl(target, 1, next);
+  }
+
   const updateFilter = (key, value) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -135,15 +147,15 @@ export default function CollectionDetailPage() {
         url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
       <div className="ap-head"><h1>{inDevotional ? 'Devotional 3D Frames' : inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inDevotional ? 'Made to order. Each image is a design preview. Confirm the finish and dimensions with SNERA before ordering.' : inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : sm?.intro || c.description}</p></div>
-      {firstPage && sm?.guide && <details open={sm.guide.length < 550} style={{marginBottom:18,maxWidth:'72ch',lineHeight:1.6}}>
+      {sm?.guide && <details open={sm.guide.length < 550} style={{marginBottom:18,maxWidth:'72ch',lineHeight:1.6}}>
         <summary style={{cursor:'pointer'}}>Choosing from {c.name}</summary>
         {sm.guide.split(/\n\n+/).map((text, i) => <p key={i} style={{marginTop:10}}>{text}{i === 0 && slug === 'just-mind-things' && <Link to="/size-guide"> View size guide</Link>}</p>)}
       </details>}
-      {firstPage && !!sm?.shoppingLinks?.length && <details style={{marginBottom:18}}>
+      {!!sm?.shoppingLinks?.length && <details style={{marginBottom:18}}>
         <summary style={{cursor:'pointer'}}>Compare phone accessories</summary>
         <ul style={{lineHeight:1.8}}>{sm.shoppingLinks.map(x=><li key={x.path}><Link to={x.path}>{x.label}</Link></li>)}</ul>
       </details>}
-      {firstPage && <CollectionShortcuts slug={slug}/>}
+      <CollectionShortcuts slug={slug} destination={destination}/>
       {slug === 'digital-video-invitations' && <nav aria-label="Invitation studio" style={{display:'flex', flexWrap:'wrap', gap:16, marginBottom:20, textDecoration:'underline'}}>
         <a href="/invitations/index.html">Open invitation studio</a>
         <a href="/invitations/invitation-templates.html">Compare video templates</a>
@@ -153,16 +165,16 @@ export default function CollectionDetailPage() {
         <a href="/invitations/whatsapp-invitation-message.html">WhatsApp invitation messages</a>
         <WeddingMessageLink/>
       </nav>}
-      {firstPage && ['browse-bmw-car-frames','browse-fortuner-car-frames'].includes(slug) && <p style={{marginBottom:18}}>Printing a stand for your miniature? <Link style={{textDecoration:'underline'}} to="/stl-files">Request a custom STL design</Link>.</p>}
+      {['browse-bmw-car-frames','browse-fortuner-car-frames'].includes(slug) && <p style={{marginBottom:18}}>Printing a stand for your miniature? <Link style={{textDecoration:'underline'}} to="/stl-files">Request a custom STL design</Link>.</p>}
       {slug === 'gifts' && <p style={{marginBottom:18}}>Printing your own design? <Link style={{textDecoration:'underline'}} to="/stl-files">Request an STL file</Link> for a listed product or another idea.</p>}
       {devotional.length > 0 && <nav className="sn-gift-shortcuts" aria-label="Frame sections">
-        <Link to={path} aria-current={!inDevotional ? 'page' : undefined}>All frames ({items.length})</Link>
-        <Link to={path + '?section=devotional'} aria-current={inDevotional ? 'page' : undefined}>Devotional frames ({devotional.length})</Link>
+        <Link to={destination(path)} aria-current={!inDevotional ? 'page' : undefined}>All frames ({items.length})</Link>
+        <Link to={destination(path, 'devotional')} aria-current={inDevotional ? 'page' : undefined}>Devotional frames ({devotional.length})</Link>
       </nav>}
       {keychains.length > 0 && <nav aria-label="Gift sections" style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:20}}>
-        <Link className="ap-btn" aria-current={!inNfc && !inKeys ? 'page' : undefined} to={path}><GiftIcon name="gift"/>All gifts</Link>
-        <Link className="ap-btn" aria-current={inKeys ? 'page' : undefined} to={path + '?section=keychains'}><GiftIcon name="keychain"/>Keychains ({keychains.length})</Link>
-        <Link className="ap-btn" aria-current={inNfc ? 'page' : undefined} to={path + '?section=nfc'}><GiftIcon name="tap"/>NFC ({nfcItems.length})</Link>
+        <Link className="ap-btn" aria-current={!inNfc && !inKeys ? 'page' : undefined} to={destination(path)}><GiftIcon name="gift"/>All gifts</Link>
+        <Link className="ap-btn" aria-current={inKeys ? 'page' : undefined} to={destination(path, 'keychains')}><GiftIcon name="keychain"/>Keychains ({keychains.length})</Link>
+        <Link className="ap-btn" aria-current={inNfc ? 'page' : undefined} to={destination(path, 'nfc')}><GiftIcon name="tap"/>NFC ({nfcItems.length})</Link>
       </nav>}
       <div className={singleInvite ? undefined : 'ap-layout'}>
         {!singleInvite && <aside className="ap-filter">

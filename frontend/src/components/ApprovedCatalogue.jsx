@@ -79,14 +79,30 @@ export function FrameShortcuts({ showDevotional = false } = {}) {
   );
 }
 
-export function CollectionShortcuts({ slug }) {
+export function CollectionShortcuts({ slug, destination = path => path }) {
   const groups = readTopics('snera-related');
-  const matches = groups.find(group => group.slug === slug)?.related;
-  const links = groups.filter(group => group.slug !== slug && matches?.includes(group.slug));
-  if (!links.length) return slug === '3d-car-frames' ? <FrameShortcuts/> : null;
+  const current = groups.find(group => group.slug === slug);
+  const frames = '3d-car-frames';
+  const department = groups.find(group =>
+    [frames, 'phone-cases-accessories'].includes(group.slug) &&
+    (group.slug === slug || group.related?.includes(slug)));
+  const parent = department?.slug;
+  const matches = department?.related || current?.related || [];
+  const links = groups.filter(group => matches.includes(group.slug));
+  const child = parent && parent !== slug;
+  if (!links.length && !child && slug !== frames) return null;
+  const car = parent === frames || slug === frames;
+  const options = car && !links.length ? readTopics().filter(isFrameTopic) : links;
+  if (!child && !options.length) return null;
   return (
-    <nav className="sn-gift-shortcuts" aria-label={slug === '3d-car-frames' ? 'Browse car frames' : 'Related collections'}>
-      {links.map(group => <Link key={group.slug} to={collectionUrl(group)}>{collectionLabel(group.name)}</Link>)}
+    <nav className="sn-gift-shortcuts" aria-label={car ? 'Browse car frames' : 'Related collections'}>
+      {child && <Link to={destination(collectionUrl(department))}>{car ? 'All frames' : collectionLabel(department.name)}</Link>}
+      {child && car && <Link to={destination(collectionUrl(department), 'devotional')}>Devotional frames</Link>}
+      {options.map(group => <Link key={group.slug} to={destination(collectionUrl(group))}
+        aria-current={group.slug === slug ? 'page' : undefined}
+        style={group.slug === slug ? {fontWeight:700,textDecoration:'underline'} : undefined}>
+        {collectionLabel(group.name)}
+      </Link>)}
     </nav>
   );
 }

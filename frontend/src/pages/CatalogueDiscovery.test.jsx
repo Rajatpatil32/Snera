@@ -224,11 +224,11 @@ test('embedded interests provide direct links on home and shop without duplicate
     expect(guide.querySelectorAll('a')).toHaveLength(1);
     expect(guide.querySelector('a')).toHaveAttribute('href', '/collection/browse-bmw-car-frames');
     fireEvent.click(screen.getByRole('link', { name: 'Next' }));
-    expect(screen.queryByRole('navigation', { name: 'Browse car frames' })).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Browse car frames' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: 'Previous' }));
     expect(screen.getByRole('navigation', { name: 'Browse car frames' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Maximum price'), { target: { value: '500' } });
-    expect(screen.queryByRole('navigation', { name: 'Browse car frames' })).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Browse car frames' })).toBeInTheDocument();
   } finally {
     script.remove();
   }
@@ -247,4 +247,34 @@ test('the devotional section filters live frame products and keeps the old colle
   fireEvent.click(screen.getByText('All frames (2)'));
   expect(await screen.findByRole('heading',{level:1,name:'3D Frame'})).toBeInTheDocument();
   expect(screen.getByText('BMW miniature')).toBeInTheDocument();
+});
+
+test('frame choices survive budget, sort, empty results and navigation between models', async () => {
+  const frames = {name:'3D Car Frames',slug:'3d-car-frames'};
+  const bmw = {name:'BMW 3D Car Frames',slug:'browse-bmw-car-frames'};
+  const suv = {name:'Fortuner 3D Car Frames',slug:'browse-fortuner-car-frames'};
+  const data = document.createElement('script');
+  data.id = 'snera-related';
+  data.type = 'application/json';
+  data.textContent = JSON.stringify([{...frames,related:[bmw.slug,suv.slug]},bmw,suv]);
+  document.head.appendChild(data);
+  API.get.mockImplementation(async url => ({data:{
+    ...[frames,bmw,suv].find(group=>url.endsWith(group.slug)),
+    products:[{...products[0], price:1999, tags:['devotional']}]
+  }}));
+  try {
+    browse('/collection/3d-car-frames');
+    fireEvent.change(await screen.findByLabelText('Maximum price'),{target:{value:'500'}});
+    fireEvent.change(screen.getByLabelText('Sort products'),{target:{value:'az'}});
+    expect(screen.getByText('No matching products.')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Devotional frames (1)'));
+    expect(screen.getByLabelText('Maximum price')).toHaveValue('500');
+    fireEvent.click(screen.getByRole('link',{name:bmw.name}));
+    expect(await screen.findByRole('link',{name:'All frames'})).toBeInTheDocument();
+    expect(screen.getByRole('link',{name:bmw.name})).toHaveAttribute('aria-current','page');
+    expect(screen.getByRole('link',{name:suv.name})).toHaveAttribute('href','/collection/'+suv.slug+'?price=500&sort=az');
+    fireEvent.click(screen.getByText('Clear filters'));
+    expect(screen.getByText('Case 0')).toBeInTheDocument();
+    expect(screen.getByRole('link',{name:'Devotional frames'})).toHaveAttribute('href','/collection/3d-car-frames?section=devotional');
+  } finally { data.remove(); }
 });
