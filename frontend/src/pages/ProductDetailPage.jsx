@@ -1,3 +1,4 @@
+import { collectionLabel } from '../utils/collectionLabel';
 import ProductAnswers from '../components/ProductAnswers';
 import SneraLoader from '../components/SneraLoader';
 import { ProductPreview } from '../components/ProductPreview';
@@ -301,8 +302,8 @@ function ProductView({ product, colour, size }) {
               <React.Fragment key={c.url + i}>
                 {i > 0 && <span aria-hidden="true">/</span>}
                 {i === crumbs.length - 1
-                  ? <span aria-current="page" style={{ color:'var(--ink)' }}>{c.name}</span>
-                  : <Link to={c.url}>{c.name}</Link>}
+                  ? <span aria-current="page" style={{ color:'var(--ink)' }}>{collectionLabel(c.name)}</span>
+                  : <Link to={c.url}>{collectionLabel(c.name)}</Link>}
               </React.Fragment>
             ))}
           </nav>
@@ -367,7 +368,7 @@ function ProductView({ product, colour, size }) {
             {/* ── RIGHT: info ── */}
             <div style={{ display:'flex', flexDirection:'column', gap:'1.15rem', paddingTop:'1rem' }}>
               <div style={{ fontSize:'.58rem', letterSpacing:'.22em', textTransform:'uppercase', color:'var(--stone)' }}>
-                {[product.category, product.gender !== 'Unisex' && product.gender].filter(Boolean).join(' · ')}
+                {[collectionLabel(product.category), product.gender !== 'Unisex' && product.gender].filter(Boolean).join(' · ')}
               </div>
 
               <h1 style={{ fontFamily:'var(--serif)', fontWeight:300, fontSize:'clamp(1.5rem,3vw,2.5rem)', lineHeight:1.15, letterSpacing:'-.01em' }}>

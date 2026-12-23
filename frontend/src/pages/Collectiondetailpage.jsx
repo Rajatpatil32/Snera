@@ -33,7 +33,7 @@ export default function CollectionDetailPage() {
       try {
         const { data } = await API.get('/collections/slug/' + encodeURIComponent(slug), { params: { view: 'card' }, signal });
         if (signal.aborted) return;
-        setC(data);
+        setC(slug === '3d-car-frames' ? {...data, name:'3D Frame'} : data);
         setStatus('ready');
       } catch (error) {
         if (signal.aborted) return;
@@ -59,18 +59,21 @@ export default function CollectionDetailPage() {
   const items = useMemo(() => (slug === "gifts" ? [...packs, ...(c?.products || [])] : c?.products || []).map(product => ({
     product,
     colours: (product.colorGroups || []).map(g => g.name).filter(Boolean),
-    search: [product.name, ...(product.sizes || []), product.category].join(' ').toLowerCase(),
+    search: [product.name, ...(slug === '3d-car-frames' ? product.tags || [] : []), ...(product.sizes || []), product.category].join(' ').toLowerCase(),
   })), [c, slug]);
   const colours = useMemo(() => [...new Set(items.flatMap(item => item.colours))], [items]);
   const keychains = useMemo(() => slug === 'gifts'
     ? items.filter(({product}) => product.tags?.includes('keychains')) : [], [items, slug]);
   const nfcItems = useMemo(() => slug === 'gifts' ? items.filter(({product:p}) =>
     /\bnfc\b/i.test(p.name) || p.tags?.some(t => t.toLowerCase() === 'nfc')) : [], [items,slug]);
+  const devotional = useMemo(() => slug === '3d-car-frames'
+    ? items.filter(({product}) => product.tags?.includes('devotional')) : [], [items, slug]);
+  const inDevotional = devotional.length > 0 && params.get('section') === 'devotional';
   const inNfc = slug === 'gifts' && params.get('section') === 'nfc';
   const inKeys = keychains.length > 0 && params.get('section') === 'keychains';
-  const matches = useMemo(() => inNfc ? nfcItems : model && !inKeys
+  const matches = useMemo(() => inDevotional ? devotional : inNfc ? nfcItems : model && !inKeys
     ? items.filter(item => matchesPhoneModel(item.product, model, kind))
-    : inKeys ? keychains : items, [items, model, kind, inKeys, keychains, inNfc, nfcItems]);
+    : inKeys ? keychains : items, [items, model, kind, inKeys, keychains, inNfc, nfcItems, inDevotional, devotional]);
 
   const filtered = useMemo(() => {
     const term = q.toLowerCase();
@@ -131,7 +134,7 @@ export default function CollectionDetailPage() {
       <SEOHead title={title} description={sm?.description || c.description || `Shop ${c.name} at SNERA.`}
         url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
-      <div className="ap-head"><h1>{inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : sm?.intro || c.description}</p></div>
+      <div className="ap-head"><h1>{inDevotional ? 'Devotional 3D Frames' : inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inDevotional ? 'Made to order. Each image is a design preview. Confirm the finish and dimensions with SNERA before ordering.' : inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : sm?.intro || c.description}</p></div>
       {firstPage && sm?.guide && <details open={sm.guide.length < 550} style={{marginBottom:18,maxWidth:'72ch',lineHeight:1.6}}>
         <summary style={{cursor:'pointer'}}>Choosing from {c.name}</summary>
         {sm.guide.split(/\n\n+/).map((text, i) => <p key={i} style={{marginTop:10}}>{text}{i === 0 && slug === 'just-mind-things' && <Link to="/size-guide"> View size guide</Link>}</p>)}
@@ -152,6 +155,10 @@ export default function CollectionDetailPage() {
       </nav>}
       {firstPage && ['browse-bmw-car-frames','browse-fortuner-car-frames'].includes(slug) && <p style={{marginBottom:18}}>Printing a stand for your miniature? <Link style={{textDecoration:'underline'}} to="/stl-files">Request a custom STL design</Link>.</p>}
       {slug === 'gifts' && <p style={{marginBottom:18}}>Printing your own design? <Link style={{textDecoration:'underline'}} to="/stl-files">Request an STL file</Link> for a listed product or another idea.</p>}
+      {devotional.length > 0 && <nav className="sn-gift-shortcuts" aria-label="Frame sections">
+        <Link to={path} aria-current={!inDevotional ? 'page' : undefined}>All frames ({items.length})</Link>
+        <Link to={path + '?section=devotional'} aria-current={inDevotional ? 'page' : undefined}>Devotional frames ({devotional.length})</Link>
+      </nav>}
       {keychains.length > 0 && <nav aria-label="Gift sections" style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:20}}>
         <Link className="ap-btn" aria-current={!inNfc && !inKeys ? 'page' : undefined} to={path}><GiftIcon name="gift"/>All gifts</Link>
         <Link className="ap-btn" aria-current={inKeys ? 'page' : undefined} to={path + '?section=keychains'}><GiftIcon name="keychain"/>Keychains ({keychains.length})</Link>
@@ -172,7 +179,7 @@ export default function CollectionDetailPage() {
               {colours.map(n => <option key={n}>{n}</option>)}
             </select>
           </label>}
-          <button className="ap-btn" onClick={() => setParams(inNfc ? {section:'nfc'} : inKeys ? {section:'keychains'} : {})}>
+          <button className="ap-btn" onClick={() => setParams(inDevotional ? {section:'devotional'} : inNfc ? {section:'nfc'} : inKeys ? {section:'keychains'} : {})}>
             Clear filters
           </button>
         </aside>}

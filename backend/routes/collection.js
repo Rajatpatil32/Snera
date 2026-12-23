@@ -7,7 +7,7 @@ const { buildCollectionSeo } = require('../services/seo');
 const { reservesTopic, buildSearchCollections, isSearchCollectionSlug, topicImage, MIN_PRODUCTS } = require('../services/searchCollections');
 const { LISTING_FIELDS, collectionCard } = require('../services/catalogueCards');
 
-const FULL_FIELDS = 'name slug price comparePrice images colorGroups designMode designColors category sizes soldSizes';
+const FULL_FIELDS = 'name slug tags price comparePrice images colorGroups designMode designColors category sizes soldSizes';
 // Keep the inputs consumed by the collection's client-side colour and phone filters.
 const FILTER_FIELDS = 'category sizes tags colorGroups.name sourceOptions.values ' +
   'sourceVariants.option1 sourceVariants.option2 sourceVariants.option3 sourceVariants.title';
