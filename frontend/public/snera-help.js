@@ -33,8 +33,18 @@
       @media(max-width:600px),(max-height:550px){section{width:min(226px,calc(100vw - 32px));padding:12px 15px 16px}i{width:29px;height:29px;margin-bottom:7px}p{margin:4px 0 10px}}
       @media(max-height:470px){section{bottom:calc(100% + 10px);max-height:calc(100dvh - 95px - var(--lift,0px));overflow:auto;border-radius:18px}i{display:none}}
       @media print{:host{display:none!important}}
+      section{transform-origin:bottom right}
+      section[inert]{opacity:0;visibility:hidden;pointer-events:none}
+      button:before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none}
+      @media(prefers-reduced-motion:no-preference){
+        section{transition:opacity .18s ease,transform .22s ease-out,visibility .22s}
+        section[inert]{transform:scale(.94);transition-duration:.14s}
+        button:before{animation:snera-ring 3.8s ease-out infinite}
+        button:hover:before,button:focus-visible:before{animation-play-state:paused}
+        @keyframes snera-ring{0%{box-shadow:0 0 0 0 #25d36680}42%,100%{box-shadow:0 0 0 10px #25d36600}}
+      }
     </style>
-    <section id="prompt" hidden>
+    <section id="prompt" inert>
       <i aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#fff" stroke="currentColor" stroke-width="1.6" d="M3 4h18v13h-3v4l-5-4H3Z"/></svg></i>
       <b></b><p></p>
       <a aria-label="Chat With Us on WhatsApp" target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 1.3a10.6 10.6 0 0 0-9.22 15.84L1.3 22.7l5.7-1.46A10.6 10.6 0 1 0 12 1.3Zm0 1.86a8.74 8.74 0 1 1-4.42 16.28l-.34-.2-3.33.86.88-3.25-.23-.36A8.74 8.74 0 0 1 12 3.16Z"/><path d="M8.36 6.87c-.37 0-.7.19-.94.45-.55.57-.94 1.3-.94 2.33 0 1.57 1.14 3.06 1.35 3.32 1.56 2.12 3.21 3.42 5.68 4.15 1.46.44 2.97.04 3.68-1.22.2-.38.33-1.27.19-1.44-.17-.21-2.38-1.3-2.64-1.34-.26-.04-.4.1-.55.3l-.88 1.06c-.15.18-.36.22-.61.1a7.51 7.51 0 0 1-3.29-2.89c-.16-.29-.07-.42.11-.63.26-.28.68-.78.76-1.08.07-.24-.02-.44-.12-.69l-.91-2.13c-.15-.32-.58-.29-.89-.29Z"/></svg>Chat With Us</a>
@@ -85,19 +95,26 @@
     host.hidden = privateRoute() || Array.from(document.querySelectorAll(overlays)).some(visible) ||
       !!document.activeElement?.matches('textarea,input,select,[contenteditable="true"]');
     if (host.hidden) return;
-    // Move above sticky purchase controls. A scrolling card must never cancel the prompt.
+    // Only reserve space for a bottom dock. In-flow cards pass behind the widget.
     let lift = 0;
-    const controls = document.querySelectorAll('[data-snera-buy],.ap-add,.pack-actions,.checkout-actions,.studio-buttons,.wed-actions,.stl-wa,.btn-dark,button[type="submit"]');
     const box = toggle.getBoundingClientRect();
-    const left = box.right - (expanded ? 254 : box.width);
-    for (const el of controls) {
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height || r.right < left || r.left > box.right || r.top >= innerHeight || r.bottom < innerHeight - 105) continue;
-      lift = Math.max(lift, Math.min(innerHeight - r.top, 150));
+    const checked = new Set();
+    for (const el of document.querySelectorAll('[data-snera-buy],.ap-add,.pack-actions,.checkout-actions,.studio-buttons,.wed-actions,.stl-wa,.btn-dark,button[type="submit"]')) {
+      for (let dock = el; dock && dock !== document.body && !checked.has(dock); dock = dock.parentElement) {
+        checked.add(dock);
+        const style = getComputedStyle(dock);
+        if (style.position !== 'fixed' && !(style.position === 'sticky' && style.bottom !== 'auto')) continue;
+        const r = dock.getBoundingClientRect();
+        if (r.width && r.height && r.height <= 150 && r.right > box.left && r.left < box.right &&
+            r.top < innerHeight && r.bottom >= innerHeight - 60 && style.visibility !== 'hidden') {
+          lift = Math.max(lift, Math.round(innerHeight - r.top));
+        }
+        break;
+      }
     }
     const next = lift + 'px';
     if (host.style.getPropertyValue('--lift') !== next) host.style.setProperty('--lift',next);
-    panel.hidden = !expanded;
+    panel.toggleAttribute('inert', !expanded);
     toggle.setAttribute('aria-expanded', String(expanded));
     toggle.setAttribute('aria-label', expanded ? 'Minimise WhatsApp help' : 'Open WhatsApp help');
   }
@@ -136,7 +153,7 @@
   document.body.append(host);
   document.body.setAttribute('data-snera-help', '');
   for (const event of ['snera:help-route','hashchange','popstate','pageshow']) window.addEventListener(event, visit);
-  for (const event of ['scroll','resize','focusin','focusout']) window.addEventListener(event,schedule,{passive:true});
+  for (const event of ['resize','focusin','focusout']) window.addEventListener(event,schedule,{passive:true});
   new MutationObserver(records => {
     if (records.some(r => r.attributeName !== 'style' || r.target.matches('.razorpay-container'))) schedule();
   }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','class','style','aria-modal']});
