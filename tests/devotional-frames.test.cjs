@@ -74,3 +74,31 @@ test('update only recorded imports and never touch price, stock or unrelated ite
     assert.ok(['images.0','description','seo.metaDescription'].includes(Object.keys(update.$set)[0]));
   }
 });
+test('each devotional detail has searchable, linked answers and a matching offer',()=>{
+  const rows=catalogue().map((p,i)=>({...p,_id:String(i)}));
+  const pages=require('../backend/services/seoRender').buildManifest(rows,[{slug:'3d-car-frames',name:'3D Car Frames'}]).pages;
+  const titles=new Set(), questions=new Set();
+  for (const row of rows) {
+    const s=buildProductSeo(row);
+    const page=pages.find(p=>p.path===s.path);
+    titles.add(s.title);
+    assert.equal(s.og.title,s.title);
+    assert.equal(s.og.description,s.description);
+    assert.ok(s.title.length<=60 && s.description.length<=160);
+    assert.doesNotMatch(s.keywords.join(' '),/car frames/i);
+    assert.match(page.head,/FAQPage/);
+    assert.ok(page.body.includes('Compare devotional frames'));
+    assert.ok(s.enquiry.message.includes(s.url));
+    assert.equal(s.jsonLd.product.offers.price,1999);
+    assert.equal(s.jsonLd.faq.mainEntity.length,s.faq.length);
+    for(const {q,anchor} of s.faq.slice(0,2)){
+      questions.add(q);
+      assert.ok(page.answerLinks.some(([question,id])=>question===q && id===anchor));
+      assert.ok(page.body.includes('id="'+anchor+'"'));
+    }
+    const manual=buildProductSeo({...row,seo:{...row.seo,metaTitle:'Custom title'}});
+    assert.equal(manual.title,'Custom title');
+  }
+  assert.equal(titles.size,5);
+  assert.equal(questions.size,10);
+});

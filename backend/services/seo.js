@@ -1727,6 +1727,7 @@ function buildProductSeo(product, ctx = {}) {
     if (timing >= 0) faq.splice(timing, 1);
     faq.unshift(seo.buyerTip);
   }
+  require('./devotionalEditorial')(product, seo);
   const anchors = new Set();
   seo.faq = seo.faq.map(row => {
     const stem = 'answer-' + (toSlug(row.q).slice(0,84).replace(/-+$/, '') || 'detail');
