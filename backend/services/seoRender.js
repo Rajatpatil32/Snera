@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 37;
+const SNAPSHOT_VERSION = 38;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -197,16 +197,19 @@ const steps = [
 ];
 
 // Only the storefront build renders /custom, so backend-only installs do not need frontend files.
-function customPageActions(page) {
-  const { customActions } = require('../../frontend/src/data/customActions');
+function customPageActions(page, allowed) {
+  const { customActions, giftIdeas } = require('../../frontend/src/data/customActions');
   const { message, serviceType, links } = customActions(page);
   const chat = `<a href="https://wa.me/919009651839?text=${esc(encodeURIComponent(message))}" target="_blank" rel="noopener noreferrer">Start your design on WhatsApp</a>`;
   const browse = links.map(([path, label]) => `<a href="${esc(path)}">${esc(label)}</a>`);
-  return { serviceType, html: `<p>${[chat, ...browse].join(' · ')}</p>` };
+  const picks = giftIdeas(page, allowed);
+  const guide = picks.length ? '<h2>Gift ideas to compare</h2><ul>' + picks.map(([slug, label, tip]) =>
+    `<li><a href="/product/${esc(slug)}">${esc(label)}</a> — ${esc(tip)}</li>`).join('') + '</ul>' : '';
+  return { serviceType, html: `<p>${[chat, ...browse].join(' · ')}</p>` + guide, picks };
 }
 
-function buildLandingPage(page, allPages) {
-  const actions = customPageActions(page);
+function buildLandingPage(page, allPages, allowed) {
+  const actions = customPageActions(page, allowed);
   const p = `/custom/${page.slug}`;
   const url = seo.absUrl(p);
   const crumbs = [{ name: 'Home', url: '/' }, { name: 'Custom Printing', url: '/custom' }, { name: page.h1, url: p }];
@@ -232,7 +235,7 @@ function buildLandingPage(page, allPages) {
     `<h2>Related</h2><ul>${related.map((r) => `<li><a href="/custom/${esc(r.slug)}">${esc(r.h1)}</a></li>`).join('')}<li><a href="/custom">All custom printing</a></li><li><a href="/shop">Shop</a></li></ul></main>`,
   );
   const lastmod = Date.parse(page.editorialRevision) > Date.parse(discoveryRevision) ? page.editorialRevision : discoveryRevision;
-  return { path: p, indexable: true, lastmod, head, body };
+  return { path: p, indexable: true, lastmod, head, body, giftSlugs: actions.picks.map(([slug]) => slug) };
 }
 
 function buildHubPage(allPages, groups) {
