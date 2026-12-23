@@ -9,7 +9,17 @@ import { Card, ShopByInterest } from '../components/ApprovedCatalogue';
 import { isGiftItem } from '../utils/giftItems';
 import useSEO from '../hooks/useseo';
 import { useCart } from '../context/CartContext';
-import { useGrowthExposure } from '../utils/growth';
+import { trackGrowth, useGrowthExposure } from '../utils/growth';
+import { whatsAppLink } from '../utils/whatsapp';
+
+function ProductEnquiry({ product, selection }) {
+  const enquiry = product.seoMeta?.enquiry;
+  if (!enquiry) return null;
+  const text = selection ? enquiry.message + '\nSelected option: ' + selection : enquiry.message;
+  return <a href={whatsAppLink(text)} target="_blank" rel="noopener noreferrer"
+    style={{display:'inline-block',textDecoration:'underline',paddingBlock:10}}
+    onClick={() => trackGrowth('whatsapp')}>{enquiry.label}</a>;
+}
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
@@ -115,6 +125,7 @@ function InvitationProduct({ product }) {
         </div>
       </div>
       <InvitationIdeas/>
+      <ProductEnquiry product={product}/>
       {!!sm?.faq?.length && <section style={{marginTop:'2.5rem',lineHeight:1.6}}>
         <h2>Frequently asked questions</h2>
         {sm.faq.map(({q,a}) => <details key={q} style={{paddingBlock:'1rem',borderBottom:'1px solid var(--sand)'}}>
@@ -522,6 +533,7 @@ function ProductView({ product, colour, size }) {
                 <Link to="/refund-policy">Refund policy</Link>
                 {optionLabel === 'Size' && requiresSize && <Link to="/size-guide">Size guide</Link>}
               </div>
+              <ProductEnquiry product={product} selection={[product.colorGroups?.[activeColour]?.name, selSize].filter(Boolean).join(' / ')}/>
             </div>
           </div>
 

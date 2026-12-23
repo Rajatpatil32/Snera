@@ -32,6 +32,10 @@ function topic(key, name, description, matches) {
 // A finite set of buying decisions, never a page per query, colour or filter.
 // Earlier topics take precedence if two would offer almost the same products.
 const definitions = [
+  topic('iphone-converter-kits', 'iPhone Converter Cases & Kits',
+    'Compare iPhone 17 Pro and 18 Pro style converter cases, side bumpers and camera rings. Choose by the iPhone you own and check the fit before ordering.',
+    p => p.category === PHONE && /\biphone\b/i.test(p.name) && /\bconverter\b/i.test(p.name)
+      && /\b(case|cover|bumper|ring|kit)\b/i.test(p.name) && !/\b(charger|cable|audio)\b/i.test(p.name)),
   topic('iphone-cases', 'iPhone Cases',
     'Find your model under Settings → General → About. Match the full iPhone name, including Plus, Pro or Pro Max, to the case options before ordering.',
     deviceCase(/\biphone\b/i)),

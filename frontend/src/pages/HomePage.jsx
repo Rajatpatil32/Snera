@@ -7,7 +7,7 @@ import HomePicks from '../components/HomePicks';
 import GiftIcon from '../components/GiftIcon';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
-import { Rail, ShopByInterest } from '../components/ApprovedCatalogue';
+import { Rail, ShopByInterest, readTopics } from '../components/ApprovedCatalogue';
 
 const title = 'Phone Cases, Car Frames, Fashion & Gifts India | SNERA';
 const description = 'Shop graphic T-shirts, phone cases, personalised gifts, video invitations, 3D printed creations and car frames online at SNERA.';
@@ -25,6 +25,9 @@ function readHome() {
 }
 
 export default function HomePage() {
+  const topics = readTopics();
+  const spotlight = readTopics('snera-spotlight');
+  const topic = (slug, label) => topics.some(t => t.slug === slug) ? <Link to={`/collection/${slug}`}>{label}</Link> : label;
   const [initial] = useState(readHome);
   const [attempt,retry] = useState(0);
   const [status,setStatus] = useState('loading');
@@ -103,7 +106,13 @@ export default function HomePage() {
       </section>
       <section className="container" style={{maxWidth:820,lineHeight:1.75,paddingBlock:'2rem'}}><h2>Need a custom STL file?</h2>
         <p style={{marginBottom:'2rem'}}>Send a photo, sketch or product link for a <Link style={{textDecoration:'underline'}} to="/stl-files">custom STL file for 3D printing</Link>.</p>
-        <h2>Find the right design</h2><p style={{marginBottom:'1rem'}}>Shopping for a driver? Compare <Link to="/collection/browse-bmw-car-frames">BMW car frames</Link> and <Link to="/collection/browse-fortuner-car-frames">Fortuner frames</Link> by model, colour and display format. For a phone accessory, match the exact handset in Settings before selecting a case. A converter changes the look of the phone while the camera and internal hardware stay the same.</p><p style={{marginBottom:'1rem'}}>For a personal gift, explore <Link to="/custom/personalised-gifts-for-men">gifts for him</Link>, <Link to="/custom/personalised-gifts-for-women">gifts for her</Link> or <Link to="/custom/customised-clothing-online-india">custom clothing</Link>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p></section>
+        <h2>Find the right design</h2>
+        <p style={{marginBottom:'1rem'}}>Shopping for a driver? Compare {topic('browse-bmw-car-frames', 'BMW 3D car frames')} and {topic('browse-fortuner-car-frames', 'Fortuner frames')} by model, colour and display format.</p>
+        <p style={{marginBottom:'1rem'}}>For {topic('browse-iphone-converter-kits', 'iPhone converter cases and kits')}, match the model name in Settings. A converter changes the look of your phone while the camera and internal hardware stay the same.</p>
+        {!!spotlight.length && <p style={{display:'flex',flexWrap:'wrap',gap:'8px 20px',marginBottom:'1rem'}}>
+          {spotlight.map(p => <Link key={p.slug} style={{textDecoration:'underline'}} to={`/product/${p.slug}`}>{p.name}</Link>)}
+        </p>}
+        <p style={{marginBottom:'1rem'}}>For a personal gift, explore <Link to="/custom/personalised-gifts-for-men">gifts for him</Link>, <Link to="/custom/personalised-gifts-for-women">gifts for her</Link> or <Link to="/custom/customised-clothing-online-india">custom clothing</Link>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p></section>
       <nav className="sn-services" aria-label="Shopping information">
         <Link to="/shipping-policy"><GiftIcon name="truck"/>Free shipping above ₹999</Link>
         <Link to="/about"><GiftIcon name="pen"/>Made to order at SNERA</Link>

@@ -4,6 +4,7 @@ import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
 import NotFoundPage from './NotFoundPage';
 import { SEO_PAGES, SEO_GROUPS } from '../data/seoPages';
+import { customActions } from '../data/customActions';
 import { whatsAppLink } from '../utils/whatsapp';
 import { trackGrowth } from '../utils/growth';
 
@@ -41,6 +42,7 @@ export default function SeoLandingPage() {
 
   if (slug && !page) return <NotFoundPage />;
 
+  const { message, serviceType, links } = customActions(page);
   const faqs = page ? [...(page.faqs || []), ...SHARED_FAQS] : [];
   if (page) {
     schemas.push({
@@ -49,7 +51,7 @@ export default function SeoLandingPage() {
     });
     schemas.push({
       '@context': 'https://schema.org', '@type': 'Service',
-      name: page.h1, description: page.desc, serviceType: page.group === 'gift' ? 'Personalised gift printing' : page.group === 'wear' ? 'Custom clothing printing' : 'Custom t-shirt printing',
+      name: page.h1, description: page.desc, serviceType,
       provider: { '@id': `${SITE}/#organization` }, areaServed: { '@type': 'Country', name: 'India' },
       url: `${SITE}${url}`,
     });
@@ -72,12 +74,12 @@ export default function SeoLandingPage() {
               {page ? page.h1 : 'Custom Printing & Personalised Gift Ideas in India'}
             </h1>
             <p className="speakable" style={{ fontSize: '1rem', color: 'var(--stone2)', lineHeight: 1.8, maxWidth: 720 }}>
-              {page ? page.intro : 'SNERA prints t-shirts, hoodies and gifts only after you order them. Pick a use below, or describe your idea and we will turn it into a print-ready design. No minimum order, 220 GSM cotton, delivered across India in 5–7 business days.'}
+              {page ? page.intro : 'SNERA prints t-shirts, hoodies and gifts only after you order them. Pick a use below, or describe your idea and we will turn it into a print-ready design.'}
             </p>
             <div style={{ display: 'flex', gap: '.8rem', flexWrap: 'wrap', marginTop: '1.6rem' }}>
-              <a href="/#concept" className="btn btn-gradient">Start your design</a>
-              <a onClick={() => trackGrowth('whatsapp')} href={whatsAppLink(page ? `Hi SNERA, I want to order: ${page.h1}` : 'Hi SNERA, I want to order custom t-shirts')}
-                 target="_blank" rel="noopener noreferrer" className="btn btn-outline">Order on WhatsApp</a>
+              <a onClick={() => trackGrowth('whatsapp')} href={whatsAppLink(message)}
+                 target="_blank" rel="noopener noreferrer" className="btn btn-gradient">Start your design on WhatsApp</a>
+              {links.map(([to, label]) => <Link key={to} to={to} className="btn btn-outline">{label}</Link>)}
             </div>
           </div>
         </div>
@@ -93,7 +95,7 @@ export default function SeoLandingPage() {
 
               <h2 style={{ fontFamily: 'var(--sans)', fontWeight: 700, fontSize: '1.3rem', marginBottom: '1rem' }}>How it works</h2>
               <ol style={{ display: 'grid', gap: '.7rem', marginBottom: '3rem', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', counterReset: 'step' }}>
-                {['Share your idea, text or artwork', 'Approve the digital preview on WhatsApp', page.group === 'gift' ? 'We print your design and dispatch in 24–48 hours' : 'We print on 220 GSM cotton and dispatch in 24–48 hours', 'Delivered across India in 5–7 business days'].map((t, i) => (
+                {['Share your idea, text or artwork', 'Approve the digital preview on WhatsApp', 'We print your design and dispatch in 24–48 hours', 'Delivered across India in 5–7 business days'].map((t, i) => (
                   <li key={t} style={card}><strong style={{ color: 'var(--accent)' }}>{i + 1}.</strong> {t}</li>
                 ))}
               </ol>

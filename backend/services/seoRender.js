@@ -14,7 +14,8 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 35;
+const SNAPSHOT_VERSION = 36;
+const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
 const packs = require('../data/packs.json');
@@ -120,6 +121,7 @@ function renderProductBody(p, s, related = [], topics = []) {
   parts.push(`<h2>Frequently asked questions</h2>${s.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}`);
   parts.push('<p>' + (digital ? '' : '<a href="/shipping-policy">Shipping policy</a> · ') + '<a href="/refund-policy">Refund policy</a>' +
     (seo.isApparel(p) ? ' · <a href="/size-guide">Size guide</a>' : '') + '</p>');
+  if (s.enquiry) parts.push(`<p><a href="https://wa.me/919009651839?text=${esc(encodeURIComponent(s.enquiry.message))}" target="_blank" rel="noopener noreferrer">${esc(s.enquiry.label)}</a></p>`);
   parts.push(collectionLinks('Related collections', topics));
   if (related.length) parts.push(`<h2>More from SNERA</h2><ul>${related.map((r) => `<li>${productLink(r)}</li>`).join('')}</ul>`);
   parts.push('</article></main>');
@@ -128,7 +130,9 @@ function renderProductBody(p, s, related = [], topics = []) {
 
 function renderCollectionBody(c, products, related = []) {
   const parts = [breadcrumbNav(c.breadcrumbs), '<main>', `<h1>${esc(c.h1)}</h1>`, `<p>${esc(c.intro)}</p>`];
-  if (c.guide) parts.push(`<p>${esc(c.guide)}${c.slug === 'just-mind-things' ? ' <a href="/size-guide">View size guide</a>' : ''}</p>`);
+  if (c.guide) c.guide.split(/\n\n+/).forEach((text, i) => {
+    parts.push(`<p>${esc(text)}${i === 0 && c.slug === 'just-mind-things' ? ' <a href="/size-guide">View size guide</a>' : ''}</p>`);
+  });
   if (c.shoppingLinks?.length) parts.push('<h2>Compare phone accessories</h2><ul>' + c.shoppingLinks.map(x => '<li><a href="' + esc(x.path) + '">' + esc(x.label) + '</a></li>').join('') + '</ul>');
   if (c.h1 === 'Gifts') parts.push(packLinks, stlLink);
   if (['browse-bmw-car-frames','browse-fortuner-car-frames'].includes(c.slug)) parts.push('<p>Printing a stand for your miniature? <a href="/stl-files">Request a custom STL design</a>.</p>');
@@ -144,10 +148,16 @@ function collectionLinks(title, items) {
   return `<h2>${esc(title)}</h2><ul>${items.map(c => `<li><a href="${esc(seo.collectionPath(c.slug))}">${esc(seo.clean(c.name))}</a></li>`).join('')}</ul>`;
 }
 
-function renderHomeBody(collections, products, topics = []) {
+function renderHomeBody(collections, products, topics = [], spotlight = []) {
   const parts = ['<main>', '<h1>Find your style. Make it yours.</h1>', `<p>${esc(seo.HOME.description)}</p>`];
   parts.push('<h2>Need a custom STL file?</h2><p>Send a photo, sketch or product link for a <a href="/stl-files">custom STL file for 3D printing</a>.</p>');
-  parts.push("<h2>Find the right design</h2><p>Shopping for a driver? Compare <a href=\"/collection/browse-bmw-car-frames\">BMW car frames</a> and <a href=\"/collection/browse-fortuner-car-frames\">Fortuner frames</a> by model, colour and display format. For a phone accessory, match the exact handset in Settings before selecting a case. A converter changes the look of the phone while the camera and internal hardware stay the same.</p><p>For a personal gift, explore <a href=\"/custom/personalised-gifts-for-men\">gifts for him</a>, <a href=\"/custom/personalised-gifts-for-women\">gifts for her</a> or <a href=\"/custom/customised-clothing-online-india\">custom clothing</a>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p>");
+  const topic = (slug, label) => topics.some(t => t.slug === slug) ? `<a href="/collection/${slug}">${label}</a>` : label;
+  parts.push('<h2>Find the right design</h2><p>Shopping for a driver? Compare ' +
+    topic('browse-bmw-car-frames', 'BMW 3D car frames') + ' and ' + topic('browse-fortuner-car-frames', 'Fortuner frames') +
+    ' by model, colour and display format.</p><p>For ' + topic('browse-iphone-converter-kits', 'iPhone converter cases and kits') +
+    ', match the model name in Settings. A converter changes the look of your phone while the camera and internal hardware stay the same.</p>');
+  if (spotlight.length) parts.push('<p>' + spotlight.map(p => `<a href="${esc(seo.productPath(p.slug))}">${esc(p.name)}</a>`).join(' · ') + '</p>');
+  parts.push('<p>For a personal gift, explore <a href="/custom/personalised-gifts-for-men">gifts for him</a>, <a href="/custom/personalised-gifts-for-women">gifts for her</a> or <a href="/custom/customised-clothing-online-india">custom clothing</a>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p>');
   parts.push('<p><a href="/shop">Browse all products</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
   parts.push(invitationLinks, packLinks, collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
   if (products.length) parts.push(`<h2>Featured products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
@@ -179,14 +189,24 @@ const HUB = {
   intro: 'SNERA prints t-shirts, hoodies and gifts only after you order them. Pick a use below, or describe your idea and we will turn it into a print-ready design.',
 };
 const withBrand = (t) => (t.includes('SNERA') ? t : `${t} — SNERA`);
-const steps = (page) => [
+const steps = [
   'Share your idea, text or artwork',
   'Approve the digital preview on WhatsApp',
-  page.group === 'gift' ? 'We print your design and dispatch in 24–48 hours' : 'We print on 220 GSM cotton and dispatch in 24–48 hours',
+  'We print your design and dispatch in 24–48 hours',
   'Delivered across India in 5–7 business days',
 ];
 
+// Only the storefront build renders /custom, so backend-only installs do not need frontend files.
+function customPageActions(page) {
+  const { customActions } = require('../../frontend/src/data/customActions');
+  const { message, serviceType, links } = customActions(page);
+  const chat = `<a href="https://wa.me/919009651839?text=${esc(encodeURIComponent(message))}" target="_blank" rel="noopener noreferrer">Start your design on WhatsApp</a>`;
+  const browse = links.map(([path, label]) => `<a href="${esc(path)}">${esc(label)}</a>`);
+  return { serviceType, html: `<p>${[chat, ...browse].join(' · ')}</p>` };
+}
+
 function buildLandingPage(page, allPages) {
+  const actions = customPageActions(page);
   const p = `/custom/${page.slug}`;
   const url = seo.absUrl(p);
   const crumbs = [{ name: 'Home', url: '/' }, { name: 'Custom Printing', url: '/custom' }, { name: page.h1, url: p }];
@@ -198,20 +218,21 @@ function buildLandingPage(page, allPages) {
       { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
       {
         '@context': 'https://schema.org', '@type': 'Service', name: page.h1, description: page.desc,
-        serviceType: page.group === 'gift' ? 'Personalised gift printing' : page.group === 'wear' ? 'Custom clothing printing' : 'Custom t-shirt printing',
+        serviceType: actions.serviceType,
         provider: { '@id': seo.ORG_ID }, areaServed: { '@type': 'Country', name: 'India' }, url,
       },
     ],
   });
   const related = (page.related || []).map((r) => allPages.find((x) => x.slug === r)).filter(Boolean);
   const body = wrap(
-    `${breadcrumbNav(crumbs)}<main><h1>${esc(page.h1)}</h1><p>${esc(page.intro)}</p>` +
+    `${breadcrumbNav(crumbs)}<main><h1>${esc(page.h1)}</h1><p>${esc(page.intro)}</p>${actions.html}` +
     `<h2>What you get</h2><ul>${page.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` +
-    `<h2>How it works</h2><ol>${steps(page).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` +
+    `<h2>How it works</h2><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` +
     `<h2>Frequently asked questions</h2>${faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}` +
     `<h2>Related</h2><ul>${related.map((r) => `<li><a href="/custom/${esc(r.slug)}">${esc(r.h1)}</a></li>`).join('')}<li><a href="/custom">All custom printing</a></li><li><a href="/shop">Shop</a></li></ul></main>`,
   );
-  return { path: p, indexable: true, lastmod: page.editorialRevision, head, body };
+  const lastmod = Date.parse(page.editorialRevision) > Date.parse(discoveryRevision) ? page.editorialRevision : discoveryRevision;
+  return { path: p, indexable: true, lastmod, head, body };
 }
 
 function buildHubPage(allPages, groups) {
@@ -223,7 +244,7 @@ function buildHubPage(allPages, groups) {
     const list = allPages.filter((x) => x.group === g);
     return list.length ? `<section><h2>${esc(label)}</h2><ul>${list.map((x) => `<li><a href="/custom/${esc(x.slug)}">${esc(x.h1)}</a></li>`).join('')}</ul></section>` : '';
   }).join('');
-  return { path: '/custom', indexable: true, head, body: wrap(`${breadcrumbNav(crumbs)}<main><h1>${esc(HUB.h1)}</h1><p>${esc(HUB.intro)}</p>${sections}</main>`) };
+  return { path: '/custom', indexable: true, lastmod: discoveryRevision, head, body: wrap(`${breadcrumbNav(crumbs)}<main><h1>${esc(HUB.h1)}</h1><p>${esc(HUB.intro)}</p>${customPageActions().html}${sections}</main>`) };
 }
 
 // ─── Blog posts ─────────────────────────────────────────────────────────────
@@ -335,14 +356,21 @@ function relatedProducts(discoverable) {
   // Weight distinctive model names and numbers above shared catalogue words.
   const terms = p => {
     const name = seo.clean(p.name).toLowerCase();
-    if (!/phone cases|car frames/i.test(p.category || '')) {
-      return name.split(/[^a-z0-9]+/).filter(w => w.length > 2);
+    const subject = name.replace(/\b(?:design|style|print)\s*#?\d+\b/g, '');
+    const tokens = subject.match(/[\p{L}\p{N}]+/gu) || [];
+    const words = tokens.filter(w => w.length >= 2 && !/^(the|and|for|with|design|premium|snera|graphic|oversized|tshirts?|shirts?|tees?|print|printed|keychains?|frames?|3d|car|case|cover|phone|iphone|pro|max|series|style)$/.test(w));
+    // A model mentioned in a converter title can describe the desired look,
+    // not the handset it fits. Keep converter comparisons together.
+    if (/phone cases/i.test(p.category || '')) {
+      if (/\bconverter\b/.test(name)) words.push('type:converter');
+      else {
+        const model = name.match(/\biphone\s*(\d{1,2})(?:\s*(pro\s*max|pro|plus|mini|max))?\b/);
+        if (model) words.push('model:' + model[1] + (model[2] || '').replace(/\s/g, ''));
+      }
     }
-    const tokens = name.replace(/\bdesign\s*#?\d+\b/g, '').match(/[\p{L}\p{N}]+/gu) || [];
-    const words = tokens.filter(w => w.length >= 2 && !/^(the|and|for|with|design|premium|snera)$/.test(w));
     return [...new Set(words)];
   };
-  const weight = w => /\d/.test(w) && w.length >= 2 ? 4 : 1;
+  const weight = w => /^(?:model|type):/.test(w) ? 12 : /\d/.test(w) ? 4 : 1;
   const categories = new Map();
   for (const product of discoverable) {
     if (!categories.has(product.category)) categories.set(product.category, []);
@@ -469,7 +497,8 @@ function buildManifest(products, collections, blogs = []) {
     const lastmod = [c, ...prods].reduce((latest, item) => {
       const time = Date.parse(item.updatedAt);
       return Number.isFinite(time) ? Math.max(time, latest) : latest;
-    }, cs.slug === 'digital-video-invitations' ? Date.parse('2026-12-22T00:00:00Z') : cs.guide ? collectionGuideRevision : 0);
+    }, ['browse-iphone-converter-kits', 'phone-cases-accessories'].includes(cs.slug) ? Date.parse(discoveryRevision)
+      : cs.slug === 'digital-video-invitations' ? Date.parse('2026-12-22T00:00:00Z') : cs.guide ? collectionGuideRevision : 0);
     pages.push({
       path: cs.path,
       indexable: cs.indexable,
@@ -486,7 +515,7 @@ function buildManifest(products, collections, blogs = []) {
   // Search landing pages must not republish an inactive department in store menus.
   const menu = manual.map(({name,slug,group}) => ({name,slug,group}));
   const showPhones = menu.some(c => c.slug === 'phone-cases-accessories' || /phone cases/i.test(c.name));
-  const menuTopics = topicLinks.filter(t => showPhones || !/(?:-cases$|^phone-cases-accessories$|^browse-phone-charms$)/.test(t.slug));
+  const menuTopics = topicLinks.filter(t => showPhones || !/(?:-cases$|^phone-cases-accessories$|^browse-phone-charms$|^browse-iphone-converter-kits$)/.test(t.slug));
 
   // Shop
   const shopCrumbs = [{ name: 'Home', url: '/' }, { name: 'Shop', url: '/shop' }];
@@ -548,8 +577,14 @@ function buildManifest(products, collections, blogs = []) {
 
   // Home
   const featured = discoverable.filter((p) => p.isFeatured);
+  const publicPaths = new Set(pages.filter(p => p.indexable).map(p => p.path));
+  const spotlight = [
+    {slug:'multi-color-silicone-suction-pads', name:'Silicone suction stickers for phones'},
+    {slug:'luxury-iphone-diamond-camera-ring', name:'Decorative iPhone camera rings'},
+  ].filter(p => publicPaths.has(seo.productPath(p.slug)));
   pages.push({
     path: '/',
+    lastmod: discoveryRevision,
     indexable: true,
     head: renderHead({
       title: seo.HOME.title, description: seo.HOME.description, canonical: seo.SITE_URL,
@@ -561,14 +596,14 @@ function buildManifest(products, collections, blogs = []) {
         isPartOf: { '@id': seo.SITE_URL + '/#website' }, publisher: { '@id': seo.ORG_ID },
       }],
     }),
-    body: renderHomeBody(live, (featured.length ? featured : discoverable).slice(0, 12), menuTopics),
+    body: renderHomeBody(live, (featured.length ? featured : discoverable).slice(0, 12), menuTopics, spotlight),
   });
 
   return attachProductAliases({
     generatedAt: new Date().toISOString(), siteUrl: seo.SITE_URL, pages, redirects, gone,
     // The public search directory can list indexed topics even when their
     // department is hidden from the shop's navigation.
-    snapshotVersion: SNAPSHOT_VERSION, discovery: { topics: menuTopics, allTopics: topicLinks, collections: live, relatedSlugs, menu },
+    snapshotVersion: SNAPSHOT_VERSION, discovery: { topics: menuTopics, allTopics: topicLinks, collections: live, relatedSlugs, menu, spotlight },
   });
 }
 

@@ -134,7 +134,7 @@ export default function CollectionDetailPage() {
       <div className="ap-head"><h1>{inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : sm?.intro || c.description}</p></div>
       {firstPage && sm?.guide && <details open={sm.guide.length < 550} style={{marginBottom:18,maxWidth:'72ch',lineHeight:1.6}}>
         <summary style={{cursor:'pointer'}}>Choosing from {c.name}</summary>
-        <p>{sm.guide}{slug === 'just-mind-things' && <Link to="/size-guide"> View size guide</Link>}</p>
+        {sm.guide.split(/\n\n+/).map((text, i) => <p key={i} style={{marginTop:10}}>{text}{i === 0 && slug === 'just-mind-things' && <Link to="/size-guide"> View size guide</Link>}</p>)}
       </details>}
       {firstPage && !!sm?.shoppingLinks?.length && <details style={{marginBottom:18}}>
         <summary style={{cursor:'pointer'}}>Compare phone accessories</summary>

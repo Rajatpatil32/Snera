@@ -219,7 +219,8 @@ function discoveryLinks(manifest) {
     fs.writeFileSync(path.join(BUILD, 'llms.txt'), [fs.readFileSync(source, 'utf8').trimEnd(), ...directory, ''].join('\n'));
   }
   const embed = (id, rows) => `<script id="snera-${id}" type="application/json">${JSON.stringify(rows).replace(/</g, '\\u003c')}</script>`;
-  return embed('menu', manifest.discovery?.menu || []) + embed('topics', topics) + embed('related', related);
+  const spotlight = (manifest.discovery?.spotlight || []).filter(p => allowed.has('/product/' + p.slug));
+  return embed('menu', manifest.discovery?.menu || []) + embed('topics', topics) + embed('related', related) + embed('spotlight', spotlight);
 }
 
 /** If pre-rendering could not run, make sure the site is still fully served (never 404 real pages). */
@@ -365,7 +366,7 @@ function updateShellImages(file) {
 
   const shellPath = path.join(BUILD, '_shell.html');
   if (!fs.existsSync(shellPath)) fs.copyFileSync(path.join(BUILD, 'index.html'), shellPath);
-  const original = fs.readFileSync(shellPath, 'utf8').replace(/<script id="snera-(?:topics|menu|related)" type="application\/json">[\s\S]*?<\/script>/g, '');
+  const original = fs.readFileSync(shellPath, 'utf8').replace(/<script id="snera-(?:topics|menu|related|spotlight)" type="application\/json">[\s\S]*?<\/script>/g, '');
   const template = prepareShell(original);
   const renderer = rendererForBuild();
   if (renderer?.SNAPSHOT_VERSION && manifest.snapshotVersion !== renderer.SNAPSHOT_VERSION &&
