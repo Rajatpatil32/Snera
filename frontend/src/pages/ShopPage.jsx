@@ -5,7 +5,8 @@ import API from '../utils/api';
 import SEOHead from '../components/SEOHead';
 import InvitationFeature from '../components/InvitationFeature';
 import useSEO from '../hooks/useseo';
-import { Card, ShopByInterest, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList, useCollections } from '../components/ApprovedCatalogue';
+import { Card, ShopByInterest, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList, useCollections, readTopics } from '../components/ApprovedCatalogue';
+import { shoppingGuide } from '../data/shoppingGuide';
 import { useReveal } from '../hooks/useReveal';
 
 import packs from '../data/packs.json';
@@ -38,6 +39,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
 
   const catParam    = searchParams.get('category') || 'All';
   const query = searchParams.get('q') || '';
+  const guide = query && page === 1 && shoppingGuide(query, readTopics('snera-related'), readTopics('snera-spotlight'));
   const genderParam = searchParams.get('gender')   || 'All';
   useReveal();
 
@@ -189,6 +191,9 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
         {/* Products grid */}
         <div className="container sect">
           {showInvitations && <InvitationFeature compact/>}
+          {guide && <Link to={guide[0]} style={{display:'block',padding:'1rem',marginBottom:'1.25rem',background:'var(--sand)',borderRadius:8,textDecoration:'underline'}}>
+            {guide[1]} <span aria-hidden="true">→</span>
+          </Link>}
           {loading ? (
             <SneraLoader skeleton/>
           ) : error ? (<div role="alert" style={{textAlign:"center",padding:32}}>Unable to load products. <button className="ap-btn" onClick={fetchProducts}>Try again</button></div>) : products.length === 0 ? (

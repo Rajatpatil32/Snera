@@ -403,6 +403,14 @@ function colourNames(colours) {
 
 // SEO audit 2026-12-22: targeted, descriptive titles. Preserve subsequent editor changes.
 const reviewedTitles = new Map(Object.entries({
+  "multi-color-silicone-suction-pads": [
+    "Multi-Color Silicone Suction Pads | SNERA",
+    "Silicone Suction Stickers for Phones & Mirrors | SNERA"
+  ],
+  "luxury-iphone-diamond-camera-ring": [
+    "Luxury iPhone Diamond Camera Ring | SNERA",
+    "iPhone Camera Ring with Diamond-Style Trim | SNERA"
+  ],
   "g-wagon-3d-car-frame": [
     "G Wagon 3D Car Frame | SNERA",
     "G Wagon 3D Car Frame for Display | SNERA"
@@ -880,6 +888,22 @@ function buildFacts(product, category, colours, sizes, customisable, noReturns, 
 }
 
 const accessoryAnswers = new Map([
+  ['multi-color-silicone-suction-pads', {
+    q: 'Will a silicone suction sticker hold my phone on a mirror?',
+    a: 'A clean, dry, flat mirror gives the cups a better seal than a textured wall. Keep one hand under the phone while checking the grip. If a cup lifts or the phone slides, remove it and use a stand instead.',
+  }],
+  ['luxury-iphone-diamond-camera-ring', {
+    q: 'Will this iPhone camera ring fit under my case?',
+    a: 'Look at the camera opening on your current case. Separate holes around each lens can leave little room for decorative trim. Check the exact iPhone model and ring clearance before fitting it, especially if you already use lens protectors.',
+  }],
+  ['xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max', {
+    q: 'Which Xmart 8K tempered glass size should I choose?',
+    a: 'Use the full model name in Settings → General → About. Pro and Pro Max have different screen sizes. Check that your case lip clears the edge of the glass before you take off the protective film.',
+  }],
+  ['dulero-magnetic-transparent-case-for-iphone-17-17-pro-17-pro-max', {
+    q: 'Which Dulero iPhone 17 case matches my phone?',
+    a: 'Match the full device name to the option on this page. Check the camera opening and button positions for your model. The magnetic ring on the back alone does not identify the size.',
+  }],
   ['airpods-pro-pro-2-cartoon-cover', {
     q: 'Does the cartoon cover replace my AirPods charging case?',
     a: 'The cartoon cover fits over your existing charging case. Keep the original case to store and charge your earbuds. If you have a replacement case, check its shape and openings against the cover before choosing the Pro or Pro 2 version.',
@@ -950,9 +974,23 @@ function buildFaq(product, name, customisable, noReturns, options) {
         });
       }
     }
-    const examples = models.slice(0, 12).map(({model, min, max}) =>
+    const converter = converterKit(product) ||
+      (product.category === 'Phone Cases & Accessories' &&
+        /^iphone-converter-case-magsafe-compatible-13-16-pro-to-17-pro-series-adapter-back-cover(?:-with-apple-logo)?$/.test(product.slug) &&
+        /17 Pro/i.test(name) && {design:'iPhone 17 Pro'});
+    const examples = models.slice(0, converter ? models.length : 12).map(({model, min, max}) =>
       model + ' (' + inr(min) + (max > min ? '–' + inr(max) : '') + ')');
-    faq.push({
+    if (converter) {
+      const selected = models.find(m => m.model === 'iPhone 13 Pro') || models[0];
+      const range = inr(selected.min) + (selected.max > selected.min ? '–' + inr(selected.max) : '');
+      const others = examples.filter((_, i) => models[i] !== selected);
+      faq.push({
+        q: 'What is the price of the ' + selected.model + ' to ' + converter.design + ' style converter?',
+        a: 'For ' + selected.model + ', this design costs ' + range + ' before shipping.' +
+          (others.length ? ' Other available models and prices include ' + others.join(', ') + '.' : '') +
+          ' Select the phone you own to see the exact price for your chosen finish.',
+      });
+    } else faq.push({
       q: 'Which phone models can I order this design for?',
       a: 'In-stock options include ' + examples.join(', ') + '. Select the exact model shown in your phone settings before adding it to your cart.',
     });

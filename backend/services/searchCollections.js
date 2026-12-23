@@ -33,7 +33,7 @@ function topic(key, name, description, matches) {
 // Earlier topics take precedence if two would offer almost the same products.
 const definitions = [
   topic('iphone-converter-kits', 'iPhone Converter Cases & Kits',
-    'Compare iPhone 17 Pro and 18 Pro style converter cases, side bumpers and camera rings. Choose by the iPhone you own and check the fit before ordering.',
+    'Compare iPhone 17 Pro and 18 Pro style converter kit prices, bumper cases and camera rings. Check the exact model you own before choosing a finish.',
     p => p.category === PHONE && /\biphone\b/i.test(p.name) && /\bconverter\b/i.test(p.name)
       && /\b(case|cover|bumper|ring|kit)\b/i.test(p.name) && !/\b(charger|cable|audio)\b/i.test(p.name)),
   topic('iphone-cases', 'iPhone Cases',
@@ -159,9 +159,11 @@ function buildSearchCollections(products, existing = []) {
     const showMSeries = slug === 'browse-bmw-car-frames' &&
       [/\bBMW M4\b/i, /\bBMW M8\b/i].every(model => rows.some(p => model.test(p.name)));
     const description = showMSeries
-      ? 'Compare BMW M4 and M8 3D car frames for your wall or as a gift. Choose a car colour and background, then check the frame size before ordering.'
+      ? 'Looking for a 3D BMW photo frame? Compare BMW M4 and M8 car frames by colour, background and display format. Check sizes and prices for each design.'
       : defaultDescription;
-    const metaTitle = showMSeries ? 'BMW M4 & M8 3D Car Frames Online in India | SNERA' : `${name} Online in India | SNERA`;
+    const metaTitle = showMSeries ? 'BMW M4 & M8 3D Car Frames Online in India | SNERA'
+      : slug === 'browse-iphone-converter-kits' ? 'iPhone Converter Kits & Cases – Compare Prices | SNERA'
+      : `${name} Online in India | SNERA`;
     topics.push({
       slug, name, description, updatedAt, isActive: true, searchLanding: true, products: rows,
       seo: { metaTitle, metaDescription: description, ogImage: topicImage(rows) },

@@ -4,10 +4,16 @@ import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
 import NotFoundPage from './NotFoundPage';
 import { SEO_PAGES, SEO_GROUPS } from '../data/seoPages';
-import { customActions } from '../data/customActions';
+import { customActions, giftIdeas } from '../data/customActions';
 import { whatsAppLink } from '../utils/whatsapp';
 import { trackGrowth } from '../utils/growth';
 
+function publishedGiftSlugs() {
+  try {
+    const rows = JSON.parse(document.getElementById('snera-gifts')?.textContent || '[]');
+    return new Set(Array.isArray(rows) ? rows : []);
+  } catch { return new Set(); }
+}
 const SITE = 'https://snera.in';
 
 // FAQs that are true for every page (match the site FAQ / Shipping Policy)
@@ -43,6 +49,7 @@ export default function SeoLandingPage() {
   if (slug && !page) return <NotFoundPage />;
 
   const { message, serviceType, links } = customActions(page);
+  const picks = giftIdeas(page, publishedGiftSlugs());
   const faqs = page ? [...(page.faqs || []), ...SHARED_FAQS] : [];
   if (page) {
     schemas.push({
@@ -86,6 +93,15 @@ export default function SeoLandingPage() {
 
         <div className="container" style={{ maxWidth: 900, padding: 'clamp(2.5rem,5vw,4rem) clamp(1.25rem,4vw,3rem)' }}>
 
+          {picks.length > 0 && <section style={{marginBottom:'2.5rem'}}>
+            <h2 style={{fontSize:'1.3rem',marginBottom:'1rem'}}>Gift ideas to compare</h2>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 270px), 1fr))',gap:'1rem'}}>
+              {picks.map(([slug, label, tip]) => <Link key={slug} to={'/product/' + slug} style={card}>
+                <strong style={{textDecoration:'underline'}}>{label}</strong>
+                <p style={{marginTop:8,lineHeight:1.55}}>{tip}</p>
+              </Link>)}
+            </div>
+          </section>}
           {page ? (
             <>
               <h2 style={{ fontFamily: 'var(--sans)', fontWeight: 700, fontSize: '1.3rem', marginBottom: '1rem' }}>What you get</h2>
