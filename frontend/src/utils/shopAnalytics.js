@@ -11,7 +11,31 @@ export function stopAnalytics() {
   frame = undefined;
 }
 
-export function shopEvent(kind, productId) {
+// Only fixed labels leave the browser. Never pass through arbitrary campaign values.
+function publicSource() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (['gclid','msclkid','gbraid','wbraid','fbclid'].some(k => params.has(k))) return {};
+    const source = (params.get('utm_source') || '').toLowerCase();
+    const medium = (params.get('utm_medium') || '').toLowerCase();
+    if (source === 'snera_qa' && medium === 'test') {
+      return { campaign_source: 'snera_qa', campaign_medium: 'test' };
+    }
+    if (medium && !['referral','organic'].includes(medium)) return {};
+    const domain = source || (document.referrer ? new URL(document.referrer).hostname : '');
+    const name = domain.replace(/^www[.]/, '');
+    if (['chatgpt.com','chat.openai.com','perplexity.ai','claude.ai','gemini.google.com',
+      'copilot.microsoft.com','grok.com','chat.deepseek.com'].includes(name)) {
+      return { campaign_source: name, campaign_medium: 'referral' };
+    }
+    if (['google.com','google.co.in','bing.com','duckduckgo.com'].includes(name)) {
+      return { campaign_source: name.split('.')[0], campaign_medium: 'organic' };
+    }
+  } catch { /* Unknown sources stay unattributed. */ }
+  return {};
+}
+
+export function shopEvent(kind, productId, includeSource = false) {
   const { origin, pathname } = window.location;
   if (origin !== 'https://snera.in' || !/^\/(?:shop|stl-files|(?:product|collection|blog|custom)\/[a-z0-9_-]{1,160})?\/?$/.test(pathname)) {
     stopAnalytics();
@@ -36,7 +60,8 @@ export function shopEvent(kind, productId) {
     tag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied',
       ad_user_data: 'denied', ad_personalization: 'denied' });
     tag('js', new Date());
-    tag('config', stream, { send_page_view: false, allow_google_signals: false,
+    tag('config', stream, { ...(includeSource ? publicSource() : {}),
+      cookie_domain: 'snera.in', send_page_view: false, allow_google_signals: false,
       allow_ad_personalization_signals: false, cookie_expires: 7776000, cookie_update: false,
       page_location: fields.page_location, page_referrer: '', page_title: fields.page_title });
     const script = doc.createElement('script');

@@ -63,7 +63,7 @@ export function growthChoice() {
 }
 
 export function googleAllowed() {
-  try { return growthChoice() === 'allow' && localStorage.getItem(CHOICE + '_google') === 'yes'; }
+  try { return growthChoice() === 'allow' && ['yes', 'with-source'].includes(localStorage.getItem(CHOICE + '_google')); }
   catch { return false; }
 }
 
@@ -81,7 +81,7 @@ export function setGrowthChoice(choice, google = false) {
   stopThisTab = choice !== 'allow';
   try {
     localStorage.removeItem(CHOICE + '_google');
-    if (google && choice === 'allow') localStorage.setItem(CHOICE + '_google', 'yes');
+    if (google && choice === 'allow') localStorage.setItem(CHOICE + '_google', 'with-source');
     localStorage.setItem(CHOICE, choice === 'allow' ? 'allow' : 'decline');
     stopThisTab = false;
     window.dispatchEvent(new Event(CHANGE));
@@ -181,7 +181,7 @@ function emit(session, kind, productId) {
 
 export function trackGrowth(kind, productId) {
   if (growthChoice() !== 'allow') return;
-  try { if (googleAllowed()) shopEvent(kind, productId); } catch { stopAnalytics(); }
+  try { if (googleAllowed()) shopEvent(kind, productId, localStorage.getItem(CHOICE + '_google') === 'with-source'); } catch { stopAnalytics(); }
   if (!fullGrowth && !['visit', 'whatsapp'].includes(kind)) return;
   try {
     let session = currentSession();
