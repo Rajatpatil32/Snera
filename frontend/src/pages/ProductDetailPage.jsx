@@ -292,7 +292,7 @@ function ProductView({ product, colour, size }) {
         noindex={sm?.indexable === false}
         image={ogImg}
         product={headProduct}
-        schemas={sm?.devotional && sm.jsonLd?.faq ? [...schemas, sm.jsonLd.faq] : schemas}
+        schemas={(sm?.devotional || sm?.phoneGuide) && sm.jsonLd?.faq ? [...schemas, sm.jsonLd.faq] : schemas}
       />
 
       <div style={{ paddingTop:'var(--nav-h)' }}>

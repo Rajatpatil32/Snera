@@ -758,7 +758,8 @@ function buildTitle(product, name, fields) {
 function deviceOption(product, size) {
   if (!/phone cases|mobile accessories/i.test(product.category || '')) return '';
   return clean(size).split(/\s+\/\s+/).find(part =>
-    /^(?:iPhone|Samsung Galaxy|Galaxy|Google Pixel|Pixel|OnePlus|Redmi|Nothing Phone|Vivo|Oppo|Realme)\s+[a-z0-9]+(?:[ .+-][a-z0-9]+)*$/i.test(part)
+    !/^iPhone 13 Plus$/i.test(part) &&
+    /^(?:iPhone|Samsung(?: Galaxy)?|Galaxy(?= [a-z]?[0-9])|Google Pixel|Pixel|OnePlus|Redmi|Nothing Phone|Vivo|Oppo|Realme)\s+[a-z0-9]+(?:[ .+-][a-z0-9]+)*$/i.test(part)
   ) || '';
 }
 
@@ -1727,6 +1728,7 @@ function buildProductSeo(product, ctx = {}) {
     if (timing >= 0) faq.splice(timing, 1);
     faq.unshift(seo.buyerTip);
   }
+  if (category === 'Phone Cases & Accessories') require('./phoneEditorial')(seo, subject, devicePrices(product, options), options.range, seoFields);
   require('./devotionalEditorial')(product, seo);
   const anchors = new Set();
   seo.faq = seo.faq.map(row => {
@@ -1813,7 +1815,7 @@ function shortCollectionGuide(slug, products) {
       return 'Pick a back print' + example + '. Check the size guide against a T-shirt you like to wear for a relaxed fit.';
     }
     case 'phone-cases-accessories':
-      return 'Find your model name in Settings. A Pro Max case may look like the Pro version in a photo, but the two phones need different sizes.';
+      return 'On iPhone, open Settings → General → About and read Model Name. On Samsung Galaxy, open Settings → About phone. Match the full name, including Plus, Pro, Pro Max or Ultra. For a converter case, select the phone you own. The design changes the appearance only.';
     case 'digital-video-invitations':
       return 'Choose a design in the Invitations studio based on the actual occasion and the language you want guests to read. For a celebration with multiple functions, check the date, time and venue of each one. Confirm names, spellings and photographs before opening the preview. Use a clear original photo rather than an image compressed by a messaging app. Play the preview on a phone and check whether guests have enough time to read the event details. The studio lets you preview the personalised design before paying; the current price belongs to the selected design. After payment is verified and rendering is complete, download the HD MP4 from My video orders. Share it on WhatsApp with a short plain-text caption containing the venue, directions and guest contact information. A video invitation is a shareable file; a wedding website is a separate option when you want a page with a schedule, location and online RSVP. If you need to amend a date or name, review the edited preview before ordering again. Only include personal photographs and details you are happy for the invited guests to receive. For guests who prefer another language, include a short translated caption with the video. Send a copy to the host for final approval and check that the file plays with sound before sharing it with the full guest list.';
     default:
@@ -1840,7 +1842,8 @@ function buildCollectionSeo(collection, products = []) {
   const oldGiftTitle = oldGiftsCopy && clean(s.metaTitle) === 'Custom Gifts Online India | Mugs, Keychains & More | SNERA';
   const oldGiftMeta = oldGiftsCopy && clean(s.metaDescription) === 'Shop personalised gifts online at SNERA — custom photo mugs, keychains, LED lamps, showpieces and gift sets. Free shipping above ₹999 across India.';
   const devotional = frames && products.some(p => p.tags?.includes('devotional'));
-  const title = devotional ? '3D Frame | Devotional & Automotive Wall Art | SNERA' : (!oldGiftTitle && clean(s.metaTitle)) || (tees && 'Graphic T-Shirts & Oversized Tees Online in India | SNERA') || (frames && '3D Car Frames & Automotive Wall Art Online in India | SNERA') || (hasKeys && '3D Printed Keychains & Personalised Gifts in India | SNERA') || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
+  const phones = collection.slug === 'phone-cases-accessories';
+  const title = phones && !clean(s.metaTitle) ? 'iPhone & Samsung Cases, Covers and Accessories | SNERA' : devotional ? '3D Frame | Devotional & Automotive Wall Art | SNERA' : (!oldGiftTitle && clean(s.metaTitle)) || (tees && 'Graphic T-Shirts & Oversized Tees Online in India | SNERA') || (frames && '3D Car Frames & Automotive Wall Art Online in India | SNERA') || (hasKeys && '3D Printed Keychains & Personalised Gifts in India | SNERA') || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
   const sample = products.slice(0, 3).map((p) => clean(p.name)).filter(Boolean);
   const generated = tees
     ? 'Shop graphic T-shirts from SNERA. Compare the front and back prints, fit and fabric, then use the size guide to choose your tee.'
@@ -1853,7 +1856,7 @@ function buildCollectionSeo(collection, products = []) {
     : `The ${BRAND} ${name} collection.`;
   const supplied = clean(collection.description);
   const oldGiftIntro = oldGiftsCopy && supplied === 'Personalised gifts crafted and printed just for you — from custom photo mugs and keychains to LED lamps, showpieces, and curated gift sets. The perfect way to make any occasion memorable.';
-  const intro = devotional ? 'Explore made-to-order devotional 3D frames, miniature car frames and motorcycle wall art. Compare the designs and check the size for your space.' : oldGiftIntro ? 'Choose a 3D printed keychain or a personalised gift. Compare designs and check which details you can customise before ordering.'
+  const intro = phones ? 'Shop iPhone and Samsung Galaxy cases in India. Compare MagSafe covers, personalised designs, camera rings and screen protectors by device.' : devotional ? 'Explore made-to-order devotional 3D frames, miniature car frames and motorcycle wall art. Compare the designs and check the size for your space.' : oldGiftIntro ? 'Choose a 3D printed keychain or a personalised gift. Compare designs and check which details you can customise before ordering.'
     : invitations && supplied === 'Personalized digital invitation videos for every celebration.' ? generated : supplied || generated;
   const description = devotional ? intro : (!oldGiftMeta && clean(s.metaDescription)) || (hasKeys
     ? 'Shop 3D printed keychains and personalised gifts in India. Compare name tags, miniatures and bag charms, or request an STL file for your own print.'

@@ -2,7 +2,7 @@ import GiftIcon from '../components/GiftIcon';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import API from '../utils/api';
-import { matchesPhoneModel } from '../components/phoneModels';
+import { matchesPhoneModel, phoneGroups } from '../components/phoneModels';
 import { ProductPreview } from '../components/ProductPreview';
 import SneraLoader from '../components/SneraLoader';
 import packs from '../data/packs.json';
@@ -62,6 +62,10 @@ export default function CollectionDetailPage() {
     search: [product.name, ...(slug === '3d-car-frames' ? product.tags || [] : []), ...(product.sizes || []), product.category].join(' ').toLowerCase(),
   })), [c, slug]);
   const colours = useMemo(() => [...new Set(items.flatMap(item => item.colours))], [items]);
+  // Offer choices from the complete collection so a filter cannot hide its siblings.
+  const phoneOptions = useMemo(() => slug === 'phone-cases-accessories'
+    ? phoneGroups.flatMap(g => g.links).filter(link => items.some(({product}) =>
+      matchesPhoneModel(product, link.model, link.kind))) : [], [items, slug]);
   const keychains = useMemo(() => slug === 'gifts'
     ? items.filter(({product}) => product.tags?.includes('keychains')) : [], [items, slug]);
   const nfcItems = useMemo(() => slug === 'gifts' ? items.filter(({product:p}) =>
@@ -135,6 +139,11 @@ export default function CollectionDetailPage() {
 
   const updateFilter = (key, value) => {
     const next = new URLSearchParams(params);
+    if (key === 'model') {
+      const selected = phoneOptions.find(link => link.model === value);
+      if (selected?.kind) next.set('kind', selected.kind);
+      else next.delete('kind');
+    }
     if (value) next.set(key, value);
     else next.delete(key);
     next.delete('page');
@@ -178,6 +187,13 @@ export default function CollectionDetailPage() {
       </nav>}
       <div className={singleInvite ? undefined : 'ap-layout'}>
         {!singleInvite && <aside className="ap-filter">
+          {phoneOptions.length > 0 && <label>Phone or accessory
+            <select value={model} onChange={e => updateFilter('model', e.target.value)}>
+              <option value="">All models and accessories</option>
+              {model && !phoneOptions.some(link => link.model === model) && <option value={model}>{model}</option>}
+              {phoneOptions.map(link => <option key={link.model} value={link.model}>{link.label}</option>)}
+            </select>
+          </label>}
           <label>Search / model<input value={q} onChange={e => updateFilter('q', e.target.value)}/></label>
           <label>Maximum price
             <select value={price} onChange={e => updateFilter('price', e.target.value)}>
