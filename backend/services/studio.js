@@ -1,7 +1,9 @@
+const framePreview = require('./devotionalFrames').preview;
 const covers = require('./studio.json');
 
 // Replace only the reviewed cover. Admin edits and selected variants win.
 module.exports = function studio(product) {
+  product = framePreview(product);
   if (!Object.hasOwn(covers, product.slug)) return product;
   const [source, url, mode] = covers[product.slug];
   if (product.images?.[0] !== source) return product;
