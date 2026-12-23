@@ -1724,6 +1724,7 @@ function buildProductSeo(product, ctx = {}) {
   if (product.tags?.includes('made to order')) {
     seo.madeToOrder = true;
     seo.buyerTip = {q:'Is this frame ready to ship?', a:'This frame is made to order. The image is a design preview. Confirm the finish, dimensions and dispatch timing with SNERA before ordering.'};
+    if (category === 'Gifts') require('./photoGifts').guide(product, seo);
     const timing = faq.findIndex(row => row.q === 'How long does delivery take?');
     if (timing >= 0) faq.splice(timing, 1);
     faq.unshift(seo.buyerTip);
