@@ -72,7 +72,7 @@ export function FrameShortcuts({ showDevotional = false } = {}) {
   const frames = readTopics().filter(isFrameTopic);
   if (!frames.length && !showDevotional) return null;
   return (
-    <nav className="sn-gift-shortcuts" aria-label="Browse frames">
+    <nav className="sn-gift-shortcuts" aria-label={showDevotional ? 'Browse frames' : 'Browse car frames'}>
       {showDevotional && <Link to="/collection/3d-car-frames?section=devotional">Devotional frames</Link>}
       {frames.map(topic => <Link key={topic.slug} to={collectionUrl(topic)}>{topic.name}</Link>)}
     </nav>

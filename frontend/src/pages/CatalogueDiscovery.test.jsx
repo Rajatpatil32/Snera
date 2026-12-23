@@ -204,8 +204,9 @@ test('embedded interests provide direct links on home and shop without duplicate
   });
   try {
     const store = browse('/');
-    const shortcut = await screen.findByRole('navigation', { name: 'Browse car frames' });
-    expect(shortcut.querySelector('a')).toHaveAttribute('href', '/collection/browse-bmw-car-frames');
+    const shortcut = await screen.findByRole('navigation', { name: 'Browse frames' });
+    expect(screen.getByText('Devotional frames')).toHaveAttribute('href', '/collection/3d-car-frames?section=devotional');
+    expect(shortcut.querySelector('a[href*="browse-bmw"]')).toHaveAttribute('href', '/collection/browse-bmw-car-frames');
     expect(screen.getAllByText('BMW 3D Car Frames')).toHaveLength(1);
     const nav = screen.getByRole('navigation', { name: 'Shop by interest' });
     expect(nav.querySelectorAll('a')).toHaveLength(1);
@@ -231,4 +232,19 @@ test('embedded interests provide direct links on home and shop without duplicate
   } finally {
     script.remove();
   }
+});
+
+test('the devotional section filters live frame products and keeps the old collection URL', async () => {
+  const frames = {name:'3D Car Frames', slug:'3d-car-frames', products:[
+    {...products[0],name:'Hanuman 3D Art Frame',tags:['devotional'],images:['/studio/hanuman-3d-frame-preview.webp']},
+    {...products[1],name:'BMW miniature'}
+  ]};
+  API.get.mockResolvedValue({data:frames});
+  browse('/collection/3d-car-frames?section=devotional');
+  expect(await screen.findByText('Hanuman 3D Art Frame')).toBeInTheDocument();
+  expect(screen.getByText('Design preview · Made to order')).toBeInTheDocument();
+  expect(screen.queryByText('BMW miniature')).toBeNull();
+  fireEvent.click(screen.getByText('All frames (2)'));
+  expect(await screen.findByRole('heading',{level:1,name:'3D Frame'})).toBeInTheDocument();
+  expect(screen.getByText('BMW miniature')).toBeInTheDocument();
 });
