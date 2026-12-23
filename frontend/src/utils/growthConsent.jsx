@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { googleAllowed, trafficOnly, startGrowth, useGrowthChoice, setGrowthChoice, useGrowthExposure } from './growth';
@@ -22,7 +23,7 @@ export default function GrowthConsent() {
     setBlocked(!saved);
     if (saved && policy) window.location.reload();
   };
-  return (
+  const panel = (
     <aside aria-label="Optional analytics" style={{ background: '#eff3ec', color: '#20372b', borderBottom: '1px solid #dce4dc' }}>
       <div className="ap-wrap" style={{ display: 'flex', gap: '10px 22px', alignItems: 'center', flexWrap: 'wrap', paddingBlock: 12 }}>
         <div style={{ flex: '1 1 460px', font: '400 .85rem/1.5 var(--sans)' }}>
@@ -41,4 +42,6 @@ export default function GrowthConsent() {
       </div>
     </aside>
   );
+  const slot = pathname === '/' && typeof document !== 'undefined' && document.getElementById('home-analytics-choice');
+  return slot ? createPortal(panel, slot) : panel;
 }

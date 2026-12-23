@@ -118,6 +118,42 @@ async function homeSnapshot(base) {
   }
 }
 
+// Draw the same campaign before the application bundle arrives. Keep the
+// original catalogue and all navigation usable when scripting is disabled.
+function firstHome(html, home, manifest) {
+  let banner;
+  try { banner = JSON.parse(home.slice(home.indexOf('>') + 1, home.lastIndexOf('<'))).banner; }
+  catch { return html; }
+  if (banner && banner !== '/snera-banner.webp') return html;
+  const links = (manifest.discovery?.collections || []).filter(c =>
+    c.slug !== 'digital-video-invitations' && /^[a-z0-9-]+$/.test(c.slug) &&
+    manifest.pages.some(p => p.path === '/collection/' + c.slug && p.indexable !== false))
+    .map(c => '<a href="/collection/' + c.slug + '">' + xmlEscape(c.name) + '</a>').join('');
+  const preview = `<div class="approved-store">
+    <div class="ap-bar">Free shipping above ₹999 <span> · Made to order · Delivery options at checkout</span></div>
+    <header class="ap-header"><div class="ap-wrap"><div class="ap-top">
+    <a class="ap-logo" href="/">SNERA</a>
+    <form class="ap-search" action="/shop"><input name="q" type="search" aria-label="Search products" placeholder="Search frames, tees and gifts"><button aria-label="Search">Search</button></form>
+    <div class="ap-icons"><a href="/contact">Contact</a><a href="/shop" class="ap-btn">Shop all</a></div></div></div>
+    <nav class="ap-nav" aria-label="Collections">${links}<a href="/custom">Custom printing</a><a class="sn-studio-link" href="/invitations/index.html">SNERA Invitations</a></nav></header>
+    <div class="ap-wrap sn-home"><section class="ap-home-hero">
+    <div class="sn-campaign"><a href="/shop"><img src="/snera-be-you.webp" alt="SNERA — Be different. Be you. Shop now" width="2172" height="724" fetchpriority="high"></a></div>
+    <nav class="sn-home-picks" aria-label="Personalised products">
+    <a href="/build-your-nfc-pack" class="sn-pick-tap"><img src="/nfc-pack.webp" width="124" height="124" alt=""><span>Personalised NFC<small>Build a keychain pack</small></span></a>
+    <a href="/invitations/index.html" class="sn-pick-wedding"><img src="/invitations/covers/rajput-saga.webp" width="124" height="124" alt=""><span>SNERA Invitations<small>Video invites &amp; wedding websites</small></span></a>
+    </nav></section></div></div>`;
+  // Only inline the small local entry sheet on the landing page. Other
+  // routes still share the cacheable CSS file. Keep relative assets intact.
+  return html.replace(LOADER, () => '<div id="root">' + preview)
+    .replace(/<link\b[^>]*href="\/static\/css\/(main\.[a-f0-9]+\.css)"[^>]*>/i, (link, file) => {
+      const cssPath = path.join(BUILD, 'static/css', file);
+      if (!fs.existsSync(cssPath) || !/rel="stylesheet"/.test(link)) return link;
+      const css = fs.readFileSync(cssPath, 'utf8');
+      if (css.length > 120000 || /<\/style|url\(\s*['"]?\.\.?\//i.test(css)) return link;
+      return '<style>' + css + '</style>';
+    });
+}
+
 function inject(shell, page) {
   const html = shell.replace('</head>', () => `    ${markTags(page.head)}\n      <noscript><style>#boot-loader{display:none!important}</style></noscript>\n  </head>`);
   // A slow or failed script should never obscure a real product with a
@@ -424,7 +460,11 @@ function updateShellImages(file) {
   const withTopics = html => html.replace('</head>', () => navigation + '</head>');
   const shell = withTopics(template);
   const home = await homeSnapshot(base);
-  const homeShell = shell.replace('</head>', () => home + '</head>');
+  // CRA's deferred entry reads these JSON blocks after parsing. Keep the
+  // large payload after the visual content, outside the React mount point.
+  const homeShell = template.includes('</body>') && !/<script[^>]+async[^>]+main\./.test(template)
+    ? template.replace('</body>', () => navigation + home + '</body>')
+    : shell.replace('</head>', () => home + '</head>');
   fs.writeFileSync(shellPath, withTopics(original));
   let n = 0;
   for (const page of manifest.pages) {
@@ -434,7 +474,8 @@ function updateShellImages(file) {
     const pageShell = page.path === '/shop'
       ? shell.replace('</head>', () => '<script id="snera-directory" type="application/json">' + serialized + '</script></head>')
       : page.path === '/' ? homeShell : shell;
-    fs.writeFileSync(file, inject(pageShell, pageData));
+    const rendered = inject(pageShell, pageData);
+    fs.writeFileSync(file, page.path === '/' ? firstHome(rendered, home, manifest) : rendered);
     n += 1;
   }
   writeHtaccess(manifest);

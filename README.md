@@ -1,6 +1,10 @@
 # SNERA — Full-Stack E-commerce
 
-Premium fashion e-commerce platform built with React + Node.js + MongoDB.
+[SNERA Store](https://snera.in/) runs on React, Node.js and MongoDB. The [public catalogue](https://snera.in/shop) includes phone cases, apparel, personalised gifts and 3D car frames.
+
+## Working with 3D print dimensions
+
+Use the [STL scale calculator](https://snera.in/stl-files#scale) to convert a model measurement into a uniform slicer scale. For example, a 40 mm model resized to 60 mm needs 150% scale. A 4 mm mounting hole also becomes 6 mm. Specify any dimensions that must stay fixed in the design brief. The calculation runs locally and needs no upload.
 
 ---
 

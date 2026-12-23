@@ -15,8 +15,30 @@ const schemas = [
   }))}
 ];
 
+function ScaleCalculator({onUse,disabled}) {
+  const [current,setCurrent] = useState('');
+  const [target,setTarget] = useState('');
+  const ratio = Number(target) / Number(current);
+  const valid = Number(current)>0 && Number(target)>0 && Number.isFinite(ratio) && ratio>=0.0001 && ratio<=10000;
+  const scale = valid ? Number((ratio*100).toFixed(4)) : null;
+  return <section className="stl-brief" id="scale" style={{marginBlock:24,scrollMarginTop:170}}>
+    <h2>STL scale calculator</h2>
+    <p>Measure the same edge in your slicer and on the part you want to make. For example, going from 40 mm to 60 mm takes 150% scale.</p>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(190px,100%),1fr))',gap:16}}>
+      <label>Current length (mm)<input type="number" min="0" step="any" inputMode="decimal" placeholder="40" value={current} onChange={e=>setCurrent(e.target.value)}/></label>
+      <label>Desired length (mm)<input type="number" min="0" step="any" inputMode="decimal" placeholder="60" value={target} onChange={e=>setTarget(e.target.value)}/></label>
+    </div>
+    <p aria-live="polite">{valid ? 'Set uniform scale to '+scale+'% from the measured size.' : 'Enter two positive lengths to calculate the scale.'}</p>
+    <p>Uniform scaling also changes holes and wall thickness. If a screw or connector needs to fit, tell us which dimensions must stay fixed.</p>
+    {valid && <button type="button" disabled={disabled} onClick={()=>onUse('Resize from '+current+' mm to '+target+' mm ('+scale+'% uniform scale).')}>Add dimensions to my brief</button>}
+  </section>;
+}
+
 export default function StlPage(){
-  const {state} = useLocation();
+  const {state,hash} = useLocation();
+  React.useEffect(()=>{
+    if(hash==='#scale') document.getElementById('scale')?.scrollIntoView();
+  },[hash]);
   const slug = state?.product;
   const reference = typeof slug === 'string' && /^[a-z0-9_-]{1,180}$/i.test(slug) ? 'https://snera.in/product/'+slug : '';
   const [details,setDetails] = useState(reference);
@@ -69,6 +91,11 @@ export default function StlPage(){
         </form></details>
       </section>
     </div>
+    <ScaleCalculator disabled={busy || details.length>680} onUse={line=>{
+      setDetails(old=>old.includes(line)?old:[old.trim(),line].filter(Boolean).join('\n'));
+      setStatus('');
+      document.getElementById('stl-design')?.focus();
+    }}/>
     <section className="stl-examples">
       <h2>{page.heading}</h2>
       <p>{page.guide}</p>
