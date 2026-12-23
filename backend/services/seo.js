@@ -369,7 +369,16 @@ function catalogueText(product) {
     fields.keywords = Array.from(fields.keywords || []).filter(k => !obsolete.includes(clean(k).toLowerCase()));
   }
   const tail = '\n\n' + name + '. ' + details;
-  return { fields, original: original.endsWith(tail) ? original.slice(0, -tail.length) : original };
+  // studio() can append a disclosure after the importer's redundant summary.
+  // Keep the disclosure and all seller copy, removing only the exact summary.
+  const at = original.lastIndexOf(tail);
+  if (at >= 0) {
+    const after = original.slice(at + tail.length);
+    if (!after || /^\n\n(?:Illustrative (?:case )?preview|Design preview)\./.test(after)) {
+      return { fields, original: original.slice(0, at) + after };
+    }
+  }
+  return { fields, original };
 }
 
 function productCopy(value) {
@@ -891,6 +900,20 @@ function buildFaq(product, name, customisable, noReturns, options) {
       : `${name} costs ${range} before shipping.`;
     faq.push({ q: stock.length ? `How much does ${name} cost?` : `Is ${name} in stock?`, a: answer });
   }
+  const frame = frameDetails(product);
+  if (frame) {
+    const { Format, Materials, Dimensions, Depth, Mounting, 'Model scale': scale } = frame.facts;
+    const format = Format || Materials;
+    if (format) faq.push({
+      q: `What comes with ${name}?`,
+      a: `${format}.${scale ? ' Model scale: ' + scale + '.' : ''}`,
+    });
+    if (Dimensions) faq.push({
+      q: `How much space do I need to display ${name}?`,
+      a: [Dimensions, Depth && 'Frame depth: ' + Depth, Mounting]
+        .filter(Boolean).map(text => text.replace(/\.?$/, '.')).join(' '),
+    });
+  }
   const models = devicePrices(product, options);
   if (models.length) {
     if (converterKit(product)) {
@@ -1122,7 +1145,13 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
       offers: offerFor(url, v, noReturns, policies, isInvitation(product)),
     };
   };
-  if (!grouped) return { ...common, ...productFor(priced[0]) };
+  if (!grouped) {
+    const item = productFor(priced[0]);
+    if (common.additionalProperty && item.additionalProperty) {
+      item.additionalProperty = [...common.additionalProperty, item.additionalProperty];
+    }
+    return { ...common, ...item };
+  }
   const children = priced.map(productFor);
   const varies = ['color', 'pattern', 'size'].filter(key => {
     const values = children.map(child => clean(child[key]).toLowerCase());
@@ -1449,6 +1478,19 @@ const reviewedBuyerGuides = Object.freeze({
   "stranger-things-character-keychain": "A television character charm is a small gift for a fan who enjoys the show's visual style. Use a separate ring from bulky metal keys if you want the design to remain easy to see.\n\nBefore ordering, compare the pictured attachment and overall shape with the place you want to use it. A decorative keychain works well on a bag loop or a spare set of keys, but it should not be used as a load-bearing clip. Keep small accessories away from young children. Wipe gently when dirty and avoid prolonged heat, moisture or pressure from heavier items."
 });
 
+function productEnquiry(product, name, url) {
+  const [label, question] = isInvitation(product)
+    ? ['Ask about a video template', 'Can you help me choose a template for my event?']
+    : product.category === 'Phone Cases & Accessories'
+    ? ['Check compatibility', 'Can you help me check compatibility with my phone?']
+    : product.category === '3D Car Frames'
+    ? ['Ask about the frame', 'Can you confirm the display format and dimensions?']
+    : isApparel(product)
+    ? ['Ask about fit', 'Can you help me choose the right fit?']
+    : ['Ask about this product', 'Can you help me check the details before I order?'];
+  return { label: label + ' on WhatsApp', message: `Hi SNERA, I’m interested in ${name}. ${question}\n${url}` };
+}
+
 function buildProductSeo(product, ctx = {}) {
   const { name, category, colours, sizes, images, variants, url, customisable, description, options, fields: seoFields, original } = productDetails(product, ctx.collection);
   const canonical = resolveCanonical(product, ctx);
@@ -1527,8 +1569,11 @@ function buildProductSeo(product, ctx = {}) {
     title,
     description,
     manualMetadata: !!(seoFields.metaTitle && seoFields.metaDescription),
+    enquiry: productEnquiry(product, name, url),
     longDescription,
-    ...(Object.hasOwn(reviewedBuyerGuides, product.slug) ? { editorialRevision: '2026-12-22T00:00:00Z' } : {}),
+    ...(frame || (category === 'Phone Cases & Accessories' && original !== String(product.description || '') && /(?:Illustrative (?:case )?preview|Design preview)\./.test(original))
+      ? { editorialRevision: '2026-12-23T00:00:00Z' }
+      : Object.hasOwn(reviewedBuyerGuides, product.slug) ? { editorialRevision: '2026-12-22T00:00:00Z' } : {}),
     h1: name,
     focusKeyword: clean(seoFields.focusKeyword) || productSearchName(product, name).toLowerCase(),
     keywords: buildKeywords(product, name, category, colours, seoFields),
@@ -1577,6 +1622,9 @@ const collectionAdvice = {
   "browse-oversized-graphic-tshirts": "Shoulder width, sleeve length and body length each affect the silhouette. Lay a favourite loose tee flat and measure across the chest just under the armholes. Measure from the highest point of the shoulder to the hem, then check where the sleeve ends on your arm. Compare like measurements with the chart and check the units. A body circumference is different from the width of a garment laid flat. For a large back print, look at the position of the lowest line of artwork. If you usually tuck the hem, that line may disappear. For a front graphic, try holding an open jacket over a similar tee to judge how much space is visible. A high contrast illustration is easier to see at a distance. Small type and fine line work are easier to appreciate up close. When ordering for several people, check the available size and colour combination for each person and note any differences in print placement between designs."
 };
 const accessoryChoices = {
+  "multi-color-silicone-suction-pads": "Silicone suction stickers for phones",
+  "iphone-converter-case-magsafe-compatible-13-16-pro-to-17-pro-series-adapter-back-cover": "MagSafe-compatible 17 Pro style converter case",
+  "iphone-converter-case-magsafe-compatible-13-16-pro-to-17-pro-series-adapter-back-cover-with-apple-logo": "MagSafe-compatible 17 Pro style converter case with logo",
   "iphone-13-17-pro-series-to-iphone-18-pro-converter-with-side-bumper-camera-frame-upgrade-kit": "iPhone 18 Pro style bumper converter",
   "iphone-13-17-pro-series-to-iphone-18-pro-converter-case-camera-ring-upgrade-adapter": "iPhone 18 Pro style camera ring case",
   "iphone-13-16-pro-series-to-iphone-17-pro-converter-with-side-bumper-camera-frame-upgrade-kit": "iPhone 17 Pro style bumper converter",
@@ -1599,6 +1647,13 @@ function collectionGuide(slug, products) {
 function shortCollectionGuide(slug, products) {
   if (!products.length) return '';
   switch (slug) {
+    case 'browse-iphone-converter-kits':
+      return [
+        'Can an iPhone 13 use an iPhone 18 Pro style converter? Only if the product lists your exact model. A listing for iPhone 13 Pro or Pro Max does not confirm a fit for the standard iPhone 13. Find the model name under Settings → General → About, then match it to the option on the product page.',
+        'What changes with a converter? The design changes the appearance of the back or camera surround. Your lenses, zoom, battery and software stay the same. The 17 Pro or 18 Pro name describes the look you want. Use your current phone model when choosing the size.',
+        'Which part should I choose? A case covers the back, a side bumper runs around the edges and adhesive rings sit around the camera lenses. Check the included pieces before ordering. If you already have a lens protector, compare its outer edge with the space around the openings. Stacking accessories can block the camera or stop the case from sitting flat.',
+        'For magnetic charging, check the specific case description and your charger. If you are unsure about fit, share the product link and model name with SNERA before ordering. Keep your serial number and IMEI private.',
+      ].join('\n\n');
     case 'browse-bmw-car-frames':
       return 'Looking for a BMW 3D photo frame? Compare the car model and colour in the product photos. A mounted miniature stands out from the backing, while a flat print shows the artwork on one surface. Check the product details for the format, frame dimensions and mounting options before measuring your wall.';
     case 'browse-fortuner-car-frames':
@@ -1659,7 +1714,7 @@ function buildCollectionSeo(collection, products = []) {
     ? 'Shop 3D printed keychains and personalised gifts in India. Compare name tags, miniatures and bag charms, or request an STL file for your own print.'
     : truncate(intro, 158));
   const guide = collectionGuide(collection.slug, products);
-  const shoppingLinks = collection.slug === 'phone-cases-accessories'
+  const shoppingLinks = ['phone-cases-accessories', 'browse-iphone-converter-kits'].includes(collection.slug)
     ? products.filter(p => p.isActive !== false && !p.seo?.noIndex && Object.hasOwn(accessoryChoices, p.slug))
       .map(p => ({ path: productPath(p.slug), label: accessoryChoices[p.slug] }))
     : [];
