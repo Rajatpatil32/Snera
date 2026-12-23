@@ -36,7 +36,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p style={{ fontSize: '.82rem', color: 'var(--stone2)', marginTop: '1rem' }}>
-            Last updated: May 2025
+            Last updated: 23 December 2026
           </p>
         </div>
       </div>
@@ -82,6 +82,7 @@ export default function PrivacyPolicyPage() {
             <p>Shop analytics are optional. We remember your choice in this browser. If you allow analytics, a random ID for this tab links the traffic channel, campaign label, page types, products viewed or added, enquiry and WhatsApp clicks, checkout starts and payment attempts to orders. The ID expires after 30 minutes without activity.</p>
             <p>Activity records expire after 90 days. We keep the tab ID with an order for 90 days, then remove that link during scheduled cleanup. Turn analytics off at the top of this page to stop future collection and clear your current tab ID. Declining does not affect checkout. This choice never signs you up for messages.</p>
           </>}
+          <p>If you choose “Include Google”, Google Analytics uses cookies for up to 90 days to measure public store page views, product views, cart additions and WhatsApp clicks. Google receives page paths, product IDs and browser and device information. We disable advertising features. Switch to SNERA only or turn analytics off here at any time. You can remove stored cookies in your browser.</p>
           <p>We use cookies and similar tracking technologies to track activity on our website and hold certain information. Cookies are files with a small amount of data that are sent to your browser from a website and stored on your device.</p>
           <p>You can instruct your browser to refuse all cookies or to indicate when a cookie is being sent. However, if you do not accept cookies, some portions of our website may not function properly.</p>
         </PolicySection>

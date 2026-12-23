@@ -1,3 +1,4 @@
+import { shopEvent, stopAnalytics } from './shopAnalytics';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import API from './api';
 
@@ -46,6 +47,7 @@ export function startGrowth() {
   }).catch(() => { /* optional measurement stays off if config is unavailable */ });
   return () => {
     active = false;
+    stopAnalytics();
     configured = false;
   };
 }
@@ -60,18 +62,26 @@ export function growthChoice() {
   } catch { return 'off'; }
 }
 
+export function googleAllowed() {
+  try { return growthChoice() === 'allow' && localStorage.getItem(CHOICE + '_google') === 'yes'; }
+  catch { return false; }
+}
+
 function reset() {
+  stopAnalytics();
   for (const controller of requests) controller.abort();
   requests.clear();
   try { sessionStorage.removeItem(SESSION); } catch { /* storage unavailable */ }
 }
 
-export function setGrowthChoice(choice) {
+export function setGrowthChoice(choice, google = false) {
   if (!configured || !eligible()) return false;
   reset();
   // Even if storage fills up, a withdrawal takes effect in this tab now.
   stopThisTab = choice !== 'allow';
   try {
+    localStorage.removeItem(CHOICE + '_google');
+    if (google && choice === 'allow') localStorage.setItem(CHOICE + '_google', 'yes');
     localStorage.setItem(CHOICE, choice === 'allow' ? 'allow' : 'decline');
     stopThisTab = false;
     window.dispatchEvent(new Event(CHANGE));
@@ -86,7 +96,8 @@ export function setGrowthChoice(choice) {
 
 function onGrowthChoice(listener) {
   const change = e => {
-    if (e.type === 'storage' && e.key && e.key !== CHOICE) return;
+    if (e.type === 'storage' && e.key && e.key !== CHOICE && e.key !== CHOICE + '_google') return;
+    if (!googleAllowed()) stopAnalytics();
     if (e.type === 'storage' && growthChoice() !== 'allow') reset();
     listener();
   };
@@ -169,7 +180,9 @@ function emit(session, kind, productId) {
 }
 
 export function trackGrowth(kind, productId) {
-  if (growthChoice() !== 'allow' || (!fullGrowth && !['visit', 'whatsapp'].includes(kind))) return;
+  if (growthChoice() !== 'allow') return;
+  try { if (googleAllowed()) shopEvent(kind, productId); } catch { stopAnalytics(); }
+  if (!fullGrowth && !['visit', 'whatsapp'].includes(kind)) return;
   try {
     let session = currentSession();
     const newVisit = !session;
