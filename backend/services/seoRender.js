@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 41;
+const SNAPSHOT_VERSION = 42;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -152,7 +152,7 @@ function collectionLinks(title, items) {
 
 function renderHomeBody(collections, products, topics = [], spotlight = []) {
   const parts = ['<main>', '<h1>Find your style. Make it yours.</h1>', `<p>${esc(seo.HOME.description)}</p>`];
-  parts.push('<h2>Need a custom STL file?</h2><p>Send a photo, sketch or product link for a <a href="/stl-files">custom STL file for 3D printing</a>.</p>');
+  parts.push('<h2>Need a custom STL file?</h2><p>Send a photo, sketch or product link for a <a href="/stl-files">custom STL file for 3D printing</a>. <a href="/stl-files#scale">Calculate STL scale</a>.</p>');
   const topic = (slug, label) => topics.some(t => t.slug === slug) ? `<a href="/collection/${slug}">${label}</a>` : label;
   parts.push('<h2>Find the right design</h2><p>Shopping for a driver? Compare ' +
     topic('browse-bmw-car-frames', 'BMW 3D car frames') + ' and ' + topic('browse-fortuner-car-frames', 'Fortuner frames') +
@@ -316,6 +316,7 @@ const STATIC_PAGES = [
     '<p><a href="https://wa.me/919009651839">Ask about this pack</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
   { ...stl, details: '<p>'+esc(stl.intro)+'</p><a href="https://wa.me/919009651839?text='+encodeURIComponent(stl.message)+'">Get an STL quote on WhatsApp</a>' +
     '<p>Attach photos in WhatsApp and press Send. Prefer an email reply? <a href="mailto:contact@snera.in">Email SNERA</a>.</p>' +
+    '<h2 id="scale">STL scale calculator</h2><p>Divide the desired length by the current length and multiply by 100. For example, going from 40 mm to 60 mm takes 150% scale. Uniform scaling also changes holes and wall thickness. If a screw or connector needs to fit, tell us which dimensions must stay fixed.</p>' +
     '<h2>'+esc(stl.heading)+'</h2><p>'+esc(stl.guide)+'</p>' + stl.examples.map(([name,tip,draft]) =>
       '<h3>'+esc(name)+'</h3><p>'+esc(tip)+'</p><a href="https://wa.me/919009651839?text='+encodeURIComponent(stl.message+'\n'+draft)+'">Request on WhatsApp</a>').join('') +
     '<h2>Before you request a file</h2>' + stl.questions.map(([q,a]) => '<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('') +
