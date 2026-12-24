@@ -206,7 +206,11 @@ function ProductView({ product, colour, size }) {
   const requiresSize = (product.sizes || []).length > 0; // some gift items have no size/variant at all
 
   const unavailable = product.seoMeta?.inStock === false || (requiresSize && (!selSize || isSold(selSize)));
-  const optionLabel = ["Phone Cases & Accessories", "3D Car Frames"].includes(product.category) ? 'Choose option' : 'Size';
+  const clothing = ['Outerwear','Anime','Just Mind Things'].includes(product.category);
+  const fixedOption = product.sizes?.length === 1 && /^(standard|default title|one size)$/i.test(product.sizes[0]);
+  const optionLabel = clothing ? 'Size' : 'Choose option';
+  const choiceSummary = [showColour && activeGroup.name, !fixedOption && selSize].filter(Boolean).join(' · ');
+  const nfcGift = product.category === 'Gifts' && /\bNFC\b/i.test(product.name);
   const sizeExtra = sz => Number(product.sizePricing?.find(row => row.size === sz)?.extraPrice) || 0;
   const adjusted = price => Math.round((Number(price) + sizeExtra(selSize)) * 100) / 100;
   const finalPrice = adjusted(product.price);
@@ -443,12 +447,14 @@ function ProductView({ product, colour, size }) {
               )}
 
               {/* ── Size picker (only for products that actually have sizes/variants) ── */}
-              {requiresSize && (
+              {requiresSize && !fixedOption && (
               <div data-snera-buy="">
-                <div style={{ fontSize:'.6rem', letterSpacing:'.18em', textTransform:'uppercase', color:'var(--stone)', marginBottom:'.6rem' }}>{optionLabel}</div>
+                <div style={{ fontSize:'.6rem', letterSpacing:'.18em', textTransform:'uppercase', color:'var(--stone)', marginBottom:'.6rem' }}>{optionLabel}
+                  {clothing && <Link to="/size-guide" style={{marginLeft:12,fontSize:'.85rem',letterSpacing:0,textTransform:'none',textDecoration:'underline'}}>Check size guide</Link>}
+                </div>
                 {product.sizes.length > 12 ? (
                   <select aria-label={optionLabel} value={selSize} onChange={e => setSelSize(e.target.value)}
-                    style={{ width:'100%', padding:'.75rem', border:'1px solid var(--sand)', background:'var(--card)', color:'var(--ink)' }}>
+                    style={{ width:'100%', fontSize:16, minHeight:46, padding:'.75rem', border:'1px solid var(--sand)', background:'var(--card)', color:'var(--ink)' }}>
                     {!selSize && <option disabled value="">Out of stock</option>}
                     {product.sizes.map(sz => (
                       <option key={sz} disabled={isSold(sz)} value={sz}>
@@ -468,7 +474,7 @@ function ProductView({ product, colour, size }) {
                         disabled={isSold(sz)}
                         aria-pressed={selSize === sz}
                         style={{
-                          minWidth:42, minHeight:42, maxWidth:'100%', padding:'.4rem .5rem', border:'1px solid',
+                          minWidth:46, minHeight:46, maxWidth:'100%', padding:'.4rem .5rem', border:'1px solid',
                           fontSize:'.7rem', fontWeight:500, letterSpacing:'.04em',
                           display:'flex', alignItems:'center', justifyContent:'center',
                           cursor: isSold(sz) ? 'not-allowed' : 'pointer',
@@ -502,23 +508,25 @@ function ProductView({ product, colour, size }) {
               {/* Customised gifts: set expectations before the buyer reaches checkout */}
               {(sm ? sm.customisable : isGiftItem(product)) && (
                 <p style={{ fontSize:'.78rem', color:'var(--stone2)', background:'var(--off)', border:'1px solid var(--sand)', padding:'.75rem 1rem', marginBottom:'1rem', lineHeight:1.6 }}>
-                  ✏️ <strong>Made just for you.</strong> At checkout you’ll tell us the name, text or photo you want on it, and we’ll confirm a preview before printing.
+                  {nfcGift ? <>Have your link ready. Open it on another phone first to check what the recipient will see. <Link to="/build-your-nfc-pack" style={{textDecoration:'underline'}}>Compare NFC packs</Link></>
+                    : <>If your design needs a name, text or photo, add the details at checkout or arrange to send them on WhatsApp.</>}
                 </p>
               )}
 
               {!unavailable && Number.isFinite(shipping) && subtotal > 0 && (
                 <div aria-live="polite" style={{fontSize:'.86rem',lineHeight:1.6}}>
+                  {choiceSummary && <div><strong>Selected</strong> · {choiceSummary}</div>}
                   <strong>{fmt(subtotal + shipping)} estimated for {qty}</strong>
                   <span> · {shipping ? fmt(shipping) + ' standard shipping included' : 'Free standard shipping'} in India</span>
                   <div style={{fontSize:'.78rem'}}>Before discounts, for this selection alone. Final total at checkout.</div>
                 </div>
               )}
               {/* ── Qty + Add to cart ── */}
-              <div data-snera-buy="" style={{ display:'flex', alignItems:'center', gap:'1rem' }}>
+              <div data-snera-buy="" style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'.65rem' }}>
                 <div style={{ display:'flex', alignItems:'center', border:'1px solid var(--sand)' }}>
-                  <button type="button" onClick={() => qty>1 && setQty(q=>q-1)} style={{ width:44, height:44, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', color:'var(--stone2)', background:'none', border:'none', cursor:'pointer' }}>−</button>
+                  <button type="button" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => qty>1 && setQty(q=>q-1)} style={{ width:44, height:44, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', color:'var(--stone2)', background:'none', border:'none', cursor:'pointer' }}>−</button>
                   <span style={{ width:42, textAlign:'center', fontSize:'.83rem', fontWeight:500, height:36, display:'flex', alignItems:'center', justifyContent:'center', borderLeft:'1px solid var(--sand)', borderRight:'1px solid var(--sand)' }}>{qty}</span>
-                  <button type="button" onClick={() => qty<10 && setQty(q=>q+1)} style={{ width:44, height:44, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', color:'var(--stone2)', background:'none', border:'none', cursor:'pointer' }}>+</button>
+                  <button type="button" aria-label="Increase quantity" disabled={qty >= 10} onClick={() => qty<10 && setQty(q=>q+1)} style={{ width:44, height:44, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', color:'var(--stone2)', background:'none', border:'none', cursor:'pointer' }}>+</button>
                 </div>
 
                 <button
@@ -526,7 +534,7 @@ function ProductView({ product, colour, size }) {
                   onClick={addToCart}
                   disabled={unavailable}
                   style={{
-                    flex:1, padding:'.95rem',
+                    flex:'1 1 145px', minHeight:48, padding:'.95rem',
                     background: added ? 'var(--success)' : !unavailable ? 'var(--ink)' : 'var(--sand)',
                     color:'var(--white)',
                     fontFamily:'var(--sans)', fontSize:'.68rem', fontWeight:500, letterSpacing:'.2em', textTransform:'uppercase',
@@ -546,7 +554,7 @@ function ProductView({ product, colour, size }) {
                 {faq.length > 0 && <a href="#product-faq" style={{textDecoration:'underline'}}>Find an answer</a>}
                 <Link to="/shipping-policy">Shipping policy</Link>
                 <Link to="/refund-policy">Refund policy</Link>
-                {optionLabel === 'Size' && requiresSize && <Link to="/size-guide">Size guide</Link>}
+
               </div>
               <ProductEnquiry product={product} selection={[product.colorGroups?.[activeColour]?.name, selSize].filter(Boolean).join(' / ')}/>
             </div>

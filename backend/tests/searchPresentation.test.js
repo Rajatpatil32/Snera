@@ -55,3 +55,12 @@ test('size advice uses declared fabric weight only', () => {
 test('the store and API publish the same STL guide', () => {
   assert.deepEqual(require('../data/stl.json'), require('../../frontend/src/data/stl.json'));
 });
+
+test('spoken English, Hindi and Hinglish find the matching published answer', () => {
+  const {matchingAnswers} = require('../../frontend/src/data/answerSearch');
+  const rows = ['How much does the keychain cost?', 'How much is one item with standard shipping in India?', 'What link should I use for an Instagram NFC keychain?', 'What does 240 GSM mean for this T-shirt?', 'How long does delivery take?'].map(q=>({q,a:''}));
+  for (const [phrase,i] of [['NFC kaise use karu?',2],['डिलीवरी चार्ज क्या है',1],['How much is shipping?',1],['कितने दिन लगेंगे',4],['G S M kya hai',3],['kitne ka hai?',0]]) {
+    assert.ok(matchingAnswers(rows,phrase).includes(rows[i]),phrase);
+  }
+  assert.deepEqual(matchingAnswers(rows,'does it have Bluetooth?'),[]);
+});
