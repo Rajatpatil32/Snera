@@ -11,6 +11,9 @@ export default function ProductAnswers({product, rows}) {
   const tip = product.seoMeta?.buyerTip;
   const items = active && tip?.a && !rows.some(r=>r.a===tip.a) ? [...rows,tip] : rows;
   const matches = matchingAnswers(items,query);
+  const examples = [
+    ['Price','price'], ['Delivery cost','shipping cost'], ['Size','size'], ['NFC setup','nfc'], ['Fabric','fabric'], ['Returns','refund'], ['WhatsApp','whatsapp']
+  ].filter(([,term])=>matchingAnswers(tip?.a ? [...rows,tip] : rows,term).length);
   useEffect(()=>{
     if (!/^#(?:product-faq|buyer-advice|answer-[a-z0-9-]+)$/.test(hash)) return;
     setQuery('');
@@ -29,6 +32,8 @@ export default function ProductAnswers({product, rows}) {
     <input type="search" id="find-answer" value={query} maxLength={120} autoComplete="off"
       onChange={e=>setQuery(e.target.value)} placeholder="Type or dictate a question"
       style={{background:'white',border:'1px solid #968b79',fontSize:16,width:'100%',minHeight:46,borderRadius:8,padding:'10px 14px',margin:'8px 0'}}/>
+    {!active && examples.length > 0 && <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{examples.map(([label,term])=>
+      <button type="button" key={term} onClick={()=>setQuery(term)} style={{minHeight:44,border:'1px solid var(--sand)',padding:'6px 12px',borderRadius:20,fontSize:14}}>{label}</button>)}</div>}
     <div role="status" style={{fontSize:14,color:'#4d4a42'}}>
       {active && (matches.length ? 'Related questions from this listing' : 'No matching answer here. Ask SNERA to confirm before ordering.')}
     </div>
