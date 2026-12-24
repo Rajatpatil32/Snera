@@ -112,6 +112,19 @@ test('first release refreshes old snapshots, preserves redirects and fails close
     assert.match(read('product/iphone-case-11.html'),/href="\/custom-greetings"/);
     assert.equal(read('sitemap.xml').split('<loc>https://snera.in/custom-greetings</loc>').length,2);
     const greeting=read('custom-greetings.html');
+    const sampleIds = Array.from(greeting.matchAll(/<option value="([a-z0-9-]+)" data-caption=/g), m=>m[1]);
+    const sitemap = read('sitemap.xml');
+    assert.equal(sitemap.split('<video:video>').length-1,sampleIds.length);
+    for (const id of sampleIds) {
+      const route = '/invitation-samples/' + id;
+      const film = read(route.slice(1)+'.html');
+      assert.ok(greeting.includes('href="'+route+'"'));
+      assert.ok(sitemap.includes('<loc>https://snera.in'+route+'</loc>'));
+      assert.ok(sitemap.includes('/films/'+id+'.mp4</video:content_loc>'));
+      assert.ok(film.includes('href="/contact?greeting=film-'+id+'#design-request"'));
+      assert.ok(film.includes('rel="canonical" href="https://snera.in'+route+'"'));
+      assert.ok(film.includes('"duration":"PT25S"'));
+    }
     assert.match(greeting,/rel="canonical" href="https:\/\/snera.in\/custom-greetings"/);
     assert.equal(JSON.parse(greeting.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])['@type'],'Service');
     assert.doesNotMatch(greeting,/₹|razorpay/i);
