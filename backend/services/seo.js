@@ -1884,7 +1884,8 @@ function shortCollectionGuide(slug, products) {
     "What happens when someone taps the keychain? An NFC-enabled phone reads the link on the tag. The recipient may need to unlock the phone and tap a notification to open it. The website or app controls what they can see. A private Instagram profile stays private.",
     "Which design should I pick? Choose the Instagram keychain to share a profile at a pop-up or event. For a music gift, the Spotify photo design pairs a picture with a link to a track. Copy the song link from Share in Spotify and check the artist and version. Playback depends on the listener’s app and account.",
     "How do I prepare the order? Open your link in a signed-out browser first. For a set, ask whether each piece can use a different link and label each design clearly. Only share a public URL. You never need to send a password or login code.",
-    "Will it work with my phone? Check the exact model for NFC support. On Android, look for NFC in Settings. The reader position varies by device. Hold the tag still near the reader and try without a thick or metal case. Ask SNERA about the exact tag and setup before ordering a batch."
+    "Will it work with my phone? Check the exact model for NFC support. On Android, look for NFC in Settings. The reader position varies by device. Hold the tag still near the reader and try without a thick or metal case. Ask SNERA about the exact tag and setup before ordering a batch.",
+    "Buying a photo keychain as a surprise? Pick a clear picture with some space around the faces so the crop has room for the edges. Check whether the song opens on someone else’s phone. If the recipient rarely uses Spotify, ask which other public links the selected design can support."
   ],
   "browse-led-car-frames": [
     "Which LED car frame suits your wall? Start with the model and the artwork around it. The Porsche 911 GT2 RS designs offer several colour treatments. Compare the background with the colour of your wall, especially if the frame will sit behind a monitor or above a desk.",
@@ -1896,7 +1897,8 @@ function shortCollectionGuide(slug, products) {
     "How do I choose a design for a mandir or prayer corner? Start with the image you want to see each day. Compare the Hanuman figure with the Gada design if you prefer a symbolic piece. For Shiva artwork, look at the silhouette and movement in the Shiv Tandav design alongside the darker Black Mahadev composition. The Ganesha design offers another option for a housewarming gift.",
     "Will the frame fit? Measure the clear width and height between shelves, including any trim. For a recessed space, check the depth too. Ask for the outer frame dimensions, since the artwork itself may be smaller. Mark the outline with paper and look from your usual seated or standing position.",
     "How will it look in my room? Check the design preview for lettering, background colour and raised details. A dark background can blend into a dark wall. Try a lighter backing or choose a contrasting spot. Ask for a side view if the depth of the relief matters to you.",
-    "Before placing a made-to-order request, confirm the finish, hanging arrangement and dispatch estimate for the specific design. For a gift, share the date you need it by and the delivery PIN code before ordering."
+    "Before placing a made-to-order request, confirm the finish, hanging arrangement and dispatch estimate for the specific design. For a gift, share the date you need it by and the delivery PIN code before ordering.",
+    "Choosing between two designs for a shared space? Compare the details at the distance from which people will usually see the frame. Small lettering can be hard to read across a room. Ask for a close-up of any text you want to check, especially when ordering a gift for someone else."
   ]
 };
   if (Object.hasOwn(buyerGuides,slug)) return buyerGuides[slug].join('\n\n');
