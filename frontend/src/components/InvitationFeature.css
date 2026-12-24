@@ -21,6 +21,25 @@ a.sn-invite{background:radial-gradient(ellipse at 13% 80%,#376f60,transparent 50
  .sn-invite-cards img:last-child{display:none}
 }
 
-a.sn-invite.sn-wedding{background:linear-gradient(105deg,#762c3d,#481322);padding-left:0}
-.sn-wed-art{width:27%;height:auto;align-self:stretch;object-fit:cover;object-position:50% 65%}
-@media(max-width:760px){a.sn-invite.sn-wedding{display:flex;flex-direction:column;padding:0 0 20px;text-align:center}.sn-wed-art{width:100%;height:auto;aspect-ratio:2.7}.sn-wedding .sn-invite-copy{padding:15px}.sn-wedding .sn-invite-cta{margin:auto}}
+.sn-invite-strip{margin:18px 0 0}
+.sn-invite-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+a.sn-invite-option{display:flex;align-items:center;gap:clamp(10px,1.2vw,18px);background:linear-gradient(105deg,#762c3d,#481322);color:#fffaf0;text-decoration:none;text-align:left;padding-right:clamp(12px,1.5vw,20px);border-radius:12px;overflow:hidden}
+.sn-invite-option .sn-invite-thumb{width:60px;height:92px;object-fit:cover;flex:none}
+.sn-invite-label{padding:10px 0;flex:1;min-width:0}
+.sn-invite-label strong{display:block;font:400 clamp(19px,1.65vw,24px)/1.15 Georgia,serif;letter-spacing:-.02em}
+.sn-invite-label>span{display:block;font:13px/1.35 system-ui,sans-serif;margin-top:5px;color:#fff5e4}
+.sn-invite-arrow{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;background:#ffdfa2;color:#2e2119;font:20px/1 system-ui}
+.sn-invite-option:hover .sn-invite-arrow{background:#fff5dc}
+.sn-invite-more summary{list-style:none;cursor:pointer;width:fit-content;margin:auto;padding:12px 8px;font:600 14px/20px system-ui;color:var(--ink)}
+.sn-invite-more summary::-webkit-details-marker{display:none}
+.sn-invite-more summary:after{content:'+';margin-left:10px}
+.sn-invite-more[open] summary:after{content:'−'}
+.sn-invite-strip :is(summary,a):focus-visible{outline:2px solid #a35a25;outline-offset:3px}
+@media(max-width:850px){
+  .sn-invite-options{grid-template-columns:minmax(0,1fr);gap:8px}
+  .sn-invite-option .sn-invite-thumb{width:50px;height:76px}
+  .sn-invite-label strong{font-size:18px}
+  .sn-invite-label>span{font-size:12px;margin-top:3px}
+  .sn-invite-arrow{width:28px;height:28px;font-size:17px}
+}
+@media(max-width:380px){.sn-invite-label>span{display:none}}

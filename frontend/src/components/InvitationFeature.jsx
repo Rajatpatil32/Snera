@@ -7,14 +7,14 @@ const row = {display:'flex', alignItems:'center', justifyContent:'center', gap:'
   flexWrap:'wrap', fontSize:14, lineHeight:1.6};
 const formats = [
   {
-    title:'Wedding websites', href:'/invitations/weddings.html', action:'Explore websites',
-    description:'Share your schedule, directions and music in one link. Guests can RSVP online.',
+    title:'Wedding websites', href:'/invitations/weddings.html',
+    description:'Share event details and collect RSVPs.',
     image:'/wedding-collection.webp', width:950, height:475, position:'31% 50%',
   },
   {
-    title:'Wedding video invitations', href:'/invitations/wedding-invitations.html', action:'Browse videos',
-    description:'Add photos and music, preview your invitation, then share the video on WhatsApp.',
-    image:'/invitations/covers/rajput-saga.webp', width:414, height:736, position:'50% 59%',
+    title:'Wedding video invitations', href:'/invitations/wedding-invitations.html',
+    description:'Add photos and music, then share on WhatsApp.',
+    image:'/invitations/covers/rajput-saga.webp', width:414, height:736, position:'50% 96%',
     background:'linear-gradient(105deg, #376f60, #0c3934)',
   },
 ];
@@ -154,36 +154,37 @@ export default function InvitationFeature({ compact = false }) {
   );
 
   return (
-    <section aria-label="SNERA Invitations" style={{marginBlock:'2rem'}}>
-      <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', gap:16}}>
+    <section aria-label="SNERA Invitations" className="sn-invite-strip">
+      <div className="sn-invite-options">
         {formats.map(item => (
-          <a key={item.href} className="sn-invite sn-wedding" href={item.href}
-            style={{margin:0, background:item.background}}>
-            <img className="sn-wed-art" alt="" width={item.width} height={item.height}
+          <a key={item.href} className="sn-invite-option" href={item.href}
+            style={{background:item.background}}>
+            <img className="sn-invite-thumb" alt="" width={item.width} height={item.height}
               loading="lazy" src={item.image} style={{objectPosition:item.position}}/>
-            <span>
-              <span className="sn-invite-copy" style={{display:'block'}}>
-                <strong>{item.title}</strong>
-                <span>{item.description}</span>
-              </span>
-              <span className="sn-invite-cta" style={{marginBottom:16}}>{item.action} →</span>
+            <span className="sn-invite-label">
+              <strong>{item.title}</strong>
+              <span>{item.description}</span>
             </span>
+            <span aria-hidden="true" className="sn-invite-arrow">→</span>
           </a>
         ))}
       </div>
-      <nav aria-label="Wedding website templates" style={{...row, padding:16}}>
-        <strong>Website designs</strong>
-        {designs.map(d=><a style={link} key={d.id} href={'/wedding-websites/'+d.slug}>{d.name}</a>)}
-      </nav>
-      <div style={{...row, padding:'12px 16px', borderTop:'1px solid var(--sand)', color:'var(--accent)'}}>
-        <span><WeddingMessageLink/> in English, Hindi, Hinglish or Marathi</span>
-        <a href="/invitations/index.html" style={link}>Invitations for all occasions</a>
-        <StudioShortcuts/>
-        <a style={link} href="/collection/digital-video-invitations">Digital video collection</a>
-        <a style={link} href="/invitations/engagement-invitations.html">Engagement</a>
-        <a style={link} href="/invitations/baby-shower-invitations.html">Baby shower</a>
-        <a style={link} href="/invitations/hindi-invitation-maker.html">हिंदी निमंत्रण</a>
-      </div>
+      <details className="sn-invite-more">
+        <summary>More designs &amp; occasions</summary>
+        <nav aria-label="Wedding website templates" style={{...row, padding:16}}>
+          <strong>Website designs</strong>
+          {designs.map(d=><a style={link} key={d.id} href={'/wedding-websites/'+d.slug}>{d.name}</a>)}
+        </nav>
+        <div style={{...row, padding:'12px 16px', borderTop:'1px solid var(--sand)', color:'var(--accent)'}}>
+          <span><WeddingMessageLink/> in English, Hindi, Hinglish or Marathi</span>
+          <a href="/invitations/index.html" style={link}>Invitations for all occasions</a>
+          <StudioShortcuts/>
+          <a style={link} href="/collection/digital-video-invitations">Digital video collection</a>
+          <a style={link} href="/invitations/engagement-invitations.html">Engagement</a>
+          <a style={link} href="/invitations/baby-shower-invitations.html">Baby shower</a>
+          <a style={link} href="/invitations/hindi-invitation-maker.html">हिंदी निमंत्रण</a>
+        </div>
+      </details>
     </section>
   );
 }
