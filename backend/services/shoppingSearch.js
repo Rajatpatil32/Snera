@@ -20,7 +20,17 @@ function budgetQuery(query) {
   return {subject: found[1], amount:Number(found[3].replace(',','')), inclusive:/^(?:up|at)/i.test(found[2])};
 }
 function shoppingSearch(query) {
-  const raw = String(query || '').trim().toLowerCase();
+  const input = String(query || '').trim().toLowerCase();
+  if (input.length > 100) return null;
+  const dictionary = new Map(Object.entries({
+    'कार':'car','फ्रेम':'frame','कवर':'cover','केस':'case','आईफोन':'iphone','टीशर्ट':'tshirt',
+    'कीचेन':'keychain','चाबी':'keychain','हनुमान':'hanuman','चालीसा':'chalisa','गिफ्ट':'gift',
+    'शादी':'wedding','निमंत्रण':'invitation','वीडियो':'video','फोटो':'photo','कीमत':'price',
+    'का':'','की':'','के':'','है':'','चाहिए':'','मुझे':'','कितने':'','में':''
+  }));
+  const raw = input.replace(/[०-९]/g, n => String(n.charCodeAt(0)-2406))
+    .split(/\s+/).map(w => dictionary.get(w) ?? w).join(' ').trim()
+    .replace(/\bshaadi\b/g,'wedding').replace(/\b(?:ki|ka) (?:keemat|daam|rate)\b/g,'price');
   if (!raw || raw.length > 100 || /[^a-z0-9 ?,.'’&-]/.test(raw)) return null;
   const terms = raw.replace(/\b(?:i am|i'm|im) (?:looking|searching) for\b/g,' ')
     .replace(/\b(?:how much (?:is|does)|do you (?:have|sell)|where (?:can|do) i (?:get|find|order)|i (?:need|want)|can you (?:show|find) me)\b/g,' ')

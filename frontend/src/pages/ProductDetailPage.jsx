@@ -14,6 +14,25 @@ import { useCart } from '../context/CartContext';
 import { trackGrowth, useGrowthExposure } from '../utils/growth';
 import { whatsAppLink } from '../utils/whatsapp';
 
+function BuyerReviews({id}) {
+  const [rows,setRows]=useState([]);
+  useEffect(()=>{
+    if (!id) return;
+    const controller=new AbortController();
+    API.get('/orders/reviews/product/'+id,{signal:controller.signal}).then(({data})=>{
+      if (!controller.signal.aborted && Array.isArray(data)) setRows(data);
+    }).catch(()=>{});
+    return ()=>controller.abort();
+  },[id]);
+  return <section className="ap-section" style={{lineHeight:1.7,overflowWrap:'anywhere'}}>
+    <h2>Buyer reviews</h2>
+    {rows.map(({stars,text},i)=><article key={i} style={{marginBlock:16}}>
+      <strong>Verified buyer · {stars}/5</strong><p>{text}</p>
+    </article>)}
+    <p>Already received yours? <Link style={{textDecoration:'underline'}} to="/track-order">Find your paid order to leave a review</Link>.</p>
+  </section>;
+}
+
 function ProductEnquiry({ product, selection, qty = 1 }) {
   const details = product.seoMeta?.enquiry;
   const url = 'https://snera.in/product/' + product.slug;
@@ -340,7 +359,7 @@ function ProductView({ product, colour, size }) {
                     alt={altFor(images[activeImg], `${product.name}${showColour ? ` — ${activeGroup.name}` : ''} view ${activeImg+1}`)}
                     width="900" height="1200"
                     fetchpriority="high" loading="eager" decoding="async"
-                    style={{ width:'100%', height:'100%', objectFit:sm?.optionImages ? 'contain' : 'cover' }}
+                    style={{ width:'100%', height:'100%', objectFit:'contain' }}
                   />
                 ) : (
                   <span style={{ fontFamily:'var(--serif)', fontSize:'8rem', fontWeight:300, color:'rgba(28,27,24,.08)' }}>
@@ -376,7 +395,7 @@ function ProductView({ product, colour, size }) {
                         cursor:'pointer', background:'none', transition:'border-color var(--t)',
                       }}
                     >
-                      <img src={getImageUrl(img)} alt={altFor(img, `${product.name}${showColour ? ` ${activeGroup.name}` : ''} — view ${i + 1}`)} width="64" height="86" loading="lazy" decoding="async" style={{ width:'100%', height:'100%', objectFit:sm?.optionImages ? 'contain' : 'cover' }}/>
+                      <img src={getImageUrl(img)} alt={altFor(img, `${product.name}${showColour ? ` ${activeGroup.name}` : ''} — view ${i + 1}`)} width="64" height="86" loading="lazy" decoding="async" style={{ width:'100%', height:'100%', objectFit:'contain' }}/>
                     </button>
                   ))}
                 </div>
@@ -596,6 +615,7 @@ function ProductView({ product, colour, size }) {
           {faq.length > 0 && <ProductAnswers product={product} rows={faq}/>}
 
           {sm?.topicSlugs?.length > 0 && <ShopByInterest matches={sm.topicSlugs}/>}
+          <BuyerReviews key={product._id} id={product._id}/>
           {related.length > 0 && (
             <section className="ap-section" aria-labelledby="related-products">
               <div className="ap-sh"><h2 id="related-products">More from SNERA</h2></div>

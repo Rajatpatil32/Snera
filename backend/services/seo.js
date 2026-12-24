@@ -1813,7 +1813,31 @@ function buildProductSeo(product, ctx = {}) {
   if (category === 'Phone Cases & Accessories') require('./phoneEditorial')(seo, subject, devicePrices(product, options), options.range, seoFields);
   require('./devotionalEditorial')(product, seo);
   applyShoppingAnswers(product, seo, options);
-  if (!(Date.parse(seo.editorialRevision) >= Date.parse('2026-12-24T05:00:00Z'))) seo.editorialRevision = '2026-12-24T05:00:00Z';
+  // Preserve curated copy. Only quote prices for orderable variants.
+  if (seo.inStock && options.range && !isInvitation(product)) {
+    const label = options.min === options.max ? options.range : 'from ' + inr(options.min);
+    const stem = seo.title.replace(/\s*\|\s*SNERA$/i, '');
+    const kit = converterKit(product);
+    const supportsPro = kit && devicePrices(product, options).some(m=>m.model==='iPhone 13 Pro');
+    const pricedTitle = supportsPro
+      ? 'iPhone 13 Pro to ' + kit.design.replace('iPhone ','') + ' Style ' + kit.part
+      : stem + ' · ' + label;
+    if (!clean(seoFields.metaTitle) && !/₹|\bINR\b/i.test(stem) && pricedTitle.length <= 60) {
+      seo.title = pricedTitle;
+      if (!clean(seoFields.ogTitle)) seo.og.title = seo.title;
+    }
+    if (!clean(seoFields.metaDescription) && !/₹|\bINR\b/i.test(seo.description)) {
+      const prefix = stem + ' · ' + options.range + '. ';
+      const detail = seo.description.toLowerCase().startsWith(stem.toLowerCase())
+        ? seo.description.slice(stem.length).replace(/^[ .:–—-]+/, '') : seo.description;
+      const sentence = detail.match(/^.+?[.!?](?:\s|$)/)?.[0]?.trim();
+      const copy = [detail, sentence, seo.buyerTip?.a].find(t => t && (prefix+t).length <= 160 && (prefix+t).length >= 105);
+      if (copy) seo.description = prefix + copy;
+      else if ((seo.description + ' ' + options.range + '.').length <= 160) seo.description += ' ' + options.range + '.';
+      if (!clean(seoFields.ogDescription)) seo.og.description = seo.description;
+    }
+  }
+  if (!(Date.parse(seo.editorialRevision) >= Date.parse('2026-12-24T10:30:00Z'))) seo.editorialRevision = '2026-12-24T10:30:00Z';
   const anchors = new Set();
   seo.faq = seo.faq.map(row => {
     const stem = 'answer-' + (toSlug(row.q).slice(0,84).replace(/-+$/, '') || 'detail');
@@ -2021,6 +2045,12 @@ function buildCollectionSeo(collection, products = []) {
     og: { type: 'website', title: devotional ? title : clean(s.ogTitle) || title, description: devotional ? description : clean(s.ogDescription) || description, image, imageAlt: name },
     jsonLd: {
       breadcrumb: breadcrumbJsonLd(crumbs),
+      ...(frames && indexable ? {video:{
+        '@context':'https://schema.org', '@type':'VideoObject', name:'SNERA 3D car frames in 20 seconds',
+        description:'Compare ten frame designs, including striped backgrounds, a BMW display and illuminated borders.',
+        contentUrl:absUrl('/car-frames.mp4'), thumbnailUrl:absUrl('/car-frames.jpg'),
+        uploadDate:'2026-12-24T16:00:00+05:30', duration:'PT20S'
+      }} : {}),
       collection: {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',

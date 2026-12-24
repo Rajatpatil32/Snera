@@ -11,8 +11,14 @@ import { InvitationGallery, InvitationIdeas, WeddingMessageLink } from '../compo
 import { Card, collectionUrl, CollectionShortcuts, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
 
 // Match whole words independently so “3D frames” finds “3D car frame”.
+const regionalTerms = new Map(Object.entries({
+  'कार':'car','फ्रेम':'frame','कवर':'cover','केस':'case','आईफोन':'iphone','टीशर्ट':'tshirt',
+  'कीचेन':'keychain','चाबी':'keychain','हनुमान':'hanuman','चालीसा':'chalisa','गिफ्ट':'gift',
+  'शादी':'wedding','निमंत्रण':'invitation','वीडियो':'video','फोटो':'photo','shaadi':'wedding'
+}));
 function searchWords(value) {
-  return value.toLowerCase().replace(/\bt[\s-]?shirts?\b|\btees?\b/g, ' tshirt ')
+  return value.toLowerCase().replace(/[०-९]/g,n=>String(n.charCodeAt(0)-2406))
+    .split(/\s+/).map(w=>regionalTerms.get(w) ?? w).join(' ').replace(/\bt[\s-]?shirts?\b|\btees?\b/g, ' tshirt ')
     .replace(/\bpersonalized\b/g, 'personalised')
     .replace(/\b(frames|cases|covers|gifts|keychains|shirts|invitations|bikes|cars)\b/g, word => word.slice(0,-1))
     .match(/[\p{L}\p{M}\p{N}]+/gu) || [];
@@ -129,6 +135,8 @@ export default function CollectionDetailPage() {
   const title = inPhotos ? 'Personalised Photo Gifts | SNERA' : inNfc ? 'Personalised NFC Gifts & Keychains | SNERA' : (sm?.title || `${c.name} | SNERA`) + (page > 1 ? ` | Page ${page}` : '');
   const collection = sm?.jsonLd?.collection;
   const schemas = [sm?.jsonLd?.breadcrumb].filter(Boolean);
+  const video = firstPage && !noindex && sm?.jsonLd?.video;
+  if (video) schemas.push(video);
   if (collection && !noindex) {
     schemas.push({
       ...collection, '@id': `${canonical}#webpage`, url: canonical, name: title,
@@ -167,6 +175,11 @@ export default function CollectionDetailPage() {
         url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
       <div className="ap-head"><h1>{inPhotos ? 'Personalised Photo Gifts' : inDevotional ? 'Devotional 3D Frames' : inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inPhotos ? 'Slide out a favourite photo, open a six-photo mini book or unfold 12 prints on your desk. Made to order with your photos. Images are design previews.' : inDevotional ? 'Made to order. Each image is a design preview. Confirm the finish and dimensions with SNERA before ordering.' : inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : sm?.intro || c.description}</p></div>
+      {video && <figure style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:16,margin:'12px 0 24px'}}>
+        <video controls muted playsInline preload="none" width="444" height="378" style={{width:'min(100%,250px)',height:'auto',borderRadius:12}}
+          poster={video.thumbnailUrl} src={video.contentUrl} aria-label={video.name}/>
+        <figcaption style={{flex:'1 1 230px',lineHeight:1.6}}><strong>{video.name}</strong><p>{video.description}</p></figcaption>
+      </figure>}
       {firstPage && slug === 'digital-video-invitations' && <InvitationGallery/>}
       {sm?.guide && <details open={sm.guide.length < 550} style={{marginBottom:18,maxWidth:'72ch',lineHeight:1.6}}>
         <summary style={{cursor:'pointer'}}>Choosing from {c.name}</summary>
@@ -235,7 +248,7 @@ export default function CollectionDetailPage() {
             </select>
           </div>}
           <div className="ap-grid">
-            {visible.map(p => <Card key={p._id || p.slug} p={p}/>)}
+            {visible.map((p,i) => <Card priority={i<2} key={p._id || p.slug} p={p}/>)}
           </div>
           {!filtered.length && <p>No matching products.</p>}
           {outOfRange && <p>This page is no longer available. <Link to={path}>View all {c.name}</Link></p>}

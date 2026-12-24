@@ -56,21 +56,23 @@ function buildItems(product) {
 
   for (const v of variants) {
     if (!Number.isFinite(v.price) || v.price <= 0) { problems.push(`${v.sku}: invalid variant price`); continue; }
-    // All sizes of a colour share one gallery, with that colour's photos first.
-    if (!galleries.has(v.colourIndex)) {
+    const primary = v.image && seo.absMedia(v.image);
+    const key = JSON.stringify([v.colourIndex, primary]);
+    if (!galleries.has(key)) {
       const colour = v.colourIndex != null ? colours[v.colourIndex] : null;
       const own = colour ? colour.images.map(seo.absMedia).filter(isHttps) : [];
-      const gallery = [...new Set([...own, ...images])];
+      const gallery = [...new Set([primary, ...own, ...images].filter(u => u && isHttps(u)))];
       const tags = gallery.length ? tag('image_link', gallery[0]) + '\n      ' +
         gallery.slice(1, 11).map(u => tag('additional_image_link', u)).join('') : '';
-      galleries.set(v.colourIndex, tags);
+      galleries.set(key, tags);
     }
-    const imageTags = galleries.get(v.colourIndex);
+    const imageTags = galleries.get(key);
     if (!imageTags) { problems.push(`${v.sku}: no https image`); continue; }
 
     const link = seo.variantUrl(base.url, v, colours.length, variants.length);
     const option = varyingSizes ? seo.clean(v.size) : seo.optionLabel(v.size);
-    const title = seo.safeSlice([name, v.colour, option].filter(Boolean).join(' – '), 150);
+    const suffix = [v.colour, option].filter(Boolean).map(x => ' – ' + x).join('');
+    const title = seo.safeSlice(seo.safeSlice(name, Math.max(24,150-suffix.length)) + suffix, 150);
 
     // Phone models and other selectable options aren't clothing sizes.
     const attributes = [];

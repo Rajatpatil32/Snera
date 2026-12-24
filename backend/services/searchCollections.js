@@ -170,8 +170,8 @@ function buildSearchCollections(products, existing = []) {
     const description = showMSeries
       ? 'Looking for a 3D BMW photo frame? Compare BMW M4 and M8 car frames by colour, background and display format. Check sizes and prices for each design.'
       : defaultDescription;
-    const metaTitle = showMSeries ? 'BMW M4 & M8 3D Car Frames Online in India | SNERA'
-      : slug === 'browse-iphone-converter-kits' ? 'iPhone Converter Kits & Cases – Compare Prices | SNERA'
+    const metaTitle = showMSeries ? 'BMW M4 & M8 3D Car Photo Frames in India | SNERA'
+      : slug === 'browse-iphone-converter-kits' ? 'iPhone Converter Kits – Compare Models & Prices | SNERA'
       : `${name} Online in India | SNERA`;
     topics.push({
       slug, name, description, updatedAt, isActive: true, searchLanding: true, products: rows,

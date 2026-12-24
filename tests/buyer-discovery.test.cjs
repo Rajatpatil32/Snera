@@ -83,7 +83,7 @@ test('the three accessory answers are visible in HTML and specific to the correc
     const page = buildManifest([p], []).pages.find(x => x.path === data.path);
     assert.ok(data.faq.some(answer => answer.a.includes(words)));
     assert.ok(page.body.includes(words));
-    assert.ok(page.lastmod.startsWith('2026-12-23'));
+    assert.ok(Date.parse(page.lastmod) >= Date.parse('2026-12-24T10:30:00Z'));
     assert.ok(!buildProductSeo({...p, slug:slug + '-different'}).faq.some(answer => answer.a.includes(words)));
   }
 });

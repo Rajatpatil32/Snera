@@ -93,6 +93,12 @@ export default function HomePage() {
       </p>}
       {shelves.length > 0 && <Rail key={shelves[0].c.slug} {...shelves[0]}/>}
       <InvitationFeature/>
+      {spotlight.length > 0 && <section className="container" style={{paddingBlock:'1.5rem'}}>
+        <h2 style={{marginBottom:12}}>Explore individual designs</h2>
+        <p style={{display:'flex',flexWrap:'wrap',gap:'8px 20px',lineHeight:2,marginBottom:'1rem'}}>
+          {spotlight.map(p => <Link key={p.slug} style={{textDecoration:'underline'}} to={`/product/${p.slug}`}>{p.name}</Link>)}
+        </p>
+      </section>}
       {shelves.slice(1).map(s => <Rail key={s.c.slug} {...s}/>)}
       <ShopByInterest framesShown={shelves.some(s => s.c.slug === '3d-car-frames')}/>
       {featured.length > 0 && <Rail c={trending} products={featured}/>}
@@ -110,9 +116,7 @@ export default function HomePage() {
         <h2>Find the right design</h2>
         <p style={{marginBottom:'1rem'}}>Shopping for a driver? Compare {topic('browse-bmw-car-frames', 'BMW 3D car frames')} and {topic('browse-fortuner-car-frames', 'Fortuner frames')} by model, colour and display format.</p>
         <p style={{marginBottom:'1rem'}}>For {topic('browse-iphone-converter-kits', 'iPhone converter cases and kits')}, match the model name in Settings. A converter changes the look of your phone while the camera and internal hardware stay the same.</p>
-        {!!spotlight.length && <p style={{display:'flex',flexWrap:'wrap',gap:'8px 20px',marginBottom:'1rem'}}>
-          {spotlight.map(p => <Link key={p.slug} style={{textDecoration:'underline'}} to={`/product/${p.slug}`}>{p.name}</Link>)}
-        </p>}
+
         <p style={{marginBottom:'1rem'}}>For a personal gift, explore <Link to="/custom/personalised-gifts-for-men">gifts for him</Link>, <Link to="/custom/personalised-gifts-for-women">gifts for her</Link> or <Link to="/custom/customised-clothing-online-india">custom clothing</Link>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p></section>
       <nav className="sn-services" aria-label="Shopping information">
         <Link to="/shipping-policy"><GiftIcon name="truck"/>Free shipping above ₹999</Link>
