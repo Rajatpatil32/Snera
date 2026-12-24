@@ -2,8 +2,12 @@
   "path": "/stl-files",
   "title": "STL Files for 3D Printing | Image to STL in India | SNERA",
   "h1": "Custom STL files for 3D printing",
-  "description": "Get a custom STL file from a photo, logo, sketch or product link. Send your idea to SNERA on WhatsApp for a 3D modelling quote and delivery estimate in India.",
+  "description": "Request a custom STL file for 3D printing from a photo, sketch or logo. Get a design quote and delivery estimate by email or WhatsApp in India.",
   "questions": [
+    [
+      "Can I get the Hanuman Chalisa mini book as an STL file?",
+      "Request the digital model separately from the printed keychain. Include the book size, whether the plates need to slide and your nozzle diameter if known. We confirm the parts, fit requirements, price and delivery time before you order."
+    ],
     [
       "How do I request an STL for a 3D car frame or keychain?",
       "Send a reference photo or a SNERA product link, plus the finished size in millimetres. For a car frame, mark the mounting points and the model’s length and width. For a keychain, include the ring hole diameter and the spelling of any text. We check feasibility and quote for the digital model separately from a physical order."
@@ -49,7 +53,7 @@
       "Send a sketch of the open and closed positions. Mark which parts must stay fixed, how far the moving piece should travel and where it must stop. Include the dimensions of any existing pin or fastener. Mention whether you want separate printable components or an assembled model. If you have already tested a print, share which surfaces rubbed or failed to meet and how the part was oriented. This helps us assess the request before quoting."
     ]
   ],
-  "intro": "Can’t find a 3D model that fits? Send us a photo, sketch or product link on WhatsApp. We’ll review your design, quote the cost and delivery time, then create your STL file once you approve.",
+  "intro": "Need a digital file to print yourself? Send a photo, sketch or link and the size in millimetres. We quote the design cost and delivery time before starting. A printed item is a separate order.",
   "message": "Hi SNERA! I need a custom STL file for 3D printing. Can you quote the price and delivery time?",
   "examples": [
     [

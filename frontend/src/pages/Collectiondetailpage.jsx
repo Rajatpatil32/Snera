@@ -7,7 +7,7 @@ import { ProductPreview } from '../components/ProductPreview';
 import SneraLoader from '../components/SneraLoader';
 import packs from '../data/packs.json';
 import SEOHead from '../components/SEOHead';
-import { InvitationIdeas, WeddingMessageLink } from '../components/InvitationFeature';
+import { InvitationGallery, InvitationIdeas, WeddingMessageLink } from '../components/InvitationFeature';
 import { Card, collectionUrl, CollectionShortcuts, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
 
 // Match whole words independently so “3D frames” finds “3D car frame”.
@@ -167,6 +167,7 @@ export default function CollectionDetailPage() {
         url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
       <div className="ap-head"><h1>{inPhotos ? 'Personalised Photo Gifts' : inDevotional ? 'Devotional 3D Frames' : inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inPhotos ? 'Slide out a favourite photo, open a six-photo mini book or unfold 12 prints on your desk. Made to order with your photos. Images are design previews.' : inDevotional ? 'Made to order. Each image is a design preview. Confirm the finish and dimensions with SNERA before ordering.' : inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : sm?.intro || c.description}</p></div>
+      {firstPage && slug === 'digital-video-invitations' && <InvitationGallery/>}
       {sm?.guide && <details open={sm.guide.length < 550} style={{marginBottom:18,maxWidth:'72ch',lineHeight:1.6}}>
         <summary style={{cursor:'pointer'}}>Choosing from {c.name}</summary>
         {sm.guide.split(/\n\n+/).map((text, i) => <p key={i} style={{marginTop:10}}>{text}{i === 0 && slug === 'just-mind-things' && <Link to="/size-guide"> View size guide</Link>}</p>)}

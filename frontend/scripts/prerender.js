@@ -133,7 +133,7 @@ function firstHome(html, home, manifest) {
     <div class="ap-bar">Free shipping above ₹999 <span> · Made to order · Delivery options at checkout</span></div>
     <header class="ap-header"><div class="ap-wrap"><div class="ap-top">
     <a class="ap-logo" href="/">SNERA</a>
-    <form class="ap-search" action="/shop"><input name="q" type="search" aria-label="Search products" placeholder="Search frames, tees and gifts"><button aria-label="Search">Search</button></form>
+    <form class="ap-search" action="/shop"><input name="q" type="search" aria-label="Search products" placeholder="Search cases, invites, STL & gifts"><button aria-label="Search">Search</button></form>
     <div class="ap-icons"><a href="/contact">Contact</a><a href="/shop" class="ap-btn">Shop all</a></div></div></div>
     <nav class="ap-nav" aria-label="Collections">${links}<a href="/custom">Custom printing</a><a class="sn-studio-link" href="/invitations/index.html">SNERA Invitations</a></nav></header>
     <div class="ap-wrap sn-home"><section class="ap-home-hero">
@@ -423,6 +423,26 @@ function updateShellImages(file) {
   if (renderer?.SNAPSHOT_VERSION && manifest.snapshotVersion !== renderer.SNAPSHOT_VERSION &&
       manifest.pages.some(p => p.path.startsWith('/product/'))) {
     manifest = await refreshCatalogue(base, manifest, renderer);
+  }
+
+  // Give non-JS visitors the same active designs as the shop gallery.
+  // Never replace the directory link or block the store build during studio downtime.
+  const gallery = manifest.pages.find(p => p.path === '/collection/digital-video-invitations' && p.indexable);
+  if (gallery && manifest.siteUrl.replace(/\/$/,'') === 'https://snera.in') {
+    try {
+      const studio = 'https://snera.in/invitations/';
+      const response = await fetch(studio+'api/templates', {signal:AbortSignal.timeout(6000),redirect:'error'});
+      if (!response.ok) throw Error('Studio catalogue HTTP '+response.status);
+      const { templates } = await response.json();
+      const items = templates.filter(t=>t?.active !== false && typeof t?.id==='string' && typeof t.name==='string' && /^[a-z0-9-]+$/.test(t.id))
+        .map((t,i)=>({'@type':'ListItem',position:i+1,name:t.name,url:studio+'create-'+t.id+'.html'}));
+      if (items.length) {
+        const list = items.map(t=>'<li><a href="'+t.url+'">'+t.name.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</a></li>').join('');
+        gallery.body = gallery.body.replace('</main>',()=>'<details><summary>Browse '+items.length+' video designs</summary><ul>'+list+'</ul></details></main>');
+        const schema = {'@context':'https://schema.org','@type':'ItemList',name:'Video invitation designs',numberOfItems:items.length,itemListElement:items};
+        gallery.head += '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>';
+      }
+    } catch (error) { log('Using permanent studio links: '+error.message); }
   }
 
   // /custom landing pages replace any generic entry of the same path

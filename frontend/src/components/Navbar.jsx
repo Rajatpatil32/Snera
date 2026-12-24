@@ -42,7 +42,7 @@ export default function Navbar(){const cols=useCollections(),{count,dispatch}=us
         <div className="ap-top">
           <Link className="ap-logo" to="/">SNERA</Link>
           <form className="ap-search" role="search" onSubmit={e=>{e.preventDefault();navigate('/shop?q='+encodeURIComponent(q.trim()))}}>
-            <input type="search" aria-label="Search products" placeholder="Search frames, tees and gifts" value={q} onChange={e=>setQ(e.target.value)}/>
+            <input type="search" aria-label="Search products" placeholder="Search cases, invites, STL & gifts" value={q} onChange={e=>setQ(e.target.value)}/>
             <button aria-label="Search"><GiftIcon name="search"/><span>Search</span></button>
           </form>
           <div className="ap-icons">

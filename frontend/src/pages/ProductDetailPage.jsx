@@ -131,7 +131,7 @@ function InvitationProduct({ product }) {
           <p style={{fontSize:'1.3rem',fontWeight:600,marginBottom:'1rem'}}>From {fmt(product.price)}</p>
           <p style={{lineHeight:1.75,marginBottom:'1rem'}}>{sm?.longDescription || product.description}</p>
           <ul style={{paddingLeft:'1.2rem',lineHeight:1.9,marginBottom:'1.4rem'}}><li>Regional and occasion-based invitation designs</li><li>Personalize names, dates, venue, photos and soundtrack</li><li>Preview before paying. Download your professionally rendered MP4.</li></ul>
-          <a className="btn btn-dark" href="/invitations/index.html#templates" style={{display:'inline-flex',padding:'1rem 1.5rem'}}>Choose an invitation template</a>
+          <a className="btn btn-dark" href="/invitations/invitation-templates.html" style={{display:'inline-flex',padding:'1rem 1.5rem'}}>Choose a design and preview free</a>
           <ProductEnquiry product={product}/>
           <p style={{marginTop:'1rem'}}><a href="/invitations/index.html" style={{textDecoration:'underline'}}>Explore the online invitation maker</a> · <a href="/invitations/invitation-templates.html" style={{textDecoration:'underline'}}>Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html" style={{textDecoration:'underline'}}>Wedding invitations</a> · <a href="/invitations/birthday-invitations.html" style={{textDecoration:'underline'}}>Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html" style={{textDecoration:'underline'}}>Invitation messages</a></p>
           <p style={{marginTop:'1rem',fontSize:'.85rem',color:'var(--stone)'}}>Pay securely with Razorpay in the invitation studio. This digital product is not added to the shipping cart.</p>
@@ -561,6 +561,9 @@ function ProductView({ product, colour, size }) {
                 </button>
               </div>
 
+              {product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain' && <p style={{marginBlock:14,lineHeight:1.6}}>
+                Printing the mini book yourself? <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request the digital STL separately</Link>. This order is for the printed keychain.
+              </p>}
               <ProductEnquiry product={product} qty={qty} selection={[product.colorGroups?.[activeColour]?.name, selSize].filter(v => v && !/^(standard|one size)$/i.test(v)).join(' / ')}/>
               <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
                 {(product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&

@@ -9,7 +9,7 @@ function rateLimit(max,period=60000){const m=new Map();let lastSweep=0;return (r
 function createApp(db,config,gateway=makeGateway(config)){
  const app=express();app.disable('x-powered-by');if(config.trustProxy)app.set('trust proxy',1);
  app.use((req,res,next)=>{
-  res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Content-Security-Policy':"default-src 'self'; script-src 'self' https://checkout.razorpay.com https://*.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.razorpay.com; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://*.razorpay.com https://*.razorpay.in; frame-src 'self' https://*.razorpay.com https://*.razorpay.in; object-src 'none'; base-uri 'self'; form-action 'self' https://*.razorpay.com; frame-ancestors 'none'"});if(req.path.startsWith('/api/'))res.set('Cache-Control','no-store');next()});
+  res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Content-Security-Policy':"default-src 'self'; script-src 'self' https://checkout.razorpay.com https://*.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.razorpay.com; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.snera.in https://*.razorpay.com https://*.razorpay.in; frame-src 'self' https://*.razorpay.com https://*.razorpay.in; object-src 'none'; base-uri 'self'; form-action 'self' https://*.razorpay.com; frame-ancestors 'none'"});if(req.path.startsWith('/api/'))res.set('Cache-Control','no-store');next()});
  app.post('/api/webhooks/razorpay',express.raw({type:'application/json',limit:'256kb'}),wrap(async(req,res)=>{if(!Buffer.isBuffer(req.body)||!gateway.verifyWebhook(req.body,req.get('x-razorpay-signature')))throw v.error(401,'Invalid signature');await o.receiveWebhook(db,req.body,req.get('x-razorpay-event-id'));res.sendStatus(200)}));
  app.use('/api',(req,res,next)=>{if(!['GET','HEAD','OPTIONS'].includes(req.method)){const origin=req.get('origin');if(origin&&origin!==config.publicOrigin)return next(v.error(403,'Origin not permitted'));if(req.get('sec-fetch-site')==='cross-site')return next(v.error(403,'Cross-site request rejected'));if(req.method!=='DELETE'&&!req.is('application/json'))return next(v.error(415,'JSON required'))}next()});
  app.use('/api',express.json({limit:'7mb'}),rateLimit(180));
@@ -61,7 +61,7 @@ function createApp(db,config,gateway=makeGateway(config)){
  const {landing,links,sitemap,discover,allKeys}=require('./landing');
  const activeRows=()=>c(db,'templates').find({active:true}).sort({variant:1,id:1}).limit(500).toArray();
  app.get('/sitemap.xml',wrap(async(_req,res)=>{
-  res.set('Cache-Control','public, max-age=60').type('application/xml').send(sitemap(await activeRows()));
+  res.set('Cache-Control','public, max-age=60, must-revalidate').type('application/xml').send(sitemap(await activeRows()));
  }));
  app.get(['/',/^\/([a-z0-9-]+)\.html$/],wrap(async(req,res,next)=>{
   const key=req.path==='/'?'index':req.params[0];

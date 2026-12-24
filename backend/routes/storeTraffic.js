@@ -10,7 +10,7 @@ const kinds = ['visit','whatsapp','product','cart','checkout','payment_attempt',
 const channels = ['direct','referral','organic_search','social','instagram','whatsapp','paid_search','paid_social','email','other'];
 const schema = new mongoose.Schema({
   eventId: { type: String, unique: true }, session: String,
-  kind: { type: String, enum: kinds }, stl: Boolean, product:String, channel:String,
+  kind: { type: String, enum: kinds }, stl: Boolean, digital:String, product:String, channel:String,
   createdAt: { type: Date, default: Date.now, expires: 90 * 86400 }
 });
 const Hit = mongoose.model('StoreTraffic', schema);
@@ -28,15 +28,17 @@ router.post('/store-traffic/events', limit({ limit: 120 }), express.json({limit:
   if (!enabled() || !origins.includes(req.get('Origin')) || req.get('Authorization') ||
       req.get('Sec-GPC') === '1' || req.get('DNT') === '1' ||
       /bot\b|spider|crawler|facebookexternalhit|lighthouse|pagespeed/i.test(req.get('User-Agent') || '')) return res.sendStatus(204);
-  const {consent,eventId,session,kind,stl,product,channel} = req.body || {};
+  const {consent,eventId,session,kind,stl,digital,product,channel} = req.body || {};
   const valid = id => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id);
   if (consent !== true || !valid(eventId) || !valid(session) || typeof stl !== 'boolean' ||
       !kinds.includes(kind) || (channel === undefined ? (!['visit','whatsapp'].includes(kind) || product !== undefined) : !channels.includes(channel)) ||
       (product !== undefined && (typeof product !== 'string' || !/^[a-z0-9_-]{1,200}$/i.test(product))) ||
-      Object.keys(req.body).some(k => !['consent','eventId','session','kind','stl','product','channel'].includes(k))) return res.sendStatus(400);
+      (digital !== undefined && (channel === undefined || typeof digital !== 'string' ||
+        !/^\/(?:invitations\/[a-z0-9-]{1,90}\.html|wedding-websites\/[a-z0-9-]{1,70}|wedding-invitation-message|stl-files|collection\/digital-video-invitations|product\/personalized-video-invitation)$/.test(digital))) ||
+      Object.keys(req.body).some(k => !['consent','eventId','session','kind','stl','digital','product','channel'].includes(k))) return res.sendStatus(400);
   try {
     await prepare();
-    await Hit.create({eventId,session,kind,stl,product,channel});
+    await Hit.create({eventId,session,kind,stl,digital,product,channel});
   } catch (e) { if (e.code !== 11000) return res.sendStatus(503); }
   res.sendStatus(204);
 });
@@ -71,9 +73,22 @@ router.get('/admin/store-traffic',auth,limit({limit:60}),async (req,res) => {
         {$sort:key==='day'?{_id:-1}:{product:-1,visit:-1,_id:1}},{$limit:1000}
       ];
     }
+    function digitalPages(byPage) {
+      return [
+        {$match:{digital:{$exists:true},kind:{$in:['visit','whatsapp','enquiry']}}},
+        {$group:{_id:{day:date,page:byPage?'$digital':'All digital pages',session:'$session'},
+          views:{$sum:{$cond:[{$eq:['$kind','visit']},1,0]}},
+          clicks:{$sum:{$cond:[{$eq:['$kind','whatsapp']},1,0]}},
+          enquiries:{$sum:{$cond:[{$eq:['$kind','enquiry']},1,0]}}}},
+        {$group:{_id:{day:'$_id.day',page:'$_id.page'},
+          sessions:{$sum:{$cond:[{$gt:['$views',0]},1,0]}},views:{$sum:'$views'},
+          clicks:{$sum:'$clicks'},enquiries:{$sum:'$enquiries'}}},
+        {$sort:{'_id.day':-1,views:-1,'_id.page':1}},{$limit:1200}
+      ];
+    }
     const [rows] = await Hit.aggregate([
       {$match:{createdAt:{$gte:new Date(today-7*day)}}},
-      {$facet:{days:stages('day'),products:stages('product'),channels:stages('channel'),store:summary(false,false),stl:summary(true,false),
+      {$facet:{digital: digitalPages(true),digitalTotals:digitalPages(false),days:stages('day'),products:stages('product'),channels:stages('channel'),store:summary(false,false),stl:summary(true,false),
         storeWeek:summary(false,true),stlWeek:summary(true,true)}}
     ]).option({maxTimeMS:8000});
     res.json({enabled:enabled(),...rows});

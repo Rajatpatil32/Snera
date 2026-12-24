@@ -173,4 +173,76 @@
     if (records.some(r => r.attributeName !== 'style' || r.target.matches('.razorpay-container'))) schedule();
   }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','class','style','aria-modal']});
   visit();
+
+  // These public documents run outside the React shop. Keep guest links,
+  // editor state, order identifiers and form contents out of analytics.
+  async function measureDigital() {
+    const path = location.pathname;
+    if (!/^\/(?:invitations\/[a-z0-9-]+\.html|wedding-websites\/[a-z0-9-]+|wedding-invitation-message)$/.test(path)) return;
+    const publicPage = () => !privateRoute() && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' &&
+      !location.search && (!location.hash || location.hash === '#designs') &&
+      document.querySelector('link[rel="canonical"]')?.href === 'https://snera.in'+path;
+    if (!publicPage()) return;
+    const api = 'https://api.snera.in/api';
+    const options = {credentials:'omit',referrerPolicy:'no-referrer'};
+    const config = await fetch(api+'/config',{...options,signal:AbortSignal.timeout(5000)}).then(r=>r.json());
+    if (config.storeTraffic !== true || !publicPage()) return;
+    const prefix = config.growthTracking === true ? 'snera_measurement' : 'snera_traffic';
+    const key = prefix+'_v1', sessionKey = prefix+'_tab_v1';
+    const id = () => crypto.randomUUID().replaceAll('-','');
+    function record(kind) {
+      try {
+        if (!publicPage() || localStorage.getItem(key)!=='allow' || localStorage.getItem(key+'_steps')!=='yes') return;
+        const now = Date.now();
+        let session = JSON.parse(sessionStorage.getItem(sessionKey)||'null');
+        if (!session || !/^[a-f0-9]{32}$/.test(session.id) || !Number.isFinite(session.last) ||
+            now-session.last>=1800000 || now<session.last) {
+          const source = document.referrer && new URL(document.referrer).hostname;
+          const channel = !source || source===location.hostname ? 'direct' :
+            /(^|\.)(google\.(com|co\.in)|bing\.com|duckduckgo\.com)$/.test(source) ? 'organic_search' : 'referral';
+          session = {id:id(),channel};
+        }
+        session.last = now;
+        sessionStorage.setItem(sessionKey,JSON.stringify(session));
+        fetch(api+'/store-traffic/events',{...options,method:'POST',keepalive:true,
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({
+            consent:true,eventId:id(),session:session.id,kind,stl:false,digital:path,channel:session.channel||'direct'
+          })}).catch(()=>{});
+      } catch { /* Storage and analytics are optional. */ }
+    }
+    // First-time studio visitors can opt in without going through the shop.
+    // Do not expand an older choice or enrol anyone in Google Analytics.
+    if (!config.growthTracking && !localStorage.getItem(key) && !localStorage.getItem('snera_measurement_v1')) {
+      const bar = document.createElement('aside');
+      bar.setAttribute('aria-label','Optional shop analytics');
+      bar.style.cssText='background:#eff3ec;color:#20372b;font:14px/1.5 system-ui;padding:12px 5%;display:flex;align-items:center;flex-wrap:wrap;gap:10px';
+      bar.innerHTML='<span style="flex:1 1 360px">May SNERA measure traffic sources, page views, shopping and checkout steps, enquiries and WhatsApp clicks for 90 days? No chat or form contents. <a href="/privacy-policy" style="text-decoration:underline;color:inherit">Privacy settings</a></span>';
+      for (const choice of ['allow','decline']) {
+        const b = document.createElement('button');
+        b.type='button';
+        b.style.cssText='background:white;color:#20372b;border:1px solid #456050;border-radius:8px;padding:10px 14px';
+        b.textContent=choice==='allow'?'SNERA only':'Decline';
+        b.onclick=()=>{
+          bar.remove();
+          try {
+            if (!publicPage() || localStorage.getItem(key)) return;
+            localStorage.removeItem(key+'_google');
+            localStorage.removeItem(key+'_steps');
+            if (choice==='allow') localStorage.setItem(key+'_steps','yes');
+            localStorage.setItem(key,choice);
+            if (choice==='allow') record('visit');
+          } catch { /* No measurement without a saved choice. */ }
+        };
+        bar.append(b);
+      }
+      document.body.prepend(bar);
+      window.addEventListener('hashchange',()=>{if(!publicPage()) bar.remove();});
+    }
+    record('visit');
+    window.addEventListener('snera:whatsapp',()=>record('whatsapp'));
+    document.addEventListener('click',e=>{
+      if (e.target.closest?.('a[href^="https://wa.me/"]')) record('whatsapp');
+    },true);
+  }
+  measureDigital().catch(()=>{});
 })();
