@@ -23,13 +23,44 @@ export function WeddingMessageLink() {
   return <a href="/wedding-invitation-message" style={link}>Free WhatsApp wedding message maker</a>;
 }
 
-export function InvitationGallery() {
+const aliases = new Map(Object.entries({
+  shaadi:'wedding', shadi:'wedding', marriage:'wedding', vivah:'wedding', sagai:'engagement',
+  bday:'birthday', mehendi:'mehndi', nikkah:'nikah', puja:'pooja', naamkaran:'naming',
+  शादी:'wedding', विवाह:'wedding', लग्न:'wedding', हिंदी:'hindi', हिन्दी:'hindi', मराठी:'marathi',
+  ગુજરાતી:'gujarati', લગ્ન:'wedding', தமிழ்:'tamil', திருமணம்:'wedding', ਪੰਜਾਬੀ:'punjabi',
+  বাংলা:'bengali', বিয়ে:'wedding', తెలుగు:'telugu', పెళ్లి:'wedding', اردو:'urdu',
+  जन्मदिन:'birthday', सगाई:'engagement', हल्दी:'haldi', मेहंदी:'mehndi', पूजा:'pooja',
+  गोद:'godh', भराई:'bharai', गृह:'house', प्रवेश:'warming', griha:'house', pravesh:'warming'
+}));
+const normalize = str => str.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
+
+export function matchInvitation(term) {
+  const input = term.toLowerCase().replace(/(\d),(?=\d{3}\b)/g,'$1');
+  const price = input.match(/(?:\b(under|below|less than|up to|within|max(?:imum)?)\s*(?:rs\.?|inr|₹)?\s*(\d{1,6})\b|(?:₹|rs\.?|inr)?\s*(\d{1,6})\s*(?:रुपये|रुपए)?\s*(?:से कम|तक|के अंदर))/);
+  const limit = price ? Number(price[2] || price[3])*100 : null;
+  const strict = price && /under|below|less than|से कम/.test(price[0]);
+  const words = normalize(price ? input.replace(price[0],' ') : input).split(' ')
+    .filter(w=>w && !/^(where|how|can|i|find|get|make|create|show|me|a|an|the|my|with|to|for|of|in|on|and|online|whatsapp|invitations?|invites?|maker|designs?|templates?|videos?|cards?|photos?|music|rupees|rs|का|की|के|लिए|में|वीडियो|निमंत्रण|कार्ड|कैसे|बनाएं|बनाए|चाहिए|पत्रिका)$/.test(w))
+    .map(w=>aliases.get(w)||w);
+  return t=>{
+    if (price && (!Number.isSafeInteger(t.cost) || (strict ? t.cost>=limit : t.cost>limit))) return false;
+    const name = normalize([t.category,t.language,t.name,t.style,t.id].join(' '));
+    return words.every(w=>name.includes(w));
+  };
+}
+
+export function InvitationGallery({initialTerm=''}) {
   const [templates, setTemplates] = React.useState([]);
-  const [term, setTerm] = React.useState('');
+  const [term, setTerm] = React.useState(initialTerm);
+  const [pricing, setPricing] = React.useState(null);
   const [all, setAll] = React.useState(false);
   React.useEffect(() => {
     const ctrl = new AbortController();
-    fetch('/invitations/api/templates', {signal:ctrl.signal, credentials:'omit'})
+    if(typeof fetch!=='function') return;
+    const options = {signal:ctrl.signal, credentials:'omit', referrerPolicy:'no-referrer'};
+    fetch('/invitations/api/config',options).then(r=>r.ok?r.json():null)
+      .then(data=>{if(!ctrl.signal.aborted) setPricing(data);}).catch(()=>{});
+    fetch('/invitations/api/templates', options)
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (!ctrl.signal.aborted && Array.isArray(data?.templates)) {
@@ -38,24 +69,31 @@ export function InvitationGallery() {
       }).catch(() => {}); // The permanent directory link works without this request.
     return () => ctrl.abort();
   }, []);
-  const words = term.trim().toLowerCase().replace(/shaadi|shadi|शादी/g,'wedding').replace(/हिंदी/g,'hindi').split(/\s+/);
-  const matches = templates.filter(t => words.every(w =>
-    [t.category,t.language,t.name,t.style,t.id].join(' ').toLowerCase().includes(w)));
+  const matches = templates.map(t=>({...t,cost:pricing?.checkoutEnabled===true
+    ? (t.pricePaise ?? pricing.singlePricePaise) : null})).filter(matchInvitation(term));
   return <section aria-label="Video designs" style={{marginBottom:28}}>
     <h2 style={{fontFamily:'var(--serif)'}}>Choose your video invitation</h2>
     <p style={{marginBlock:12}}>Preview with your photos and music for free. Pay for the finished HD MP4, then download it to share on WhatsApp.</p>
+    <details style={{marginBlock:14,lineHeight:1.6}}>
+      <summary style={{cursor:'pointer'}}>Can I make a Hindi wedding invitation for WhatsApp?</summary>
+      <p>Yes. Search for “Hindi wedding”, open a design and add your names, dates and venue in Hindi. Play the free preview to check spelling and timing. The paid download is an HD MP4.</p>
+      <a style={link} href="/invitations/hindi-invitation-maker.html" lang="hi">हिंदी में शादी का निमंत्रण बनाएं →</a>
+    </details>
     {!!templates.length && <>
       <label>Occasion, language or design
-        <input type="search" placeholder="Try Hindi wedding or birthday" value={term}
+        <input type="search" placeholder="Try Hindi wedding under ₹500" value={term}
           onChange={e=>{setTerm(e.target.value);setAll(false);}}
           style={{display:'block',width:'100%',maxWidth:440,padding:12,marginBlock:10,fontSize:16}}/>
       </label>
-      <p role="status">{matches.length ? matches.length+' available' : 'Try a different occasion or language.'}</p>
+      <p role="status">{matches.length ? matches.length+' available' : 'No confirmed matches. Try another language or remove the price limit.'}</p>
+      {term && <button type="button" onClick={()=>{setTerm('');setAll(false);}} style={{padding:12,textDecoration:'underline'}}>Clear search</button>}
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(138px,100%),1fr))',gap:16,marginBlock:16}}>
         {matches.slice(0,all?matches.length:6).map(t=><a key={t.id} href={'/invitations/create-'+t.id+'.html'} style={{color:'inherit'}}>
           <img src={'/invitations/covers/'+t.id+'.webp'} width="414" height="736" loading="lazy" alt=""
             style={{display:'block',width:'100%',height:'auto',borderRadius:12,marginBottom:8}}/>
           <strong>{t.name}</strong><br/><small>{t.category} · {t.language}</small>
+          {Number.isSafeInteger(t.cost) && t.cost>0 && <div style={{marginTop:4}}>₹{(t.cost/100).toLocaleString('en-IN')} · HD MP4</div>}
+          <span style={{...link,display:'block',paddingBlock:8}}>View design →</span>
         </a>)}
       </div>
       {matches.length>6 && <button className="ap-btn" type="button" aria-expanded={all} onClick={()=>setAll(!all)}>{all?'Show fewer':'Show all '+matches.length+' designs'}</button>}

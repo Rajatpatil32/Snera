@@ -90,6 +90,8 @@ export function setGrowthChoice(choice, google = false) {
   try {
     localStorage.removeItem(CHOICE + '_google');
     localStorage.removeItem(CHOICE + '_steps');
+    localStorage.removeItem(CHOICE + '_journey');
+    if (choice === 'allow') localStorage.setItem(CHOICE + '_journey','yes');
     if (choice === 'allow') localStorage.setItem(CHOICE + '_steps','yes');
     if (google && choice === 'allow') localStorage.setItem(CHOICE + '_google', 'with-source');
     localStorage.setItem(CHOICE, choice === 'allow' ? 'allow' : 'decline');
@@ -181,7 +183,7 @@ function emit(session, kind, productId, productSlug) {
       if (['/stl-files','/product/personalized-video-invitation','/collection/digital-video-invitations'].includes(path)) data.digital = path;
       const slug = productSlug || window.location.pathname.match(/^\/product\/([a-z0-9_-]+)\/?$/i)?.[1];
       if (typeof slug === 'string' && /^[a-z0-9_-]{1,200}$/i.test(slug)) data.product = slug;
-      data.channel = session.channel || 'direct';
+      data.channel = session.assistant ? 'ai_assistant' : session.channel || 'direct';
     }
     fetch(API.getUri({url:'/store-traffic/events'}), {
       method:'POST', headers:{'Content-Type':'application/json'}, credentials:'omit',
@@ -208,6 +210,11 @@ export function trackGrowth(kind, productId, productSlug) {
     let session = currentSession();
     const newVisit = !session;
     if (!session) session = { id: randomId(), ...(fullGrowth ? landingSource(window.location.search, document.referrer) : detailed() ? {channel:landingSource(window.location.search,document.referrer).channel} : {}) };
+    if (newVisit && detailed() && document.referrer) {
+      try {
+        session.assistant = /(^|\.)(chatgpt\.com|chat\.openai\.com|gemini\.google\.com|perplexity\.ai|copilot\.microsoft\.com|claude\.ai)$/.test(new URL(document.referrer).hostname);
+      } catch { /* Unknown referral. */ }
+    }
     session.last = Date.now();
     sessionStorage.setItem(SESSION, JSON.stringify(session));
     if (newVisit && kind !== 'visit') emit(session, 'visit');

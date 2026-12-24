@@ -179,8 +179,8 @@
   async function measureDigital() {
     const path = location.pathname;
     if (!/^\/(?:invitations\/[a-z0-9-]+\.html|wedding-websites\/[a-z0-9-]+|wedding-invitation-message)$/.test(path)) return;
-    const publicPage = () => !privateRoute() && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' &&
-      !location.search && (!location.hash || location.hash === '#designs') &&
+    const publicPage = () => location.pathname===path && !privateRoute() && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' &&
+      (!location.search || location.search==='?view=gallery') && (!location.hash || location.hash === '#designs') &&
       document.querySelector('link[rel="canonical"]')?.href === 'https://snera.in'+path;
     if (!publicPage()) return;
     const api = 'https://api.snera.in/api';
@@ -193,6 +193,7 @@
     function record(kind) {
       try {
         if (!publicPage() || localStorage.getItem(key)!=='allow' || localStorage.getItem(key+'_steps')!=='yes') return;
+        if (['preview','customise'].includes(kind) && localStorage.getItem(key+'_journey')!=='yes') return;
         const now = Date.now();
         let session = JSON.parse(sessionStorage.getItem(sessionKey)||'null');
         if (!session || !/^[a-f0-9]{32}$/.test(session.id) || !Number.isFinite(session.last) ||
@@ -200,13 +201,14 @@
           const source = document.referrer && new URL(document.referrer).hostname;
           const channel = !source || source===location.hostname ? 'direct' :
             /(^|\.)(google\.(com|co\.in)|bing\.com|duckduckgo\.com)$/.test(source) ? 'organic_search' : 'referral';
-          session = {id:id(),channel};
+          const assistant = /(^|\.)(chatgpt\.com|chat\.openai\.com|gemini\.google\.com|perplexity\.ai|copilot\.microsoft\.com|claude\.ai)$/.test(source);
+          session = {id:id(),channel,assistant};
         }
         session.last = now;
         sessionStorage.setItem(sessionKey,JSON.stringify(session));
         fetch(api+'/store-traffic/events',{...options,method:'POST',keepalive:true,
           headers:{'Content-Type':'application/json'},body:JSON.stringify({
-            consent:true,eventId:id(),session:session.id,kind,stl:false,digital:path,channel:session.channel||'direct'
+            consent:true,eventId:id(),session:session.id,kind,stl:false,digital:path,channel:session.assistant?'ai_assistant':session.channel||'direct'
           })}).catch(()=>{});
       } catch { /* Storage and analytics are optional. */ }
     }
@@ -216,7 +218,7 @@
       const bar = document.createElement('aside');
       bar.setAttribute('aria-label','Optional shop analytics');
       bar.style.cssText='background:#eff3ec;color:#20372b;font:14px/1.5 system-ui;padding:12px 5%;display:flex;align-items:center;flex-wrap:wrap;gap:10px';
-      bar.innerHTML='<span style="flex:1 1 360px">May SNERA measure traffic sources, page views, shopping and checkout steps, enquiries and WhatsApp clicks for 90 days? No chat or form contents. <a href="/privacy-policy" style="text-decoration:underline;color:inherit">Privacy settings</a></span>';
+      bar.innerHTML='<span style="flex:1 1 360px">May SNERA measure traffic sources, page views, invitation preview and customise clicks, shopping and checkout steps, enquiries and WhatsApp clicks for 90 days? No chat or form contents. <a href="/privacy-policy" style="text-decoration:underline;color:inherit">Privacy settings</a></span>';
       for (const choice of ['allow','decline']) {
         const b = document.createElement('button');
         b.type='button';
@@ -228,7 +230,11 @@
             if (!publicPage() || localStorage.getItem(key)) return;
             localStorage.removeItem(key+'_google');
             localStorage.removeItem(key+'_steps');
-            if (choice==='allow') localStorage.setItem(key+'_steps','yes');
+            localStorage.removeItem(key+'_journey');
+            if (choice==='allow') {
+              localStorage.setItem(key+'_steps','yes');
+              localStorage.setItem(key+'_journey','yes');
+            }
             localStorage.setItem(key,choice);
             if (choice==='allow') record('visit');
           } catch { /* No measurement without a saved choice. */ }
@@ -240,8 +246,12 @@
     }
     record('visit');
     window.addEventListener('snera:whatsapp',()=>record('whatsapp'));
-    document.addEventListener('click',e=>{
-      if (e.target.closest?.('a[href^="https://wa.me/"]')) record('whatsapp');
+    window.addEventListener('click',e=>{
+      const button = e.target.closest?.('a,button');
+      if (!button) return;
+      if (button.matches('a[href^="https://wa.me/"]')) record('whatsapp');
+      else if (button.matches('a[href^="index.html#design/"],a[href^="index.html#wedding/"],button[data-do="demo"]')) record('preview');
+      else if (button.matches('a[href^="index.html#editor/"],button[data-do="choose"],button[data-do="use"]')) record('customise');
     },true);
   }
   measureDigital().catch(()=>{});

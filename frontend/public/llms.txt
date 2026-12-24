@@ -76,7 +76,8 @@ Customers in India can preview templates, customise characters, add photos, even
 
 ## Product discovery
 
-- [Product questions and source pages](https://snera.in/product-sources.json) lists public product names, categories and links to individual answers. Each product page is the source for current options, stock and price. Confirm the exact size, colour or phone model before comparing prices.
+- [Product questions and source pages](https://snera.in/product-sources.json) lists public products, invitation designs by occasion and starting language, wedding websites and custom STL questions. Follow the individual page for the current offer. Each product page is the source for current options, stock and price. Confirm the exact size, colour or phone model before comparing prices.
 - [STL scale calculator](https://snera.in/stl-files#scale) gives the uniform scale percentage for a change in dimensions. Specify any holes or fittings that must keep their original size.
 
+- [Invitation pages and design covers](https://snera.in/invitations/sitemap.xml)
 - [Public pages and product images](https://snera.in/sitemap.xml)

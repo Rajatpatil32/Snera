@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
+import { matchInvitation } from '../components/InvitationFeature';
 import ShopPage from './ShopPage';
 import HomePage from './HomePage';
 import CollectionDetailPage from './Collectiondetailpage';
@@ -293,4 +294,14 @@ test('photo gifts keep their section after price reset and keychains overlap', a
   fireEvent.click(screen.getByRole("link",{name:/^Keychains /}));
   expect(screen.queryByAltText('Case 2')).not.toBeInTheDocument();
   expect(screen.getByAltText('Case 0')).toBeInTheDocument();
+});
+
+test('spoken invitation searches respect language and confirmed price boundaries',()=>{
+  const t={name:'Shubh Vivah',category:'Wedding',language:'Hindi',cost:49900};
+  expect(matchInvitation('Where can I make a Hindi wedding invitation video under ₹500?')(t)).toBe(true);
+  expect(matchInvitation('हिंदी में शादी का वीडियो निमंत्रण 500 रुपये से कम')(t)).toBe(true);
+  expect(matchInvitation('shaadi under 499')(t)).toBe(false);
+  expect(matchInvitation('Hindi wedding up to ₹499')(t)).toBe(true);
+  expect(matchInvitation('wedding under 500')({...t,cost:null})).toBe(false);
+  expect(matchInvitation('Tamil wedding')(t)).toBe(false);
 });

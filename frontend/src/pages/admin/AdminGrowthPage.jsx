@@ -199,13 +199,13 @@ function StoreTraffic() {
     {failed ? <p role="alert">Traffic report unavailable. Reload to retry.</p> : !data ? <p>Loading traffic…</p> : <>
       {!data.enabled && <p>Collection is off.</p>}
       <h3>Digital products by day</h3>
-      <p className="gr-note">Consenting sessions with a page view, counted once per day across all digital pages. Repeat views count separately. WhatsApp counts clicks only. Web enquiries count successful forms.</p>
+      <p className="gr-note">Consenting sessions with a page view, counted once per day across all digital pages. Repeat views count separately. Preview and customise count opted-in sessions clicking each button. AI counts recognised assistant referrals, which may omit visits with hidden sources. WhatsApp counts clicks only. Web enquiries count successful forms.</p>
       {data.digitalTotals?.length ? [data.digitalTotals,data.digital].map((rows,i)=>{
-        const table = <table style={{textAlign:'left',lineHeight:2,minWidth:560}}>
-          <thead><tr><th>Day</th>{!!i && <th>Page</th>}<th>Sessions</th><th>Views</th><th>WhatsApp</th><th>Web enquiries</th></tr></thead>
+        const table = <table style={{textAlign:'left',lineHeight:2,minWidth:820}}>
+          <thead><tr><th>Day</th>{!!i && <th>Page</th>}<th>Sessions</th><th>Views</th><th>AI sessions</th><th>Preview</th><th>Customise</th><th>WhatsApp</th><th>Web enquiries</th></tr></thead>
           <tbody>{rows.map(r=><tr key={r._id.day+r._id.page}><td>{r._id.day}</td>
             {!!i && <td><a href={r._id.page} target="_blank" rel="noreferrer">{r._id.page}</a></td>}
-            <td>{r.sessions}</td><td>{r.views}</td><td>{r.clicks}</td><td>{r.enquiries}</td></tr>)}</tbody>
+            <td>{r.sessions}</td><td>{r.views}</td><td>{r.ai}</td><td>{r.previews}</td><td>{r.edits}</td><td>{r.clicks}</td><td>{r.enquiries}</td></tr>)}</tbody>
         </table>;
         return i ? <details key="pages"><summary style={{cursor:'pointer'}}>Individual digital pages</summary>{table}</details> : <div key="totals">{table}</div>;
       }) : <p>No opted-in digital activity recorded for this period.</p>}

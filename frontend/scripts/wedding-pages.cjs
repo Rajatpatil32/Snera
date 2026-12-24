@@ -49,8 +49,12 @@ function render(build,site){
   const advice=guide[d.id];
   const title=advice.title+' | SNERA';
   const description=advice.description;
+  const priceQuestion = 'How much does the '+d.name+' wedding website cost?';
+  const priceAnswer = 'The one-time price is ₹1,599. You can preview the design before paying. Guests open your link to see the schedule, get directions and RSVP.';
+  const answers = [[d.q,d.a],[priceQuestion,priceAnswer]];
   const schema={'@context':'https://schema.org','@graph':[
-   {'@type':'WebPage','@id':url,url,name:title,description,inLanguage:'en-IN',isPartOf:{'@type':'CollectionPage',url:hub,name:'SNERA Wedding Websites'},mainEntity:{'@id':url+'#template'},breadcrumb:{'@id':url+'#crumbs'},primaryImageOfPage:{'@type':'ImageObject',url:image,width:820,height:1640}},
+   {'@type':'WebPage','@id':url,url,name:title,description,inLanguage:'en-IN',isPartOf:{'@type':'CollectionPage',url:hub,name:'SNERA Wedding Websites'},mainEntity:{'@id':url+'#template'},
+    hasPart:answers.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}})),breadcrumb:{'@id':url+'#crumbs'},primaryImageOfPage:{'@type':'ImageObject',url:image,width:820,height:1640}},
    {'@type':'Service','@id':url+'#template',name:d.name+' wedding website',url,description,serviceType:d.label,offers:{'@type':'Offer',url,price:1599,priceCurrency:'INR'},image,provider:{'@type':'Organization',name:'SNERA',url:site+'/'},areaServed:'IN'},
    {'@type':'BreadcrumbList','@id':url+'#crumbs',itemListElement:[['SNERA',site+'/'],['Wedding websites',hub],[d.name,url]].map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}
   ]};
@@ -72,11 +76,14 @@ function render(build,site){
 <p class="wed-note">Preview with sound. Sample names, dates and venues are editable.</p>
 <h3>Sample schedule</h3><ol>${d.events.map(e=>'<li>'+e+'</li>').join('')}</ol></div></section>
 <section class="wed-guide"><div><h2>Planning your invitation</h2><p>${escape(d.tip)}</p></div><div><h2>${escape(d.q)}</h2><p>${escape(d.a)}</p></div></section>
+<h2>${escape(priceQuestion)}</h2>
+<p>${escape(priceAnswer)}</p>
 <h2>Should I send a wedding website or a video on WhatsApp?</h2>
 <p>Share the ${escape(d.name)} website link when guests need directions, a schedule or a way to RSVP. A <a href="/product/personalized-video-invitation">personalised invitation video</a> is a separate MP4 that guests can replay in their chat.</p>
 <h2>What’s included with ${escape(d.name)}?</h2>
 <p>Personalise your wedding website with family details, up to six photos and the included music or your own licensed MP3. Guests can check the countdown, open directions and reply online. Review your one-time total before paying. After payment, share your link from My websites and track replies there.</p>
 <a class="chat" rel="noopener noreferrer" target="_blank" href="https://wa.me/919009651839?text=${encodeURIComponent('Hi SNERA! I have an idea for the '+d.name+' wedding website.')}">Discuss your ideas on WhatsApp</a>
+<p>Prefer email? <a href="mailto:contact@snera.in?subject=${encodeURIComponent(d.name+' wedding website enquiry')}">Ask about ${escape(d.name)}</a></p>
 <section class="wed-wording"><h2>What can I write on WhatsApp with this link?</h2>
 <p>Replace the details in brackets and add the link from My websites.</p>
 <blockquote>${escape(advice.caption)}</blockquote>
@@ -87,7 +94,7 @@ function render(build,site){
 <h2 class="wed-next">More wedding websites</h2><nav class="wed-links" aria-label="Other wedding templates">${other}</nav></div></main>
 <footer><a href="/invitations/index.html">SNERA Invitations</a><a href="/invitations/weddings.html">All five designs</a></footer>
 <dialog id="checkout" aria-labelledby="checkoutTitle"></dialog><dialog id="modal"></dialog><div id="toast" role="status" hidden></div>
-<script src="/wedding-websites/open.js"></script><script defer src="/snera-help.js?v=20261224d"></script></body></html>`;
+<script src="/wedding-websites/open.js"></script><script defer src="/snera-help.js?v=20261224e"></script></body></html>`;
   fs.writeFileSync(path.join(dir,d.slug+'.html'),html);
   return {path:route(d),lastmod:"2026-12-24T00:00:00Z",images:[image],indexable:true};
  });

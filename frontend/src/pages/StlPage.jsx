@@ -53,7 +53,9 @@ export default function StlPage(){
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form));
     if(!data.website && (data.name.trim().length<2 || details.trim().length<2)){
-      setStatus('invalid'); return;
+      setStatus('invalid');
+      if(details.trim().length<2) document.getElementById('stl-design')?.focus();
+      return;
     }
     lock.current=true;
     setStatus('sending');
@@ -78,12 +80,12 @@ export default function StlPage(){
       </section>
       <section className="stl-brief">
         <h2>What would you like to make?</h2>
-        <label htmlFor="stl-design">Describe your idea or paste a product link (optional)</label>
+        <label htmlFor="stl-design">Describe your idea or paste a product link</label>
         <textarea id="stl-design" maxLength={800} rows={3} readOnly={busy} value={details}
           onChange={e=>{setDetails(e.target.value);setStatus('');}}
           placeholder="A name keychain, 60 mm wide, with a 5 mm hole for the ring…"/>
-        <small>Your details will appear in the WhatsApp draft. You can edit it before sending.</small>
-        <details><summary>Prefer an email reply?</summary>
+        <small>Required for email enquiries. For WhatsApp, you can add details and photos in the chat.</small>
+        <details open><summary style={{cursor:'pointer',paddingBlock:12}}>Request a quote by email</summary>
         <form onSubmit={submit} onChange={()=>{if(!busy)setStatus('');}}>
         <label>Your name<input required name="name" autoComplete="name" minLength={2} maxLength={80} readOnly={busy}/></label>
         <label>Reply email<input required type="email" name="email" autoComplete="email" maxLength={254} readOnly={busy}/></label>
@@ -109,7 +111,7 @@ export default function StlPage(){
       </article>)}</div>
     </section>
     <section className="stl-faq"><h2>Before you request a file</h2>
-      {page.questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+      {page.questions.map(([q,a])=><details key={q} lang={/[\u0900-\u097f]/.test(q)?'hi':undefined}><summary>{q}</summary><p>{a}</p></details>)}
       <p>Looking for a finished product? <Link to="/collection/gifts">Shop gifts and keychains</Link>.</p>
     </section>
   </div>;

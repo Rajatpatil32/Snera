@@ -13,6 +13,13 @@ test('wedding templates have individual canonical pages, accessible sample links
   const s=fs.readFileSync(path.join(dir,p.path+'.html'),'utf8');
   const schema=JSON.parse(s.match(/application\/ld\+json">([^<]+)/)[1])['@graph'];
   assert.equal(schema[0].url,root+p.path);
+  assert.equal(schema[1].offers.price,1599);
+  assert.equal(schema[0].hasPart.length,2);
+  for(const q of schema[0].hasPart){
+    assert.ok(s.includes(q.name.replaceAll('&','&amp;')));
+    assert.ok(s.includes(q.acceptedAnswer.text.replaceAll('&','&amp;')));
+  }
+  assert.ok(s.includes('mailto:contact@snera.in'));
   assert.equal(schema[1].image,p.images[0]);
   assert.equal(schema[2].itemListElement.at(-1).item,root+p.path);
   assert.ok(s.includes('rel="canonical" href="'+root+p.path+'"'));
