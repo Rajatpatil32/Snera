@@ -45,6 +45,10 @@ function ProductRoute({ slug }) {
       .then(({ data }) => {
         if (signal.aborted) return;
         if (!data?.slug || !data.name || !Number.isFinite(data.price)) throw new Error('Incomplete product response');
+        if (Array.isArray(data.sizes) && data.sizes.length) {
+          data.sizes = data.sizes.filter(s => s != null && String(s).trim() && !/^(true|false)$/i.test(String(s).trim()));
+          if (!data.sizes.length) data.invalidSizes = true;
+        }
         // Design-mode products have a single composite image per colour.
         if (data.designMode && data.designColors?.length && !data.colorGroups?.length) {
           const colorGroups = data.designColors.map(c => ({
@@ -205,7 +209,7 @@ function ProductView({ product, colour, size }) {
   const isSold = (sz) => soldSizes.includes(sz);
   const requiresSize = (product.sizes || []).length > 0; // some gift items have no size/variant at all
 
-  const unavailable = product.seoMeta?.inStock === false || (requiresSize && (!selSize || isSold(selSize)));
+  const unavailable = product.invalidSizes || product.seoMeta?.inStock === false || (requiresSize && (!selSize || isSold(selSize)));
   const clothing = ['Outerwear','Anime','Just Mind Things'].includes(product.category);
   const fixedOption = product.sizes?.length === 1 && /^(standard|default title|one size)$/i.test(product.sizes[0]);
   const optionLabel = clothing ? 'Size' : 'Choose option';
@@ -502,7 +506,7 @@ function ProductView({ product, colour, size }) {
               )}
 
               <p role="status" style={{ fontSize:'.82rem', margin:0, color:'var(--accent)' }}>
-                {unavailable ? (selSize ? `${selSize} is out of stock` : 'Out of stock') : sm?.madeToOrder ? 'Made to order · Design preview' : 'In stock'}
+                {product.invalidSizes ? 'Please ask us to confirm the available sizes.' : unavailable ? (selSize ? `${selSize} is out of stock` : 'Out of stock') : sm?.madeToOrder ? 'Made to order · Design preview' : 'In stock'}
               </p>
 
               {/* Customised gifts: set expectations before the buyer reaches checkout */}

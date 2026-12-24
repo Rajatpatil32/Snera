@@ -64,3 +64,10 @@ test('spoken English, Hindi and Hinglish find the matching published answer', ()
   }
   assert.deepEqual(matchingAnswers(rows,'does it have Bluetooth?'),[]);
 });
+
+test('boolean import flags never become purchase URLs or invented one-size offers', () => {
+  const p = {slug:'test-tee', name:'Test tee', price: 599, sizes:['TRUE','M','L','false']};
+  assert.deepEqual(seo.getVariants(p).map(v=>v.size), ['M','L']);
+  assert.deepEqual(seo.getVariants({...p,sizes:['TRUE']}), []);
+  assert.equal(seo.getVariants({...p,sizes:[]}).length, 1);
+});
