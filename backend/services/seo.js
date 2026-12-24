@@ -1906,7 +1906,7 @@ function shortCollectionGuide(slug, products) {
     case 'gifts':
       return 'For a personalised birthday gift, choose a photo book keychain for a story in pictures or a desk album for a larger display. For a music fan, a Spotify NFC keychain pairs a photo with a song link. For keys or a bag, compare the attachment and shape of the charm. For an NFC gift, decide which public link you want to share and check that the recipient has a compatible phone. To print a design yourself, request the STL file separately. A physical purchase does not include a digital model.';
     case '3d-car-frames':
-      return 'For a devotional frame, check the pose, lettering and colours in the design preview. For a car frame, choose a mounted miniature to give the vehicle depth. For a multi-panel print, allow space between the panels when measuring your wall.';
+      return 'What makes a frame 3D? A mounted miniature stands out from its backing, so you can see the car from an angle. A flat print shows the artwork on one surface. Check the listing for the format and depth before choosing a shelf. For a devotional frame, compare the pose, lettering and colours in the preview. For a multi-panel print, allow space between the panels when measuring your wall.';
     case 'just-mind-things': {
       const quotes = ['Ek Din Zaroor', 'Ruka Nahi Hoon'].filter(quote =>
         products.some(p => p.isActive !== false && clean(p.name).includes(quote)));
@@ -1928,7 +1928,7 @@ function shortCollectionGuide(slug, products) {
  */
 function buildCollectionSeo(collection, products = []) {
   const s = collection.seo || {};
-  const name = collectionLabel(collection.name);
+  const name = collection.slug === '3d-car-frames' ? '3D Frames' : collectionLabel(collection.name);
   const path = collectionPath(collection.slug);
   const url = absUrl(path);
   const count = products.length;
@@ -1942,7 +1942,7 @@ function buildCollectionSeo(collection, products = []) {
   const oldGiftMeta = oldGiftsCopy && clean(s.metaDescription) === 'Shop personalised gifts online at SNERA — custom photo mugs, keychains, LED lamps, showpieces and gift sets. Free shipping above ₹999 across India.';
   const devotional = frames && products.some(p => p.tags?.includes('devotional'));
   const phones = collection.slug === 'phone-cases-accessories';
-  const title = phones && !clean(s.metaTitle) ? 'iPhone & Samsung Cases, Covers and Accessories | SNERA' : devotional ? '3D Car Frames, Motorcycle & Devotional Wall Art | SNERA' : (!oldGiftTitle && clean(s.metaTitle)) || (tees && 'Graphic T-Shirts & Oversized Tees Online in India | SNERA') || (frames && '3D Car Frames & Automotive Wall Art Online in India | SNERA') || (hasKeys && '3D Printed Keychains & Personalised Gifts in India | SNERA') || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
+  const title = phones && !clean(s.metaTitle) ? 'iPhone & Samsung Cases, Covers and Accessories | SNERA' : devotional ? '3D Frames for Cars, Bikes & Devotional Wall Art | SNERA' : (!oldGiftTitle && clean(s.metaTitle)) || (tees && 'Graphic T-Shirts & Oversized Tees Online in India | SNERA') || (frames && '3D Car Frames & Automotive Wall Art Online in India | SNERA') || (hasKeys && '3D Printed Keychains & Personalised Gifts in India | SNERA') || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
   const sample = products.slice(0, 3).map((p) => clean(p.name)).filter(Boolean);
   const generated = tees
     ? 'Shop graphic T-shirts from SNERA. Compare the front and back prints, fit and fabric, then use the size guide to choose your tee.'
@@ -1955,7 +1955,7 @@ function buildCollectionSeo(collection, products = []) {
     : `The ${BRAND} ${name} collection.`;
   const supplied = clean(collection.description);
   const oldGiftIntro = oldGiftsCopy && supplied === 'Personalised gifts crafted and printed just for you — from custom photo mugs and keychains to LED lamps, showpieces, and curated gift sets. The perfect way to make any occasion memorable.';
-  const intro = phones ? 'Shop iPhone and Samsung Galaxy cases in India. Compare MagSafe covers, personalised designs, camera rings and screen protectors by device.' : devotional ? 'Explore made-to-order devotional 3D frames, miniature car frames and motorcycle wall art. Compare the designs and check the size for your space.' : oldGiftIntro ? 'Choose a 3D printed keychain or a personalised gift. Compare designs and check which details you can customise before ordering.'
+  const intro = phones ? 'Shop iPhone and Samsung Galaxy cases in India. Compare MagSafe covers, personalised designs, camera rings and screen protectors by device.' : devotional ? 'Shop 3D car frames, bike frames and devotional wall art in India. Compare miniature displays, LED designs and flat prints by model and price.' : oldGiftIntro ? 'Choose a 3D printed keychain or a personalised gift. Compare designs and check which details you can customise before ordering.'
     : invitations && supplied === 'Personalized digital invitation videos for every celebration.' ? generated : supplied || generated;
   const description = devotional ? intro : (!oldGiftMeta && clean(s.metaDescription)) || (hasKeys
     ? 'Shop 3D printed keychains and personalised gifts in India. Compare name tags, miniatures and bag charms, or request an STL file for your own print.'
@@ -1965,6 +1965,23 @@ function buildCollectionSeo(collection, products = []) {
     ? products.filter(p => p.isActive !== false && !p.seo?.noIndex && Object.hasOwn(accessoryChoices, p.slug))
       .map(p => ({ path: productPath(p.slug), label: accessoryChoices[p.slug] }))
     : [];
+  const comparisons = frames ? [
+    ['fortuner-3d-car-frame-design-1', 'Fortuner 3D car frame'],
+    ['bmw-m4-3d-car-frame-design-1', 'BMW M4 3D car frame'],
+    ['porsche-911-gt2-rs-led-frame-night', 'Porsche 911 LED frame'],
+    ['kawasaki-ninja-h2r-3d-bike-frame', 'Kawasaki Ninja H2R bike frame'],
+    ['hanuman-gada-3d-frame', 'Hanuman Gada devotional frame'],
+  ] : collection.slug === 'gifts' ? [
+    ['instagram-profile-nfc-keychain', 'NFC keychain for an Instagram profile'],
+    ['personalised-spotify-photo-nfc-keychain', 'Spotify NFC keychain with a photo'],
+    ['mini-photo-book-keychain-6-photos', 'Mini book keychain for six photos'],
+    ['folding-desk-photo-album-12-photos', 'Desk album for twelve photos'],
+    ['wooden-notebook-pen-and-keychain-gift-set-1', 'Notebook, pen and keychain set'],
+  ] : [];
+  for (const [slug, label] of comparisons) {
+    const item = products.find(p => p.slug === slug && p.isActive !== false && !p.seo?.noIndex);
+    if (item) shoppingLinks.push({ path: productPath(slug), label });
+  }
   const cover = absMedia(s.ogImage || collection.image) || (frames && carFrameCover(products));
   const image = cover || `${SITE_URL}/images/og-share.webp`;
   const indexable = count > 0 && !s.noIndex; // thin/empty collections stay out of the index
@@ -1975,7 +1992,7 @@ function buildCollectionSeo(collection, products = []) {
     robots: indexable ? ROBOTS_INDEX : ROBOTS_NOINDEX,
     title, description, intro, h1: name, image, count,
     ...(guide ? { guide } : {}),
-    ...(shoppingLinks.length ? { shoppingLinks } : {}),
+    ...(shoppingLinks.length ? { shoppingLinks, shoppingHeading: frames ? 'Compare 3D frames' : collection.slug === 'gifts' ? 'Choose a personalised gift' : 'Compare phone accessories' } : {}),
     keywords: unique([name.toLowerCase(), `${name.toLowerCase()} ${BRAND.toLowerCase()}`, ...Array.from(s.keywords || []).map(clean)]).slice(0, 10),
     breadcrumbs: crumbs,
     og: { type: 'website', title: devotional ? title : clean(s.ogTitle) || title, description: devotional ? description : clean(s.ogDescription) || description, image, imageAlt: name },

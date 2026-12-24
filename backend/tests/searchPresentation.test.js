@@ -71,3 +71,15 @@ test('boolean import flags never become purchase URLs or invented one-size offer
   assert.deepEqual(seo.getVariants({...p,sizes:['TRUE']}), []);
   assert.equal(seo.getVariants({...p,sizes:[]}).length, 1);
 });
+
+test('frame and gift comparisons link only to visible members', () => {
+  for (const [slug, item, label] of [['3d-car-frames','fortuner-3d-car-frame-design-1','Compare 3D frames'],['gifts','instagram-profile-nfc-keychain','Choose a personalised gift']]) {
+    const collection = {slug, name:slug};
+    const p = {slug:item, name:item, price:999};
+    const result = seo.buildCollectionSeo(collection,[p]);
+    assert.equal(result.shoppingLinks[0].path,'/product/'+item);
+    assert.ok(renderCollectionBody(result,[p]).includes(label));
+    assert.ok(!seo.buildCollectionSeo(collection,[{...p,seo:{noIndex:true}}]).shoppingLinks);
+    assert.ok(!seo.buildCollectionSeo(collection,[{...p,isActive:false}]).shoppingLinks);
+  }
+});
