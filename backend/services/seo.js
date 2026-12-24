@@ -1797,6 +1797,7 @@ function shortCollectionGuide(slug, products) {
     case 'browse-personalised-phone-cases':
       return [
         'Start with the camera cutout. For a photo case, choose a picture with space above the faces so the lenses do not cover them. For a couple photo, leave room on both sides for the edges of the case. Send the original photo whenever possible, as screenshots can lose detail.',
+        'For a Polaroid collage, preview each photo at thumbnail size. If you cannot tell who is in a group shot, choose a closer portrait for that panel. For a matching pair of cases, check the crop on each phone separately because the cameras may sit in different places.',
         'For a name case, copy the name exactly as you want it printed, including capitals and spaces. A long name may need smaller letters. If the design has a transparent back, compare the lettering with the colour of your phone. White lettering can be hard to read on a pale phone.',
         'Check the full model name on the phone before choosing a case. A Pro and a Pro Max can share a design but need different cutouts. If you are buying a gift, confirm the model with the recipient before sending the design details.'
       ].join('\n\n');

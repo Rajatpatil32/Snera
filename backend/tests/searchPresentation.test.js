@@ -32,4 +32,5 @@ test('personalisation advice appears only on a populated phone case collection',
   assert.equal(empty.indexable, false);
   const page = seo.buildCollectionSeo(collection, [{ name: 'Photo case', slug: 'photo-case' }]);
   assert.match(page.guide, /camera cutout/);
+  assert.match(page.guide, /Polaroid collage/);
 });
