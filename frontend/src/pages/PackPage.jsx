@@ -112,6 +112,14 @@ export default function PackPage({nfc=false}){
         <small><a href={whatsAppLink('Hi SNERA, I have a question about '+page.name+' (pack of '+size+', '+style+').')} target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></small>
       </aside>
     </div>
+    {nfc && <section><h2>More NFC keychains in Gifts</h2>
+      <ul style={{lineHeight: 1.8}}>
+        <li><Link to="/product/dog-quotes-nfc-set-of-six-keychain">Dog Quotes NFC keychains (set of six)</Link></li>
+        <li><Link to="/product/instagram-profile-nfc-keychain">Instagram profile NFC keychain</Link></li>
+        <li><Link to="/product/kitten-nfc-keychain">Kitten NFC keychain</Link></li>
+        <li><Link to="/product/personalised-spotify-photo-nfc-keychain">Personalised Spotify photo NFC keychain</Link></li>
+      </ul>
+    </section>}
     <section><h2>Product details</h2>
       <p>Standard shipping in India costs ₹99 and is free on orders of ₹999 or more. Customised packs are excluded from standard returns. See our <Link to="/shipping-policy">shipping policy</Link> and <Link to="/refund-policy">refund policy</Link> for details, including damaged or incorrect items.</p>
       {page.faq.map(([question,answer])=><details key={question} style={{padding:'16px 0',borderBottom:'1px solid var(--sand)'}}>
