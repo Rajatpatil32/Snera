@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 55;
+const SNAPSHOT_VERSION = 56;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -489,7 +489,7 @@ function buildManifest(products, collections, blogs = []) {
   const live = [];
   const topicLinks = [];
   const relatedSlugs = {};
-  const departments = new Set(['3d-car-frames', 'phone-cases-accessories']);
+  const departments = new Set(['3d-car-frames', 'phone-cases-accessories','gifts','outerwear','anime','just-mind-things']);
   for (const c of [...manual, ...topics]) {
     const curated = (c.products || []).map(id => byId.get(String(id?._id || id))).filter(Boolean);
     const members = [...curated, ...discoverable.filter(p => p.category === c.name)];
