@@ -83,3 +83,14 @@ test('short handset titles retain the brand and the exact model price',()=>{
     assert.equal(result.og.title,result.title);
   }
 });
+
+test('car-specific results exclude bikes without hiding them from broad searches',()=>{
+  const {carFrameFilter}=require('../backend/services/shoppingSearch');
+  for(const q of ['BMW 3D car frame','3D car frames','कार फ्रेम']) {
+    const excluded=carFrameFilter(q).$nor;
+    assert.ok(excluded[0].name.test('BMW S1000RR 3D Bike Frame'));
+    assert.ok(!excluded[0].name.test('BMW M4 3D Car Frame'));
+    assert.equal(excluded[1].tags,'devotional');
+  }
+  for(const q of ['BMW frames','3D bike frame','car and bike frames','car cover']) assert.deepEqual(carFrameFilter(q),{});
+});

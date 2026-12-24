@@ -98,7 +98,10 @@ export default function CollectionDetailPage() {
 
   const filtered = useMemo(() => {
     const terms = searchWords(q);
+    const carsOnly = terms.includes('car') && !terms.some(term=>/^(?:(?:super|motor)?bike|motorcycle)$/.test(term));
     const results = matches.filter(item =>
+      !(carsOnly && slug==='3d-car-frames' && (item.product.tags?.includes('devotional') ||
+        /\b(?:(?:super|motor)[ -]?)?bikes?\b|\bmotor[ -]?cycles?\b/i.test(item.product.name))) &&
       terms.every(term => item.search.has(term) || (term.length >= 3 && [...item.search].some(word => word.startsWith(term)))) &&
       (!price || Number(item.product.price) <= Number(price)) &&
       (!colour || item.colours.includes(colour))
@@ -107,7 +110,7 @@ export default function CollectionDetailPage() {
     if (sort === 'high') results.sort((a, b) => b.price - a.price);
     if (sort === 'az') results.sort((a, b) => a.name.localeCompare(b.name));
     return results;
-  }, [matches, q, price, colour, sort]);
+  }, [matches, q, price, colour, sort, slug]);
 
   if (status === 'loading') return <ProductPreview><div className="ap-wrap"><SneraLoader label="Loading collection…" skeleton/></div></ProductPreview>;
   if (!c && status !== 'missing') return <ProductPreview retry={() => window.location.reload()}>

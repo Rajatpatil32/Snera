@@ -116,9 +116,10 @@ router.get('/', async (req, res) => {
     if (typeof category === "string" && category) filter.category   = category;
     if (typeof gender === "string" && gender)   filter.gender     = gender;
     if (featured === "true" || featured === "1") filter.isFeatured = true;
-    const {shoppingSearch, budgetQuery} = require('../services/shoppingSearch');
+    const {shoppingSearch, budgetQuery, carFrameFilter} = require('../services/shoppingSearch');
     const budget = req.query.view === 'card' && budgetQuery(req.query.q);
     const query = budget ? budget.subject : req.query.q;
+    if (req.query.view === 'card') Object.assign(filter,carFrameFilter(query));
     if (budget) {
       filter.price = { $gt: 0, [budget.inclusive ? '$lte' : '$lt']:budget.amount };
       filter['seo.noIndex'] = { $ne:true };

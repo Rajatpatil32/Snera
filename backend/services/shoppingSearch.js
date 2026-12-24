@@ -19,6 +19,15 @@ function budgetQuery(query) {
   if (!found) return null;
   return {subject: found[1], amount:Number(found[3].replace(',','')), inclusive:/^(?:up|at)/i.test(found[2])};
 }
+// The shared department includes bike and devotional frames. Only narrow
+// results when the buyer explicitly requests a car frame.
+function carFrameFilter(query) {
+  if (typeof query !== 'string' || query.length>100 ||
+      !/(?:^|[ -])(?:cars?|कार)(?:[ -]|$)/i.test(query) ||
+      !/(?:^|[ -])(?:frames?|फ्रेम)(?:[ ?-]|$)/i.test(query) ||
+      /\b(?:(?:super|motor)[ -]?)?bikes?\b|\bmotor[ -]?cycles?\b/i.test(query)) return {};
+  return {$nor:[{name:/\b(?:(?:super|motor)[ -]?)?bikes?\b|\bmotor[ -]?cycles?\b/i},{tags:'devotional'}]};
+}
 function shoppingSearch(query) {
   const input = String(query || '').trim().toLowerCase();
   if (input.length > 100) return null;
@@ -51,4 +60,4 @@ function shoppingSearch(query) {
   });
   return { $and: filters };
 }
-module.exports = { shoppingSearch, budgetQuery };
+module.exports = { shoppingSearch, budgetQuery, carFrameFilter };
