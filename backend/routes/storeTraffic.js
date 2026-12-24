@@ -6,9 +6,11 @@ const auth = require('../middleware/auth');
 const Admin = require('../models/Admin');
 const router = express.Router();
 const enabled = () => process.env.STORE_TRAFFIC_ENABLED !== 'false';
+const kinds = ['visit','whatsapp','product','cart','checkout','payment_attempt','payment_verified','enquiry'];
+const channels = ['direct','referral','organic_search','social','instagram','whatsapp','paid_search','paid_social','email','other'];
 const schema = new mongoose.Schema({
   eventId: { type: String, unique: true }, session: String,
-  kind: { type: String, enum: ['visit', 'whatsapp'] }, stl: Boolean,
+  kind: { type: String, enum: kinds }, stl: Boolean, product:String, channel:String,
   createdAt: { type: Date, default: Date.now, expires: 90 * 86400 }
 });
 const Hit = mongoose.model('StoreTraffic', schema);
@@ -26,13 +28,15 @@ router.post('/store-traffic/events', limit({ limit: 120 }), express.json({limit:
   if (!enabled() || !origins.includes(req.get('Origin')) || req.get('Authorization') ||
       req.get('Sec-GPC') === '1' || req.get('DNT') === '1' ||
       /bot\b|spider|crawler|facebookexternalhit|lighthouse|pagespeed/i.test(req.get('User-Agent') || '')) return res.sendStatus(204);
-  const {consent,eventId,session,kind,stl} = req.body || {};
+  const {consent,eventId,session,kind,stl,product,channel} = req.body || {};
   const valid = id => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id);
   if (consent !== true || !valid(eventId) || !valid(session) || typeof stl !== 'boolean' ||
-      !['visit','whatsapp'].includes(kind) || Object.keys(req.body).length !== 5) return res.sendStatus(400);
+      !kinds.includes(kind) || (channel === undefined ? (!['visit','whatsapp'].includes(kind) || product !== undefined) : !channels.includes(channel)) ||
+      (product !== undefined && (typeof product !== 'string' || !/^[a-z0-9_-]{1,200}$/i.test(product))) ||
+      Object.keys(req.body).some(k => !['consent','eventId','session','kind','stl','product','channel'].includes(k))) return res.sendStatus(400);
   try {
     await prepare();
-    await Hit.create({eventId,session,kind,stl});
+    await Hit.create({eventId,session,kind,stl,product,channel});
   } catch (e) { if (e.code !== 11000) return res.sendStatus(503); }
   res.sendStatus(204);
 });
@@ -56,9 +60,20 @@ router.get('/admin/store-traffic',auth,limit({limit:60}),async (req,res) => {
         {$sort:{_id:-1}}
       ];
     }
+    function stages(key) {
+      const counters = Object.fromEntries(kinds.map(kind => [kind,{$sum:{$cond:[{$in:[kind,'$steps']},1,0]}}]));
+      return [
+        {$match:{channel:{$exists:true},...(key==='product'?{product:{$exists:true}}:{})}},
+        {$group:{_id:{session:'$session',key:key==='day'?date:"$"+key},steps:{$addToSet:'$kind'}}},
+        {$group:{_id:'$_id.key',...counters,
+          cartWithoutCheckout:{$sum:{$cond:[{$and:[{$in:['cart','$steps']},{$not:[{$in:['checkout','$steps']}]}]},1,0]}},
+          checkoutWithoutPayment:{$sum:{$cond:[{$and:[{$in:['checkout','$steps']},{$not:[{$in:['payment_verified','$steps']}]}]},1,0]}}}},
+        {$sort:key==='day'?{_id:-1}:{product:-1,visit:-1,_id:1}},{$limit:1000}
+      ];
+    }
     const [rows] = await Hit.aggregate([
       {$match:{createdAt:{$gte:new Date(today-7*day)}}},
-      {$facet:{store:summary(false,false),stl:summary(true,false),
+      {$facet:{days:stages('day'),products:stages('product'),channels:stages('channel'),store:summary(false,false),stl:summary(true,false),
         storeWeek:summary(false,true),stlWeek:summary(true,true)}}
     ]).option({maxTimeMS:8000});
     res.json({enabled:enabled(),...rows});

@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import { trackGrowth } from '../utils/growth';
 import {useCart} from '../context/CartContext';
 import {Link,useNavigate} from 'react-router-dom';
 import SEOHead from '../components/SEOHead';
@@ -109,7 +110,7 @@ export default function PackPage({nfc=false}){
         {!ready && <p role="status">{total<size?'Pick '+(size-total)+' more':'Enter a link or username, or share it later.'}</p>}
         <button className="ap-btn pack-submit" disabled={!ready} onClick={()=>add(false)}>Add to Cart</button>
         <button className="ap-btn" disabled={!ready} onClick={()=>add(true)}>Buy Now</button>
-        <small><a href={whatsAppLink('Hi SNERA, I have a question about '+page.name+' (pack of '+size+', '+style+').')} target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></small>
+        <small><a onClick={() => trackGrowth('whatsapp')} href={whatsAppLink('Hi SNERA, I have a question about '+page.name+' (pack of '+size+', '+style+').')} target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></small>
       </aside>
     </div>
     {nfc && <section><h2>More NFC keychains in Gifts</h2>

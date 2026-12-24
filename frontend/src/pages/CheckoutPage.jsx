@@ -443,6 +443,7 @@ export default function CheckoutPage() {
             if (vRes.data?.success && verified?.orderNumber && verified.orderNumber === createdOrder.orderNumber &&
                 verified.payment?.method === 'razorpay' && verified.payment.status === 'paid' &&
                 ['confirmed', 'processing', 'shipped', 'delivered'].includes(verified.status)) {
+              trackGrowth('payment_verified');
               clearCheckoutActivity();
               dispatch({ type: 'CLEAR' });
               toast('Payment successful!');

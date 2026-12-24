@@ -69,6 +69,15 @@ const definitions = [
       `Compare the ${model} model, paint colour and background in each frame. Check the listed dimensions against the space where you plan to display it.`,
       p => p.category === CAR && pattern.test(p.name) && !BIKE_FRAME.test(p.name));
   }),
+  topic('nfc-keychains', 'NFC Keychains',
+    'Choose an NFC keychain for an Instagram profile, Spotify song or personal link. Compare photo designs and sets, and check phone compatibility before ordering.',
+    p => p.category === 'Gifts' && /\bnfc\b/i.test(p.name) && /keychain/i.test(p.name)),
+  topic('led-car-frames', 'LED Car Frames',
+    'Compare illuminated car frames by model, colour and artwork. Check the power connection and mounting space before choosing your display.',
+    p => p.category === CAR && /\bled\b/i.test(p.name) && !BIKE_FRAME.test(p.name) && !p.tags?.includes('devotional')),
+  topic('devotional-3d-frames', 'Devotional 3D Frames',
+    'Choose a Hanuman, Ganesha or Shiva frame for your prayer space. Compare poses, colours and dimensions, then confirm the finish before ordering.',
+    p => p.category === CAR && p.tags?.includes('devotional')),
   topic('personalised-photo-gifts', 'Personalised Photo Gifts',
     'Choose a photo gift by the shape of its print area. Check the crop and file requirements for the item before sending your picture.',
     p => /\b(photo|photograph|picture)\b/i.test(p.name) && /\b(custom|personali[sz]ed)\b/i.test(p.name)

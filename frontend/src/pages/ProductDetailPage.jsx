@@ -14,14 +14,22 @@ import { useCart } from '../context/CartContext';
 import { trackGrowth, useGrowthExposure } from '../utils/growth';
 import { whatsAppLink } from '../utils/whatsapp';
 
-function ProductEnquiry({ product, selection }) {
-  const enquiry = product.seoMeta?.enquiry;
-  if (!enquiry) return null;
-  const text = selection ? enquiry.message + '\nSelected option: ' + selection : enquiry.message;
-  return <a href={whatsAppLink(text)} target="_blank" rel="noopener noreferrer"
-    style={{display:'inline-flex',alignItems:'center',justifyContent:'center',minHeight:44,
-      padding:'8px 14px',border:'1px solid #176444',borderRadius:8,color:'#125338',background:'#f3fcf6',fontWeight:600}}
-    onClick={() => trackGrowth('whatsapp')}>{enquiry.label}</a>;
+function ProductEnquiry({ product, selection, qty = 1 }) {
+  const details = product.seoMeta?.enquiry;
+  const url = 'https://snera.in/product/' + product.slug;
+  const question = /\bnfc\b/i.test(product.name) ? 'What link should I share for setup, and which phones can tap it?' :
+    /keychain/i.test(product.name) ? 'Can you confirm the dimensions and personalisation options?' : '';
+  const message = question ? 'Hi SNERA, I’m interested in ' + product.name + '. ' + question + '\n' + url :
+    details?.message || 'Hi SNERA, can you help me with ' + product.name + '?\n' + url;
+  const text = [message, selection && 'Selected option: ' + selection, qty > 1 && 'Quantity: ' + qty].filter(Boolean).join('\n');
+  return <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center',marginBlock:12}}>
+    <a href={whatsAppLink(text)} target="_blank" rel="noopener noreferrer"
+      style={{display:'inline-flex',alignItems:'center',justifyContent:'center',minHeight:46,flex:'1 1 225px',
+        textAlign:'center',padding:'10px 14px',borderRadius:10,color:'#fff',background:'#146442',fontWeight:600}}
+      onClick={() => trackGrowth('whatsapp',product._id)}>{details?.label || 'Ask about this product on WhatsApp'}</a>
+    <Link to="/contact" state={{productDraft:text, productSlug:product.slug}}
+      style={{display:'inline-flex',alignItems:'center',minHeight:44,textDecoration:'underline'}}>Ask by email</Link>
+  </div>;
 }
 
 export default function ProductDetailPage() {
@@ -124,6 +132,7 @@ function InvitationProduct({ product }) {
           <p style={{lineHeight:1.75,marginBottom:'1rem'}}>{sm?.longDescription || product.description}</p>
           <ul style={{paddingLeft:'1.2rem',lineHeight:1.9,marginBottom:'1.4rem'}}><li>Regional and occasion-based invitation designs</li><li>Personalize names, dates, venue, photos and soundtrack</li><li>Preview before paying. Download your professionally rendered MP4.</li></ul>
           <a className="btn btn-dark" href="/invitations/index.html#templates" style={{display:'inline-flex',padding:'1rem 1.5rem'}}>Choose an invitation template</a>
+          <ProductEnquiry product={product}/>
           <p style={{marginTop:'1rem'}}><a href="/invitations/index.html" style={{textDecoration:'underline'}}>Explore the online invitation maker</a> · <a href="/invitations/invitation-templates.html" style={{textDecoration:'underline'}}>Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html" style={{textDecoration:'underline'}}>Wedding invitations</a> · <a href="/invitations/birthday-invitations.html" style={{textDecoration:'underline'}}>Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html" style={{textDecoration:'underline'}}>Invitation messages</a></p>
           <p style={{marginTop:'1rem',fontSize:'.85rem',color:'var(--stone)'}}>Pay securely with Razorpay in the invitation studio. This digital product is not added to the shipping cart.</p>
           <nav aria-label="Wedding invitation tools" style={{display:'flex', flexWrap:'wrap', gap:'8px 18px', marginTop:'1rem'}}>
@@ -133,7 +142,7 @@ function InvitationProduct({ product }) {
         </div>
       </div>
       <InvitationIdeas/>
-      <ProductEnquiry product={product}/>
+
       {!!sm?.faq?.length && <ProductAnswers product={product} rows={sm.faq}/>}
     </main>
   );
@@ -552,6 +561,7 @@ function ProductView({ product, colour, size }) {
                 </button>
               </div>
 
+              <ProductEnquiry product={product} qty={qty} selection={[product.colorGroups?.[activeColour]?.name, selSize].filter(v => v && !/^(standard|one size)$/i.test(v)).join(' / ')}/>
               <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
                 {(product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
                   <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request an STL file</Link>}
@@ -560,7 +570,6 @@ function ProductView({ product, colour, size }) {
                 <Link to="/refund-policy">Refund policy</Link>
 
               </div>
-              <ProductEnquiry product={product} selection={[product.colorGroups?.[activeColour]?.name, selSize].filter(Boolean).join(' / ')}/>
             </div>
           </div>
 

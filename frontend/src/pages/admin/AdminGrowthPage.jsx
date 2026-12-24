@@ -198,6 +198,21 @@ function StoreTraffic() {
     <p className="gr-note">IST · Today is partial. Only consenting sessions appear. A click opens WhatsApp and does not confirm a message.</p>
     {failed ? <p role="alert">Traffic report unavailable. Reload to retry.</p> : !data ? <p>Loading traffic…</p> : <>
       {!data.enabled && <p>Collection is off.</p>}
+      <h3>Shopping activity by day</h3>
+      <p className="gr-note">Sessions with each action since expanded consent. Today and the previous seven days, IST. A missing payment response can also mean a pending order or a closed tab. Reconcile payments in Orders.</p>
+      {data.days?.length ? <>
+        <div style={{overflowX:'auto'}}><table style={{minWidth:940,lineHeight:2,textAlign:'left'}}>
+          <thead><tr>{['Day','Visits','Product','Cart','Checkout','Payment opened','Verified response','Cart without checkout','Checkout without confirmation','WhatsApp','Web enquiries'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+          <tbody>{data.days.map(r=><tr key={r._id}>{['_id','visit','product','cart','checkout','payment_attempt','payment_verified','cartWithoutCheckout','checkoutWithoutPayment','whatsapp','enquiry'].map(k=><td key={k}>{r[k]}</td>)}</tr>)}</tbody>
+        </table></div>
+        {['channels','products'].map(group=><details key={group} style={{marginBlock:16}}>
+          <summary style={{cursor:'pointer'}}>{group==='products'?'Individual product activity':'Traffic channels'} · {data[group]?.length || 0}</summary>
+          <div style={{overflowX:'auto'}}><table style={{minWidth:600,width:'100%',lineHeight:2,textAlign:'left'}}>
+            <thead><tr><th>{group==='products'?'Product':'Source'}</th><th>Product views</th><th>Cart</th><th>WhatsApp</th><th>Web enquiries</th></tr></thead>
+            <tbody>{data[group]?.map(r=><tr key={r._id}><td>{group==='products'?<a href={'/product/'+r._id} target="_blank" rel="noreferrer">{r._id.replace(/-/g,' ')}</a>:r._id}</td><td>{r.product}</td><td>{r.cart}</td><td>{r.whatsapp}</td><td>{r.enquiry}</td></tr>)}</tbody>
+          </table></div>
+        </details>)}
+      </> : <p>Waiting for shoppers who opt into shopping activity measurement.</p>}
       {['stl','store'].map(key => <div key={key}>
         <h3>{key === 'stl' ? 'STL files' : 'Store including STL'}</h3>
         {!data[key]?.length ? <p>No measured activity in this period.</p> :

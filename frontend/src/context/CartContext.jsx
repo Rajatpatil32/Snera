@@ -112,7 +112,7 @@ export function CartProvider({ children }) {
   const [state, reduce] = useReducer(cartReducer, initialState, restoreCart);
   const dispatch = useCallback(action => {
     reduce(action);
-    if (action.type === 'ADD') trackGrowth('cart', action.payload.product._id);
+    if (action.type === 'ADD') trackGrowth('cart', action.payload.product._id, action.payload.product.slug);
   }, []);
   const savedItems = useRef(state.items);
   const [toasts, setToasts] = useState([]);

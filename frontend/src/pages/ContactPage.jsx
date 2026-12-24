@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
 import { WA_LABEL, whatsAppLink } from '../utils/whatsapp';
@@ -12,7 +13,9 @@ const subjectLabel = element => element.elements.namedItem('subject').selectedOp
 export default function ContactPage() {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
-  const [form, setForm] = useState(emptyForm);
+  const { state } = useLocation();
+  const [form, setForm] = useState(() => typeof state?.productDraft === 'string'
+    ? {...emptyForm, subject:'product', message:state.productDraft.slice(0,1000)} : emptyForm);
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
   const pending = status === 'pending';
@@ -62,7 +65,7 @@ export default function ContactPage() {
     } finally {
       inFlight.current = false;
     }
-    trackGrowth('enquiry');
+    trackGrowth('enquiry', undefined, state?.productSlug);
   };
 
   const schemas = useSEO({
