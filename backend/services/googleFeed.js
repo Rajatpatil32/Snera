@@ -39,6 +39,23 @@ function variantOption(name, value) {
   return `<g:variant_option>${tag('name', name)}${tag('value', value)}</g:variant_option>`;
 }
 
+// Respect Merchant policy without unpublishing the store's product pages.
+const restricted = new Set(['miniature-cigarette-keychain','cigarette-storage-tube-keychain']);
+const covers = require('./studio.json');
+
+function listedMaterial(product, name) {
+  const material = seo.clean(product.fabric);
+  if (material && !/^(?:n\/a|none|unknown|not specified|standard|default|true|false)$|to be confirmed/i.test(material)) {
+    return seo.safeSlice(material,200);
+  }
+  if (product.category !== 'Phone Cases & Accessories' ||
+      /\b(?:pattern|finish|texture|style|look|effect|print|imitation|faux|vegan|pu|synthetic)\b/i.test(name)) return '';
+  // Require explicit material wording on the actual item, never infer it
+  // from the phone brand, a colour, a pattern or a different design.
+  const match = name.match(/\b(aramid fib(?:er|re)|carbon fib(?:er|re)|silicone|polycarbonate|TPU|glass|leather metal|leather|fabric)(?= (?:military |magsafe |phone |charger |grip |protective )*(?:case|cover|wallet)\b)/i);
+  return match ? match[1].replace(/leather metal/i,'Leather and metal') : '';
+}
+
 function buildItems(product) {
   const base = seo.productDetails(product);
   const { variants, colours, name } = base;
@@ -46,7 +63,15 @@ function buildItems(product) {
   const varyingSizes = new Set(base.options.priced.map(v => v.size)).size > 1;
   const varyingColours = new Set(base.options.priced.map(v => v.colour)).size > 1;
   const gender = product.gender === 'Men' ? 'male' : product.gender === 'Women' ? 'female' : 'unisex';
-  const description = xmlEscape(seo.safeSlice(seo.clean(base.original) || base.description, 5000));
+  const material = listedMaterial(product,name);
+  const original = seo.clean(base.original) || base.description;
+  const imported = /^Explore .+? at SNERA\. Choose the available /i.test(original);
+  const details = imported ? original.replace(/^Explore .+? at SNERA\. Choose the available [^.]+\.\s*/i,'')
+    .replace(/^Available catalogue options: .*?\. Check the selected option before ordering\.\s*/i,'') : original;
+  const subject = seo.productSearchName(product,name);
+  const fit = /converter/i.test(subject) ? 'Choose the model you own. This cosmetic kit changes the appearance only.'
+    : base.category === 'Phone Cases & Accessories' && /\b(case|cover)\b/i.test(subject) && /iphone|samsung/i.test(subject) && !/charger|cable|airpods/i.test(subject)
+      ? 'Check the model name and camera layout before ordering.' : '';
   const category = googleCategory(product);
   const apparel = seo.isApparel(product); // gender / age_group only make sense for clothing
   const items = [];
@@ -71,6 +96,12 @@ function buildItems(product) {
 
     const link = seo.variantUrl(base.url, v, colours.length, variants.length);
     const option = varyingSizes ? seo.clean(v.size) : seo.optionLabel(v.size);
+    const description = xmlEscape(seo.safeSlice([
+      imported && subject + '.', material && 'Material: ' + material + '.',
+      v.colour && 'Colour: ' + v.colour + '.',
+      option && (apparel ? 'Size: ' : 'Option: ') + option + '.',
+      fit, details
+    ].filter(Boolean).join(' '), 5000));
     const suffix = [v.colour, option].filter(Boolean).map(x => ' – ' + x).join('');
     const title = seo.safeSlice(seo.safeSlice(name, Math.max(24,150-suffix.length)) + suffix, 150);
 
@@ -98,7 +129,7 @@ function buildItems(product) {
       ${apparel ? tag('size', option) : ''}
       ${apparel ? tag('gender', gender) : ''}
       ${apparel ? tag('age_group', 'adult') : ''}
-      ${tag('material', seo.clean(product.fabric))}
+      ${tag('material', material)}
       ${tag('product_type', base.category)}
       ${tag('google_product_category', category)}
     </item>`);
@@ -116,7 +147,15 @@ function buildGoogleFeed(products) {
     if (p.isActive === false || p.seo?.noIndex || !p.slug || !Number.isFinite(Number(p.price)) || !(Number(p.price) > 0)) { skipped.push({ id: String(p._id), reason: 'missing slug or price' }); continue; }
     if (seo.resolveCanonical(p, {activeSlugs}) !== seo.absUrl(seo.productPath(p.slug))) { skipped.push({id:String(p._id),reason:'alternate canonical'}); continue; }
     if (!seo.clean(p.name)) { skipped.push({ id: String(p._id), reason: 'missing name' }); continue; }
-    const { items, problems } = buildItems(p);
+    if (restricted.has(p.slug)) {
+      skipped.push({id:String(p._id),reason:'Excluded from Google listings by tobacco policy'});
+      continue;
+    }
+    // Use reviewed storefront photographs when the original is unchanged.
+    // Keep illustrative previews out of the shopping photo replacement.
+    const row = Object.hasOwn(covers,p.slug) && covers[p.slug];
+    const photo = row && !row[2] && p.images?.[0] === row[0] ? row[1] : null;
+    const { items, problems } = buildItems(photo ? {...p,images:[photo,...p.images.slice(1)]} : p);
     all.push(...items);
     problems.forEach((reason) => skipped.push({ id: String(p._id), reason }));
   }

@@ -94,3 +94,25 @@ test('car-specific results exclude bikes without hiding them from broad searches
   }
   for(const q of ['BMW frames','3D bike frame','car and bike frames','car cover']) assert.deepEqual(carFrameFilter(q),{});
 });
+
+test('Google descriptions identify the selected option and avoid unverified materials',()=>{
+  const {buildGoogleFeed}=require('../backend/services/googleFeed');
+  const product={slug:'test-cover',name:'Ultra Slim Aramid Fiber Cover',category:'Phone Cases & Accessories',
+    images:['https://snera.in/test.webp'],price:499,sizes:['iPhone 16','iPhone 17'],
+    description:'Explore Ultra Slim Aramid Fiber Cover at SNERA. Choose the available options that suit your device or accessory needs. Available catalogue options: OLD. Check the selected option before ordering. Keep this detail.'};
+  const {xml,count}=buildGoogleFeed([product]);
+  assert.equal(count,2);
+  assert.match(xml,/Material: Aramid Fiber\. Option: iPhone 16\./);
+  assert.match(xml,/Option: iPhone 17\. Keep this detail/);
+  assert.doesNotMatch(xml,/OLD/);
+  for (const name of ['Carbon Fiber Pattern Case','Premium Cover','Leather Look Case']) {
+    assert.doesNotMatch(buildGoogleFeed([{...product,name}]).xml,/<g:material>/);
+  }
+  for (const slug of ['miniature-cigarette-keychain','cigarette-storage-tube-keychain']) {
+    assert.equal(buildGoogleFeed([{...product,slug}]).count,0);
+  }
+  const slug='iphone-leather-wallet';
+  const [original,photo]=require('../backend/services/studio.json')[slug];
+  assert.ok(buildGoogleFeed([{...product,slug,images:[original]}]).xml.includes('<g:image_link>'+photo+'</g:image_link>'));
+  assert.ok(!buildGoogleFeed([{...product,slug}]).xml.includes(photo));
+});
