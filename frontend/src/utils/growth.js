@@ -81,6 +81,8 @@ export function setGrowthChoice(choice, google = false) {
   stopThisTab = choice !== 'allow';
   try {
     localStorage.removeItem(CHOICE + '_google');
+    localStorage.removeItem(CHOICE + '_steps');
+    if (choice === 'allow') localStorage.setItem(CHOICE + '_steps','yes');
     if (google && choice === 'allow') localStorage.setItem(CHOICE + '_google', 'with-source');
     localStorage.setItem(CHOICE, choice === 'allow' ? 'allow' : 'decline');
     stopThisTab = false;
@@ -156,18 +158,27 @@ function currentSession() {
   return elapsed >= 0 && elapsed < IDLE ? item : null;
 }
 
-function emit(session, kind, productId) {
-  if (traffic && (kind === 'visit' || kind === 'whatsapp')) {
+const stages = ['visit','product','cart','checkout','payment_attempt','payment_verified','whatsapp','enquiry'];
+function detailed() {
+  try { return localStorage.getItem(CHOICE + '_steps') === 'yes'; } catch { return false; }
+}
+function emit(session, kind, productId, productSlug) {
+  if (traffic && stages.includes(kind) && (detailed() || kind === 'visit' || kind === 'whatsapp')) {
     const controller = new AbortController();
     requests.add(controller);
     const data = { consent: true, eventId: randomId(), session: session.id, kind,
       stl: /^\/stl-files\/?$/i.test(window.location.pathname) };
+    if (detailed()) {
+      const slug = productSlug || window.location.pathname.match(/^\/product\/([a-z0-9_-]+)\/?$/i)?.[1];
+      if (typeof slug === 'string' && /^[a-z0-9_-]{1,200}$/i.test(slug)) data.product = slug;
+      data.channel = session.channel || 'direct';
+    }
     fetch(API.getUri({url:'/store-traffic/events'}), {
       method:'POST', headers:{'Content-Type':'application/json'}, credentials:'omit',
       keepalive:true, signal:controller.signal, referrerPolicy:'no-referrer', body:JSON.stringify(data)
     }).catch(() => {}).finally(() => requests.delete(controller));
   }
-  if (!fullGrowth) return;
+  if (!fullGrowth || kind === 'payment_verified') return;
   const section = window.location.pathname.split('/')[1];
   const path = !section ? '/' : PAGES.has(section) ? '/' + section : '/other';
   const data = { consent: true, eventId: randomId(), session: session.id, kind, path,
@@ -179,18 +190,18 @@ function emit(session, kind, productId) {
     .catch(() => {}).finally(() => requests.delete(controller));
 }
 
-export function trackGrowth(kind, productId) {
+export function trackGrowth(kind, productId, productSlug) {
   if (growthChoice() !== 'allow') return;
-  try { if (googleAllowed()) shopEvent(kind, productId, localStorage.getItem(CHOICE + '_google') === 'with-source'); } catch { stopAnalytics(); }
-  if (!fullGrowth && !['visit', 'whatsapp'].includes(kind)) return;
+  try { if (googleAllowed()) shopEvent(kind, productId, localStorage.getItem(CHOICE + '_google') === 'with-source', detailed()); } catch { stopAnalytics(); }
+  if (!fullGrowth && !['visit', 'whatsapp'].includes(kind) && !detailed()) return;
   try {
     let session = currentSession();
     const newVisit = !session;
-    if (!session) session = { id: randomId(), ...(fullGrowth ? landingSource(window.location.search, document.referrer) : {}) };
+    if (!session) session = { id: randomId(), ...(fullGrowth ? landingSource(window.location.search, document.referrer) : detailed() ? {channel:landingSource(window.location.search,document.referrer).channel} : {}) };
     session.last = Date.now();
     sessionStorage.setItem(SESSION, JSON.stringify(session));
     if (newVisit && kind !== 'visit') emit(session, 'visit');
-    emit(session, kind, productId);
+    emit(session, kind, productId, productSlug);
   } catch { /* Analytics failures must never interrupt shopping. */ }
 }
 
