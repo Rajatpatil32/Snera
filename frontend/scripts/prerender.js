@@ -427,6 +427,7 @@ function updateShellImages(file) {
 
   // Give non-JS visitors the same active designs as the shop gallery.
   // Never replace the directory link or block the store build during studio downtime.
+  const videoDesigns = [];
   const gallery = manifest.pages.find(p => p.path === '/collection/digital-video-invitations' && p.indexable);
   if (gallery && manifest.siteUrl.replace(/\/$/,'') === 'https://snera.in') {
     try {
@@ -434,12 +435,19 @@ function updateShellImages(file) {
       const response = await fetch(studio+'api/templates', {signal:AbortSignal.timeout(6000),redirect:'error'});
       if (!response.ok) throw Error('Studio catalogue HTTP '+response.status);
       const { templates } = await response.json();
-      const items = templates.filter(t=>t?.active !== false && typeof t?.id==='string' && typeof t.name==='string' && /^[a-z0-9-]+$/.test(t.id))
-        .map((t,i)=>({'@type':'ListItem',position:i+1,name:t.name,url:studio+'create-'+t.id+'.html'}));
+      const active = templates.filter(t=>t?.active !== false && typeof t?.id==='string' && typeof t.name==='string' && /^[a-z0-9-]+$/.test(t.id))
+        .filter((t,i,rows)=>rows.findIndex(x=>x.id===t.id)===i);
+      const items = active.map((t,i)=>({'@type':'ListItem',position:i+1,name:t.name,url:studio+'create-'+t.id+'.html'}));
+      for(const [i,t] of active.entries()) videoDesigns.push({
+        name:t.name,occasion:t.category,startingLanguage:t.language,url:items[i].url
+      });
       if (items.length) {
+        const question = 'Can I make a Hindi wedding invitation for WhatsApp?';
+        const answer = 'Yes. Search for “Hindi wedding”, open a design and add your names, dates and venue in Hindi. Play the free preview to check spelling and timing. The paid download is an HD MP4.';
+        const guide = '<h2>'+question+'</h2><p>'+answer+'</p><a lang="hi" href="/invitations/hindi-invitation-maker.html">हिंदी में शादी का निमंत्रण बनाएं →</a>';
         const list = items.map(t=>'<li><a href="'+t.url+'">'+t.name.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</a></li>').join('');
-        gallery.body = gallery.body.replace('</main>',()=>'<details><summary>Browse '+items.length+' video designs</summary><ul>'+list+'</ul></details></main>');
-        const schema = {'@context':'https://schema.org','@type':'ItemList',name:'Video invitation designs',numberOfItems:items.length,itemListElement:items};
+        gallery.body = gallery.body.replace('</main>',()=>guide+'<details><summary>Browse '+items.length+' video designs</summary><ul>'+list+'</ul></details></main>');
+        const schema = {'@context':'https://schema.org','@type':'ItemList',name:'Video invitation designs',subjectOf:{'@type':'Question',name:question,acceptedAnswer:{'@type':'Answer',text:answer}},numberOfItems:items.length,itemListElement:items};
         gallery.head += '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>';
       }
     } catch (error) { log('Using permanent studio links: '+error.message); }
@@ -491,8 +499,14 @@ function updateShellImages(file) {
       .map(([question,id]) => ({question, url:url + '#' + id}));
     return {name:p.directoryName, category:p.directoryCategory, url, questions};
   });
+  const weddingDesigns = weddings ? require('../src/data/weddingSites.json')
+    .filter(d=>paths.has('/wedding-websites/'+d.slug))
+    .map(d=>({name:d.name, style:d.label, question:d.q, url:manifest.siteUrl.replace(/\/$/,'')+'/wedding-websites/'+d.slug})) : [];
+  const stlPage = manifest.pages.find(p=>p.indexable && p.path==='/stl-files');
+  const stlDesign = stlPage ? {url:manifest.siteUrl.replace(/\/$/,'')+stlPage.path,
+    questions:require('../src/data/stl.json').questions.map(([question])=>question)} : null;
   fs.writeFileSync(path.join(BUILD, 'product-sources.json'), JSON.stringify({
-    store:'SNERA', language:'en-IN', currency:'INR', products:sources
+    store:'SNERA', language:'en-IN', currency:'INR', products:sources, videoDesigns, weddingDesigns, stlDesign
   }));
   const withTopics = html => html.replace('</head>', () => navigation + '</head>');
   const shell = withTopics(template);

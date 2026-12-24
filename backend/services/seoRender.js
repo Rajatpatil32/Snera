@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 59;
+const SNAPSHOT_VERSION = 60;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -321,7 +321,7 @@ const STATIC_PAGES = [
     '<h2 id="scale">STL scale calculator</h2><p>Divide the desired length by the current length and multiply by 100. For example, going from 40 mm to 60 mm takes 150% scale. Uniform scaling also changes holes and wall thickness. If a screw or connector needs to fit, tell us which dimensions must stay fixed.</p>' +
     '<h2>'+esc(stl.heading)+'</h2><p>'+esc(stl.guide)+'</p>' + stl.examples.map(([name,tip,draft]) =>
       '<h3>'+esc(name)+'</h3><p>'+esc(tip)+'</p><a href="https://wa.me/919009651839?text='+encodeURIComponent(stl.message+'\n'+draft)+'">Request on WhatsApp</a>').join('') +
-    '<h2>Before you request a file</h2>' + stl.questions.map(([q,a]) => '<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('') +
+    '<h2>Before you request a file</h2>' + stl.questions.map(([q,a]) => '<div'+(/[\u0900-\u097f]/.test(q)?' lang="hi"':'')+'><h3>'+esc(q)+'</h3><p>'+esc(a)+'</p></div>').join('') +
     '<p><a href="/collection/gifts">Gifts and keychains</a></p>' },
   {
     path: '/about', h1: 'About SNERA', title: 'About SNERA | Personalised Gifts, Phone Cases & Apparel',

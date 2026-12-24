@@ -5,6 +5,10 @@
   "description": "Request a custom STL file for 3D printing from a photo, sketch or logo. Get a design quote and delivery estimate by email or WhatsApp in India.",
   "questions": [
     [
+      "मेरी फोटो से 3D प्रिंटिंग के लिए STL फ़ाइल कैसे बनवाऊँ?",
+      "ईमेल अनुरोध में बताइए कि क्या बनाना है और उसका आकार कितने मिलीमीटर हो। WhatsApp पर सामने और साइड की साफ़ तस्वीरें भेज सकते हैं। हम पहले कीमत और समय बताएँगे। इसमें प्रिंट किया हुआ सामान शामिल नहीं है।"
+    ],
+    [
       "Can I get the Hanuman Chalisa mini book as an STL file?",
       "Request the digital model separately from the printed keychain. Include the book size, whether the plates need to slide and your nozzle diameter if known. We confirm the parts, fit requirements, price and delivery time before you order."
     ],
