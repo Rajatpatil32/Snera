@@ -38,7 +38,7 @@ function publicSource() {
 export function shopEvent(kind, productId, includeSource = false, steps = false) {
   if (!steps && ['checkout','enquiry','payment_attempt','payment_verified'].includes(kind)) return;
   const { origin, pathname } = window.location;
-  if (origin !== 'https://snera.in' || !(steps && /^\/(?:contact|checkout|build-your-nfc-pack|build-your-bag-charm-pack)\/?$/.test(pathname)) && !/^\/(?:shop|stl-files|(?:product|collection|blog|custom)\/[a-z0-9_-]{1,160})?\/?$/.test(pathname)) {
+  if (origin !== 'https://snera.in' || (!(steps && /^\/(?:contact|checkout|build-your-nfc-pack|build-your-bag-charm-pack)\/?$/.test(pathname)) && !/^\/(?:shop|stl-files|(?:product|collection|blog|custom)\/[a-z0-9_-]{1,160})?\/?$/.test(pathname))) {
     stopAnalytics();
     return;
   }
