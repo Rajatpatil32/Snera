@@ -17,17 +17,38 @@ header,main,footer{width:min(1120px,92%);margin:auto}header,footer{display:flex;
 h1,h2,h3{font:normal 2rem/1.08 Georgia,serif;margin:0 0 16px}h1{font-size:clamp(38px,5vw,68px);letter-spacing:-.035em}h3{font-size:23px}p{margin:0 0 16px}.label{color:#f7d594;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.13em}.action{padding:24px;background:#fffaf1;color:#153d33;border-radius:18px;min-width:0}.action label{font-weight:650;font-size:15px}select,.btn{width:100%;font:inherit;min-height:48px;border-radius:10px;display:block;padding:11px 12px;margin:9px 0;background:white;color:inherit;border:1px solid #92a59a}.btn{text-align:center;text-decoration:none;font-weight:650}.primary{background:#174b39;color:white;border-color:#174b39}.primary:hover{background:#0a3029}.action p{font-size:14px;margin:12px 0 0}
 section:not(.hero){margin:42px auto}.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:16px}article{background:#f1e9d9;padding:24px;border-radius:16px}article p{margin:0}article:nth-child(2){background:#e6eee6}.faq{max-width:800px}.faq h3{margin-top:26px}footer{border-top:1px solid #c7c3ad;padding-bottom:110px}
 @media(max-width:760px){.hero{grid-template-columns:1fr;gap:12px}.action{padding:16px}header{font-size:13px}header a:first-child{font-size:18px}}
+ .hero{grid-template-columns:minmax(0,1.3fr) minmax(315px,1fr);gap:4%;padding:clamp(22px,4vw,48px)}
+h1{font-size:clamp(35px,4vw,52px)}
+#samples{margin:20px 0 0}
+#samples button{font:600 14px system-ui;color:inherit;border:1px solid #ffffff59;background:transparent;min-height:44px;padding:8px 12px;border-radius:10px;cursor:pointer}
+#samples button:focus-visible{outline:3px solid white;outline-offset:3px}
+#samples button:hover,#samples button[aria-pressed=true],#samples #choose{color:#113b30;background:#ffdfa2;border-color:#ffdfa2}
+#samples .row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0}
+#samples .types button{flex:1;white-space:nowrap;padding:6px}
+#scene{display:block;width:100%;border-radius:16px;border:1px solid #fff4d678;background:#0d2031}
+#samples figcaption{font-size:13px;color:#e6eee6}
+#samples progress{flex:1;min-width:24px;width:40px;height:6px;accent-color:#ffdb93}
+#samples[hidden]{display:none}
+@media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr);gap:16px;padding:18px}#samples button{font-size:13px;padding:6px 8px}.action{padding:16px}#samples .types button{padding:4px}}
 </style>
-<script defer src="/snera-help.js?v=festive27"></script></head>
+<script defer src="/snera-help.js?v=samples27"></script></head>
 <body><header><a href="/">SNERA</a><a href="/invitations/index.html">Invitation studio →</a></header>
 <main>
 <section class="hero"><div>
 <p class="label" id="greeting-season">✦ Christmas &amp; New Year 2027</p>
 <h1>Custom video greetings &amp; invitations</h1>
-<p>A family photo, a message for your team or a party date. Tell us what you want to share and we’ll plan a video around it.</p>
-<p lang="hi">अपने नाम, फोटो या कंपनी के लोगो के साथ वीडियो बनवाने के लिए हमसे बात करें।</p>
+<p>See a sample, then make it yours with a name, photo or message.</p>
+<figure id="samples" hidden>
+<div class="row types" role="group" aria-label="Choose an animated sample">
+<button data-style="snow">Christmas</button><button data-style="gold">New Year</button><button data-style="disco">Party invite</button>
+</div>
+<svg id="scene" viewBox="0 0 640 420" role="img" aria-label="Animated greeting sample"></svg>
+<div class="row"><button id="play">▶ Play 12s</button><progress aria-label="Sample progress" value="0" max="12000"></progress><button id="choose">Use this style ↓</button></div>
+<figcaption>Illustrative samples with fictional details. Play to see all three scenes.</figcaption>
+</figure>
 </div>
 <div class="action" id="quote"><h2>Tell us your idea</h2>
+<p lang="hi">अपने नाम, फोटो या कंपनी के लोगो के साथ वीडियो बनवाने के लिए हमसे बात करें।</p>
 <label for="greeting-kind">What would you like us to design?</label>
 <select id="greeting-kind">
 <option value="custom">Custom greeting or invitation</option>

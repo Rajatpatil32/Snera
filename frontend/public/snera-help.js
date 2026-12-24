@@ -312,3 +312,111 @@
   }
   measureDigital().catch(()=>{});
 })();
+
+// Public greeting samples. The artwork and names are fixed, never customer data.
+(() => {
+  const box = document.getElementById('samples');
+  const kind = document.getElementById('greeting-kind');
+  if (!box || !kind || !box.querySelector('#scene')) return;
+  const scene = box.querySelector('#scene'), play = box.querySelector('#play');
+  const progress = box.querySelector('progress');
+  const buttons = [...box.querySelectorAll('[data-style]')];
+  const styles = {
+    snow: ['Christmas · Snowfall', '#071f37','#386484', [
+      ['FROM THE MEHRAS','Merry Christmas','With love from Indore'],
+      ['OUR WISH FOR YOU','A little more time','for long dinners and longer stories.'],
+      ['WITH LOVE','Aarav & Mira','Christmas  •  25 December 2026']]],
+    gold: ['New Year · Golden sky','#100d24','#563255', [
+      ['HAPPY NEW YEAR','2027','A fresh chapter begins'],
+      ['TO OUR FRIENDS','Here’s to more','midnight calls and unplanned trips.'],
+      ['HAPPY NEW YEAR','With love','Anaya, Kabir & family']]],
+    disco: ['Party · Midnight club','#200d39','#8a244c', [
+      ['31 DECEMBER 2026','Midnight Club','A New Year’s Eve invitation'],
+      ['JOIN US AT 8 PM','The Rooftop','Rose House  •  Indore'],
+      ['DRESS IN BLACK & GOLD','See you at midnight','RSVP to Noor by 29 December']]]
+  };
+  for (const [value,[title]] of Object.entries(styles)) kind.add(new Option(title+' sample',value));
+  const many = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
+  const pine = (x,y,s) => `<g transform="translate(${x} ${y}) scale(${s})"><path fill="#082d34" d="M0 0l-30 70h12l-26 45h88L18 70h12Z"/><path fill="#e4f8ff" d="M0 0l-25 58 25-13 25 13Z M-17 71l-22 35 39-20 39 20-22-35L0 60Z"/></g>`;
+  const house = (x,y,s) => `<g transform="translate(${x} ${y}) scale(${s})"><path fill="#a14630" d="M0 0l42-36L84 0v45H0Z"/><path fill="none" stroke="#fff8ed" stroke-width="10" d="M-7 3l49-44L91 3"/><path fill="#ffcf74" d="M12 9h15v18H12zM54 9h15v18H54zM35 20h10v25H35z"/></g>`;
+  const village = `<circle cx="492" cy="68" r="32" fill="#fff1cc"/><g transform="translate(0 42)"><path fill="#8cb6cc" d="M0 290Q150 348 316 306T640 302V420H0Z"/>${house(160,326,.82)}${house(254,305,1.35)}${house(393,328,.75)}${pine(97,207,1.4)}${pine(482,268,.9)}${pine(551,188,1.55)}<path fill="#ebfaff" d="M0 354Q170 330 318 368T640 327V420H0Z"/>${pine(42,245,1.55)}${pine(600,283,1.2)}</g>`;
+  const skyline = many(32,i=> {
+    const y=286+(i*47)%89;
+    return `<rect x="${20*i}" y="${y}" width="21" height="145" fill="#120d21"/>${many(8,j=>`<rect x="${20*i+4+j%2*8}" y="${y+8+Math.floor(j/2)*12}" width="4" height="5" fill="#ffc47c" opacity="${.16+(i*j%8)/10}"/>`)}`;
+  });
+  const fireworks = [[92,84],[537,100],[366,47],[184,326],[494,331]].map(([x,y],i)=>
+    `<g transform="translate(${x} ${y})"><g class="burst" stroke="${i%2?'#ffaab1':'#ffdc88'}" stroke-linecap="round">${many(36,j=>`<path transform="rotate(${10*j})" stroke-width="${j%2+1}" d="M0 23V${j%2?55:77}m0 7v1"/>`)}</g></g>`).join('');
+  const disco = `<path stroke="#fbe6ce" d="M320 0V29"/><circle cx="320" cy="65" r="42" fill="#49154a"/><clipPath id="mirror"><circle cx="320" cy="65" r="41"/></clipPath><g clip-path="url(#mirror)">${many(100,i=>`<rect x="${276+i%10*9}" y="${21+Math.floor(i/10)*9}" width="8" height="8" fill="${['#fed3ec','#e494cc','#b889dc','#fff8ed','#864eae'][(i*i+Math.floor(i/10)*3)%5]}"/>`)}</g>${many(19,i=>`<path fill="none" stroke="#ee9fc2" stroke-opacity=".45" d="M0 ${307+i*7}Q320 ${460-i*10} 640 ${307+i*7}"/>`)}`;
+  let active,elapsed=0,started=0,frame=null;
+  function draw(ms) {
+    progress.value=ms;
+    const index=Math.min(2,Math.floor(ms/4000)), part=ms-index*4000;
+    const fade=Math.min(1,index?part/500:1,index===2?1:(4000-part)/500);
+    const words=styles[active][3][index];
+    scene.querySelectorAll('text').forEach((node,i)=>{
+      if(node.textContent!==words[i]){
+        node.textContent=words[i];
+        if(i===1)node.setAttribute('font-size',words[i]==='2027'?88:62);
+      }
+      node.setAttribute('opacity',fade);
+      node.setAttribute('transform',`translate(0 ${(1-fade)*16})`);
+    });
+    scene.querySelectorAll('.burst').forEach((node,i)=>{
+      const phase=((ms+700+i*743)%2900)/2900;
+      node.setAttribute('transform',`scale(${Math.sqrt(phase)*1.18})`);
+      node.setAttribute('opacity',Math.sin(Math.PI*phase));
+    });
+    scene.querySelectorAll('.drift').forEach((node,i)=>{
+      const y=(i*61+ms*(.021+i%4*.009))%440-10;
+      node.setAttribute('transform',`translate(${i*137%640+10*Math.sin(i+ms/1300)} ${y}) rotate(${ms/13+i})`);
+    });
+  }
+  function stop(){
+    cancelAnimationFrame(frame); frame=null;
+    play.textContent=elapsed>=12000?'↻ Replay':elapsed?'▶ Resume':'▶ Play 12s';
+  }
+  function tick(time){
+    elapsed=Math.max(0,Math.min(12000,time-started));
+    draw(elapsed);
+    if(elapsed>=12000)stop(); else frame=requestAnimationFrame(tick);
+  }
+  function show(style){
+    active=style; elapsed=0; stop();
+    const [title,top,bottom,lines]=styles[style];
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.style===style)));
+    scene.setAttribute('aria-label',title+' sample. '+lines.flat().join('. '));
+    scene.innerHTML=`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>
+      <rect width="640" height="420" fill="url(#sky)"/>
+      ${many(90,i=>`<circle cx="${(i*271)%635}" cy="${i*i*13%414}" r="${i%3*.5+.55}" fill="#fff1b4" opacity=".65"/>`)}
+      ${style==='snow'?village:style==='gold'?fireworks+skyline:disco}
+      ${many(64,i=>style==='disco'?`<rect class="drift" width="4" height="10" fill="${i%2?'#fcd381':'#ef89d1'}" opacity=".7"/>`:`<circle class="drift" r="${1+i%3}" fill="${style==='gold'?'#ffca78':'white'}" opacity=".55"/>`)}
+      <rect x="13" y="13" width="614" height="394" fill="none" stroke="#ffe3a9" stroke-opacity=".5" rx="14"/>
+      <g transform="translate(0 ${style==='snow'?-18:0})" text-anchor="middle" fill="#fff7df" style="text-shadow:0 2px 8px #170d26">
+      <text x="320" y="146" font-family="sans-serif" font-size="19" letter-spacing="4" fill="#ffe0a4"/>
+      <text x="320" y="222" font-family="Georgia,serif" font-size="62" font-style="italic"/>
+      <text x="320" y="272" font-family="Georgia,serif" font-size="28"/></g>`;
+    draw(0);
+  }
+  play.onclick=()=>{
+    if(frame!==null)return stop();
+    if(elapsed>=12000)elapsed=0;
+    started=performance.now()-elapsed;
+    play.textContent='Ⅱ Pause'; frame=requestAnimationFrame(tick);
+  };
+  buttons.forEach(b=>b.onclick=()=>show(b.dataset.style));
+  box.querySelector('#choose').onclick=()=>{
+    kind.value=active;
+    kind.dispatchEvent(new Event('change',{bubbles:true}));
+    kind.focus();
+    kind.scrollIntoView({block:'center'});
+  };
+  function sync(){
+    const match=({christmas:'snow',newyear:'gold',party:'disco',snow:'snow',gold:'gold',disco:'disco'})[kind.value];
+    if(match && match!==active)show(match);
+  }
+  kind.addEventListener('change',sync);
+  window.addEventListener('pageshow',sync);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+  show(Date.now()<Date.parse('2026-12-26T00:00:00+05:30')?'snow':'gold');
+  sync(); box.hidden=false;
+})();
