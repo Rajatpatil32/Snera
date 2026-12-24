@@ -11,6 +11,7 @@ const emptyForm = { name: '', email: '', subject: '', message: '' };
 const subjectLabel = element => element.elements.namedItem('subject').selectedOptions[0].textContent;
 
 const greetingTypes = new Map(Object.entries({
+  snow:'Christmas greeting like the Snowfall sample', gold:'New Year greeting like the Golden sky sample', disco:'party invitation like the Midnight club sample',
   custom:'custom greeting or invitation', christmas:'Christmas greeting video', newyear:'New Year 2027 greeting video',
   party:'New Year’s Eve party invitation', business:'business greeting with my logo', memories:'couple or family memories video',
   wedding:'wedding or engagement invitation', birthday:'birthday invitation', occasion:'custom celebration invitation'
