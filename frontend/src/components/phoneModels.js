@@ -1,6 +1,6 @@
 export const phoneGroups = [
   {
-    "title": "Latest Model",
+    "title": "Latest iPhones",
     "links": [
       {
         "label": "iPhone 18 Pro",
@@ -37,7 +37,7 @@ export const phoneGroups = [
     ]
   },
   {
-    "title": "Older iPhones & iPad",
+    "title": "Older iPhones",
     "links": [
       {
         "label": "iPhone 14 Series",
