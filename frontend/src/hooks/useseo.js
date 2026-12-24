@@ -22,7 +22,7 @@ export function breadcrumbSchema(crumbs = []) {
 }
 
 export default function useSEO({
-  type = 'webpage', productJsonLd = null, breadcrumbs = [], pageUrl = '/',
+  type = 'webpage', productJsonLd = null, primaryImage = null, breadcrumbs = [], pageUrl = '/',
   pageName = 'SNERA', pageDescription = '', datePublished, dateModified, webPageType = 'WebPage',
 }) {
   const trail = breadcrumbSchema(breadcrumbs);
@@ -38,6 +38,9 @@ export default function useSEO({
     ...(pageUrl === '/about' && { mainEntity: { '@id': SITE + '/#organization' } }),
     ...(trail && { breadcrumb: { '@id': trail['@id'] } }),
     ...(isProduct && productJsonLd['@id'] && { mainEntity: { '@id': productJsonLd['@id'] } }),
+    ...(isProduct && primaryImage?.url && { primaryImageOfPage: {
+      '@type':'ImageObject', url:primaryImage.url, contentUrl:primaryImage.url, caption:primaryImage.alt,
+    } }),
     ...(isProduct && datePublished && { datePublished }),
     ...(isProduct && dateModified && { dateModified }),
   };

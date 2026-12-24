@@ -71,6 +71,8 @@ function render(build,site){
 <p class="wed-note">Preview with sound. Sample names, dates and venues are editable.</p>
 <h3>Sample schedule</h3><ol>${d.events.map(e=>'<li>'+e+'</li>').join('')}</ol></div></section>
 <section class="wed-guide"><div><h2>Planning your invitation</h2><p>${escape(d.tip)}</p></div><div><h2>${escape(d.q)}</h2><p>${escape(d.a)}</p></div></section>
+<h2>Should I send a wedding website or a video on WhatsApp?</h2>
+<p>Share the ${escape(d.name)} website link when guests need directions, a schedule or a way to RSVP. A <a href="/product/personalized-video-invitation">personalised invitation video</a> is a separate MP4 that guests can replay in their chat.</p>
 <h2>What’s included with ${escape(d.name)}?</h2>
 <p>Personalise your wedding website with family details, up to six photos and the included music or your own licensed MP3. Guests can check the countdown, open directions and reply online. Review your one-time total before paying. After payment, share your link from My websites and track replies there.</p>
 <a class="chat" rel="noopener noreferrer" target="_blank" href="https://wa.me/919009651839?text=${encodeURIComponent('Hi SNERA! I have an idea for the '+d.name+' wedding website.')}">Discuss your ideas on WhatsApp</a>

@@ -12,7 +12,7 @@ export default function ProductAnswers({product, rows}) {
   const items = active && tip?.a && !rows.some(r=>r.a===tip.a) ? [...rows,tip] : rows;
   const matches = matchingAnswers(items,query);
   useEffect(()=>{
-    if (!/^#(?:product-faq|answer-[a-z0-9-]+)$/.test(hash)) return;
+    if (!/^#(?:product-faq|buyer-advice|answer-[a-z0-9-]+)$/.test(hash)) return;
     setQuery('');
     const frame = requestAnimationFrame(()=>{
       const el = document.getElementById(hash.slice(1));
@@ -33,7 +33,7 @@ export default function ProductAnswers({product, rows}) {
       {active && (matches.length ? 'Related questions from this listing' : 'No matching answer here. Ask SNERA to confirm before ordering.')}
     </div>
     {active && <button type="button" onClick={()=>setQuery('')} style={{minHeight:44,textDecoration:'underline'}}>Show all questions</button>}
-    {items.map((r,i)=><details key={r.anchor || i} id={r.anchor} hidden={!matches.includes(r)}
+    {items.map((r,i)=><details key={r.anchor || i} id={r===tip ? undefined : r.anchor} hidden={!matches.includes(r)}
         open={active ? matches.includes(r) : Boolean(r.anchor && hash==='#'+r.anchor)}
         style={{scrollMarginTop:200,borderBottom:'1px solid var(--sand)'}}>
       <summary style={{cursor:'pointer',paddingBlock:13,fontWeight:500}}>{r.q}</summary>

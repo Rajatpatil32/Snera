@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 52;
+const SNAPSHOT_VERSION = 53;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -107,7 +107,7 @@ function renderProductBody(p, s, related = [], topics = []) {
     `<p><strong>${esc(seo.inr(s.price))}</strong>${s.comparePrice ? ` <s>${esc(seo.inr(s.comparePrice))}</s>` : ''} · ${s.inStock ? (digital ? 'One-time purchase' : s.madeToOrder ? 'Made to order · Design preview' : 'In stock') : 'Out of stock'}</p>`,
   );
   const tip = s.buyerTip;
-  if (tip?.a) parts.push(`<details><summary>${esc(tip.q)}</summary><p>${esc(tip.a)}${tip.href ? ' <a href="' + esc(tip.href) + '">' + esc(tip.label) + '</a>' : ''}</p></details>`);
+  if (tip?.a) parts.push(`<details id="${esc(tip.anchor || 'buyer-advice')}"><summary>${esc(tip.q)}</summary><p>${esc(tip.a)}${tip.href ? ' <a href="' + esc(tip.href) + '">' + esc(tip.label) + '</a>' : ''}</p></details>`);
   for (const line of String(s.longDescription || '').split(/[━─]{3,}|\n+/).map(t => t.trim()).filter(Boolean)) {
     parts.push(`<p>${esc(line)}</p>`);
   }
@@ -453,7 +453,7 @@ function buildManifest(products, collections, blogs = []) {
     const s = seo.buildProductSeo(p, { collection: coll, activeSlugs: canonicalSlugs });
     pages.push({
       answerLinks: s.indexable && s.canonical === s.url
-        ? s.faq.filter(f => f.a !== s.buyerTip?.a).map(f => [f.q, f.anchor]) : [],
+        ? s.faq.map(f => [f.q, f.anchor]) : [],
       path: s.path, directoryName: s.h1, directoryCategory: s.facts.find(f=>f.label==='Category')?.value || 'Other products',
       indexable: s.indexable && s.canonical === s.url,
       lastmod: s.editorialRevision && (!p.updatedAt || Date.parse(s.editorialRevision) > Date.parse(p.updatedAt)) ? s.editorialRevision : p.updatedAt, images: s.images.slice(0,10).map(i=>i.url),
@@ -470,6 +470,7 @@ function buildManifest(products, collections, blogs = []) {
           url: s.url, name: s.title, description: s.description, inLanguage: 'en-IN',
           isPartOf: { '@id': seo.SITE_URL + '/#website' }, publisher: { '@id': seo.ORG_ID },
           mainEntity: { '@id': s.jsonLd.product['@id'] },
+          ...(s.images[0] ? {primaryImageOfPage: {'@type':'ImageObject',contentUrl:s.images[0].url, url:s.images[0].url,caption:s.images[0].alt}} : {}),
         }],
       }),
       body: renderProductBody(p, s, relatedFor(p), topicsBySlug.get(p.slug)),
@@ -507,7 +508,7 @@ function buildManifest(products, collections, blogs = []) {
     const lastmod = [c, ...prods].reduce((latest, item) => {
       const time = Date.parse(item.updatedAt);
       return Number.isFinite(time) ? Math.max(time, latest) : latest;
-    }, ['browse-personalised-phone-cases', '3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T00:00:00Z')
+    }, ['anime','outerwear','gifts','browse-personalised-phone-cases', '3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T00:00:00Z')
       : cs.slug === 'phone-cases-accessories' ? Date.parse(require('./phoneEditorial').revision) : cs.slug === 'browse-iphone-converter-kits' ? Date.parse(discoveryRevision)
       : cs.slug === 'digital-video-invitations' ? Date.parse('2026-12-22T00:00:00Z') : cs.guide ? collectionGuideRevision : 0);
     pages.push({

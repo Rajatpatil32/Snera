@@ -100,6 +100,7 @@ function InvitationProduct({ product }) {
   const data = sm?.jsonLd?.product;
   const schemas = useSEO({
     type: 'product',
+    primaryImage: sm?.images?.[0],
     productJsonLd: data?.offers?.availableDeliveryMethod?.endsWith?.('#DeliveryModeDirectDownload') ? data : null,
     breadcrumbs: sm?.breadcrumbs,
     pageUrl: '/product/' + product.slug,
@@ -395,7 +396,7 @@ function ProductView({ product, colour, size }) {
 
               <div style={{ height:1, background:'var(--sand)' }}/>
 
-              {tip?.a && <details style={{background:'var(--off)',padding:'0 1rem',borderRadius:8,fontSize:'.9rem',lineHeight:1.6}}>
+              {tip?.a && <details id={tip.anchor || 'buyer-advice'} style={{scrollMarginTop:200,background:'var(--off)',padding:'0 1rem',borderRadius:8,fontSize:'.9rem',lineHeight:1.6}}>
                 <summary style={{cursor:'pointer',fontWeight:600,paddingBlock:12}}>{tip.q}</summary>
                 <p style={{paddingBottom:14}}>{tip.a}{tip.href && <> <Link style={{textDecoration:'underline'}} to={tip.href}>{tip.label}</Link></>}</p>
               </details>}
