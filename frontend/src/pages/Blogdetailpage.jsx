@@ -60,6 +60,10 @@ export default function BlogDetailPage() {
   );
 
   const seo = blog.seo || {};
+  const originalTitle = seo.metaTitle?.trim() || blog.title.trim();
+  const title = originalTitle === 'SNERA: Premium Oversized T-Shirts That Tell Your Story'
+    ? 'Oversized T-Shirts That Tell Your Story | SNERA'
+    : /\bSNERA\b/i.test(originalTitle) ? originalTitle : `${originalTitle} | SNERA`;
   const tags = [...new Set((Array.isArray(blog.tags) ? blog.tags : [])
     .filter(tag => typeof tag === 'string' && tag.trim()).map(tag => tag.trim()))];
   const self = `https://snera.in/blog/${blog.slug}`;
@@ -71,7 +75,7 @@ export default function BlogDetailPage() {
   return (
     <>
       <Helmet>
-        <title>{(seo.metaTitle || blog.title) === 'SNERA: Premium Oversized T-Shirts That Tell Your Story' ? 'Oversized T-Shirts That Tell Your Story' : (seo.metaTitle || blog.title)} | SNERA</title>
+        <title>{title}</title>
         <meta name="description" content={seo.metaDescription || blog.excerpt} />
         <meta property="og:title" content={seo.ogTitle || blog.title} />
         <meta property="og:description" content={seo.ogDescription || blog.excerpt} />
@@ -86,7 +90,7 @@ export default function BlogDetailPage() {
           headline: blog.title, description: seo.metaDescription || blog.excerpt,
           image: [image], mainEntityOfPage: self,
           author: { '@type': 'Organization', name: blog.author || 'SNERA' },
-          datePublished: blog.publishedAt, dateModified: blog.updatedAt,
+          datePublished: blog.publishedAt || blog.createdAt, dateModified: blog.updatedAt || blog.publishedAt,
           publisher: { '@id': 'https://snera.in/#organization' }
         })}</script>
       </Helmet>
@@ -94,7 +98,7 @@ export default function BlogDetailPage() {
       <div style={{ paddingTop: 'var(--nav-h)' }}>
         {/* Hero Image */}
         <div style={{ height: 'clamp(280px,45vw,520px)', overflow: 'hidden', position: 'relative' }}>
-          <img src={blog.featuredImage} alt={blog.title}
+          <img src={getImageUrl(blog.featuredImage) || image} alt={blog.title}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           <div style={{
             position: 'absolute', inset: 0,

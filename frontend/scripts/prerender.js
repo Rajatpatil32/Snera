@@ -230,7 +230,11 @@ async function refreshCatalogue(base, manifest, renderer) {
     const end = page.body.indexOf('</h1>') + 5;
     if (end < 5) return page;
     const body = page.body.slice(0, end) + page.body.slice(end).replace(/<(\/?)h1(?=[\s>])/gi, '<$1h2');
-    return { ...page, body };
+    // Older manifests appended a second brand to already branded titles.
+    const head = (page.head || '')
+      .replace('<title>SNERA: Premium Oversized T-Shirts That Tell Your Story | SNERA</title>', '<title>Oversized T-Shirts That Tell Your Story | SNERA</title>')
+      .replace(/<title>([^<]*\bSNERA\b[^<]*) \| SNERA<\/title>/i, '<title>$1</title>');
+    return { ...page, head, body };
   });
   return {
     ...manifest, snapshotVersion: fresh.snapshotVersion, discovery: fresh.discovery,

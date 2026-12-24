@@ -235,7 +235,7 @@ function variantUrl(url, variant, colourCount, variantCount) {
 
 function optionLabel(size) {
   const label = clean(size);
-  return /^(standard|default title)$/i.test(label) ? '' : label;
+  return /^(standard|default title|true|false)$/i.test(label) ? '' : label;
 }
 
 function buyingOptions(variants, colours) {
@@ -1201,13 +1201,13 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
   const attributes = v => {
     const frameAttrs = frameOption(product, v.size)?.attributes || {};
     const color = frameAttrs.color || displayColour(v.colour) || optionColour(product, v.size);
-    const size = (apparel || measured) && (varyingSizes ? clean(v.size) : optionLabel(v.size));
+    const size = (apparel || measured) && (varyingSizes && !/^(true|false)$/i.test(clean(v.size)) ? clean(v.size) : optionLabel(v.size));
     return { ...frameAttrs, ...(color && {color}), ...(size && {size}) };
   };
   const productFor = v => {
     // The storefront uses its size selector for phone models and other
     // custom options as well. Only actual clothing sizes go in schema:size.
-    const label = varyingSizes ? clean(v.size) : optionLabel(v.size);
+    const label = varyingSizes && !/^(true|false)$/i.test(clean(v.size)) ? clean(v.size) : optionLabel(v.size);
     const url = variantUrl(seo.url, v, colourCount, variants.length);
     const image = v.image || seo.images[0]?.url;
     return {
@@ -1794,6 +1794,12 @@ function collectionGuide(slug, products) {
 function shortCollectionGuide(slug, products) {
   if (!products.length) return '';
   switch (slug) {
+    case 'browse-personalised-phone-cases':
+      return [
+        'Start with the camera cutout. For a photo case, choose a picture with space above the faces so the lenses do not cover them. For a couple photo, leave room on both sides for the edges of the case. Send the original photo whenever possible, as screenshots can lose detail.',
+        'For a name case, copy the name exactly as you want it printed, including capitals and spaces. A long name may need smaller letters. If the design has a transparent back, compare the lettering with the colour of your phone. White lettering can be hard to read on a pale phone.',
+        'Check the full model name on the phone before choosing a case. A Pro and a Pro Max can share a design but need different cutouts. If you are buying a gift, confirm the model with the recipient before sending the design details.'
+      ].join('\n\n');
     case 'browse-iphone-converter-kits':
       return [
         'Can an iPhone 13 use an iPhone 18 Pro style converter? Only if the product lists your exact model. A listing for iPhone 13 Pro or Pro Max does not confirm a fit for the standard iPhone 13. Find the model name under Settings → General → About, then match it to the option on the product page.',
@@ -1844,7 +1850,7 @@ function buildCollectionSeo(collection, products = []) {
   const oldGiftMeta = oldGiftsCopy && clean(s.metaDescription) === 'Shop personalised gifts online at SNERA — custom photo mugs, keychains, LED lamps, showpieces and gift sets. Free shipping above ₹999 across India.';
   const devotional = frames && products.some(p => p.tags?.includes('devotional'));
   const phones = collection.slug === 'phone-cases-accessories';
-  const title = phones && !clean(s.metaTitle) ? 'iPhone & Samsung Cases, Covers and Accessories | SNERA' : devotional ? '3D Frame | Devotional & Automotive Wall Art | SNERA' : (!oldGiftTitle && clean(s.metaTitle)) || (tees && 'Graphic T-Shirts & Oversized Tees Online in India | SNERA') || (frames && '3D Car Frames & Automotive Wall Art Online in India | SNERA') || (hasKeys && '3D Printed Keychains & Personalised Gifts in India | SNERA') || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
+  const title = phones && !clean(s.metaTitle) ? 'iPhone & Samsung Cases, Covers and Accessories | SNERA' : devotional ? '3D Car Frames, Motorcycle & Devotional Wall Art | SNERA' : (!oldGiftTitle && clean(s.metaTitle)) || (tees && 'Graphic T-Shirts & Oversized Tees Online in India | SNERA') || (frames && '3D Car Frames & Automotive Wall Art Online in India | SNERA') || (hasKeys && '3D Printed Keychains & Personalised Gifts in India | SNERA') || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
   const sample = products.slice(0, 3).map((p) => clean(p.name)).filter(Boolean);
   const generated = tees
     ? 'Shop graphic T-shirts from SNERA. Compare the front and back prints, fit and fabric, then use the size guide to choose your tee.'
