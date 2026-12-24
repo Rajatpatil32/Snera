@@ -35,7 +35,9 @@ export async function storefrontConfig() {
 export function startGrowth() {
   if (!eligible()) return;
   let active = true;
-  storefrontConfig().then(({ data }) => {
+  // One retry for a transient config failure. Never assume permission during a timeout.
+  let retryTimer;
+  const loadConfig = retry => storefrontConfig().then(({ data }) => {
     if (!active || !eligible()) return;
     fullGrowth = data?.growthTracking === true;
     traffic = data?.storeTraffic === true;
@@ -44,9 +46,15 @@ export function startGrowth() {
     SESSION = trafficOnly() ? 'snera_traffic_tab_v1' : 'snera_measurement_tab_v1';
     configured = true;
     window.dispatchEvent(new Event(CHANGE));
-  }).catch(() => { /* optional measurement stays off if config is unavailable */ });
+  }).catch(() => {
+    if (retry && active && eligible()) retryTimer = setTimeout(() => {
+      if (active && eligible()) loadConfig(false);
+    }, 2500);
+  });
+  loadConfig(true);
   return () => {
     active = false;
+    clearTimeout(retryTimer);
     stopAnalytics();
     configured = false;
   };
