@@ -36,18 +36,27 @@ function BuyerReviews({id}) {
 function ProductEnquiry({ product, selection, qty = 1 }) {
   const details = product.seoMeta?.enquiry;
   const url = 'https://snera.in/product/' + product.slug;
-  const question = /\bnfc\b/i.test(product.name) ? 'What link should I share for setup, and which phones can tap it?' :
-    /keychain/i.test(product.name) ? 'Can you confirm the dimensions and personalisation options?' : '';
+  const category = String(product.category || '');
+  const [label, question, hint] =
+    /\bconverter\b/i.test(product.name) ? ['Check my phone model', 'Can you confirm this style fits my current phone and explain what the kit includes?', 'For a fit check, share the exact Model Name from Settings → General → About. These kits change the look of the phone only.'] :
+    /\bnfc\b/i.test(product.name) ? ['Ask about NFC setup', 'Which phones can tap this and how do I set up my link?', 'Tell us what you want a tap to open, such as a profile or business page.'] :
+    /keychain/i.test(product.name) ? ['Ask about this keychain', 'What are the dimensions and personalisation options?', 'For a gift or bulk order, mention the quantity and date you need it.'] :
+    /3D (?:Car )?Frames?/i.test(category) || /3D (car |bike )?frame/i.test(product.name) ? ['Check frame details', 'Can you confirm the size, display format and available colours for this design?', 'Looking for another model or colour? Include it in your message.'] :
+    /^(Anime|Just Mind Things|Outerwear)$/i.test(category) ? ['Get sizing help', 'Can you confirm the garment measurements for this design?', 'For help choosing a size, mention your usual size and preferred fit.'] :
+    /Phone Cases/i.test(category) ? ['Check compatibility', 'Can you confirm compatibility with my device?', 'Include the full model name, including Pro, Max or Plus if applicable.'] :
+    /Digital Video Invitations/i.test(category) || product.slug === 'personalized-video-invitation' ? ['Ask about this invitation', 'Which design suits my event and can it be ready by my deadline?', 'Mention your occasion, language and event date.'] :
+    ['Ask about this product', '', 'If you need this by a particular date, mention it in your enquiry.'];
   const message = question ? 'Hi SNERA, I’m interested in ' + product.name + '. ' + question + '\n' + url :
     details?.message || 'Hi SNERA, can you help me with ' + product.name + '?\n' + url;
   const text = [message, selection && 'Selected option: ' + selection, qty > 1 && 'Quantity: ' + qty].filter(Boolean).join('\n');
   return <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center',marginBlock:12}}>
+    <p style={{flexBasis:"100%",fontSize:"0.92rem",lineHeight:1.5,margin:0}}>{hint}</p>
     <a href={whatsAppLink(text)} target="_blank" rel="noopener noreferrer"
       style={{display:'inline-flex',alignItems:'center',justifyContent:'center',minHeight:46,flex:'1 1 225px',
         textAlign:'center',padding:'10px 14px',borderRadius:10,color:'#fff',background:'#146442',fontWeight:600}}
-      onClick={() => trackGrowth('whatsapp',product._id)}>{details?.label || 'Ask about this product on WhatsApp'}</a>
+      onClick={() => trackGrowth('whatsapp',product._id)}>{label} on WhatsApp</a>
     <Link to="/contact" state={{productDraft:text, productSlug:product.slug}}
-      style={{display:'inline-flex',alignItems:'center',minHeight:44,textDecoration:'underline'}}>Ask by email</Link>
+      style={{display:'inline-flex',alignItems:'center',minHeight:44,textDecoration:'underline'}}>Use the enquiry form</Link>
   </div>;
 }
 
@@ -151,6 +160,7 @@ function InvitationProduct({ product }) {
           <p style={{lineHeight:1.75,marginBottom:'1rem'}}>{sm?.longDescription || product.description}</p>
           <ul style={{paddingLeft:'1.2rem',lineHeight:1.9,marginBottom:'1.4rem'}}><li>Regional and occasion-based invitation designs</li><li>Personalize names, dates, venue, photos and soundtrack</li><li>Preview before paying. Download your professionally rendered MP4.</li></ul>
           <a className="btn btn-dark" href="/invitations/invitation-templates.html" style={{display:'inline-flex',padding:'1rem 1.5rem'}}>Choose a design and preview free</a>
+          <p style={{marginBlock:16}}>Want a custom film? <a href="/custom-greetings" style={{textDecoration:"underline"}}>Watch 78 video samples and request a separate quote</a>.</p>
           <ProductEnquiry product={product}/>
           <p style={{marginTop:'1rem'}}><a href="/invitations/index.html" style={{textDecoration:'underline'}}>Explore the online invitation maker</a> · <a href="/invitations/invitation-templates.html" style={{textDecoration:'underline'}}>Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html" style={{textDecoration:'underline'}}>Wedding invitations</a> · <a href="/invitations/birthday-invitations.html" style={{textDecoration:'underline'}}>Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html" style={{textDecoration:'underline'}}>Invitation messages</a></p>
           <p style={{marginTop:'1rem',fontSize:'.85rem',color:'var(--stone)'}}>Pay securely with Razorpay in the invitation studio. This digital product is not added to the shipping cart.</p>

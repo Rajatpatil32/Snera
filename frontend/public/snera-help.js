@@ -113,6 +113,8 @@
       if (!option || !options.includes(option)) return;
       const id = option.value;
       const name = option.textContent;
+      const watch = document.getElementById('watch-page');
+      if (watch) watch.href = '/invitation-samples/' + id;
       if (id !== film.dataset.selected) {
         film.pause();
         film.dataset.selected = id;
@@ -142,7 +144,7 @@
       for (const btn of picks) btn.setAttribute('aria-pressed',String(btn.dataset.film === id));
       document.getElementById('transcript').textContent = option.dataset.caption;
       document.getElementById('counter').textContent = (kind.selectedIndex + 1) + ' / ' + options.length;
-      const message = 'Hi SNERA! I like the ' + name + ' sample. Could you share pricing and timing for my own version?';
+      const message = 'Hi SNERA! I like the ' + name + ' sample. Could you share pricing and timing for my own version? https://snera.in/invitation-samples/' + id;
       document.getElementById('greeting-wa').href = 'https://wa.me/919009651839?text=' + encodeURIComponent(message);
       document.getElementById('greeting-request').href = '/contact?greeting=film-' + id + '#design-request';
     };
