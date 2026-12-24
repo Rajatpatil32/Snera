@@ -10,6 +10,14 @@ import SEOHead from '../components/SEOHead';
 import { InvitationIdeas, WeddingMessageLink } from '../components/InvitationFeature';
 import { Card, collectionUrl, CollectionShortcuts, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
 
+// Match whole words independently so “3D frames” finds “3D car frame”.
+function searchWords(value) {
+  return value.toLowerCase().replace(/\bt[\s-]?shirts?\b|\btees?\b/g, ' tshirt ')
+    .replace(/\bpersonalized\b/g, 'personalised')
+    .replace(/\b(frames|cases|covers|gifts|keychains|shirts|invitations|bikes|cars)\b/g, word => word.slice(0,-1))
+    .match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+}
+
 export default function CollectionDetailPage() {
   const { slug } = useParams();
   const [params, setParams] = useSearchParams();
@@ -33,7 +41,7 @@ export default function CollectionDetailPage() {
       try {
         const { data } = await API.get('/collections/slug/' + encodeURIComponent(slug), { params: { view: 'card' }, signal });
         if (signal.aborted) return;
-        setC(slug === '3d-car-frames' ? {...data, name:'3D Frame'} : data);
+        setC(slug === '3d-car-frames' ? {...data, name:'3D Frames'} : data);
         setStatus('ready');
       } catch (error) {
         if (signal.aborted) return;
@@ -59,7 +67,7 @@ export default function CollectionDetailPage() {
   const items = useMemo(() => (slug === "gifts" ? [...packs, ...(c?.products || [])] : c?.products || []).map(product => ({
     product,
     colours: (product.colorGroups || []).map(g => g.name).filter(Boolean),
-    search: [product.name, ...(slug === '3d-car-frames' ? product.tags || [] : []), ...(product.sizes || []), product.category].join(' ').toLowerCase(),
+    search: new Set(searchWords([product.name, ...(product.tags || []), ...(product.sizes || []), product.category, ...(product.colorGroups || []).map(g => g.name)].join(' '))),
   })), [c, slug]);
   const colours = useMemo(() => [...new Set(items.flatMap(item => item.colours))], [items]);
   // Offer choices from the complete collection so a filter cannot hide its siblings.
@@ -83,9 +91,9 @@ export default function CollectionDetailPage() {
     : inKeys ? keychains : items, [items, inPhotos, photoGifts, model, kind, inKeys, keychains, inNfc, nfcItems, inDevotional, devotional]);
 
   const filtered = useMemo(() => {
-    const term = q.toLowerCase();
+    const terms = searchWords(q);
     const results = matches.filter(item =>
-      item.search.includes(term) &&
+      terms.every(term => item.search.has(term) || (term.length >= 3 && [...item.search].some(word => word.startsWith(term)))) &&
       (!price || Number(item.product.price) <= Number(price)) &&
       (!colour || item.colours.includes(colour))
     ).map(item => item.product);
@@ -164,7 +172,7 @@ export default function CollectionDetailPage() {
         {sm.guide.split(/\n\n+/).map((text, i) => <p key={i} style={{marginTop:10}}>{text}{i === 0 && slug === 'just-mind-things' && <Link to="/size-guide"> View size guide</Link>}</p>)}
       </details>}
       {!!sm?.shoppingLinks?.length && <details style={{marginBottom:18}}>
-        <summary style={{cursor:'pointer'}}>Compare phone accessories</summary>
+        <summary style={{cursor:'pointer'}}>{sm.shoppingHeading || 'Compare phone accessories'}</summary>
         <ul style={{lineHeight:1.8}}>{sm.shoppingLinks.map(x=><li key={x.path}><Link to={x.path}>{x.label}</Link></li>)}</ul>
       </details>}
       <CollectionShortcuts slug={slug} destination={destination}/>
