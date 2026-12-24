@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 51;
+const SNAPSHOT_VERSION = 52;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -548,6 +548,11 @@ function buildManifest(products, collections, blogs = []) {
     body: renderShopBody(live, discoverable, menuTopics),
   });
 
+  const nfcGifts = discoverable.filter(p => p.category === 'Gifts' && /\bNFC\b/i.test(p.name));
+  const nfcLinks = nfcGifts.length
+    ? '<h2>More NFC keychains in Gifts</h2><ul>' + nfcGifts.map(p => '<li>' + productLink(p) + '</li>').join('') + '</ul>'
+    : '';
+
   // Blog posts (published only)
   const posts = blogs.filter((b) => b.slug && b.isPublished !== false);
   const visiblePosts = posts.filter(b => {
@@ -580,7 +585,7 @@ function buildManifest(products, collections, blogs = []) {
           ...(pg.path === '/about' && { mainEntity: { '@id': seo.ORG_ID } }),
         }],
       }),
-      body: renderStaticBody(pg, pg.path === '/blog' && visiblePosts.length
+      body: renderStaticBody(pg, pg.path === '/build-your-nfc-pack' ? nfcLinks : pg.path === '/blog' && visiblePosts.length
         ? `<h2>Latest posts</h2><ul>${visiblePosts.slice(0, 30).map((b) => `<li><a href="/blog/${esc(b.slug)}">${esc(seo.clean(b.title))}</a> — ${esc(seo.clean(b.excerpt))}</li>`).join('')}</ul>`
         : ''),
     });
