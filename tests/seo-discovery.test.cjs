@@ -159,3 +159,22 @@ test('products link only to published matching topics',()=>{
   assert.match(page(catalogue).body,/href="\/collection\/browse-iphone-cases"/);
   assert.doesNotMatch(page(catalogue.slice(0,2)).body,/href="\/collection\/browse-/);
 });
+
+test('Each studio design and seasonal film has a local video, poster, wording and contact choice', () => {
+  const root = path.join(__dirname, '../frontend/public');
+  const page = readFileSync(path.join(root, 'custom-greetings.html'), 'utf8');
+  const contact = readFileSync(path.join(root, '../src/pages/ContactPage.jsx'), 'utf8');
+  const catalog = require('../invitations/server/catalog.json');
+  const ids = [...page.matchAll(/<option value="([a-z0-9-]+)" data-caption="[^"]+">/g)].map(m=>m[1]);
+  assert.deepEqual(ids.slice().sort(), ['christmas','newyear','party','business','memories',
+    ...catalog.filter(t=>t.active).map(t=>t.id)].sort());
+  assert.equal(new Set(ids).size, ids.length);
+  assert.match(page, /<video [^>]*controls playsinline muted preload="metadata"/);
+  assert.doesNotMatch(page, /<video [^>]*autoplay/);
+  for(const id of ids) {
+    const file = suffix => readFileSync(path.join(root, 'films', id + suffix));
+    assert.equal(file('.mp4').toString('ascii', 4, 8), 'ftyp', id);
+    assert.equal(file('.jpg').readUInt16BE(0), 0xffd8, id);
+    assert.ok(contact.includes('"film-'+id+'":'), id);
+  }
+});
