@@ -1,10 +1,10 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
+import { useCart, CouponPanel } from '../context/CartContext';
 import { fmt, getImageUrl } from '../utils/api';
 
 export default function CartDrawer() {
-  const { items, isOpen, total, dispatch } = useCart();
+  const { items, isOpen, total, discount = 0, dispatch } = useCart();
   const navigate = useNavigate();
 
   const close    = () => dispatch({ type: 'CLOSE' });
@@ -133,15 +133,16 @@ export default function CartDrawer() {
         {/* Footer */}
         {items.length > 0 && (
           <div style={{
-            padding:'1.4rem clamp(1.25rem,4vw,1.75rem)',
+            maxHeight:'62dvh',overflowY:'auto',padding:'1rem clamp(1.25rem,4vw,1.75rem)',
             borderTop:'1px solid rgba(108,92,231,.1)',
             display:'flex',flexDirection:'column',gap:'.9rem',
             background:'rgba(255,255,255,.5)'
           }}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-              <span style={{fontSize:'.72rem',letterSpacing:'.14em',textTransform:'uppercase',color:'var(--stone)',fontWeight:600}}>Subtotal</span>
-              <span style={{fontSize:'1.15rem',fontWeight:700,color:'var(--ink)'}}>{fmt(total)}</span>
+              <span style={{fontSize:'.78rem',color:'var(--stone)',fontWeight:600}}>{discount ? 'After discount' : 'Subtotal'}</span>
+              <span style={{fontSize:'1.15rem',fontWeight:700,color:'var(--ink)'}}>{fmt(total-discount)}</span>
             </div>
+            {isOpen && <CouponPanel/>}
             <p style={{fontSize:'.72rem',color:'var(--stone2)',textAlign:'center'}}>Shipping & taxes calculated at checkout</p>
             <button className="btn btn-gradient btn-pulse" style={{width:'100%',justifyContent:'center',padding:'1rem'}} onClick={goCheckout}>
               Proceed to Checkout →

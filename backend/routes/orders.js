@@ -208,7 +208,7 @@ router.post('/', async (req, res) => {
       .lean() : [];
     const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
     const collections = categories.length ? await Collection.find({ name: { $in: categories }, isActive: true }).select('name group').lean() : [];
-    const priced = priceOrder({ items, products, collections, clientTotal });
+    const priced = priceOrder({ items, products, collections, clientTotal, couponCode: req.body.couponCode });
     if (!priced.ok) return res.status(400).json({ error: priced.errors[0], errors: priced.errors });
 
     const order  = await Order.createForCheckout({
@@ -218,6 +218,7 @@ router.post('/', async (req, res) => {
       subtotal:    priced.subtotal,
       shippingFee: priced.shippingFee,
       total:       priced.total,
+      ...(priced.couponCode ? {couponCode: priced.couponCode, discount: priced.discount} : {}),
       payment:     { method, status: 'pending' },
       // cod = confirmed immediately (pay on delivery)
       // razorpay = pending until Razorpay verify callback

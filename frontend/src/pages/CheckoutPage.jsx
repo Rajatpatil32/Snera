@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
 import SEOHead from '../components/SEOHead';
-import { useCart } from '../context/CartContext';
+import { useCart, CouponPanel } from '../context/CartContext';
 import { useCollections } from '../components/ApprovedCatalogue';
 import { isGiftItem, hasInstructions, instructionLine } from '../utils/giftItems';
 import { rememberCheckoutActivity, clearCheckoutActivity, cancelCheckoutReminder } from '../utils/checkoutActivity';
@@ -279,12 +279,13 @@ function CustomisationRow({ item, error, onChange }) {
 
 // ─── Main checkout ─────────────────────────────────────────────────────────────
 export default function CheckoutPage() {
-  const { items, total, dispatch, toast } = useCart();
+  const { items, total, dispatch, toast, couponCode, saleActive, discount = 0 } = useCart();
   useGrowthExposure('checkout', items.length > 0);
   const navigate = useNavigate();
 
   const shipping   = total >= FREE_THRESHOLD ? 0 : SHIPPING_FEE;
-  const grandTotal = total + shipping;
+  const grandTotal = Math.round((total + shipping - discount) * 100) / 100;
+  const needsReview = !!couponCode && !discount;
 
   const [form, setForm] = useState({
     name: '', email: '', phone: '',
@@ -366,6 +367,7 @@ export default function CheckoutPage() {
       customisation:      isGiftItem(i, collections) ? (i.customisation || '') : '',
       customisationLater: isGiftItem(i, collections) ? !!i.customisationLater : false,
     })),
+    ...(couponCode ? {couponCode} : {}),
     subtotal:    total,
     shippingFee: shipping,
     total:       grandTotal,
@@ -466,16 +468,17 @@ export default function CheckoutPage() {
 
   // Opening a WhatsApp draft is an enquiry, even if no message is sent.
   // Only send the disclosed website copy. Never put a shipping address in a link.
-  const handleWhatsApp = (discount = false) => {
+  const handleWhatsApp = (askForPrice = false) => {
+    if (needsReview) {setShowWaConfirm(false); return;}
     if (submitting) return;
     const lines = items.map(i => {
       const variant = [i.size, i.colour].filter(Boolean).join(', ');
       return [`• ${i.name}${variant ? ' (' + variant + ')' : ''} × ${i.qty}`, instructionLine(i)].filter(Boolean).join('\n');
     });
     const message = [
-      discount ? 'Hi SNERA! Could you offer a better price for these items?'
+      askForPrice ? 'Hi SNERA! Could you offer a better price for these items?'
         : 'Hi SNERA! Can you check availability and pricing for these items?',
-      ...lines, '', `Estimated total: ${fmt(grandTotal)}`,
+      ...lines, ...(discount ? [couponCode + ' savings: ' + fmt(discount)] : []), '', `Estimated total: ${fmt(grandTotal)}`,
     ].join('\n');
     const details = {
       name: form.name.trim(), phone: form.phone.trim(), page: '/checkout',
@@ -503,6 +506,7 @@ export default function CheckoutPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
+    if (needsReview) return;
     if (payMethod === 'whatsapp') {
       const errors = {};
       if (!form.name.trim()) errors.name = 'Full name is required';
@@ -520,6 +524,7 @@ export default function CheckoutPage() {
     }
     if (!validate()) return;
     if (payMethod === 'razorpay') {
+      if (saleActive || couponCode) return handleRazorpay();
       loadRazorpay(); // Start downloading while the customer considers the offer.
       setShowDiscountOffer(true);
       return;
@@ -713,6 +718,7 @@ export default function CheckoutPage() {
                     ))}
                   </div>
 
+                  <div style={{padding:'0 1.5rem'}}><CouponPanel disabled={submitting}/></div>
                   {/* Totals */}
                   <div style={{ padding: '1rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '.6rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.8rem', color: 'var(--stone2)' }}>
@@ -745,7 +751,7 @@ export default function CheckoutPage() {
                   {/* CTA */}
                   <div style={{ padding: '0 1.5rem 1.5rem' }}>
                     <button
-                      type="submit" disabled={submitting}
+                      type="submit" disabled={submitting || needsReview}
                       className="btn btn-dark"
                       style={{
                         width: '100%', justifyContent: 'center', opacity: submitting ? .7 : 1, fontSize: '.68rem',
@@ -814,6 +820,7 @@ export default function CheckoutPage() {
                 <div key={i.key}>• {i.name}{[i.size, i.colour].filter(Boolean).length ? ` (${[i.size, i.colour].filter(Boolean).join(', ')})` : ''} × {i.qty} — {fmt(i.price*i.qty)}</div>
               ))}
               <div style={{ borderTop:'1px solid var(--sand)', marginTop:'.5rem', paddingTop:'.5rem', fontWeight:600, color:'var(--ink)' }}>
+                {discount > 0 && <div>{couponCode} · −{fmt(discount)}</div>}
                 Total: {fmt(grandTotal)}
               </div>
             </div>

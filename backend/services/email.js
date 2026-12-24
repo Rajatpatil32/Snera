@@ -35,9 +35,11 @@ function createTransporter() {
   });
 }
 
-const fmtINR = new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: 'INR', maximumFractionDigits: 0,
+const fmtAmount = new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2,
 }).format;
+const withPaise = new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2}).format;
+const fmtINR = n => (Number.isInteger(Number(n)) ? fmtAmount : withPaise)(n);
 const esc = (value) => String(value ?? '').replace(/[&<>"]/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
 })[c]);
@@ -162,6 +164,10 @@ function buildOrderConfirmationHTML(order) {
                 <td style="padding:10px 16px;font-size:12px;color:#7A776F;">Subtotal</td>
                 <td style="padding:10px 16px;font-size:12px;color:#7A776F;text-align:right;">${fmtINR(order.subtotal)}</td>
               </tr>
+              ${order.discount > 0 ? `<tr>
+                <td style="padding:10px 16px;color:#146442">Coupon ${esc(order.couponCode)}</td>
+                <td style="padding:10px 16px;color:#146442;text-align:right">−${fmtINR(order.discount)}</td>
+              </tr>` : ''}
               <tr>
                 <td style="padding:10px 16px;font-size:12px;color:#7A776F;border-top:1px solid #F2F0EB;">Shipping</td>
                 <td style="padding:10px 16px;font-size:12px;color:#7A776F;text-align:right;border-top:1px solid #F2F0EB;">${order.shippingFee === 0 ? '<span style="color:#3D7A56;">Free</span>' : fmtINR(order.shippingFee)}</td>

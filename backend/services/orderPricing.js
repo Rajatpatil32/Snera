@@ -15,6 +15,22 @@ const { POLICY, clean, round2, getColours, collectionGroup, safeSlice } = requir
 const { orderImageFor } = require('./orderImages');
 
 const {packs, packLine} = require('./packPricing');
+const NEW_YEAR = {
+  code: 'NEWYEAR10', percent: 10,
+  start: Date.parse('2026-12-25T00:00:00+05:30'),
+  end: Date.parse('2027-01-06T00:00:00+05:30'),
+};
+
+// Test each configured unit before multiplying by quantity. Round once in paise.
+function percentageSaving(items, offer) {
+  const minimum = offer.minimumUnitPrice ?? 1000;
+  const eligible = items.reduce((sum, item) => {
+    const unit = Math.round(Number(item.price) * 100);
+    return unit >= minimum * 100 ? sum + unit * item.qty : sum;
+  }, 0);
+  return Math.round(eligible * offer.percent / 100) / 100;
+}
+
 const MAX_QTY = 50;
 const MAX_ITEMS = 50;
 const MAX_CUSTOMISATION = 1000;
@@ -63,7 +79,7 @@ function isCustomisedGift(product, collectionsByName) {
  * @param {number}   [args.clientTotal] total the browser displayed (only used to tell the customer a price changed)
  * @returns {{ok:boolean, errors:string[], items:object[], subtotal:number, shippingFee:number, total:number, priceAdjusted:boolean}}
  */
-function priceOrder({ items, products = [], collections = [], clientTotal } = {}) {
+function priceOrder({ items, products = [], collections = [], clientTotal, couponCode } = {}) {
   const errors = [];
   const fail = (msg) => { if (!errors.includes(msg)) errors.push(msg); };
 
@@ -153,10 +169,27 @@ function priceOrder({ items, products = [], collections = [], clientTotal } = {}
 
   const subtotal = round2(out.reduce((s, i) => s + i.price * i.qty, 0));
   const shippingFee = subtotal >= POLICY.freeShippingThreshold ? 0 : POLICY.standardShippingFee;
-  const total = round2(subtotal + shippingFee);
+  let discount = 0;
+  let applied = '';
+  if (couponCode != null && couponCode !== '') {
+    const now = Date.now();
+    if (typeof couponCode !== 'string' || couponCode.trim().toUpperCase() !== NEW_YEAR.code) {
+      fail('Invalid coupon code.');
+    } else if (now < NEW_YEAR.start || now >= NEW_YEAR.end) {
+      fail('NEWYEAR10 is no longer available. Remove it and review your total.');
+    } else {
+      discount = percentageSaving(out, NEW_YEAR);
+      if (!discount) fail('NEWYEAR10 requires an item priced at ₹1,000 or more.');
+      else applied = NEW_YEAR.code;
+    }
+  }
+  const total = round2(subtotal + shippingFee - discount);
+  if (applied && (!Number.isFinite(clientTotal) || Math.round(clientTotal * 100) !== Math.round(total * 100))) {
+    fail('Your discounted total changed. Please refresh your cart and review the prices.');
+  }
   if (clientTotal != null && Math.abs(Number(clientTotal) - total) > 0.001) priceAdjusted = true;
 
-  return { ok: errors.length === 0, errors, items: out, subtotal, shippingFee, total, priceAdjusted };
+  return { ok: errors.length === 0, errors, items: out, subtotal, shippingFee, total, priceAdjusted, ...(applied ? {couponCode: applied, discount} : {}) };
 }
 
 module.exports = { priceOrder, sanitizeInstructions, sanitizeMeasurements, isCustomisedGift, MAX_QTY, MAX_ITEMS, MAX_CUSTOMISATION };

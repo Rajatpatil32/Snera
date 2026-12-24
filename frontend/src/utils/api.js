@@ -40,9 +40,10 @@ export default API;
 const inr = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
-  maximumFractionDigits: 0
+  minimumFractionDigits: 0, maximumFractionDigits: 2
 });
-export const fmt = (n) => inr.format(n);
+const withPaise = new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2});
+export const fmt = n => (Number.isInteger(Number(n)) ? inr : withPaise).format(n);
 
 export const GLYPHS = ['◈', '◇', '△', '◯', '⬡', '◻', '◆'];
 

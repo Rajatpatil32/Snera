@@ -12,6 +12,7 @@ import { isGiftItem } from '../utils/giftItems';
 import useSEO from '../hooks/useseo';
 import { useCart } from '../context/CartContext';
 import { trackGrowth, useGrowthExposure } from '../utils/growth';
+import { UnitOffer } from '../context/CartContext';
 import { whatsAppLink } from '../utils/whatsapp';
 
 function BuyerReviews({id}) {
@@ -434,6 +435,7 @@ function ProductView({ product, colour, size }) {
                   </span>
                 )}
               </div>
+              {!unavailable && <UnitOffer price={finalPrice}/>}
               {sizeExtra(selSize) > 0 && (
                 <p style={{ fontSize:'.68rem', color:'var(--stone2)', marginTop:'-.7rem' }}>
                   Includes +{fmt(sizeExtra(selSize))} for {selSize}

@@ -39,6 +39,8 @@ const orderSchema = new mongoose.Schema({
   },
 
   items:       { type: [orderItemSchema], required: true },
+  couponCode:  { type: String, maxlength: 32 },
+  discount:    { type: Number, min: 0 },
   subtotal:    { type: Number, required: true },
   shippingFee: { type: Number, default: 0 },
   total:       { type: Number, required: true },

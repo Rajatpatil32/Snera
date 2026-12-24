@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import API from '../utils/api';
 import './GiftBanner.css';
+import { SaleBanner } from '../context/CartContext';
 import InvitationFeature from '../components/InvitationFeature';
 import HomePicks from '../components/HomePicks';
 import GiftIcon from '../components/GiftIcon';
@@ -74,6 +75,7 @@ export default function HomePage() {
   return (
     <div className="ap-wrap sn-home">
       <SEOHead title={title} description={description} url="https://snera.in/" schemas={schemas}/>
+      <SaleBanner />
       <section aria-label="Personalised video greetings" style={{display:'flex',gap:'12px 24px',alignItems:'center',flexWrap:'wrap',margin:'12px 0 18px',borderRadius:16,background:'radial-gradient(ellipse at top right,#763246,transparent 58%),#2c111c',padding:'clamp(18px,3vw,36px)',color:'#fff9e9'}}>
         <div style={{display:'flex',gap:7}}>
           {[['christmas','Christmas wishes'],['party','New Year’s Eve party'],['royal-vows','Wedding invitation']].map(([id,label])=>
