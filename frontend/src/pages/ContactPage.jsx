@@ -10,12 +10,22 @@ const CONTACT_EMAIL = 'contact@snera.in';
 const emptyForm = { name: '', email: '', subject: '', message: '' };
 const subjectLabel = element => element.elements.namedItem('subject').selectedOptions[0].textContent;
 
-export default function ContactPage() {
-  useEffect(() => { window.scrollTo(0, 0); }, []);
+const greetingTypes = new Map(Object.entries({
+  custom:'custom greeting or invitation', christmas:'Christmas greeting video', newyear:'New Year 2027 greeting video',
+  party:'New Year’s Eve party invitation', business:'business greeting with my logo', memories:'couple or family memories video',
+  wedding:'wedding or engagement invitation', birthday:'birthday invitation', occasion:'custom celebration invitation'
+}));
 
-  const { state } = useLocation();
+export default function ContactPage() {
+  const { state, search } = useLocation();
+  const greeting = greetingTypes.get(new URLSearchParams(search).get('greeting'));
+  useEffect(() => {
+    if (greeting) document.getElementById('design-request')?.scrollIntoView?.({block:'start'});
+    else window.scrollTo(0, 0);
+  }, [greeting]);
   const [form, setForm] = useState(() => typeof state?.productDraft === 'string'
-    ? {...emptyForm, subject:'product', message:state.productDraft.slice(0,1000)} : emptyForm);
+    ? {...emptyForm, subject:'product', message:state.productDraft.slice(0,1000)}
+    : greeting ? {...emptyForm,subject:'design',message:'Hi SNERA! Please share options, pricing and timing for a '+greeting+'.'} : emptyForm);
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
   const pending = status === 'pending';
@@ -183,7 +193,8 @@ export default function ContactPage() {
 
           {/* Right: Contact Form */}
           <div>
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <form id="design-request" onSubmit={handleSubmit} style={{ scrollMarginTop:'150px',display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              {greeting && <div><h2>Request a custom design</h2><p>Include your preferred language, event date and when you need the video. We’ll reply by email with the next steps.</p></div>}
               <div className="contact-name-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
                   <label htmlFor="contact-name" style={labelStyle}>Name</label>
@@ -228,6 +239,7 @@ export default function ContactPage() {
                   <option value="return">Return / Refund</option>
                   <option value="shipping">Shipping Query</option>
                   <option value="product">Product Question</option>
+                  <option value="design">Custom video greeting or invitation</option>
                   <option value="other">Other</option>
                 </select>
               </div>
