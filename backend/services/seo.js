@@ -173,8 +173,14 @@ function getImages(product, colours = getColours(product)) {
  * One entry per purchasable combination (colour × size). Mirrors the product page logic:
  * a colour's own soldSizes win over the product-level soldSizes.
  */
+function sellableSizes(product) {
+  return Array.from(new Set(product.sizes || [])).filter(s => clean(s) && !/^(true|false)$/i.test(clean(s)));
+}
+
 function getVariants(product, colours = getColours(product)) {
-  const sizes = Array.from(new Set(product.sizes || [])).filter(s => clean(s));
+  const sizes = sellableSizes(product);
+  // Never advertise a fabricated one-size offer after a broken import.
+  if (!sizes.length && product.sizes?.length) return [];
   const globalSold = Array.from(product.soldSizes || []);
   const extras = new Map();
   for (const row of product.sizePricing || []) {
@@ -1288,7 +1294,7 @@ function productDetails(product, collection) {
   const name = clean(product.name);
   const category = clean(product.category);
   const colours = getColours(product);
-  const sizes = Array.from(new Set(product.sizes || [])).filter(s => clean(s));
+  const sizes = sellableSizes(product);
   const variants = getVariants(product, colours);
   const options = buyingOptions(variants, colours);
   const images = getImages(product, colours);
