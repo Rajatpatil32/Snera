@@ -40,7 +40,7 @@ function render(build, site) {
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/wedding-message.css">
 <script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script>
-<script defer src="/wedding-message.js"></script><script defer src="/snera-help.js"></script>
+<script defer src="/wedding-message.js"></script><script defer src="/snera-help.js?v=festive27"></script>
 </head>
 <body>
 <header><a class="logo" href="/" aria-label="SNERA home">snera<span>.</span></a>

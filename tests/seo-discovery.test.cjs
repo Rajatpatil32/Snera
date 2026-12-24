@@ -74,6 +74,7 @@ test('first release refreshes old snapshots, preserves redirects and fails close
   copyFileSync(path.join(__dirname, '../frontend/scripts/prerender.js'), path.join(root, 'frontend/scripts/prerender.js'));
   write('backend/services/seoRender.js', 'module.exports = require(' + JSON.stringify(require.resolve('../backend/services/seoRender')) + ');');
   write('frontend/build/index.html', '<head></head><div id="root"><div id="boot-loader"></div></div>');
+  copyFileSync(path.join(__dirname, '../frontend/public/custom-greetings.html'),path.join(root,'frontend/build/custom-greetings.html'));
   write('frontend/build/.htaccess', '# @@PRERENDER_RULES@@');
   write('frontend/src/data/seoPages.js', 'export const SEO_PAGES = [], SEO_GROUPS = [];');
   copyFileSync(path.join(__dirname, '../frontend/src/data/stl.json'), path.join(root, 'frontend/src/data/stl.json'));
@@ -108,6 +109,12 @@ test('first release refreshes old snapshots, preserves redirects and fails close
     const related = JSON.parse(read('_shell.html').match(/id="snera-related" type="application\/json">([^<]*)</)[1]);
     assert.deepEqual(related.find(c => c.slug === 'browse-iphone-cases').related, ['phone-cases-accessories']);
     assert.match(read('product/iphone-case-11.html'), /ProductGroup/);
+    assert.match(read('product/iphone-case-11.html'),/href="\/custom-greetings"/);
+    assert.equal(read('sitemap.xml').split('<loc>https://snera.in/custom-greetings</loc>').length,2);
+    const greeting=read('custom-greetings.html');
+    assert.match(greeting,/rel="canonical" href="https:\/\/snera.in\/custom-greetings"/);
+    assert.equal(JSON.parse(greeting.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])['@type'],'Service');
+    assert.doesNotMatch(greeting,/₹|razorpay/i);
     assert.match(read('llms.txt'), /collection\/browse-iphone-cases/);
     assert.match(read('llms.txt'), /product\/iphone-case-11\)/);
     assert.match(read('sitemap.xml'), /collection\/browse-iphone-cases/);

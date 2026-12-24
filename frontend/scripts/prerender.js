@@ -472,6 +472,9 @@ function updateShellImages(file) {
   // Keep it out of the SPA shell and validate its path against the catalogue.
   const messageModule=path.join(__dirname,'wedding-message.cjs');
   if(weddings) weddingPages.push(require(messageModule).render(BUILD,manifest.siteUrl.replace(/\/$/,'')));
+  // The standalone service page uses real links even before JavaScript loads.
+  const hasGreetings = fs.existsSync(outFile('/custom-greetings'));
+  if (hasGreetings) weddingPages.push({path:'/custom-greetings',indexable:true,lastmod:'2026-12-24'});
   const paths = new Set(weddingPages.map(p=>p.path));
   for (const page of manifest.pages) {
     if (!/^\/(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*)?$/.test(page.path) || paths.has(page.path)) throw Error(`Invalid or duplicate page path: ${page.path}`);
@@ -525,7 +528,10 @@ function updateShellImages(file) {
     const pageShell = page.path === '/shop'
       ? shell.replace('</head>', () => '<script id="snera-directory" type="application/json">' + serialized + '</script></head>')
       : page.path === '/' ? homeShell : shell;
-    const rendered = inject(pageShell, pageData);
+    const publicBody = hasGreetings && page.indexable && typeof pageData.body === 'string' && page.path !== '/contact'
+      ? pageData.body.replace('</main>','<p><a href="/custom-greetings">Request a custom video greeting or invitation</a></p></main>')
+      : pageData.body;
+    const rendered = inject(pageShell, {...pageData,body:publicBody});
     fs.writeFileSync(file, page.path === '/' ? firstHome(rendered, home, manifest) : rendered);
     n += 1;
   }

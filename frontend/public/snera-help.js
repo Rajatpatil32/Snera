@@ -61,6 +61,62 @@
     (location.pathname.startsWith('/invitations/') && (new URLSearchParams(location.search).has('invite') ||
       /^#\/?(?:admin|orders?|projects?|account|reset|login|register|payment)(?:[/?]|$)/i.test(location.hash) ||
       /\/(?:guest|celebrate)\.html$/i.test(location.pathname)));
+  // Static invitation pages share this script with the store. Do not read
+  // invitation names, private query values or editor state into a draft.
+  function campaign() {
+    const path = location.pathname;
+    const now = Date.now();
+    const festive = now >= Date.parse('2026-12-24T00:00:00+05:30') && now < Date.parse('2027-01-08T00:00:00+05:30');
+    const season = !festive ? 'Personalised' : now < Date.parse('2026-12-26T00:00:00+05:30') ? 'Christmas & New Year 2027' : 'New Year 2027';
+    const label = document.getElementById('greeting-season');
+    if (label) label.textContent = '✦ ' + (festive ? season : 'Made for your occasion');
+    const current = document.getElementById('snera-occasion-strip');
+    const studio = /^\/(?:invitations(?:\/|$)|wedding-websites\/|wedding-invitation-message\/?$)/.test(path);
+    if (!studio || privateRoute() || /(?:^#\/?)(?:checkout|preview|payment|guest|share)(?:[/?]|$)/i.test(location.hash) ||
+        /\b(?:token|guest|invite|order|project|payment)=/i.test(location.search)) {
+      current?.remove();
+      return;
+    }
+    const header = document.querySelector('body > header');
+    if (!header) return;
+    const strip = current || document.createElement('aside');
+    strip.id = 'snera-occasion-strip';
+    strip.setAttribute('aria-label','Custom video enquiries');
+    if (!current) {
+      strip.style.cssText = 'position:relative;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:center;text-align:center;background:linear-gradient(110deg,#0c332b,#215441);color:#fff8e9;padding:9px 15px;font:500 14px/1.4 system-ui;box-sizing:border-box';
+      strip.innerHTML = '<span></span><a href="/custom-greetings" target="_blank" rel="noopener noreferrer" style="color:#ffe4a7;text-decoration:underline;text-underline-offset:3px;font-weight:650;padding:5px 0">Request a custom design ↗</a>';
+      header.after(strip);
+    }
+    const occasion = /wedding|engagement|haldi|mehndi|save-the-date/.test(path) ? 'wedding'
+      : /birthday/.test(path) ? 'birthday' : '';
+    const action = strip.querySelector('a');
+    if (occasion) action.href = '/custom-greetings?occasion=' + occasion;
+    const title = strip.querySelector('span');
+    const text = '✦ ' + season + ' greetings & invitations';
+    if (title.textContent !== text) title.textContent = text;
+  }
+  const kind = document.getElementById('greeting-kind');
+  if (kind && document.getElementById('greeting-wa')) {
+    const preset = new URLSearchParams(location.search).get('occasion');
+    if (['birthday','wedding','custom','newyear','christmas','party','business','memories','occasion'].includes(preset)) kind.value = preset;
+    const prepare = () => {
+      const choice = kind.selectedOptions[0];
+      if (!choice) return;
+      const draft = 'Hi SNERA! I’m interested in ' + choice.textContent + '. Could you share design options, pricing and delivery time?';
+      document.getElementById('greeting-wa').href = 'https://wa.me/919009651839?text=' + encodeURIComponent(draft);
+      document.getElementById('greeting-request').href = '/contact?greeting=' + encodeURIComponent(choice.value) + '#design-request';
+    };
+    kind.addEventListener('change',prepare);
+    window.addEventListener('pageshow',prepare);
+    prepare();
+  }
+  if (kind || /^\/(invitations\/|wedding-websites\/|wedding-invitation-message)/.test(location.pathname)) {
+    campaign();
+    for (const event of ['pageshow','hashchange','popstate']) window.addEventListener(event,campaign);
+    setInterval(campaign,60000);
+  }
+  // The dedicated page already has both enquiry choices in its main card.
+  if (kind) return;
   const sensitive = () => /^\/(?:checkout|order-success|track-order)\/?$/i.test(location.pathname);
   function updateLink() {
     // Never copy a form value, a guest link, order details or campaign parameters.
@@ -145,7 +201,7 @@
     route = page;
     setExpanded(false);
     updateLink();
-    if (sensitive() || privateRoute() || alreadyShown()) return;
+    if (document.getElementById('design-request') || location.hash === '#design-request' || document.getElementById('snera-occasion-strip') || sensitive() || privateRoute() || alreadyShown()) return;
     show = setTimeout(() => {
       if (!alreadyShown() && !host.hidden && !sensitive() && !privateRoute()) setExpanded(true);
     }, 1400);

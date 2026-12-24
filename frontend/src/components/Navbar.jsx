@@ -35,8 +35,24 @@ function GiftsMenu({collection, open, setMenu, menuRef}) {
   );
 }
 
+function celebration(now) {
+  if (now < Date.parse('2026-12-24T00:00:00+05:30') || now >= Date.parse('2027-01-08T00:00:00+05:30')) return '';
+  return now < Date.parse('2026-12-26T00:00:00+05:30') ? 'Christmas & New Year 2027' : 'New Year 2027';
+}
+function Announcement({path}) {
+  const [season,setSeason] = useState(()=>celebration(Date.now()));
+  useEffect(()=>{
+    const timer = setInterval(()=>setSeason(celebration(Date.now())),60000);
+    return ()=>clearInterval(timer);
+  },[]);
+  if (!season || /^\/(checkout|order-success|track-order|contact|admin)(\/|$)/.test(path)) return <div className="ap-bar">Free shipping above ₹999 <span> · Made to order · Delivery options at checkout</span></div>;
+  return <div className="ap-bar" style={{background:'#123e34',color:'#fff8e7',letterSpacing:0,textTransform:'none',fontSize:'clamp(11px,2.8vw,14px)'}}>
+    <a style={{color:'inherit',display:'block',textDecoration:'none'}} href="/custom-greetings">✦ {season} · Custom videos →</a>
+  </div>;
+}
+
 export default function Navbar(){const cols=useCollections(),{count,dispatch}=useCart(),navigate=useNavigate();const [q,setQ]=useState(''),[menu,setMenu]=useState(null);const open=menu==="phone";const setOpen=value=>setMenu(value?"phone":null);const [active,setActive]=useState(0);const menuRef=useRef(null);const location=useLocation();useEffect(()=>{setMenu(null)},[location.pathname,location.search]);useEffect(()=>{if(!menu)return;const close=e=>{if(!menuRef.current?.contains(e.target))setMenu(null)};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[menu]);const phone=cols.find(c=>c.slug==='phone-cases-accessories'||/phone cases/i.test(c.name));return <>
-    <div className="ap-bar">Free shipping above ₹999 <span> · Made to order · Delivery options at checkout</span></div>
+    <Announcement path={location.pathname}/>
     <header className="ap-header">
       <div className="ap-wrap">
         <div className="ap-top">
