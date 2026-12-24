@@ -90,7 +90,7 @@
     const match = path.match(/^\/invitations\/create-([a-z0-9-]+)\.html$/) ||
       location.hash.match(/^#editor\/([a-z0-9-]+)$/);
     const occasion = match?.[1] || (/baby-shower/.test(path) ? 'little-miracle'
-      : /haldi|mehndi/.test(path) ? 'haldi' : /engagement/.test(path) ? 'ring-affair'
+      : /mehndi/.test(path) ? 'mehndi' : /haldi/.test(path) ? 'haldi' : /engagement/.test(path) ? 'ring-affair'
       : /save-the-date/.test(path) ? 'date-in-bloom' : /wedding/.test(path) ? 'royal-vows'
       : /birthday/.test(path) ? 'birthday-dream' : '');
     const action = strip.querySelector('a');
@@ -123,6 +123,21 @@
         film.src = direct.href;
         film.setAttribute('aria-label', name + ' sample');
         film.load();
+        const schema = document.getElementById('sample-video-schema');
+        if (schema) {
+          const data = JSON.parse(schema.textContent);
+          data.name = name + ' | SNERA video sample';
+          data.description = option.dataset.caption;
+          data.contentUrl = 'https://snera.in/films/' + id + '.mp4';
+          data.thumbnailUrl = 'https://snera.in/films/' + id + '.jpg';
+          schema.textContent = JSON.stringify(data);
+        }
+        if (kind.dataset.initialised && location.protocol.startsWith('http')) {
+          const url = new URL(location.href);
+          url.searchParams.set('occasion', id);
+          history.replaceState(history.state, '', url);
+        }
+        kind.dataset.initialised = 'yes';
       }
       for (const btn of picks) btn.setAttribute('aria-pressed',String(btn.dataset.film === id));
       document.getElementById('transcript').textContent = option.dataset.caption;
