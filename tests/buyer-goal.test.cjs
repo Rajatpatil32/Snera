@@ -74,3 +74,12 @@ test('Merchant primary photos follow every mapped frame variant',()=>{
   }
   assert.ok(count>0);
 });
+
+test('short handset titles retain the brand and the exact model price',()=>{
+  for (const model of [6,7,8]) {
+    const p={slug:'iphone-'+model+'-silicone-case',name:'iPhone '+model+' Silicone case',category:'Phone Cases & Accessories',price:399};
+    const result=buildProductSeo(p);
+    assert.equal(result.title,'iPhone '+model+' Silicone Case · ₹399 | SNERA');
+    assert.equal(result.og.title,result.title);
+  }
+});
