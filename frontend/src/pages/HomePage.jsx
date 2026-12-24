@@ -74,13 +74,19 @@ export default function HomePage() {
   return (
     <div className="ap-wrap sn-home">
       <SEOHead title={title} description={description} url="https://snera.in/" schemas={schemas}/>
-      <section aria-label="Personalised video greetings" style={{display:'flex',gap:'12px 24px',alignItems:'center',flexWrap:'wrap',margin:'12px 0 18px',borderRadius:16,background:'radial-gradient(ellipse at top right,#446853,transparent 58%),#12382f',padding:'clamp(18px,3vw,36px)',color:'#fff9e9'}}>
+      <section aria-label="Personalised video greetings" style={{display:'flex',gap:'12px 24px',alignItems:'center',flexWrap:'wrap',margin:'12px 0 18px',borderRadius:16,background:'radial-gradient(ellipse at top right,#763246,transparent 58%),#2c111c',padding:'clamp(18px,3vw,36px)',color:'#fff9e9'}}>
+        <div style={{display:'flex',gap:7}}>
+          {[['christmas','Christmas wishes'],['party','New Year’s Eve party'],['royal-vows','Wedding invitation']].map(([id,label])=>
+            <a key={id} href={'/custom-greetings?occasion='+id} aria-label={'Watch '+label+' sample'}>
+              <img src={'/films/'+id+'.jpg'} alt={label+' sample'} width="72" height="128" style={{display:'block',width:'clamp(48px,16vw,72px)',height:'auto',borderRadius:9}}/>
+            </a>)}
+        </div>
         <div style={{flex:'1 1 350px'}}>
           <p style={{color:'#f2d195',fontSize:12,letterSpacing:2,marginBottom:8}}>✦ &nbsp; SNERA INVITATIONS</p>
           <h2 style={{fontFamily:'Georgia,serif',fontSize:'clamp(25px,3vw,40px)',lineHeight:1.1,color:'inherit',marginBottom:10}}>Send a wish only you could write.</h2>
           <p style={{fontSize:15,lineHeight:1.55}}>Turn your photos, a party date or your business logo into a personalised video greeting or invitation.</p>
         </div>
-        <a href="/custom-greetings" style={{display:'inline-block',background:'#f9e4b8',color:'#17362c',borderRadius:30,padding:'14px 22px',fontSize:15,fontWeight:600}}>Request a custom design →</a>
+        <a href="/custom-greetings" style={{display:'inline-block',background:'#f9e4b8',color:'#17362c',borderRadius:30,padding:'14px 22px',fontSize:15,fontWeight:600}}>Watch 78 samples →</a>
       </section>
       <section className="ap-home-hero">
         <h1 className="sn-campaign">

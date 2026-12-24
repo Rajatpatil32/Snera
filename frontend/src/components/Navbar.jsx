@@ -47,7 +47,7 @@ function Announcement({path}) {
   },[]);
   if (!season || /^\/(checkout|order-success|track-order|contact|admin)(\/|$)/.test(path)) return <div className="ap-bar">Free shipping above ₹999 <span> · Made to order · Delivery options at checkout</span></div>;
   return <div className="ap-bar" style={{background:'#123e34',color:'#fff8e7',letterSpacing:0,textTransform:'none',fontSize:'clamp(11px,2.8vw,14px)'}}>
-    <a style={{color:'inherit',display:'block',textDecoration:'none'}} href="/custom-greetings">✦ {season} · Custom videos →</a>
+    <a style={{color:'inherit',display:'block',textDecoration:'none'}} href="/custom-greetings">✦ {season} · Watch samples →</a>
   </div>;
 }
 
