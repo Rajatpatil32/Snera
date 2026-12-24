@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 49;
+const SNAPSHOT_VERSION = 50;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -74,9 +74,11 @@ function breadcrumbNav(crumbs) {
   return `<nav aria-label="Breadcrumb"><ol>${items.join('')}</ol></nav>`;
 }
 
-function productLink(p) {
+function productLink(p, showImage = false) {
   const { options } = seo.productDetails(p);
-  const link = `<a href="${esc(seo.productPath(p.slug))}">${esc(seo.clean(p.name))}</a>`;
+  const image = showImage && seo.getImages(p)[0];
+  const thumbnail = image ? `<img src="${esc(image.url)}" alt="${esc(image.alt)}" width="120" height="120" loading="lazy" decoding="async" style="object-fit:contain" />` : '';
+  const link = `<a href="${esc(seo.productPath(p.slug))}">${thumbnail}${esc(seo.clean(p.name))}</a>`;
   if (!options.priced.length) return link;
   return link + ' — ' + (options.stock.length ? esc(options.range) : 'Out of stock');
 }
@@ -140,7 +142,7 @@ function renderCollectionBody(c, products, related = []) {
   if (['browse-bmw-car-frames','browse-fortuner-car-frames'].includes(c.slug)) parts.push('<p>Printing a stand for your miniature? <a href="/stl-files">Request a custom STL design</a>.</p>');
   parts.push(collectionLinks('Explore related collections', related));
   if (products.some(seo.isInvitation)) parts.push(invitationLinks, occasionLinks);
-  if (products.length) parts.push(`<h2>${esc(c.h1)} products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
+  if (products.length) parts.push(`<h2>${esc(c.h1)} products</h2><ul>${products.map((p, i) => `<li>${productLink(p, i < 6)}</li>`).join('')}</ul>`);
   parts.push('<p><a href="/shop">Browse all products</a></p></main>');
   return wrap(parts.join(''));
 }
@@ -274,7 +276,7 @@ function buildBlogPage(blog) {
   const self = seo.absUrl(p);
   const canonical = s.canonicalUrl && String(s.canonicalUrl).startsWith(`${seo.SITE_URL}/`) ? s.canonicalUrl : self;
   const originalTitle = seo.clean(s.metaTitle) || seo.clean(blog.title);
-  const title = originalTitle === "SNERA: Premium Oversized T-Shirts That Tell Your Story" ? "Oversized T-Shirts That Tell Your Story | SNERA" : `${originalTitle} | SNERA`;
+  const title = originalTitle === "SNERA: Premium Oversized T-Shirts That Tell Your Story" ? "Oversized T-Shirts That Tell Your Story | SNERA" : /\bSNERA\b/i.test(originalTitle) ? originalTitle : `${originalTitle} | SNERA`;
   const description = seo.clean(s.metaDescription) || seo.clean(blog.excerpt);
   const image = blogImage(s.ogImage || blog.featuredImage);
   const iso = (d) => (d ? new Date(d).toISOString() : undefined);
@@ -505,7 +507,8 @@ function buildManifest(products, collections, blogs = []) {
     const lastmod = [c, ...prods].reduce((latest, item) => {
       const time = Date.parse(item.updatedAt);
       return Number.isFinite(time) ? Math.max(time, latest) : latest;
-    }, cs.slug === 'phone-cases-accessories' ? Date.parse(require('./phoneEditorial').revision) : cs.slug === 'browse-iphone-converter-kits' ? Date.parse(discoveryRevision)
+    }, ['browse-personalised-phone-cases', '3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T00:00:00Z')
+      : cs.slug === 'phone-cases-accessories' ? Date.parse(require('./phoneEditorial').revision) : cs.slug === 'browse-iphone-converter-kits' ? Date.parse(discoveryRevision)
       : cs.slug === 'digital-video-invitations' ? Date.parse('2026-12-22T00:00:00Z') : cs.guide ? collectionGuideRevision : 0);
     pages.push({
       path: cs.path,
