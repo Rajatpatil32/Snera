@@ -1,7 +1,7 @@
 // Keep enhanced measurement away from forms, navigation history and chat links.
 // Only manual events enter this empty document. No tag before explicit opt-in.
 const stream = 'G-BCW8R0LR9Y';
-const events = { visit: 'page_view', product: 'view_item', cart: 'add_to_cart', whatsapp: 'whatsapp_click' };
+const events = { visit: 'page_view', product: 'view_item', cart: 'add_to_cart', whatsapp: 'whatsapp_click', checkout:'begin_checkout', enquiry:'generate_lead', payment_attempt:'payment_open', payment_verified:'payment_verified' };
 let frame;
 let tag;
 
@@ -35,9 +35,10 @@ function publicSource() {
   return {};
 }
 
-export function shopEvent(kind, productId, includeSource = false) {
+export function shopEvent(kind, productId, includeSource = false, steps = false) {
+  if (!steps && ['checkout','enquiry','payment_attempt','payment_verified'].includes(kind)) return;
   const { origin, pathname } = window.location;
-  if (origin !== 'https://snera.in' || !/^\/(?:shop|stl-files|(?:product|collection|blog|custom)\/[a-z0-9_-]{1,160})?\/?$/.test(pathname)) {
+  if (origin !== 'https://snera.in' || !(steps && /^\/(?:contact|checkout|build-your-nfc-pack|build-your-bag-charm-pack)\/?$/.test(pathname)) && !/^\/(?:shop|stl-files|(?:product|collection|blog|custom)\/[a-z0-9_-]{1,160})?\/?$/.test(pathname)) {
     stopAnalytics();
     return;
   }
