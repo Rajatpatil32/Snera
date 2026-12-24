@@ -177,6 +177,8 @@ function emit(session, kind, productId, productSlug) {
     const data = { consent: true, eventId: randomId(), session: session.id, kind,
       stl: /^\/stl-files\/?$/i.test(window.location.pathname) };
     if (detailed()) {
+      const path = window.location.pathname.replace(/\/$/, '');
+      if (['/stl-files','/product/personalized-video-invitation','/collection/digital-video-invitations'].includes(path)) data.digital = path;
       const slug = productSlug || window.location.pathname.match(/^\/product\/([a-z0-9_-]+)\/?$/i)?.[1];
       if (typeof slug === 'string' && /^[a-z0-9_-]{1,200}$/i.test(slug)) data.product = slug;
       data.channel = session.channel || 'direct';

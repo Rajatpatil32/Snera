@@ -23,6 +23,47 @@ export function WeddingMessageLink() {
   return <a href="/wedding-invitation-message" style={link}>Free WhatsApp wedding message maker</a>;
 }
 
+export function InvitationGallery() {
+  const [templates, setTemplates] = React.useState([]);
+  const [term, setTerm] = React.useState('');
+  const [all, setAll] = React.useState(false);
+  React.useEffect(() => {
+    const ctrl = new AbortController();
+    fetch('/invitations/api/templates', {signal:ctrl.signal, credentials:'omit'})
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!ctrl.signal.aborted && Array.isArray(data?.templates)) {
+          setTemplates(data.templates.filter(t => t?.active !== false && typeof t?.id==='string' && /^[a-z0-9-]+$/.test(t.id)));
+        }
+      }).catch(() => {}); // The permanent directory link works without this request.
+    return () => ctrl.abort();
+  }, []);
+  const words = term.trim().toLowerCase().replace(/shaadi|shadi|शादी/g,'wedding').replace(/हिंदी/g,'hindi').split(/\s+/);
+  const matches = templates.filter(t => words.every(w =>
+    [t.category,t.language,t.name,t.style,t.id].join(' ').toLowerCase().includes(w)));
+  return <section aria-label="Video designs" style={{marginBottom:28}}>
+    <h2 style={{fontFamily:'var(--serif)'}}>Choose your video invitation</h2>
+    <p style={{marginBlock:12}}>Preview with your photos and music for free. Pay for the finished HD MP4, then download it to share on WhatsApp.</p>
+    {!!templates.length && <>
+      <label>Occasion, language or design
+        <input type="search" placeholder="Try Hindi wedding or birthday" value={term}
+          onChange={e=>{setTerm(e.target.value);setAll(false);}}
+          style={{display:'block',width:'100%',maxWidth:440,padding:12,marginBlock:10,fontSize:16}}/>
+      </label>
+      <p role="status">{matches.length ? matches.length+' available' : 'Try a different occasion or language.'}</p>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(138px,100%),1fr))',gap:16,marginBlock:16}}>
+        {matches.slice(0,all?matches.length:6).map(t=><a key={t.id} href={'/invitations/create-'+t.id+'.html'} style={{color:'inherit'}}>
+          <img src={'/invitations/covers/'+t.id+'.webp'} width="414" height="736" loading="lazy" alt=""
+            style={{display:'block',width:'100%',height:'auto',borderRadius:12,marginBottom:8}}/>
+          <strong>{t.name}</strong><br/><small>{t.category} · {t.language}</small>
+        </a>)}
+      </div>
+      {matches.length>6 && <button className="ap-btn" type="button" aria-expanded={all} onClick={()=>setAll(!all)}>{all?'Show fewer':'Show all '+matches.length+' designs'}</button>}
+    </>}
+    <a style={{...link,display:'inline-block',padding:12}} href="/invitations/invitation-templates.html">Open the full template library →</a>
+  </section>;
+}
+
 function StudioShortcuts() {
   return <>
     <a href="/invitations/invitation-templates.html" style={link}>All video templates</a>
@@ -100,6 +141,10 @@ export default function InvitationFeature({ compact = false }) {
         <span><WeddingMessageLink/> in English, Hindi, Hinglish or Marathi</span>
         <a href="/invitations/index.html" style={link}>Invitations for all occasions</a>
         <StudioShortcuts/>
+        <a style={link} href="/collection/digital-video-invitations">Digital video collection</a>
+        <a style={link} href="/invitations/engagement-invitations.html">Engagement</a>
+        <a style={link} href="/invitations/baby-shower-invitations.html">Baby shower</a>
+        <a style={link} href="/invitations/hindi-invitation-maker.html">हिंदी निमंत्रण</a>
       </div>
     </section>
   );

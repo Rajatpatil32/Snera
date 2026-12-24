@@ -66,7 +66,7 @@ function landing(key,templates,amount,enabled){
  <div class="studio-kicker">✦ &nbsp; ${home?'SNERA Invitation Studio':'<a href="index.html">Video invitations</a> &nbsp; / &nbsp; '+label}</div>
  <h1>${home?'Online invitation<br><em>maker</em>':wedding?'Wedding invitation<br><em>video maker</em>':key==='save-the-date'?'Save the date<br><em>video maker</em>':escape(label)+'<br><em>video invitations</em>'}</h1>
  <p>${description}</p>
- <div class="studio-buttons"><a class="go" href="invitation-templates.html">Explore ${templates.length} templates &nbsp; →</a>${hero?`<a class="watch" href="${preview(hero)}"><span>▶</span> Watch sample</a>`:''}</div>
+ <div class="studio-buttons"><a class="go" href="${!home && hero?'create-'+hero.id+'.html':'invitation-templates.html'}">${!home && hero?'Personalise '+escape(hero.name):'Explore '+templates.length+' templates'} &nbsp; →</a>${hero?`<a class="watch" href="${preview(hero)}"><span>▶</span> Watch sample</a>`:''}</div>
  <div class="studio-proof">${priceText} <b>✦</b> HD MP4 <b>✦</b> Share on WhatsApp</div></div>
  <div class="studio-deck" aria-label="Invitation samples">${selected.slice(0,3).map((t,i)=>`<a href="${preview(t)}" class="poster p${i}" aria-label="Preview ${escape(t.name)}"><img width="414" height="736" src="covers/${t.id}.webp" alt="${escape(t.name)}" ${i?'':'fetchpriority="high"'}></a>`).join('')}</div></section>
  <div class="studio-inner"><nav class="studio-occasions" aria-label="Browse by occasion">${nav}<a href="weddings.html">Wedding websites</a><a href="invitation-templates.html">All occasions ↗</a></nav>
@@ -77,11 +77,17 @@ function landing(key,templates,amount,enabled){
  ${guideLinks(key)}
  <section class="studio-faq"><div><h2>Before you create</h2><p>Want a custom invitation?</p><a href="https://wa.me/919009651839?text=Hi%20SNERA%2C%20I%20would%20like%20a%20custom%20video%20invitation." target="_blank" rel="noopener noreferrer">Ask SNERA on WhatsApp ↗</a></div><div>${faqs.map(([q,a])=>`<details id="answer-${q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'')}"><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>
  <p class="studio-store"><a href="/product/personalized-video-invitation">View the product on SNERA</a> · <a href="/collection/digital-video-invitations">Digital video invitations</a></p></div>`;
- return html({key,title,desc,photo,body,entity,items:weddingRelated?listSchema(selected):null,crumbs:home?[]:[[label,canonical]]});
+ return html({key,title,desc,photo,body,entity,items:listSchema(selected),answers:faqs.filter(([,a])=>!a.includes('<')),crumbs:home?[]:[[label,canonical]]});
 }
 function sitemap(templates){
  const images=new Map(curated(templates).map(t=>[design(t),base+'covers/'+t.id+'.webp']));
- return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'+
- '<url><loc>'+base+'weddings.html</loc></url>'+[...links,...keys(templates)].map(k=>'<url><loc>'+base+url(k)+'</loc>'+(images.has(k)?'<image:image><image:loc>'+images.get(k)+'</image:loc></image:image>':'')+'</url>').join('')+'</urlset>';
+ const entries=[...new Set(['weddings',...links,...keys(templates)])].map(key=>{
+   const image=images.get(key);
+   return '<url><loc>'+escape(base+url(key))+'</loc>'+
+     (image?'<image:image><image:loc>'+escape(image)+'</image:loc></image:image>':'')+'</url>';
+ });
+ return ['<?xml version="1.0" encoding="UTF-8"?>',
+   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+   ...entries,'</urlset>'].join('\n');
 }
 module.exports={landing,links,sitemap,discover,allKeys};

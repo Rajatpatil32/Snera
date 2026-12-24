@@ -1,3 +1,4 @@
+import { trackGrowth } from '../utils/growth';
 import React, {useState, useRef} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import API from '../utils/api';
@@ -59,6 +60,7 @@ export default function StlPage(){
     try {
       const result = await API.post('/enquiries',{...data,source:'contact',page:page.path,interest:'STL file request',message},{timeout:20000});
       if(!result.data?.ok) throw Error();
+      trackGrowth('enquiry');
       form.reset(); setDetails(''); setStatus('sent');
     } catch { setStatus('error'); }
     finally { lock.current=false; }

@@ -94,6 +94,18 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
 
   const filtered = catParam !== 'All' || genderParam !== 'All' || Boolean(query);
   const collection = collections.find(c => c.name === catParam && c.slug);
+  const digitalMatch = page === 1 && query && [
+    [/\bstl\b|3d model(?:ling)?\b|3d print(?:able)? files?/i, '/stl-files','Request a custom STL file from a photo or sketch'],
+    [/rsvp|wedding (?:web)?site|wedding link/i,'/invitations/weddings.html','Preview wedding websites with RSVP'],
+    [/birthday|जन्मदिन/i,'/invitations/birthday-invitations.html','Birthday invitation videos'],
+    [/baby shower|godh bharai|गोद भराई/i,'/invitations/baby-shower-invitations.html','Baby shower and Godh Bharai invitations'],
+    [/haldi|meh[n]?di|हल्दी/i,'/invitations/haldi-mehndi-invitations.html','Haldi and mehndi invitations'],
+    [/engagement|roka|sagai|सगाई/i,'/invitations/engagement-invitations.html','Engagement and roka invitation videos'],
+    [/save the date/i,'/invitations/save-the-date.html','Save the date videos'],
+    [/hindi.*(?:invitation|wedding)|हिंदी/i,'/invitations/hindi-invitation-maker.html','हिंदी में निमंत्रण बनाएं'],
+    [/wedding|shaadi|shadi|nikah|शादी|विवाह/i,'/invitations/wedding-invitations.html','Wedding invitation videos'],
+    [/invitation|invite|digital products?|e-card|निमंत्रण/i,'/collection/digital-video-invitations','Choose a video invitation by occasion and language']
+  ].find(([pattern]) => pattern.test(query));
   const showInvitations = page === 1 && (!filtered || collection?.slug === 'digital-video-invitations' ||
     /\b(?:weddings?|invitations?|invites?|shaadi|shadi|vivah|nikah|haldi|mehndi|sangeet|rsvp)\b|शादी|विवाह|लग्न|निमंत्रण/i.test(query));
   const path = pageUrl('/shop', filtered ? 1 : page);
@@ -197,6 +209,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
 
         {/* Products grid */}
         <div className="container sect">
+          {digitalMatch && <a className="ap-btn" style={{display:'inline-flex',maxWidth:'100%',whiteSpace:'normal',marginBottom:16}} href={digitalMatch[1]}>{digitalMatch[2]} →</a>}
           {showInvitations && <InvitationFeature compact/>}
           {budget && !loading && !error && <p role="status" style={{marginBottom:16}}>
             Listed base prices {budget.inclusive ? 'up to' : 'under'} ₹{budget.amount.toLocaleString('en-IN')}. Check stock, option charges and delivery on the product page.
@@ -208,7 +221,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
             <SneraLoader skeleton/>
           ) : error ? (<div role="alert" style={{textAlign:"center",padding:32}}>Unable to load products. <button className="ap-btn" onClick={fetchProducts}>Try again</button></div>) : products.length === 0 ? (
             <div style={{textAlign:'center',padding:'2rem 0',color:'var(--stone2)'}}>
-              <p style={{fontFamily:'var(--sans)',fontSize:'1.5rem',fontWeight:600,marginBottom:'1rem'}}>{page > pages ? 'This page is no longer available.' : 'No products match your filters.'}</p>
+              <p style={{fontFamily:'var(--sans)',fontSize:'1.5rem',fontWeight:600,marginBottom:'1rem'}}>{digitalMatch ? 'Explore the digital option above.' : page > pages ? 'This page is no longer available.' : 'No products match your filters.'}</p>
               <p style={{fontSize:'.88rem'}}>Try adjusting your filters or <Link to="/shop" style={{ textDecoration: 'underline' }}>browse all products</Link>.</p>
               {query.trim() && page === 1 && <a className="ap-btn" style={{marginTop:18}}
                 href={whatsAppLink('Hi SNERA, can you help me find a product or discuss a custom design?')}

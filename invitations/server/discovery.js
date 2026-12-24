@@ -103,7 +103,7 @@ function listSchema(rows) {
     '@type':'ListItem', position:i+1, name:t.name, url:base+design(t)+'.html'
   }))};
 }
-function html({key, title, desc, photo, body, entity, lang='en-IN', crumbs, pageType='WebPage', items}) {
+function html({key, title, desc, photo, body, entity, lang='en-IN', crumbs, pageType='WebPage', items, answers=[]}) {
   const canonical = base+key+'.html';
   const brand = {'@type':'Organization', name:'SNERA', url:'https://snera.in/'};
   const schema = {'@context':'https://schema.org', '@graph':[
@@ -115,6 +115,11 @@ function html({key, title, desc, photo, body, entity, lang='en-IN', crumbs, page
     {'@type':'BreadcrumbList','@id':canonical+'#crumbs', itemListElement:[['SNERA','https://snera.in/'],['Video invitations',base+'index.html'],...crumbs]
       .map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}
   ]};
+  if (answers.length) {
+    schema['@graph'][0].hasPart = answers.map(([name,text]) => ({
+      '@type':'Question', name, acceptedAnswer:{'@type':'Answer', text}
+    }));
+  }
   const product = entity['@type']==='Product';
   const tags = {...(product ? {'og:image:alt':entity.name, 'og:image:width':414, 'og:image:height':736,
       ...(entity.offers ? {'product:price:amount':entity.offers.price,'product:price:currency':'INR'} : {})} : {}),'og:title':title, 'og:description':desc, 'og:url':canonical, 'og:image':base+photo,
@@ -150,6 +155,12 @@ function directoryPage(rows) {
     body:`<div class="studio-inner lookup"><div class="way">${studio} / Templates</div>
       <h1>Video invitation templates</h1>
       <p>Find a design for your occasion. Each card shows the sample length and starting language. You can change the labels in the editor.</p>
+      <nav class="studio-occasions" aria-label="Start with an occasion">
+        <a href="wedding-invitations.html">Wedding</a><a href="engagement-invitations.html">Engagement</a>
+        <a href="save-the-date.html">Save the date</a><a href="haldi-mehndi-invitations.html">Haldi &amp; mehndi</a>
+        <a href="birthday-invitations.html">Birthday</a><a href="baby-shower-invitations.html">Baby shower</a>
+        <a href="hindi-invitation-maker.html">हिंदी निमंत्रण</a>
+      </nav>
       <a class="motion-library" href="index.html#templates">▶ &nbsp; Browse animated previews</a>
       <div class="lookup-controls" hidden>
       <label>Find a design<input type="search" id="find-invite" placeholder="Try shaadi, roka or birthday"></label>
@@ -256,7 +267,14 @@ function detail(t,rows,amount,enabled) {
   const searchLabel = label==='Wedding' && t.language!=='English' ? t.language+' Wedding' : label;
   const format = weddingRelated ? ' Invitation Video' : ' Video Invitation';
   const title = includesLabel ? t.name+format : searchLabel+format+' – '+t.name;
-  return html({key, title:reviewedTitle(key,title+' | SNERA'), desc:intro.length+suffix.length<=160?intro+suffix:intro, photo:image(t),
+  const answers = [
+    ['How much does the '+t.name+' invitation cost?', enabled
+      ? 'You can preview it for free. The finished HD MP4 costs '+money(price)+' and is ready to download once payment is verified and the video finishes rendering.'
+      : 'You can preview this design for free. Checkout is currently unavailable.'],
+    ['Can I personalise this '+label.toLowerCase()+' video for WhatsApp?',
+      'Yes. The '+duration(t)+'-second sample starts with '+t.language+' labels. Change the names, date, venue and photo in the editor. Check the preview, then share the downloaded video in your chat.']
+  ];
+  return html({key, answers, title:reviewedTitle(key,title+' | SNERA'), desc:intro.length+suffix.length<=160?intro+suffix:intro, photo:image(t),
     crumbs:[['Invitation templates',base+directory+'.html'],[t.name,canonical]],
     entity:{'@type':'Product', name:heading+' video invitation', description:detailText, url:canonical,
       image:base+image(t), sku:'invite-'+t.id, category:label+' video invitations',
@@ -285,6 +303,11 @@ function detail(t,rows,amount,enabled) {
       ${weddingRelated?`<div class="invite-guide"><p>Sending this video to guests? Write a caption with the ${messageMaker}.</p>
         ${wedding?'<p>Need a map and guest replies as well as a video? <a href="weddings.html">Explore wedding websites with online RSVP</a>.</p>':
           '<p>Planning more functions? <a href="wedding-invitations.html">Make a wedding video with a separate schedule for each event</a>.</p>'}</div>`:''}
+      <section class="invite-guide"><h2>Before you order</h2>
+        ${answers.map(([q,a])=>'<h3>'+escape(q)+'</h3><p>'+escape(a)+'</p>').join('')}
+        <a href="index.html#editor/${t.id}">Personalise ${escape(t.name)} and preview free →</a>
+        <p>Need help with this design? <a href="mailto:contact@snera.in?subject=${encodeURIComponent('Invitation enquiry: '+t.name)}">Email SNERA</a></p>
+      </section>
       ${grid(related,'More designs')}${guideLinks()}</div>`
   });
 }

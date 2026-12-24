@@ -14,14 +14,14 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 58;
+const SNAPSHOT_VERSION = 59;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
 const packs = require('../data/packs.json');
 const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
-const stlLink = '<p><a href="/stl-files">Request an STL file</a> for a listed product or your own design.</p>';
+const stlLink = '<p><a href="/stl-files">Request an STL file</a> to print a design yourself. A physical purchase does not include the digital file.</p>';
 
 const esc = (v) =>
   String(v == null ? '' : v)
@@ -163,7 +163,7 @@ function renderHomeBody(collections, products, topics = [], spotlight = []) {
   if (spotlight.length) parts.push('<p>' + spotlight.map(p => `<a href="${esc(seo.productPath(p.slug))}">${esc(p.name)}</a>`).join(' · ') + '</p>');
   parts.push('<p>For a personal gift, explore <a href="/custom/personalised-gifts-for-men">gifts for him</a>, <a href="/custom/personalised-gifts-for-women">gifts for her</a> or <a href="/custom/customised-clothing-online-india">custom clothing</a>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p>');
   parts.push('<p><a href="/shop">Browse all products</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
-  parts.push(invitationLinks, packLinks, collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
+  parts.push(invitationLinks, '<p><a href="/invitations/engagement-invitations.html">Engagement</a> · <a href="/invitations/baby-shower-invitations.html">Baby shower</a> · <a href="/invitations/hindi-invitation-maker.html">हिंदी निमंत्रण</a></p>', packLinks, collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
   if (products.length) parts.push(`<h2>Featured products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
   parts.push('</main><footer><nav aria-label="Store information">' +
     STATIC_PAGES.map(pg => `<a href="${esc(pg.path)}">${esc(pg.h1)}</a>`).join(' · ') + '</nav></footer>');
@@ -510,7 +510,7 @@ function buildManifest(products, collections, blogs = []) {
       return Number.isFinite(time) ? Math.max(time, latest) : latest;
     }, ['anime','outerwear','gifts','browse-personalised-phone-cases', '3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T00:00:00Z')
       : cs.slug === 'phone-cases-accessories' ? Date.parse(require('./phoneEditorial').revision) : cs.slug === 'browse-iphone-converter-kits' ? Date.parse(discoveryRevision)
-      : cs.slug === 'digital-video-invitations' ? Date.parse('2026-12-22T00:00:00Z') : cs.guide ? collectionGuideRevision : 0);
+      : cs.slug === 'digital-video-invitations' ? Date.parse('2026-12-24T00:00:00Z') : cs.guide ? collectionGuideRevision : 0);
     pages.push({
       path: cs.path,
       indexable: cs.indexable,
@@ -566,6 +566,7 @@ function buildManifest(products, collections, blogs = []) {
   for (const pg of STATIC_PAGES) {
     pages.push({
       path: pg.path,
+      ...(pg.path === stl.path && {lastmod:"2026-12-24T00:00:00Z"}),
       indexable: true,
       head: renderHead({
         title: pg.title, description: pg.description, canonical: seo.absUrl(pg.path),

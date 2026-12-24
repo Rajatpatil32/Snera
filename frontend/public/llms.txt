@@ -1,6 +1,11 @@
 # SNERA
 
-> SNERA is an online store in India for phone cases, 3D car frames, graphic T-shirts and personalised gifts. Prices are in Indian rupees (INR).
+> SNERA is an online store in India for phone cases, 3D car frames, graphic T-shirts, personalised gifts, video invitations, wedding websites and custom STL design services. Prices are in Indian rupees (INR).
+
+## Digital products
+
+- [Invitation designs](https://snera.in/invitations/invitation-templates.html) include a free preview. The downloadable HD MP4 is paid. Check the selected design for its current price.
+- [Wedding websites](https://snera.in/invitations/weddings.html) are hosted links with event schedules, directions and online RSVP. They are sold separately from videos.
 
 ## STL files for 3D printing
 
