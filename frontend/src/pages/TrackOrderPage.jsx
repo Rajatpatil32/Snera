@@ -3,6 +3,31 @@ import { useSearchParams, Link } from 'react-router-dom';
 import API from '../utils/api';
 import SEOHead from '../components/SEOHead';
 
+function ReviewForm({orderNumber,contact,index,name}) {
+  const [status,setStatus] = useState('');
+  async function submit(e) {
+    e.preventDefault();
+    const fields = new FormData(e.currentTarget);
+    setStatus('Sending…');
+    try {
+      await API.post('/orders/reviews',{orderNumber,contact,index,stars:Number(fields.get('stars')),
+        text:fields.get('text'),consent:fields.has('consent')});
+      setStatus('Submitted');
+    } catch (err) {setStatus(err.response?.data?.error || 'Please try again later.');}
+  }
+  if(status==='Submitted') return <p role="status">Thank you. Your review is awaiting moderation.</p>;
+  return <details><summary style={{cursor:'pointer',textDecoration:'underline'}}>Review {name}</summary>
+    <form onSubmit={submit} style={{display:'grid',gap:12,paddingBlock:14}}>
+      <label>Rating <select required name="stars" defaultValue=""><option value="">Choose</option>
+        {[1,2,3,4,5].map(n=><option key={n} value={n}>{n} / 5</option>)}</select></label>
+      <label>How was your purchase? Leave out personal details and links.
+        <textarea style={{display:'block',width:'100%'}} name="text" required minLength={10} maxLength={600} rows={4}/></label>
+      <label><input type="checkbox" name="consent" required/> SNERA may publish this review anonymously.</label>
+      <button className="btn btn-dark" disabled={status==='Sending…'}>Submit review</button>
+      <span role="status">{status}</span>
+    </form></details>;
+}
+
 const STATUS_STEPS = ['pending','confirmed','processing','shipped','delivered'];
 const STATUS_LABELS = {
   pending:    'Pending',
@@ -27,7 +52,7 @@ export default function TrackOrderPage() {
     setLoading(true); setError(''); setOrder(null);
     try {
       const r = await API.post('/orders/track', { orderNumber: orderNum.trim(), contact: contact.trim() });
-      setOrder(r.data);
+      setOrder({...r.data,reviewContact:contact.trim()});
     } catch (err) {
       setError(err.response?.data?.error || 'Order not found. Check the order number and try again.');
     } finally {
@@ -211,10 +236,10 @@ export default function TrackOrderPage() {
                 </div>
                 <div style={{padding:'1rem 1.5rem',display:'flex',flexDirection:'column',gap:'.65rem'}}>
                   {order.items.map((item, i) => (
-                    <div key={i} style={{display:'flex',justifyContent:'space-between',fontSize:'.8rem'}}>
+                    <div key={i}><div style={{display:'flex',justifyContent:'space-between',fontSize:'.8rem'}}>
                       <span>{item.name} — Size {item.size}</span>
                       <span style={{color:'var(--stone)'}}>× {item.qty}</span>
-                    </div>
+                    </div>{item.canReview && <ReviewForm orderNumber={order.orderNumber} contact={order.reviewContact} index={i} name={item.name}/>}</div>
                   ))}
                 </div>
               </div>

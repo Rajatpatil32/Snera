@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 60;
+const SNAPSHOT_VERSION = 61;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -134,6 +134,10 @@ function renderProductBody(p, s, related = [], topics = []) {
 
 function renderCollectionBody(c, products, related = []) {
   const parts = [breadcrumbNav(c.breadcrumbs), '<main>', `<h1>${esc(c.h1)}</h1>`, `<p>${esc(c.intro)}</p>`];
+  if (c.jsonLd?.video) {
+    const v = c.jsonLd.video;
+    parts.push(`<figure><video controls muted playsinline preload="none" width="444" height="378" style="max-width:100%;height:auto" poster="${esc(v.thumbnailUrl)}" src="${esc(v.contentUrl)}" aria-label="${esc(v.name)}"></video><figcaption>${esc(v.description)}</figcaption></figure>`);
+  }
   if (c.guide) c.guide.split(/\n\n+/).forEach((text, i) => {
     parts.push(`<p>${esc(text)}${i === 0 && c.slug === 'just-mind-things' ? ' <a href="/size-guide">View size guide</a>' : ''}</p>`);
   });
@@ -452,6 +456,7 @@ function buildManifest(products, collections, blogs = []) {
     const coll = collByName.get(seo.clean(p.category).toLowerCase());
     const s = seo.buildProductSeo(p, { collection: coll, activeSlugs: canonicalSlugs });
     pages.push({
+      sourceSummary: s.description, sourceImage: s.og.image, sourceUpdated: s.editorialRevision,
       answerLinks: s.indexable && s.canonical === s.url
         ? s.faq.map(f => [f.q, f.anchor]) : [],
       path: s.path, directoryName: s.h1, directoryCategory: s.facts.find(f=>f.label==='Category')?.value || 'Other products',
@@ -508,7 +513,7 @@ function buildManifest(products, collections, blogs = []) {
     const lastmod = [c, ...prods].reduce((latest, item) => {
       const time = Date.parse(item.updatedAt);
       return Number.isFinite(time) ? Math.max(time, latest) : latest;
-    }, ['anime','outerwear','gifts','browse-personalised-phone-cases', '3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T00:00:00Z')
+    }, ['browse-bmw-car-frames','browse-iphone-converter-kits','3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T10:30:00Z') : ['anime','outerwear','gifts','browse-personalised-phone-cases', '3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T00:00:00Z')
       : cs.slug === 'phone-cases-accessories' ? Date.parse(require('./phoneEditorial').revision) : cs.slug === 'browse-iphone-converter-kits' ? Date.parse(discoveryRevision)
       : cs.slug === 'digital-video-invitations' ? Date.parse('2026-12-24T00:00:00Z') : cs.guide ? collectionGuideRevision : 0);
     pages.push({
@@ -518,7 +523,7 @@ function buildManifest(products, collections, blogs = []) {
       images: cs.image && cs.image !== seo.absUrl('/images/og-share.webp') ? [cs.image] : [],
       head: renderHead({
         title: cs.title, description: cs.description, canonical: cs.canonical, robots: cs.robots, keywords: cs.keywords,
-        og: cs.og, jsonLd: [cs.jsonLd.collection, cs.jsonLd.breadcrumb],
+        og: cs.og, jsonLd: [cs.jsonLd.collection, cs.jsonLd.breadcrumb, cs.jsonLd.video],
       }),
       body: renderCollectionBody(cs, prods, related),
     });
@@ -597,12 +602,15 @@ function buildManifest(products, collections, blogs = []) {
   const featured = discoverable.filter((p) => p.isFeatured);
   const publicPaths = new Set(pages.filter(p => p.indexable).map(p => p.path));
   const spotlight = [
+    {slug:'3d-printed-hanuman-chalisa-mini-book-keychain', name:'Hanuman Chalisa mini book keychain'},
+    {slug:'personalised-spotify-photo-nfc-keychain', name:'Personalised photo NFC keychain'},
+    {slug:'ferrari-488-3d-car-frame-racing-red', name:'Ferrari 488 3D frame'},
     {slug:'multi-color-silicone-suction-pads', name:'Silicone suction stickers for phones'},
     {slug:'luxury-iphone-diamond-camera-ring', name:'Decorative iPhone camera rings'},
   ].filter(p => publicPaths.has(seo.productPath(p.slug)));
   pages.push({
     path: '/',
-    lastmod: discoveryRevision,
+    lastmod: '2026-12-24T10:30:00Z',
     indexable: true,
     head: renderHead({
       title: seo.HOME.title, description: seo.HOME.description, canonical: seo.SITE_URL,

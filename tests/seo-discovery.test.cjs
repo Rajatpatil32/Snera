@@ -76,6 +76,7 @@ test('first release refreshes old snapshots, preserves redirects and fails close
   write('frontend/build/index.html', '<head></head><div id="root"><div id="boot-loader"></div></div>');
   write('frontend/build/.htaccess', '# @@PRERENDER_RULES@@');
   write('frontend/src/data/seoPages.js', 'export const SEO_PAGES = [], SEO_GROUPS = [];');
+  copyFileSync(path.join(__dirname, '../frontend/src/data/stl.json'), path.join(root, 'frontend/src/data/stl.json'));
   write('frontend/public/llms.txt', '# SNERA');
   const products = [11,12,13,14].map(item).concat(otherCases);
   const manifest = renderer.buildManifest(products, [], [{ slug: 'guide', title: 'Guide', content: 'Retain this' }]);

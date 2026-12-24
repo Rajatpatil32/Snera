@@ -183,7 +183,7 @@ export function useCollections() {
 
 // Remount the same image once after a transient failure. A changed photo
 // gets a new component so it cannot inherit another product's error.
-function CardPhoto({ photo, name }) {
+function CardPhoto({ photo, name, priority }) {
   const [phase, setPhase] = useState('initial');
   useEffect(() => {
     if (phase !== 'waiting') return;
@@ -192,11 +192,11 @@ function CardPhoto({ photo, name }) {
   }, [phase]);
   if (phase === 'waiting') return <span>Loading image…</span>;
   if (phase === 'failed') return <span>Image unavailable</span>;
-  return <img src={photo} alt={name} loading="lazy" decoding="async" width="250" height="250"
+  return <img src={photo} style={{objectFit:'contain'}} alt={name} loading={priority?'eager':'lazy'} fetchpriority={priority?'high':'auto'} decoding="async" width="250" height="250"
     onError={() => setPhase(phase === 'initial' ? 'waiting' : 'failed')}/>;
 }
 
-export const Card = memo(function Card({ p }) {
+export const Card = memo(function Card({ p, priority=false }) {
   const url = p.prices ? p.path : `/product/${p.slug}`;
   const photo = thumb(p);
   // Compact cards only include a second image for the tee preview.
@@ -248,12 +248,12 @@ export const Card = memo(function Card({ p }) {
             <span className="tee-sides">
               <span className="tee-back"><CardPhoto key={photo} photo={photo} name={p.name + ' — back view'}/></span>
               <img key={front} className="tee-front" src={front} alt={p.name + ' — front view'}
-                width="250" height="250" loading="lazy" decoding="async" draggable={false}
+                width="250" height="250" loading={priority?'eager':'lazy'} fetchpriority={priority?'high':'auto'} decoding="async" draggable={false}
                 onLoad={() => { setLoaded(front); if (touch.current) touch.current.preview = true; }}
                 onError={() => setLoaded(null)}/>
             </span>
           </span>
-        ) : photo ? <CardPhoto key={photo} photo={photo} name={p.name}/> : <span>Image unavailable</span>}
+        ) : photo ? <CardPhoto key={photo} photo={photo} name={p.name} priority={priority}/> : <span>Image unavailable</span>}
       </span>
       <div className="ap-in">
         <h3>{p.name}</h3>

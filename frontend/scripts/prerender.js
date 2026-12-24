@@ -497,7 +497,7 @@ function updateShellImages(file) {
     const questions = (p.answerLinks || []).filter(([q, id]) =>
       q && /^answer-[a-z0-9-]+$/.test(id) && p.body.includes('id="' + id + '"'))
       .map(([question,id]) => ({question, url:url + '#' + id}));
-    return {name:p.directoryName, category:p.directoryCategory, url, questions};
+    return {name:p.directoryName, category:p.directoryCategory, url, summary:p.sourceSummary, image:p.sourceImage, editorialRevision:p.sourceUpdated, questions};
   });
   const weddingDesigns = weddings ? require('../src/data/weddingSites.json')
     .filter(d=>paths.has('/wedding-websites/'+d.slug))

@@ -242,6 +242,64 @@ router.post('/', async (req, res) => {
   }
 });
 
+// Store consented reviews separately so tracking and order exports never include unpublished text.
+const mongoose = require('mongoose');
+const reviewSchema = new mongoose.Schema({
+  _id:String, product:String, name:String, stars:Number, text:String,
+  state:{type:String,enum:['pending','approved','rejected'],default:'pending'},
+  consentAt:Date
+},{timestamps:true});
+reviewSchema.index({product:1,state:1,createdAt:-1});
+const Review = mongoose.models.StoreReview || mongoose.model('StoreReview',reviewSchema);
+
+router.post('/reviews', require('../middleware/requestLimit')({limit:12}), async (req,res)=>{
+  const {orderNumber,contact,index,stars,text,consent} = req.body || {};
+  if (typeof orderNumber !== 'string' || typeof contact !== 'string' || !contact.trim() ||
+      !Number.isInteger(index) || index<0 || !Number.isInteger(stars) || stars<1 || stars>5 ||
+      consent!==true || typeof text!=='string' || text.trim().length<10 || text.length>600 ||
+      /@|https?:|www\.|(?:\d[\s().+-]*){8}/i.test(text))
+    return res.status(400).json({error:'Choose a rating and enter 10–600 characters without links or contact details. Confirm permission to publish.'});
+  try {
+    const order = await Order.findOne({orderNumber:orderNumber.trim().toUpperCase(),status:'delivered','payment.status':'paid'})
+      .select('customer.email customer.phone items.name items.productId').lean();
+    const item = order?.items[index];
+    const input = contact.trim().toLowerCase();
+    const digits = input.replace(/\D/g,'');
+    const verified = order && (order.customer.email?.trim().toLowerCase()===input ||
+      (/^[+()\d -]+$/.test(input) && digits.length>=10 && digits===order.customer.phone?.replace(/\D/g,'')));
+    if (!verified || !item?.productId) return res.status(404).json({error:'Check your delivered order details.'});
+    await Review.create({_id:String(order._id)+':'+item.productId,product:String(item.productId),
+      name:item.name,stars,text:text.trim(),consentAt:new Date()});
+    res.status(201).json({submitted:true});
+  } catch (err) {
+    if (err.code===11000) return res.status(409).json({error:'This purchase already has a review.'});
+    res.status(503).json({error:'Review unavailable. Please try later.'});
+  }
+});
+router.get('/reviews/product/:product',async(req,res)=>{
+  if(!/^[a-f0-9]{24}$/i.test(req.params.product)) return res.status(400).json([]);
+  try {
+    const rows=await Review.find({product:req.params.product,state:'approved'})
+      .select('text stars -_id').sort({createdAt:-1}).limit(20).lean();
+    res.json(rows.map(({text,stars})=>({text,stars})));
+  } catch { res.status(503).json([]); }
+});
+router.get('/reviews/admin',auth,async(req,res)=>{
+  try {
+    const state = req.query.state==='approved'?'approved':'pending';
+    res.set('Cache-Control','no-store').json(await Review.find({state}).select('name stars text')
+      .sort({createdAt:state==='approved'?-1:1}).skip(Math.min(100000,Math.max(0,parseInt(req.query.offset,10)||0))).limit(25).lean());
+  } catch { res.status(503).json({error:'Could not load reviews.'}); }
+});
+router.patch('/reviews/admin/:id',auth,async(req,res)=>{
+  const state = req.body?.state;
+  if(!['approved','rejected'].includes(state)) return res.sendStatus(400);
+  try {
+    const result=await Review.updateOne({_id:req.params.id,state:state==='approved'?'pending':{$in:['pending','approved']}},{$set:{state}});
+    res.sendStatus(result.matchedCount?204:404);
+  } catch { res.sendStatus(503); }
+});
+
 // POST /api/orders/track  — public tracking (order number + email OR phone must match)
 router.post('/track', async (req, res) => {
   try {
@@ -251,7 +309,7 @@ router.post('/track', async (req, res) => {
       return res.status(400).json({ error: 'Order number and email or phone are required.' });
 
     const order = await Order.findOne({ orderNumber })
-      .select('orderNumber status trackingId courier items.name items.size items.qty customer.name customer.email customer.phone createdAt updatedAt')
+      .select('orderNumber status payment.status trackingId courier items.productId items.name items.size items.qty customer.name customer.email customer.phone createdAt updatedAt')
       .lean();
     const digits = contact.replace(/\D/g, '');
     const verified = order && (
@@ -272,7 +330,8 @@ router.post('/track', async (req, res) => {
       trackingId:        order.trackingId || null,
       courier:           order.courier    || 'Blue Dart',
       courierTrackingUrl,
-      items:             order.items.map(i => ({ name: i.name, size: i.size, qty: i.qty })),
+      items:             order.items.map(i => ({ name: i.name, size: i.size, qty: i.qty,
+        canReview: !!i.productId && order.status==='delivered' && order.payment?.status==='paid' })),
       customer:          { name: order.customer.name },
       createdAt:         order.createdAt,
       updatedAt:         order.updatedAt,

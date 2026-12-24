@@ -26,7 +26,9 @@ test('collection guides, covers and related pages use active catalogue data', ()
   assert.deepEqual(discovery.relatedSlugs['browse-bmw-car-frames'], [cars.slug]);
   assert.match(page(cars.slug).body, /mounted miniature/);
   assert.deepEqual(page(cars.slug).images, [products[0].images[0]]);
-  assert.equal(page(cars.slug).lastmod, '2026-12-24T00:00:00.000Z');
+  assert.equal(page(cars.slug).lastmod, '2026-12-24T10:30:00.000Z');
+  assert.match(page(cars.slug).head, /VideoObject/);
+  assert.match(page(cars.slug).body, /car-frames\.mp4/);
   assert.match(page(shirts.slug).body, /href="\/size-guide"/);
   assert.equal(page(shirts.slug).lastmod, '2026-12-22T12:30:00.000Z');
   const hidden = buildManifest(products, [{ ...cars, seo: { noIndex: true } }]);

@@ -233,7 +233,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
             <>
               {suggested && <p role="status" style={{marginBottom:'1rem'}}>Related matches for “{query.slice(0,100)}”. Check the exact model or size on the product page.</p>}
               <div className="ap-grid">
-                {products.map(p => <Card key={p._id || p.slug} p={p} />)}
+                {products.map((p,i) => <Card priority={i<2} key={p._id || p.slug} p={p} />)}
               </div>
 
               {/* Pagination */}

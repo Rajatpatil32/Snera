@@ -11,7 +11,7 @@ const auth    = require('../middleware/auth');
 const { buildGoogleFeed } = require('../services/googleFeed');
 const { shareBuild } = require('../services/seoGeneration');
 
-const FIELDS = 'name slug category gender price comparePrice description fabric tags sizes sizePricing soldSizes colorGroups images designMode designColors seo';
+const FIELDS = 'name slug category productType gender price comparePrice description fabric tags sizes sizePricing soldSizes colorGroups images designMode designColors seo';
 
 const loadProducts = () => Product.find({ isActive: true, 'seo.noIndex': { $ne: true } }).select(FIELDS).sort({ createdAt: 1 }).lean();
 const feed = shareBuild(async () => buildGoogleFeed(await loadProducts()));

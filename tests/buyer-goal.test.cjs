@@ -47,3 +47,30 @@ test('voice answers identify the folding keychain and distinguish physical purch
   assert.ok(s.faq.some(f=>f.q.includes('STL file')&&f.a.includes('physical')));
   assert.equal(s.description,s.og.description);
 });
+
+test('Regional queries preserve the handset model and devotional subject',()=>{
+  assert.deepEqual(shoppingSearch('मुझे आईफोन १३ कवर चाहिए'),shoppingSearch('iphone 13 cover'));
+  assert.deepEqual(shoppingSearch('हनुमान चालीसा कीचेन'),shoppingSearch('hanuman chalisa keychain'));
+  assert.deepEqual(shoppingSearch('shaadi video ki keemat'),shoppingSearch('wedding video'));
+});
+test('Only orderable prices appear in generated titles and manual SEO remains intact',()=>{
+  const p={name:'Paper Plane Keychain',slug:'paper-plane-keychain',category:'Gifts',price:299,sizes:['Small','Large']};
+  const s=buildProductSeo(p);
+  assert.match(s.title,/₹299/);
+  assert.equal(s.og.title,s.title);
+  assert.doesNotMatch(buildProductSeo({...p,soldSizes:p.sizes}).title,/₹/);
+  assert.equal(buildProductSeo({...p,seo:{metaTitle:'Original Paper Plane Keychain by SNERA'}}).title,'Original Paper Plane Keychain by SNERA');
+});
+test('Merchant primary photos follow every mapped frame variant',()=>{
+  const {buildGoogleFeed}=require('../backend/services/googleFeed');
+  let count=0;
+  for(const [slug,row] of Object.entries(require('../backend/data/frameDetails.json'))){
+    if(!row.options)continue;
+    const sizes=Object.keys(row.options);
+    const feed=buildGoogleFeed([{slug,name:'Custom Car Frame',category:'3D Car Frames',price:1999,images:[row.cover],sizes}]);
+    const photos=[...feed.xml.matchAll(/<g:image_link>(.*?)<\/g:image_link>/g)].map(m=>m[1]);
+    assert.deepEqual(photos,sizes.length?sizes.map(size=>row.options[size].image):[row.cover],slug);
+    count+=photos.length;
+  }
+  assert.ok(count>0);
+});
