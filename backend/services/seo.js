@@ -387,7 +387,7 @@ function productCopy(value) {
 }
 
 function publicMaterial(value) {
-  return clean(value).replace(/\s*\(exact filament type to be confirmed\)\.?$/i, '').replace(/\.+$/, '');
+  return clean(value).replace(/;\s*(?:lighting component and |exact )?filament type to be confirmed\.?$/i, '').replace(/\s*\(exact filament type to be confirmed\)(?=,|\.?$)/i, '').replace(/\.+$/, '');
 }
 
 // A legacy single-colour record can have a placeholder group. Retain its
@@ -1574,6 +1574,81 @@ function productEnquiry(product, name, url) {
   return { label: label + ' on WhatsApp', message: `Hi SNERA, I’m interested in ${name}. ${question}\n${url}` };
 }
 
+// Keep answers tied to the selected design and current sellable options.
+const giftDecisions = new Map([
+  ['instagram-profile-nfc-keychain', ['What link should I use for an Instagram NFC keychain?', 'Copy your Instagram profile link and open it in a signed-out browser to check what a visitor can see. A tap on a compatible NFC phone opens the link. Private posts stay private.']],
+  ['personalised-spotify-photo-nfc-keychain', ['How do I choose a song and photo for my Spotify NFC keychain?', 'Use Share → Copy link on the exact Spotify track, then open it to check the artist and version. Send the link with your original photo and short message. The NFC tag opens the song link on a compatible phone.']],
+  ['dog-quotes-nfc-set-of-six-keychain', ['How do I prepare links for the six dog keychains?', 'Make a list pairing each dog design with its intended link. Check every destination on a phone and confirm the six pairings with SNERA before ordering.']],
+  ['kitten-nfc-keychain', ['How does the kitten NFC keychain work?', 'Tap the tag with an unlocked NFC-enabled phone and open the notification. Test your chosen link on another device first so you know what the recipient will see.']],
+  ['mechanical-photo-flipper', ['Which photos should I choose for a mechanical photo flipper?', 'Choose a sequence that tells a story when the photos flip. Ask for the panel size, orientation and photo count before cropping or printing the pictures.']],
+  ['3d-printed-headphone-stand', ['Will my headphones fit this desk stand?', 'Measure from the inside of the headband to the bottom of the ear cups. Compare that distance with the clearance under the support and check the footprint against your desk.']],
+  ['3d-printed-christmas-tree-house-light', ['What should I check before displaying the Christmas tree house?', 'Measure the shelf space and ask which lighting component is included and how it is powered before choosing a spot.']],
+  ['3d-printed-shree-hanuman-ji-statue', ['How do I check the fit for a mandir shelf?', 'Measure the clearance above the shelf and the usable depth. Ask for the total height including the arch and the depth of the base.']],
+  ['since-2005-heart-couple-figurines', ['Can the heart figurines sit on a shelf?', 'The two figures have dangling legs. Choose a ledge with clear space below the front edge and check that both hearts fit side by side.']],
+  ['minecraft-totem-of-undying-keychain', ['What does the Totem of Undying keychain look like?', 'The keychain depicts a gold pixel figure with green eyes. It is a physical accessory for keys or a bag. It does not unlock an in-game item.']],
+]);
+
+function applyShoppingAnswers(p, s, options) {
+  if (!s.inStock) return;
+  const specific = giftDecisions.get(p.slug);
+  const kit = converterKit(p);
+  const title = s.title.replace(/\s*\|\s*SNERA$/i, '');
+  const price = options.range;
+  let answer;
+  if (specific) {
+    answer = {q:specific[0], a:specific[1]};
+  } else if (kit) {
+    const models = devicePrices(p, options);
+    const pro = models.find(m=>m.model === 'iPhone 13 Pro');
+    if (pro && !models.some(m=>m.model === 'iPhone 13')) {
+      const amount = inr(pro.min) + (pro.max > pro.min ? '–' + inr(pro.max) : '');
+      answer = {q:'Will this ' + kit.design + ' style kit fit a regular iPhone 13?',
+        a:'The standard iPhone 13 is not listed for this kit. The iPhone 13 Pro option costs ' + amount + ' before shipping. Check Model Name in Settings → General → About. The kit changes the look of the phone only.'};
+      const snippet = title + '. iPhone 13 Pro option ' + amount + '. Standard iPhone 13 not listed. Cosmetic change only.';
+      if (snippet.length <= 160 && /option listed|Match the bumper|camera layout/.test(s.description)) s.og.description = s.description = snippet;
+    }
+  } else if (s.buyerTip?.q === 'What should I prepare?' && p.category === 'Gifts' && /keychain|keyring/i.test(p.name) && !/name|photo|custom|personal|initial/i.test(p.name)) {
+    if (/articulated|fidget/i.test(p.name)) {
+      answer = {q:'How should I carry a moving keychain?', a:'Clip the ring to a zip pull with enough room for the moving parts. Pull the zip by its tab so the small joints on ' + title + ' do not carry the load.'};
+    } else answer = {q:'Will this work as a bag charm?',a:'Compare the opening on your zip pull with the attachment shown for ' + title + '. For a small zip, ask for the ring diameter and charm length before ordering.'};
+  }
+  if (answer) {
+    s.buyerTip = answer;
+    if (!s.faq.some(row=>row.q===answer.q)) s.faq.unshift(answer);
+  }
+  if (p.category === 'Gifts' && /Explore gifts at SNERA\.|to be confirmed|Shop online in India\.$/i.test(s.description)) {
+    const first = clean(s.longDescription.split(/\n|(?<=\.)\s/)[0]);
+    const copy = title + (price ? ' · ' + price : '') + '. ' + first;
+    if (first.length > 25 && copy.length <= 160 && !/confirm|publishing|catalogue|Explore Gifts/i.test(first) && !first.startsWith(title)) {
+      s.description = s.og.description = copy;
+    }
+  }
+  if (p.category === 'Gifts' && /3D-printed plastic\. See product photos/i.test(s.description)) {
+    const lead = clean(s.longDescription.split('. ')[0]).replace(/\.$/, '');
+    const snippet = title + ' · ' + price + '. ' + lead + '.';
+    if (lead && snippet.length <= 160) s.og.description = s.description = snippet;
+  }
+  if (p.category === '3D Car Frames' && /BMW|Fortuner/i.test(p.name) && !s.madeToOrder && !/bike/i.test(p.name)) {
+    const model = /BMW/i.test(p.name) ? 'BMW' : 'Fortuner';
+    s.faq.push({q:'How do I choose a ' + model + ' 3D car frame as a gift?',
+      a:'Match the vehicle in the preview to the recipient’s favourite model. Check the grille, body colour and background. For a frame based on a personal car photo, confirm customisation with SNERA before ordering.'});
+  }
+  if (p.category === '3D Car Frames' && /Explore automotive wall decor/i.test(s.description)) {
+    const format = frameDetails(p)?.facts?.Format;
+    const snippet = title + ' · ' + price + '. ' + (format || '') + '.';
+    if (format && snippet.length <= 160 && !/confirm|ask for/i.test(format)) s.og.description = s.description = snippet.replace(/\.\.$/, '.');
+  }
+  if (isApparel(p)) {
+    const gsm = publicMaterial(p.fabric).match(/\b(\d{3})\s*gsm\b/i);
+    if (gsm && !s.faq.some(f=>/gsm/i.test(f.q))) {
+      s.faq.push({q:'What does ' + gsm[1] + ' GSM mean for this T-shirt?',
+        a:'The fabric weighs ' + gsm[1] + ' grams per square metre. GSM describes the fabric weight. To choose a size, compare the chest width and length of a tee you wear with the size guide.'});
+    }
+  }
+  if (isInvitation(p)) s.faq.push({q:'Should I send a wedding video or a wedding website on WhatsApp?',
+    a:'Choose the MP4 invitation for a video guests can replay. Choose a wedding website if guests need a link to open directions, check the schedule or reply online. The website is a separate product.'});
+}
+
 function buildProductSeo(product, ctx = {}) {
   const { name, category, colours, sizes, images, variants, url, customisable, description, options, fields: seoFields, original } = productDetails(product, ctx.collection);
   const canonical = resolveCanonical(product, ctx);
@@ -1731,6 +1806,8 @@ function buildProductSeo(product, ctx = {}) {
   }
   if (category === 'Phone Cases & Accessories') require('./phoneEditorial')(seo, subject, devicePrices(product, options), options.range, seoFields);
   require('./devotionalEditorial')(product, seo);
+  applyShoppingAnswers(product, seo, options);
+  if (!(Date.parse(seo.editorialRevision) >= Date.parse('2026-12-24T05:00:00Z'))) seo.editorialRevision = '2026-12-24T05:00:00Z';
   const anchors = new Set();
   seo.faq = seo.faq.map(row => {
     const stem = 'answer-' + (toSlug(row.q).slice(0,84).replace(/-+$/, '') || 'detail');
@@ -1739,7 +1816,11 @@ function buildProductSeo(product, ctx = {}) {
     anchors.add(anchor);
     return {...row, anchor};
   });
-  seo.jsonLd = { product: productJsonLd(product, seo, variants), breadcrumb: breadcrumbJsonLd(crumbs), faq: faqJsonLd(faq) };
+  if (seo.buyerTip?.a) {
+    const linked = seo.faq.find(row=>row.a === seo.buyerTip.a);
+    seo.buyerTip.anchor = linked?.anchor || 'buyer-advice';
+  }
+  seo.jsonLd = { product: productJsonLd(product, seo, variants), breadcrumb: breadcrumbJsonLd(crumbs), faq: faqJsonLd(seo.faq) };
   return seo;
 }
 
@@ -1794,6 +1875,10 @@ function collectionGuide(slug, products) {
 function shortCollectionGuide(slug, products) {
   if (!products.length) return '';
   switch (slug) {
+    case 'anime':
+      return 'Choose a character first, then compare the print placement. If you wear a jacket over your T-shirt, check the front graphic as well as the back. For an oversized fit, lay a favourite tee flat and compare its measurements with the size guide before sizing up.';
+    case 'outerwear':
+      return 'Shopping for an oversized graphic T-shirt? Compare the print with what you usually wear, then check the fabric weight on the product page. A heavier fabric can feel more structured. For a gift, measure a favourite tee across the chest and from shoulder to hem before choosing the size.';
     case 'browse-personalised-phone-cases':
       return [
         'Start with the camera cutout. For a photo case, choose a picture with space above the faces so the lenses do not cover them. For a couple photo, leave room on both sides for the edges of the case. Send the original photo whenever possible, as screenshots can lose detail.',
@@ -1813,7 +1898,7 @@ function shortCollectionGuide(slug, products) {
     case 'browse-fortuner-car-frames':
       return 'Compare the Fortuner artwork with the vehicle you want to display. Check the body colour, viewing angle and background in each listing. For a shelf, measure the available depth as well as the width. For a wall, confirm the mounting method and allow space around the outer edge.';
     case 'gifts':
-      return 'For keys or a bag, compare the attachment and shape of the charm. For an NFC gift, decide which public link you want to share and check that the recipient has a compatible phone. To print a design yourself, request the STL file separately. A physical purchase does not include a digital model.';
+      return 'For a personalised birthday gift, choose a photo book keychain for a story in pictures or a desk album for a larger display. For a music fan, a Spotify NFC keychain pairs a photo with a song link. For keys or a bag, compare the attachment and shape of the charm. For an NFC gift, decide which public link you want to share and check that the recipient has a compatible phone. To print a design yourself, request the STL file separately. A physical purchase does not include a digital model.';
     case '3d-car-frames':
       return 'For a devotional frame, check the pose, lettering and colours in the design preview. For a car frame, choose a mounted miniature to give the vehicle depth. For a multi-panel print, allow space between the panels when measuring your wall.';
     case 'just-mind-things': {

@@ -5,6 +5,10 @@
   "description": "Get a custom STL file from a photo, logo, sketch or product link. Send your idea to SNERA on WhatsApp for a 3D modelling quote and delivery estimate in India.",
   "questions": [
     [
+      "How do I request an STL for a 3D car frame or keychain?",
+      "Send a reference photo or a SNERA product link, plus the finished size in millimetres. For a car frame, mark the mounting points and the model’s length and width. For a keychain, include the ring hole diameter and the spelling of any text. We check feasibility and quote for the digital model separately from a physical order."
+    ],
+    [
       "Can I download free STL files here?",
       "SNERA designs custom 3D STL files to order. If a free model already fits your project, check its licence before printing. If you need a different size, a specific fit or your own artwork, send the reference and the changes you need for a quote."
     ],

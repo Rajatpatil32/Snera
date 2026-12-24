@@ -34,3 +34,24 @@ test('personalisation advice appears only on a populated phone case collection',
   assert.match(page.guide, /camera cutout/);
   assert.match(page.guide, /Polaroid collage/);
 });
+
+test('Instagram NFC guidance points to a reachable, unique answer', () => {
+  const p = { name: 'Instagram Profile NFC Keychain', slug: 'instagram-profile-nfc-keychain', category: 'Gifts', price: 299, isActive: true };
+  const s = seo.buildProductSeo(p);
+  assert.match(s.buyerTip.a, /Instagram profile link/);
+  const html = require('../services/seoRender').renderProductBody(p, s);
+  assert.equal(html.split('id="' + s.buyerTip.anchor + '"').length, 2);
+  assert.ok(s.faq.some(row => row.anchor === s.buyerTip.anchor));
+  assert.ok(!html.includes('Have your exact spelling'));
+});
+
+test('size advice uses declared fabric weight only', () => {
+  const p = { name: 'Cotton Oversized T-Shirt', slug: 'cotton-oversized-t-shirt', category: 'Outerwear', price: 899, sizes: ['M'], isActive:true };
+  assert.ok(!seo.buildProductSeo(p).faq.some(f=>/GSM mean/.test(f.q)));
+  const s = seo.buildProductSeo({...p, fabric:'100% Cotton 240 GSM'});
+  assert.ok(s.faq.some(f=>f.q.includes('240 GSM') && f.a.includes('240 grams')));
+});
+
+test('the store and API publish the same STL guide', () => {
+  assert.deepEqual(require('../data/stl.json'), require('../../frontend/src/data/stl.json'));
+});

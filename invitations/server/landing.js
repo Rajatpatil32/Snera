@@ -50,6 +50,8 @@ function landing(key,templates,amount,enabled){
  const priceText=enabled?'From '+rupees:'Preview for free';
  const nav=links.slice(1).map(k=>`<a href="${url(k)}" ${key===k?'aria-current="page"':''}>${pages[k][0]}</a>`).join('');
  const faqs=[
+ ...(home || weddingRelated ? [['Should I send a wedding website or a WhatsApp video invitation?', 'Use a personalised MP4 when you want guests to replay the invitation in WhatsApp. Choose a <a href="weddings.html">wedding website with RSVP</a> when guests need directions, an event schedule and a place to reply. The website and video are separate orders.']] : []),
+ ['How can guests find the venue from a video invitation?', 'Put the venue name and event time in the video. Send the map link as text alongside the MP4 so guests can tap it. If events use different venues, label each link with the event name.'],
  ...(home?[]:[occasionHelp[key]]),
  ...(wedding?[['Which designs start in my language?',Array.from(new Map(selected.map(t=>[t.language,t])).values())
    .map(t=>`<a href="${design(t)}.html">${escape(t.language)} · ${escape(t.name)}</a>`).join(' / ') || 'No wedding samples are currently available.']]:[]),
@@ -73,7 +75,7 @@ function landing(key,templates,amount,enabled){
  ${wedding?weddingPlanning(templates):`<section class="studio-steps"><h2>How to make a video invitation online</h2><ol><li><strong>Choose a design</strong>Play a sample and pick an invitation for your occasion.</li><li><strong>Add your story</strong>Change the characters, upload photos, choose music and preview each scene for free.</li><li><strong>Download and share</strong>${enabled?'Sign in, pay securely and get the finished MP4 in <a href="index.html#orders">My video orders</a>.':'Checkout is currently unavailable.'}</li></ol></section>`}
  ${weddingRelated?`<div class="invite-guide"><h2>What should I write on WhatsApp?</h2><p>Include your names, the date and a map link guests can open. Use the ${messageMaker} for English, Hindi, Hinglish or Marathi wording.${wedding?'':' <a href="wedding-invitations.html">See wedding video designs for the full schedule</a>.'}</p></div>`:''}
  ${guideLinks(key)}
- <section class="studio-faq"><div><h2>Before you create</h2><p>Want a custom invitation?</p><a href="https://wa.me/919009651839?text=Hi%20SNERA%2C%20I%20would%20like%20a%20custom%20video%20invitation." target="_blank" rel="noopener noreferrer">Ask SNERA on WhatsApp ↗</a></div><div>${faqs.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>
+ <section class="studio-faq"><div><h2>Before you create</h2><p>Want a custom invitation?</p><a href="https://wa.me/919009651839?text=Hi%20SNERA%2C%20I%20would%20like%20a%20custom%20video%20invitation." target="_blank" rel="noopener noreferrer">Ask SNERA on WhatsApp ↗</a></div><div>${faqs.map(([q,a])=>`<details id="answer-${q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'')}"><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>
  <p class="studio-store"><a href="/product/personalized-video-invitation">View the product on SNERA</a> · <a href="/collection/digital-video-invitations">Digital video invitations</a></p></div>`;
  return html({key,title,desc,photo,body,entity,items:weddingRelated?listSchema(selected):null,crumbs:home?[]:[[label,canonical]]});
 }
