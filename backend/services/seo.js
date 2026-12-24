@@ -1823,7 +1823,10 @@ function buildProductSeo(product, ctx = {}) {
       ? 'iPhone 13 Pro to ' + kit.design.replace('iPhone ','') + ' Style ' + kit.part
       : stem + ' · ' + label;
     if (!clean(seoFields.metaTitle) && !/₹|\bINR\b/i.test(stem) && pricedTitle.length <= 60) {
-      seo.title = pricedTitle;
+      seo.title = pricedTitle.length < 30 ? pricedTitle.replace(/Silicone case/i, 'Silicone Case') + ' | SNERA' : pricedTitle;
+      if (pricedTitle.length < 30 && !(Date.parse(seo.editorialRevision) >= Date.parse('2026-12-24T10:43:00Z'))) {
+        seo.editorialRevision = '2026-12-24T10:43:00Z';
+      }
       if (!clean(seoFields.ogTitle)) seo.og.title = seo.title;
     }
     if (!clean(seoFields.metaDescription) && !/₹|\bINR\b/i.test(seo.description)) {
