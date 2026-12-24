@@ -27,7 +27,6 @@ function readHome() {
 
 export default function HomePage() {
   const topics = readTopics();
-  const spotlight = readTopics('snera-spotlight');
   const topic = (slug, label) => topics.some(t => t.slug === slug) ? <Link to={`/collection/${slug}`}>{label}</Link> : label;
   const [initial] = useState(readHome);
   const [attempt,retry] = useState(0);
@@ -109,12 +108,6 @@ export default function HomePage() {
       </p>}
       {shelves.length > 0 && <Rail key={shelves[0].c.slug} {...shelves[0]}/>}
       <InvitationFeature/>
-      {spotlight.length > 0 && <section className="container" style={{paddingBlock:'1.5rem'}}>
-        <h2 style={{marginBottom:12}}>Explore individual designs</h2>
-        <p style={{display:'flex',flexWrap:'wrap',gap:'8px 20px',lineHeight:2,marginBottom:'1rem'}}>
-          {spotlight.map(p => <Link key={p.slug} style={{textDecoration:'underline'}} to={`/product/${p.slug}`}>{p.name}</Link>)}
-        </p>
-      </section>}
       {shelves.slice(1).map(s => <Rail key={s.c.slug} {...s}/>)}
       <ShopByInterest framesShown={shelves.some(s => s.c.slug === '3d-car-frames')}/>
       {featured.length > 0 && <Rail c={trending} products={featured}/>}

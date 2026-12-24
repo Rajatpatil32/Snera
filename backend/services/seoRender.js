@@ -156,7 +156,7 @@ function collectionLinks(title, items) {
   return `<h2>${esc(title)}</h2><ul>${items.map(c => `<li><a href="${esc(seo.collectionPath(c.slug))}">${esc(seo.collectionLabel(c.name))}</a></li>`).join('')}</ul>`;
 }
 
-function renderHomeBody(collections, products, topics = [], spotlight = []) {
+function renderHomeBody(collections, products, topics = []) {
   const parts = ['<main>', '<h1>Find your style. Make it yours.</h1>', `<p>${esc(seo.HOME.description)}</p>`];
   parts.push('<h2>Need a custom STL file?</h2><p>Send a photo, sketch or product link for a <a href="/stl-files">custom STL file for 3D printing</a>. <a href="/stl-files#scale">Calculate STL scale</a>.</p>');
   const topic = (slug, label) => topics.some(t => t.slug === slug) ? `<a href="/collection/${slug}">${label}</a>` : label;
@@ -164,7 +164,6 @@ function renderHomeBody(collections, products, topics = [], spotlight = []) {
     topic('browse-bmw-car-frames', 'BMW 3D car frames') + ' and ' + topic('browse-fortuner-car-frames', 'Fortuner frames') +
     ' by model, colour and display format.</p><p>For ' + topic('browse-iphone-converter-kits', 'iPhone converter cases and kits') +
     ', match the model name in Settings. A converter changes the look of your phone while the camera and internal hardware stay the same.</p>');
-  if (spotlight.length) parts.push('<p>' + spotlight.map(p => `<a href="${esc(seo.productPath(p.slug))}">${esc(p.name)}</a>`).join(' · ') + '</p>');
   parts.push('<p>For a personal gift, explore <a href="/custom/personalised-gifts-for-men">gifts for him</a>, <a href="/custom/personalised-gifts-for-women">gifts for her</a> or <a href="/custom/customised-clothing-online-india">custom clothing</a>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p>');
   parts.push('<p><a href="/shop">Browse all products</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
   parts.push(invitationLinks, '<p><a href="/invitations/engagement-invitations.html">Engagement</a> · <a href="/invitations/baby-shower-invitations.html">Baby shower</a> · <a href="/invitations/hindi-invitation-maker.html">हिंदी निमंत्रण</a></p>', packLinks, collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
@@ -622,7 +621,7 @@ function buildManifest(products, collections, blogs = []) {
         isPartOf: { '@id': seo.SITE_URL + '/#website' }, publisher: { '@id': seo.ORG_ID },
       }],
     }),
-    body: renderHomeBody(live, (featured.length ? featured : discoverable).slice(0, 12), menuTopics, spotlight),
+    body: renderHomeBody(live, (featured.length ? featured : discoverable).slice(0, 12), menuTopics),
   });
 
   return attachProductAliases({
