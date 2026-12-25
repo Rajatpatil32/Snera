@@ -55,6 +55,8 @@ export default function SEOHead({
 
       {/* Product pricing for Facebook/Meta shopping */}
       {product && <meta property="product:price:amount"   content={product.price} />}
+      {product && <meta property="product:brand" content="SNERA" />}
+      {typeof product?.inStock === 'boolean' && <meta property="product:availability" content={product.inStock ? 'in stock':'out of stock'} />}
       {product && <meta property="product:price:currency" content="INR" />}
 
       {/* Twitter Card */}

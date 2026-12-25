@@ -67,7 +67,7 @@
     const path = location.pathname;
     const now = Date.now();
     const festive = now >= Date.parse('2026-12-24T00:00:00+05:30') && now < Date.parse('2027-01-08T00:00:00+05:30');
-    const season = !festive ? 'Personalised' : now < Date.parse('2026-12-26T00:00:00+05:30') ? 'Christmas & New Year 2027' : 'New Year 2027';
+    const season = !festive ? 'Personalised' : 'New Year 2027';
     const label = document.getElementById('greeting-season');
     if (label) label.textContent = '✦ ' + (festive ? season : 'Made for your occasion');
     const current = document.getElementById('snera-occasion-strip');
@@ -155,7 +155,7 @@
     document.getElementById('prev').onclick = () => step(-1);
     for (const btn of picks) btn.onclick = () => { kind.value = btn.dataset.film; update(); };
     if (options.some(o=>o.value===initial)) kind.value = initial;
-    else if (Date.now() >= Date.parse('2026-12-26T00:00:00+05:30')) kind.value =
+    else kind.value =
       Date.now() < Date.parse('2027-01-08T00:00:00+05:30') ? 'newyear' : 'royal-vows';
     kind.addEventListener('change',update);
     window.addEventListener('pageshow',update);
@@ -167,7 +167,10 @@
     setInterval(campaign,60000);
   }
   // The dedicated page already has both enquiry choices in its main card.
-  if (kind) return;
+  if (kind || location.pathname.startsWith('/invitation-samples/')) {
+    measureDigital().catch(()=>{});
+    return;
+  }
   const sensitive = () => /^\/(?:checkout|order-success|track-order)\/?$/i.test(location.pathname);
   function updateLink() {
     // Never copy a form value, a guest link, order details or campaign parameters.
@@ -285,9 +288,10 @@
   // editor state, order identifiers and form contents out of analytics.
   async function measureDigital() {
     const path = location.pathname;
-    if (!/^\/(?:invitations\/[a-z0-9-]+\.html|wedding-websites\/[a-z0-9-]+|wedding-invitation-message)$/.test(path)) return;
+    if (!/^\/(?:invitations\/[a-z0-9-]+\.html|wedding-websites\/[a-z0-9-]+|wedding-invitation-message|custom-greetings|invitation-samples\/[a-z0-9-]{1,90})$/.test(path)) return;
     const publicPage = () => location.pathname===path && !privateRoute() && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' &&
-      (!location.search || location.search==='?view=gallery') && (!location.hash || location.hash === '#designs') &&
+      (!location.search || location.search==='?view=gallery' ||
+        (path==='/custom-greetings' && /^\?occasion=[a-z0-9-]{1,90}$/.test(location.search))) && (!location.hash || location.hash === '#designs') &&
       document.querySelector('link[rel="canonical"]')?.href === 'https://snera.in'+path;
     if (!publicPage()) return;
     const api = 'https://api.snera.in/api';
@@ -352,11 +356,13 @@
       window.addEventListener('hashchange',()=>{if(!publicPage()) bar.remove();});
     }
     record('visit');
+    document.querySelector('video')?.addEventListener('playing',()=>record('preview'),{once:true});
     window.addEventListener('snera:whatsapp',()=>record('whatsapp'));
     window.addEventListener('click',e=>{
       const button = e.target.closest?.('a,button');
       if (!button) return;
       if (button.matches('a[href^="https://wa.me/"]')) record('whatsapp');
+      else if (button.matches('a[href^="/contact?greeting=film-"]')) record('customise');
       else if (button.matches('a[href^="index.html#design/"],a[href^="index.html#wedding/"],button[data-do="demo"]')) record('preview');
       else if (button.matches('a[href^="index.html#editor/"],button[data-do="choose"],button[data-do="use"]')) record('customise');
     },true);

@@ -7,7 +7,7 @@ import { ProductPreview } from '../components/ProductPreview';
 import SneraLoader from '../components/SneraLoader';
 import packs from '../data/packs.json';
 import SEOHead from '../components/SEOHead';
-import { InvitationGallery, InvitationIdeas, WeddingMessageLink } from '../components/InvitationFeature';
+import { FilmShowcase, InvitationGallery, InvitationIdeas, WeddingMessageLink } from '../components/InvitationFeature';
 import { Card, collectionUrl, CollectionShortcuts, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
 
 // Match whole words independently so “3D frames” finds “3D car frame”.
@@ -183,7 +183,7 @@ export default function CollectionDetailPage() {
           poster={video.thumbnailUrl} src={video.contentUrl} aria-label={video.name}/>
         <figcaption style={{flex:'1 1 230px',lineHeight:1.6}}><strong>{video.name}</strong><p>{video.description}</p></figcaption>
       </figure>}
-      {firstPage && slug === 'digital-video-invitations' && <InvitationGallery/>}
+      {firstPage && slug === 'digital-video-invitations' && <><FilmShowcase/><InvitationGallery/></>}
       {sm?.guide && <details open={sm.guide.length < 550} style={{marginBottom:18,maxWidth:'72ch',lineHeight:1.6}}>
         <summary style={{cursor:'pointer'}}>Choosing from {c.name}</summary>
         {sm.guide.split(/\n\n+/).map((text, i) => <p key={i} style={{marginTop:10}}>{text}{i === 0 && slug === 'just-mind-things' && <Link to="/size-guide"> View size guide</Link>}</p>)}

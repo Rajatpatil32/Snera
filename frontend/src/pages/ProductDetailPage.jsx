@@ -26,12 +26,56 @@ function BuyerReviews({id}) {
     return ()=>controller.abort();
   },[id]);
   return <section className="ap-section" style={{lineHeight:1.7,overflowWrap:'anywhere'}}>
-    <h2>Buyer reviews</h2>
+    {rows.length > 0 && <h2>Verified buyer reviews</h2>}
     {rows.map(({stars,text},i)=><article key={i} style={{marginBlock:16}}>
       <strong>Verified buyer · {stars}/5</strong><p>{text}</p>
     </article>)}
     <p>Already received yours? <Link style={{textDecoration:'underline'}} to="/track-order">Find your paid order to leave a review</Link>.</p>
   </section>;
+}
+
+function QuickQuestion({ product, draft }) {
+  const [status, setStatus] = useState('idle');
+  const lock = React.useRef(false);
+  async function send(event) {
+    event.preventDefault();
+    if (lock.current) return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const name = data.get('name').trim();
+    const email = data.get('email').trim();
+    const note = data.get('note').trim();
+    if (name.length < 2) { setStatus('name'); return; }
+    lock.current = true;
+    setStatus('sending');
+    try {
+      const {data:result} = await API.post('/enquiries', {
+        source:'contact', website:'', name, email, interest:'Product question',
+        page:'/contact', message:[draft, note].filter(Boolean).join('\n').slice(0,1000)
+      }, {timeout:25000});
+      if (result?.ok !== true) throw Error('Delivery unconfirmed');
+      form.reset();
+      setStatus('sent');
+      try { trackGrowth('enquiry', product._id, product.slug); } catch { /* Delivery is already confirmed. */ }
+    } catch {
+      setStatus('error');
+    } finally { lock.current = false; }
+  }
+  const pending = status === 'sending';
+  const field = {width:'100%',boxSizing:'border-box',padding:11,border:'1px solid #938c81',background:'white',color:'#222',borderRadius:7,fontSize:16};
+  return <details style={{flexBasis:'100%',minWidth:0}}>
+    <summary style={{cursor:'pointer',textDecoration:'underline',paddingBlock:12}}>Ask by email without leaving this page</summary>
+    {status === 'sent' ? <p role="status">Enquiry received. SNERA will reply by email. <button type="button" onClick={()=>setStatus('idle')} style={{textDecoration:'underline'}}>Ask another question</button></p> :
+    <form onSubmit={send} style={{display:'grid',gap:10,fontSize:14,lineHeight:1.6}}>
+      <p style={{whiteSpace:'pre-line',overflowWrap:'anywhere'}}>{draft}</p>
+      <label>Your name<input name="name" autoComplete="name" style={field} minLength={2} maxLength={80} required disabled={pending}/></label>
+      <label>Reply email<input type="email" name="email" autoComplete="email" style={field} maxLength={254} required disabled={pending}/></label>
+      <label>Extra details or deadline (optional)<textarea name="note" style={field} rows={2} maxLength={Math.max(0,999-draft.length)} disabled={pending}/></label>
+      {status === 'name' && <p role="alert">Please enter at least two characters for your name.</p>}
+      {status === 'error' && <p role="alert">We couldn’t confirm delivery. Your details are still here. Retry or email contact@snera.in.</p>}
+      <button type="submit" className="btn btn-dark" disabled={pending}>{pending?'Sending…':'Send my question'}</button>
+    </form>}
+  </details>;
 }
 
 function ProductEnquiry({ product, selection, qty = 1 }) {
@@ -56,8 +100,9 @@ function ProductEnquiry({ product, selection, qty = 1 }) {
       style={{display:'inline-flex',alignItems:'center',justifyContent:'center',minHeight:46,flex:'1 1 225px',
         textAlign:'center',padding:'10px 14px',borderRadius:10,color:'#fff',background:'#146442',fontWeight:600}}
       onClick={() => trackGrowth('whatsapp',product._id)}>{label} on WhatsApp</a>
+    <QuickQuestion product={product} draft={text}/>
     <Link to="/contact" state={{productDraft:text, productSlug:product.slug}}
-      style={{display:'inline-flex',alignItems:'center',minHeight:44,textDecoration:'underline'}}>Use the enquiry form</Link>
+      style={{display:'inline-flex',alignItems:'center',minHeight:44,textDecoration:'underline'}}>Edit message in full form</Link>
   </div>;
 }
 
@@ -150,7 +195,7 @@ function InvitationProduct({ product }) {
   });
   return (
     <main style={{maxWidth:1120,margin:'0 auto',padding:'calc(var(--nav-h) + 2rem) 1.25rem 4rem'}}>
-      <SEOHead title={title} description={description} schemas={schemas} canonical={sm?.canonical} noindex={sm?.indexable === false} product={{price:product.price}} url={`https://snera.in/product/${product.slug}`} image={image}/>
+      <SEOHead title={title} description={description} schemas={schemas} canonical={sm?.canonical} noindex={sm?.indexable === false} product={{price:product.price,inStock:sm?.inStock}} url={`https://snera.in/product/${product.slug}`} image={image}/>
       <nav aria-label="Breadcrumb" style={{marginBottom:'1.5rem'}}><Link to="/shop">Shop</Link> / <Link to="/collection/digital-video-invitations">Digital video invitations</Link></nav>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',gap:'2rem',alignItems:'center'}}>
         {image && <img src={image} alt="Original wedding and celebration video invitation examples" style={{width:'100%',maxWidth:520,aspectRatio:'1/1',objectFit:'cover',borderRadius:12}}/>}
@@ -159,7 +204,7 @@ function InvitationProduct({ product }) {
           <h1 style={{fontFamily:'var(--serif)',fontSize:'clamp(2rem, 5vw, 3.5rem)',fontWeight:400,margin:'1rem 0'}}>{product.name}</h1>
           <p style={{fontSize:'1.3rem',fontWeight:600,marginBottom:'1rem'}}>From {fmt(product.price)}</p>
           <p style={{lineHeight:1.75,marginBottom:'1rem'}}>{sm?.longDescription || product.description}</p>
-          <ul style={{paddingLeft:'1.2rem',lineHeight:1.9,marginBottom:'1.4rem'}}><li>Regional and occasion-based invitation designs</li><li>Personalize names, dates, venue, photos and soundtrack</li><li>Preview before paying. Download your professionally rendered MP4.</li></ul>
+          <ul style={{paddingLeft:'1.2rem',lineHeight:1.9,marginBottom:'1.4rem'}}><li>Regional and occasion-based invitation designs</li><li>Personalize names, dates, venue, photos and soundtrack</li><li>Preview free. Download the HD MP4 after payment and rendering.</li></ul>
           <a className="btn btn-dark" href="/invitations/invitation-templates.html" style={{display:'inline-flex',padding:'1rem 1.5rem'}}>Choose a design and preview free</a>
           <p style={{marginBlock:16}}>Want a custom film? <a href="/custom-greetings" style={{textDecoration:"underline"}}>Watch 78 video samples and request a separate quote</a>.</p>
           <ProductEnquiry product={product}/>
@@ -319,7 +364,7 @@ function ProductView({ product, colour, size }) {
 
   // SEOHead only receives the values the server already validated (never the raw canonical override).
   const headProduct = sm
-    ? { price: finalPrice, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og?.title, ogDescription: sm.og?.description } }
+    ? { price: finalPrice, inStock:sm.inStock, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og?.title, ogDescription: sm.og?.description } }
     : { ...product, price: finalPrice };
 
   // Keep product JSON-LD in sync with the server-generated metadata.
@@ -440,6 +485,11 @@ function ProductView({ product, colour, size }) {
                   </span>
                 )}
               </div>
+              <p style={{fontSize:14,lineHeight:1.55,marginBlock:10,color:'var(--ink)'}}>
+                {unavailable ? 'This selection is unavailable. Ask about another option.' :
+                  sm?.madeToOrder ? 'Made to order. Ask us to confirm the design and dispatch date before paying.' :
+                  sm?.faq?.find(row=>row.q==='How long does delivery take?')?.a}
+              </p>
               {!unavailable && <UnitOffer price={finalPrice}/>}
               {sizeExtra(selSize) > 0 && (
                 <p style={{ fontSize:'.68rem', color:'var(--stone2)', marginTop:'-.7rem' }}>
@@ -600,7 +650,7 @@ function ProductView({ product, colour, size }) {
               {product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain' && <p style={{marginBlock:14,lineHeight:1.6}}>
                 Printing the mini book yourself? <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request the digital STL separately</Link>. This order is for the printed keychain.
               </p>}
-              <ProductEnquiry product={product} qty={qty} selection={[product.colorGroups?.[activeColour]?.name, selSize].filter(v => v && !/^(standard|one size)$/i.test(v)).join(' / ')}/>
+              <ProductEnquiry product={product} qty={qty} selection={[colourLabel(product.colorGroups?.[activeColour]?.name), selSize].filter(v => v && !/^(standard|one size|default(?: title)?|new colou?r)$/i.test(v)).join(' / ')}/>
               <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
                 {(product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
                   <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request an STL file</Link>}

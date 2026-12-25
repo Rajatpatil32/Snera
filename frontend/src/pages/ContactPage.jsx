@@ -99,9 +99,10 @@ export default function ContactPage() {
   const { state, search } = useLocation();
   const greeting = greetingTypes.get(new URLSearchParams(search).get('greeting'));
   useEffect(() => {
-    if (greeting) document.getElementById('design-request')?.scrollIntoView?.({block:'start'});
+    if (greeting || state?.productDraft) document.getElementById('design-request')?.scrollIntoView?.({block:'start'});
     else window.scrollTo(0, 0);
-  }, [greeting]);
+  }, [greeting, state?.productDraft]);
+  const quick = Boolean(greeting || state?.productDraft);
   const [form, setForm] = useState(() => typeof state?.productDraft === 'string'
     ? {...emptyForm, subject:'product', message:state.productDraft.slice(0,1000)}
     : greeting ? {...emptyForm,subject:'design',message:'Hi SNERA! Please share options, pricing and timing for a '+greeting+'.'} : emptyForm);
@@ -145,7 +146,7 @@ export default function ContactPage() {
         message, page: '/contact', website: '',
       }, { timeout: 25000 });
       if (data?.ok !== true) throw new Error('Enquiry unconfirmed');
-      setForm(emptyForm);
+      setForm({...emptyForm,subject:quick ? form.subject : ''});
       setStatus('received');
     } catch {
       setStatus('idle');
@@ -154,7 +155,7 @@ export default function ContactPage() {
     } finally {
       inFlight.current = false;
     }
-    trackGrowth('enquiry', undefined, state?.productSlug);
+    trackGrowth('enquiry', undefined, state?.productSlug, greeting ? '/custom-greetings' : undefined);
   };
 
   const schemas = useSEO({
@@ -273,7 +274,7 @@ export default function ContactPage() {
           {/* Right: Contact Form */}
           <div>
             <form id="design-request" onSubmit={handleSubmit} style={{ scrollMarginTop:'150px',display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              {greeting && <div><h2>Request a custom design</h2><p>Include your preferred language, event date and when you need the video. We’ll reply by email with the next steps.</p></div>}
+              {greeting && <div><h2>Get a free video quote</h2><p>Your sample is selected. Add your deadline or language if you like. We’ll confirm price and timing by email.</p></div>}
               <div className="contact-name-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
                   <label htmlFor="contact-name" style={labelStyle}>Name</label>
@@ -303,7 +304,7 @@ export default function ContactPage() {
                 </div>
               </div>
 
-              <div>
+              <div hidden={quick && Boolean(form.subject)}>
                 <label htmlFor="contact-subject" style={labelStyle}>Subject</label>
                 <select
                   id="contact-subject" name="subject"
@@ -332,7 +333,7 @@ export default function ContactPage() {
                   onChange={handleChange}
                   placeholder="Tell us how we can help..."
                   required
-                  rows={6}
+                  rows={quick ? 3 : 6}
                   style={{ ...inputStyle, resize: 'vertical' }}
                 />
               </div>
@@ -344,7 +345,7 @@ export default function ContactPage() {
               {status === 'received' && <p role="status">SNERA received your enquiry. We’ll reply by email.</p>}
               <div className="contact-actions">
                 <button type="submit" className="btn btn-dark" disabled={pending}>
-                  {pending ? 'Sending…' : 'Send to SNERA'}
+                  {pending ? 'Sending…' : greeting ? 'Request my quote' : 'Send to SNERA'}
                 </button>
                 <button type="submit" value="draft" className="btn btn-outline" disabled={pending}
                   onClick={event => {

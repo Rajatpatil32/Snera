@@ -37,7 +37,7 @@ function GiftsMenu({collection, open, setMenu, menuRef}) {
 
 function celebration(now) {
   if (now < Date.parse('2026-12-24T00:00:00+05:30') || now >= Date.parse('2027-01-08T00:00:00+05:30')) return '';
-  return now < Date.parse('2026-12-26T00:00:00+05:30') ? 'Christmas & New Year 2027' : 'New Year 2027';
+  return 'New Year 2027';
 }
 function Announcement({path}) {
   const [season,setSeason] = useState(()=>celebration(Date.now()));
@@ -47,7 +47,7 @@ function Announcement({path}) {
   },[]);
   if (!season || /^\/(checkout|order-success|track-order|contact|admin)(\/|$)/.test(path)) return <div className="ap-bar">Free shipping above ₹999 <span> · Made to order · Delivery options at checkout</span></div>;
   return <div className="ap-bar" style={{background:'#123e34',color:'#fff8e7',letterSpacing:0,textTransform:'none',fontSize:'clamp(11px,2.8vw,14px)'}}>
-    <a style={{color:'inherit',display:'block',textDecoration:'none'}} href="/custom-greetings">✦ {season} · Watch samples →</a>
+    <a style={{color:'inherit',display:'block',textDecoration:'none'}} href="/custom-greetings">✦ {season} video greetings · Watch & enquire →</a>
   </div>;
 }
 
