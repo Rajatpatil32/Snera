@@ -141,7 +141,7 @@ function getColours(product) {
 function imageAlt(product, { colour = null, position = 1 } = {}) {
   const override = clean(product.seo && product.seo.imageAlt);
   const base = override || clean(product.name);
-  let alt = displayColour(colour) ? `${base} – ${colour}` : base;
+  let alt = displayColour(colour) ? `${base} – ${displayColour(colour)}` : base;
   if (position > 1) alt += ` – view ${position}`;
   return truncate(alt, 125);
 }
@@ -158,7 +158,7 @@ function getImages(product, colours = getColours(product)) {
     const key = colour || '';
     const position = (perColour.get(key) || 0) + 1;
     perColour.set(key, position);
-    out.push({ url, colour: colour || null, alt: imageAlt(product, { colour, position }) });
+    out.push({ url, colour: colourLabel(colour) || null, alt: imageAlt(product, { colour, position }) });
   };
   if (colours.length) {
     const defIdx = colours.findIndex((c) => c.isDefault);
@@ -217,7 +217,7 @@ function getVariants(product, colours = getColours(product)) {
       variants.push({
         sku: makeSku(colour, size),
         colourIndex: colour ? index : null,
-        colour: colour ? colour.name : null,
+        colour: colour ? colourLabel(colour.name) : null,
         size,
         price: round2(basePrice + extra),
         comparePrice: onSale ? round2(baseCompare + extra) : null,
@@ -392,14 +392,24 @@ function productCopy(value) {
   return String(value || '').split(/\r?\n+/).map(clean).filter(Boolean).join('\n\n');
 }
 
+// Import prompts and sample values are not verified product specifications.
 function publicMaterial(value) {
+  if (/enter the actual fabric composition|before publishing|only if confirmed/i.test(value || '')) return '';
+  if (/^Premium 240 GSM (Bio-Washed )?Cotton (?:• )?Oversized Unisex Fit/i.test(value)) {
+    return /Bio-Washed/i.test(value) ? '240 GSM bio-washed cotton' : '240 GSM cotton';
+  }
+  if (value === 'Cute cartoon artwork Premium oversized fit Soft 100% cotton fabric') return '100% cotton';
   return clean(value).replace(/;\s*(?:lighting component and |exact )?filament type to be confirmed\.?$/i, '').replace(/\s*\(exact filament type to be confirmed\)(?=,|\.?$)/i, '').replace(/\.+$/, '');
 }
 
 // A legacy single-colour record can have a placeholder group. Retain its
 // internal selector and SKU while keeping placeholders out of shopper copy.
+function colourLabel(value) {
+  return /^muti-colou?r$/i.test(value) ? 'Multicolour' : value;
+}
+
 function displayColour(value) {
-  const name = clean(value);
+  const name = colourLabel(clean(value));
   return /^(?:default(?: title)?|new colou?r)$/i.test(name) ? '' : name;
 }
 
@@ -1048,7 +1058,7 @@ function buildFaq(product, name, customisable, noReturns, options) {
       sizesByColour.get(colour).add(size);
     }
     const rows = [...sizesByColour].map(([colour, sizes]) =>
-      (colour ? colour + ': ' : '') + [...sizes].join(', '));
+      (colour ? colour + ': ' : '') + apparelSizes([...sizes]).join(', '));
     if (rows.length && rows.length <= 8) faq.push({
       q: 'Which sizes are available for ' + name + '?',
       a: rows.join('. ') + '. Compare the size guide with a garment you wear comfortably. Check the selected size and colour together before ordering.',
@@ -1194,7 +1204,7 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
     brand: { '@type': 'Brand', name: BRAND },
     ...(seo.images.length ? { image: seo.images.slice(0, 10).map(i => i.url) } : {}),
     ...(product.category ? { category: collectionLabel(product.category) } : {}),
-    ...(product.fabric ? { material: publicMaterial(product.fabric) } : {}),
+    ...(publicMaterial(product.fabric) ? { material: publicMaterial(product.fabric) } : {}),
     mainEntityOfPage: seo.canonical || seo.url,
     ...(apparel ? { audience: { '@type': 'PeopleAudience', suggestedGender: gender } } : {}),
   };
@@ -1283,6 +1293,13 @@ function breadcrumbJsonLd(crumbs) {
 // ─── Public builders ─────────────────────────────────────────────────────────
 // Shared by the product page and Merchant feed. The feed does not need
 // breadcrumbs, keywords, FAQs or a second set of variants in JSON-LD.
+// Present apparel sizes consistently without reordering variants or changing the default SKU.
+function apparelSizes(sizes) {
+  const order = ['XS','S','M','L','XL','XXL','XXXL'];
+  return sizes.every(size => order.includes(size))
+    ? [...sizes].sort((a,b) => order.indexOf(a) - order.indexOf(b)) : sizes;
+}
+
 function productDetails(product, collection) {
   if (frameDetails(product) && product.sizes?.length > 1) {
     // The original copy describes a single cover even after choosing another variant.
@@ -1294,7 +1311,7 @@ function productDetails(product, collection) {
   const name = clean(product.name);
   const category = clean(product.category);
   const colours = getColours(product);
-  const sizes = sellableSizes(product);
+  const sizes = isApparel(product) ? apparelSizes(sellableSizes(product)) : sellableSizes(product);
   const variants = getVariants(product, colours);
   const options = buyingOptions(variants, colours);
   const images = getImages(product, colours);
@@ -1746,7 +1763,7 @@ function buildProductSeo(product, ctx = {}) {
       : Object.hasOwn(reviewedBuyerGuides, product.slug) ? { editorialRevision: '2026-12-22T00:00:00Z' } : {}),
     h1: name,
     focusKeyword: clean(seoFields.focusKeyword) || productSearchName(product, name).toLowerCase(),
-    keywords: buildKeywords(product, name, category, colours, seoFields),
+    keywords: buildKeywords(product, name, category, colours, seoFields).map(k => k.replace(/\bmuti-colou?r\b/gi, 'multicolour')),
     images,
     image: images[0] ? images[0].url : null,
     imageAlt: images[0] ? images[0].alt : name,
@@ -1757,7 +1774,7 @@ function buildProductSeo(product, ctx = {}) {
     ...(!isInvitation(product) && options.stock.length ? {
       standardDelivery: { threshold: POLICY.freeShippingThreshold, fee: POLICY.standardShippingFee },
     } : {}),
-    colours: colours.map((c) => ({ name: c.name, hex: c.hex })),
+    colours: colours.map((c) => ({ name: colourLabel(c.name), hex: c.hex })),
     sizes,
     breadcrumbs: crumbs,
     og: {
@@ -1790,7 +1807,7 @@ function buildProductSeo(product, ctx = {}) {
     } else if (frameSize) {
       seo.buyerTip = {q:'Will it fit my wall?', a:'Check the listed dimensions against your display space. ' + frameSize};
     } else if (isApparel(product) && sizes.length) {
-      seo.buyerTip = {q:'Which size should I order?', a:'Compare a favourite tee with the size guide. Current size options include ' + shortList(sizes) + '. Check your chosen colour for availability.', href:'/size-guide', label:'See size guide'};
+      seo.buyerTip = {q:'Which size should I order?', a:'Compare a favourite tee with the size guide. Current size options include ' + shortList(apparelSizes(sizes)) + '. Check your chosen colour for availability.', href:'/size-guide', label:'See size guide'};
     } else if (customisable) {
       seo.buyerTip = {q:'What should I prepare?', a:'Have your exact spelling or original photo ready. Add instructions at checkout or ask about the layout on WhatsApp.'};
     } else if (options.stock.length) {
@@ -1841,6 +1858,23 @@ function buildProductSeo(product, ctx = {}) {
     }
   }
   if (!(Date.parse(seo.editorialRevision) >= Date.parse('2026-12-24T10:30:00Z'))) seo.editorialRevision = '2026-12-24T10:30:00Z';
+  // Use the design itself to distinguish tees with the same price and size range.
+  const designCopy = {
+    'shiva-blue-aura-oversized-tshirt': 'The black oversized tee pairs a trident on the front with electric-blue Shiva artwork on the back.',
+    'only-you-aesthetic-oversized-t-shirt-or-romantic-eyes-graphic-tee-or-snera': 'Expressive eyes and the words “Only You” feature on this oversized tee. Sold individually, so choose a size for each person.',
+    'dont-overthink-oversized-t-shirt': 'A minimal slogan print on an oversized tee. Check the chest width in the size guide to choose your fit.',
+  };
+  if (Object.hasOwn(designCopy, product.slug) && !clean(seoFields.metaDescription)) {
+    const copy = seo.title.replace(/\s*\|\s*SNERA$/, '') + '. ' + designCopy[product.slug];
+    seo.description = copy.length <= 160 ? copy : designCopy[product.slug];
+    if (!clean(seoFields.ogDescription)) seo.og.description = seo.description;
+  }
+  if (isApparel(product) && (Object.hasOwn(designCopy, product.slug) ||
+      product.slug === 'snera-eren-and-mikasa-red-scarf-tee' ||
+      sizes.some((size,i) => size !== product.sizes?.[i]) ||
+      publicMaterial(product.fabric) !== clean(product.fabric))) {
+    seo.editorialRevision = '2026-12-25T10:30:00Z';
+  }
   const anchors = new Set();
   seo.faq = seo.faq.map(row => {
     const stem = 'answer-' + (toSlug(row.q).slice(0,84).replace(/-+$/, '') || 'detail');
@@ -2089,7 +2123,7 @@ const SHOP = {
 
 module.exports = {
   BRAND, CURRENCY, SITE_URL, ORG_ID, POLICY, ROBOTS_INDEX, ROBOTS_NOINDEX, HOME, SHOP, HERO_IMAGE,
-  clean, truncate, leadingSentences, inr, round2, unique, toSlug,
+  publicMaterial, clean, truncate, leadingSentences, inr, round2, unique, toSlug,
   absUrl, absMedia, productPath, collectionPath, collectionLabel,
   getColours, getImages, getVariants, variantUrl, optionLabel, imageAlt, genderLabel, isApparel, isInvitation, collectionGroup, productDetails,
   productSearchName, buildProductSeo, buildCollectionSeo, breadcrumbJsonLd, productJsonLd, packProductJsonLd, safeSlice, resolveCanonical,

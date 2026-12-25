@@ -51,7 +51,7 @@ const designs = {
   },
   "snera-eren-and-mikasa-red-scarf-tee": {
     "title": "Eren & Mikasa Oversized T-Shirt – Red Scarf | SNERA",
-    "desc": "Shop the white Eren & Mikasa oversized T-shirt in India. Red Scarf pairs a Attack on Titan back print with a small chest graphic on 100% cotton.",
+    "desc": "Shop the white Eren & Mikasa oversized T-shirt in India. Red Scarf pairs an Attack on Titan back print with a small chest graphic on 100% cotton.",
     "focus": "Eren & Mikasa oversized T-shirt",
     "question": "How can I recognise the Eren & Mikasa Red Scarf T-shirt?",
     "ans": "Look for Red Scarf on the back of the white tee. Two profiles share a single frame, with Mikasa’s scarf bringing a thread of red into the cooler sky. The front has a small SNERA chest graphic.",

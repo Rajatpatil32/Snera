@@ -46,7 +46,7 @@ const covers = require('./studio.json');
 function listedMaterial(product, name) {
   const material = seo.clean(product.fabric);
   if (material && !/^(?:n\/a|none|unknown|not specified|standard|default|true|false)$|to be confirmed/i.test(material)) {
-    return seo.safeSlice(material,200);
+    return seo.safeSlice(seo.publicMaterial(material),200);
   }
   if (product.category !== 'Phone Cases & Accessories' ||
       /\b(?:pattern|finish|texture|style|look|effect|print|imitation|faux|vegan|pu|synthetic)\b/i.test(name)) return '';
