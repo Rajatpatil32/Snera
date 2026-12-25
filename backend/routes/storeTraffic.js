@@ -35,7 +35,7 @@ router.post('/store-traffic/events', limit({ limit: 120 }), express.json({limit:
       (product !== undefined && (typeof product !== 'string' || !/^[a-z0-9_-]{1,200}$/i.test(product))) ||
       (['preview','customise'].includes(kind) && !digital) ||
       (digital !== undefined && (channel === undefined || typeof digital !== 'string' ||
-        !/^\/(?:invitations\/[a-z0-9-]{1,90}\.html|wedding-websites\/[a-z0-9-]{1,70}|wedding-invitation-message|stl-files|collection\/digital-video-invitations|product\/personalized-video-invitation)$/.test(digital))) ||
+        !/^\/(?:invitations\/[a-z0-9-]{1,90}\.html|wedding-websites\/[a-z0-9-]{1,70}|wedding-invitation-message|custom-greetings|invitation-samples\/[a-z0-9-]{1,90}|stl-files|collection\/digital-video-invitations|product\/personalized-video-invitation)$/.test(digital))) ||
       Object.keys(req.body).some(k => !['consent','eventId','session','kind','stl','digital','product','channel'].includes(k))) return res.sendStatus(400);
   try {
     await prepare();

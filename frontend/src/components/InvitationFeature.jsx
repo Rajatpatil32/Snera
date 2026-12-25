@@ -8,12 +8,12 @@ const row = {display:'flex', alignItems:'center', justifyContent:'center', gap:'
 const formats = [
   {
     title:'Wedding websites', href:'/invitations/weddings.html',
-    description:'Share event details and collect RSVPs.',
+    description:'₹1,599 · Schedule, map and guest RSVPs.',
     image:'/wedding-collection.webp', width:950, height:475, position:'31% 50%',
   },
   {
     title:'Wedding video invitations', href:'/invitations/wedding-invitations.html',
-    description:'Add photos and music, then share on WhatsApp.',
+    description:'From ₹199 · Preview free, download an HD MP4.',
     image:'/invitations/covers/rajput-saga.webp', width:414, height:736, position:'50% 96%',
     background:'linear-gradient(105deg, #376f60, #0c3934)',
   },
@@ -73,7 +73,7 @@ export function InvitationGallery({initialTerm=''}) {
     ? (t.pricePaise ?? pricing.singlePricePaise) : null})).filter(matchInvitation(term));
   return <section aria-label="Video designs" style={{marginBottom:28}}>
     <h2 style={{fontFamily:'var(--serif)'}}>Choose your video invitation</h2>
-    <p style={{marginBlock:12}}>Preview with your photos and music for free. Pay for the finished HD MP4, then download it to share on WhatsApp.</p>
+    <p style={{marginBlock:12}}>Preview with your photos and music for free. HD MP4 downloads start at ₹199. Pay after previewing, then download when rendering finishes.</p>
     <details style={{marginBlock:14,lineHeight:1.6}}>
       <summary style={{cursor:'pointer'}}>Can I make a Hindi wedding invitation for WhatsApp?</summary>
       <p>Yes. Search for “Hindi wedding”, open a design and add your names, dates and venue in Hindi. Play the free preview to check spelling and timing. The paid download is an HD MP4.</p>
@@ -187,4 +187,34 @@ export default function InvitationFeature({ compact = false }) {
       </details>
     </section>
   );
+}
+
+export function FilmShowcase() {
+  const festive = Date.now() >= Date.parse('2026-12-24T00:00:00+05:30') && Date.now() < Date.parse('2027-01-08T00:00:00+05:30');
+  const films = festive ? [
+    ['newyear','Wishes','New Year 2027 video greetings','Add your family photos, names and a personal wish for midnight.'],
+    ['party','Party invite','Invite them to the countdown','Share the venue, time, dress code and RSVP details in one video.'],
+    ['business','Business','A New Year thank-you','Add your logo, brand colours and a message for clients or colleagues.']
+  ] : [
+    ['royal-vows','Wedding','Wedding video invitations','Share your names, ceremony date and venue in a personalised film.'],
+    ['birthday-dream','Birthday','Birthday video invitations','Invite friends with a favourite photo, party time and location.'],
+    ['memories','Family','A family video greeting','Share a favourite memory with your own photos and words.']
+  ];
+  const [selected,choose] = React.useState(0);
+  const [id,,title,description] = films[selected];
+  return <section className="sn-film" aria-label="Personalised video greetings">
+    <div className="sn-film-screen">
+      <video key={id} src={'/films/'+id+'.mp4'} poster={'/films/'+id+'.jpg'} controls muted playsInline preload="none"
+        width="720" height="1280" aria-label={title+' · silent sample'}/>
+      <a href={'/invitation-samples/'+id}>Read wording ↗</a>
+    </div>
+    <div className="sn-film-copy">
+      <div className="sn-film-tabs">{films.map(([key,label],j)=><button type="button" key={key} aria-pressed={j===selected} onClick={()=>choose(j)}>{label}</button>)}</div>
+      <div aria-live="polite"><h2>{title}</h2><p>{description}</p></div>
+      <p className="sn-film-note">25-second sample with stock footage · Get a price and delivery date before ordering.</p>
+      <div className="sn-film-links"><a href={'/contact?greeting=film-'+id+'#design-request'}>Get a free quote →</a>
+      <a href="/custom-greetings">All 78 films</a></div>
+    </div>
+    <a className="sn-film-diy" href="/invitations/invitation-templates.html">Prefer to edit a template? Preview free · HD MP4 from ₹199 →</a>
+  </section>;
 }

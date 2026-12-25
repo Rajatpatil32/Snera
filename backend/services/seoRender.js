@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 64;
+const SNAPSHOT_VERSION = 65;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -467,6 +467,8 @@ function buildManifest(products, collections, blogs = []) {
         extraMeta: [
           s.images[0] ? `<link rel="preload" as="image" href="${esc(s.images[0].url)}" fetchpriority="high" />` : '',
           `<meta property="product:price:amount" content="${esc(s.price)}" />`,
+          `<meta property="product:brand" content="SNERA" />`,
+          `<meta property="product:availability" content="${s.inStock ? 'in stock' : 'out of stock'}" />`,
           `<meta property="product:price:currency" content="${seo.CURRENCY}" />`,
         ],
         jsonLd: [s.jsonLd.product, s.jsonLd.breadcrumb, ...(s.editorialRevision && s.jsonLd.faq && (s.devotional || s.photoGift || s.phoneGuide || /^(Anime|Just Mind Things)$/.test(p.category)) ? [s.jsonLd.faq] : []), {

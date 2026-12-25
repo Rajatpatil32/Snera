@@ -136,7 +136,8 @@ function firstHome(html, home, manifest) {
     <form class="ap-search" action="/shop"><input name="q" type="search" aria-label="Search products" placeholder="Search cases, invites, STL & gifts"><button aria-label="Search">Search</button></form>
     <div class="ap-icons"><a href="/contact">Contact</a><a href="/shop" class="ap-btn">Shop all</a></div></div></div>
     <nav class="ap-nav" aria-label="Collections">${links}<a href="/custom">Custom printing</a><a class="sn-studio-link" href="/invitations/index.html">SNERA Invitations</a></nav></header>
-    <div class="ap-wrap sn-home"><section class="ap-home-hero">
+    <div class="ap-wrap sn-home"><nav aria-label="Video greeting samples" style="padding:14px;text-align:center;background:#142d28;color:#ffe2a8;line-height:1.8">
+    <a style="color:inherit" href="/invitation-samples/newyear">New Year wishes</a> · <a style="color:inherit" href="/invitation-samples/party">Party invitation</a> · <a style="color:inherit" href="/invitation-samples/business">Business greeting</a> · <a style="color:inherit" href="/custom-greetings">All 78 samples</a></nav><section class="ap-home-hero">
     <div class="sn-campaign"><a href="/shop"><img src="/snera-be-you.webp" alt="SNERA — Be different. Be you. Shop now" width="2172" height="724" fetchpriority="high"></a></div>
     <nav class="sn-home-picks" aria-label="Personalised products">
     <a href="/build-your-nfc-pack" class="sn-pick-tap"><img src="/nfc-pack.webp" width="124" height="124" alt="NFC keychain pack preview"><span>Personalised NFC<small>Build a keychain pack</small></span></a>
@@ -314,7 +315,7 @@ function watchPages(base) {
     'Include the host or business name, time, address, nearest landmark and who guests should contact.'
   ];
   const themes = {
-    christmas:'Christmas video greeting', newyear:'Happy New Year 2027 video greeting', party:'New Year’s Eve 2027 party invitation',
+    christmas:'Christmas video greeting', newyear:'Happy New Year 2027 video greeting', party:'New Year 2027 party invitation for 31 December 2026',
     business:'Corporate New Year video greeting', memories:'Family memories video', announcement:'Baby girl announcement video',
     'divine-light':'Ganesh Pooja video invitation', 'festive-glow':'Diwali dinner video invitation',
     'godh-bharai':'Godh Bharai video invitation', 'birthday-dream':'First birthday video invitation', 'birthday-royal':'Birthday dinner video invitation',
@@ -341,7 +342,9 @@ function watchPages(base) {
     const {id,group,heading,design,transcript,route,url,poster,file} = f;
     const i=groups.findIndex(g=>g[1]===group);
     const name=heading+' – '+design;
-    const instruction=id==='party' ? 'Send your party date, time, venue, dress code and RSVP deadline.' :
+    const instruction=id==='newyear' ? 'Choose a family photo, tell us whose names to sign and send your New Year wish in your preferred language.' :
+      id==='business' ? 'Send your logo, brand colours and a short thank-you for clients or employees.' :
+      id==='party' ? 'Send your party date, time, venue, dress code and RSVP deadline.' :
       id==='announcement' ? 'Tell us the baby’s name, birth date and the names you want in the sign-off.' : briefs[i];
     const description='Watch “'+design+'”, a 25-second '+heading.toLowerCase()+'. '+instruction.split('.')[0]+'. Ask SNERA for a quote.';
     const video={'@context':'https://schema.org','@type':'VideoObject',name,description,thumbnailUrl:poster,
@@ -350,7 +353,7 @@ function watchPages(base) {
     const related=films.filter(x=>x.group===group&&x.id!==id).sort((a,b)=>Number(b.heading===heading)-Number(a.heading===heading));
     const quote='/contact?greeting=film-'+id+'#design-request';
     const wa='https://wa.me/919009651839?text='+encodeURIComponent('Hi SNERA! I like '+name+'. Could you confirm the price and delivery time for a personalised version? '+url);
-    const studio=i===0?'':'<p>Prefer to edit it yourself? <a href="/invitations/create-'+id+'.html">See the separate studio template</a>.</p>';
+    const studio=i===0?'<p>Looking for editable invitations? <a href="/invitations/invitation-templates.html">Browse studio templates from ₹199</a>. Custom films are priced separately.</p>':'<p>Prefer to edit it yourself? <a href="/invitations/create-'+id+'.html">Preview the separate studio template</a>. HD MP4 downloads start at ₹199 after payment and rendering.</p>';
     const doc=`<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(name)} | SNERA</title><link rel="canonical" href="${url}">
 <meta name="description" content="${esc(description)}"><meta name="robots" content="index,follow,max-image-preview:large,max-video-preview:-1">
@@ -368,14 +371,14 @@ section{max-width:760px;padding-bottom:32px}li{margin:10px 0}summary{cursor:poin
 </style></head><body><header><a href="/">SNERA</a><a href="/custom-greetings#occasion-directory">Browse all samples</a></header>
 <main><article><video src="${file}" poster="${poster}" width="720" height="1280" controls muted playsinline preload="metadata" aria-label="${esc(name)}" aria-describedby="words"></video>
 <div><small>${esc(design)} · 25 seconds</small><h1>${esc(heading)}</h1>
-<p>Want this style with your names and wording? Ask for a price and delivery date.</p>
-<nav aria-label="Request this design"><a href="${quote}">Get a quote</a><a href="${esc(wa)}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></nav>
+<p>${esc(instruction)} Ask for a free quote and delivery date.</p>
+<nav aria-label="Request this design"><a href="${quote}">Get a free quote</a><a href="${esc(wa)}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></nav>
 <p>Silent sample with stock footage and fictional details.</p>
 <details><summary>Read the wording</summary><p id="words">${esc(transcript)}</p></details></div></article>
-<section><h2>How can I personalise this video?</h2><p>${esc(instruction)} Include your preferred language and deadline. SNERA will confirm the details and price before you order.</p>
-${studio}<h2>More samples</h2><ul>${related.slice(0,4).map(x=>'<li>'+link(x)+'</li>').join('')}</ul><a href="/custom-greetings">Explore the video gallery</a></section></main></body></html>`;
+<section><h2>When will my personalised video be ready?</h2><p>Include your preferred language and deadline. SNERA will confirm the details and price before you order.</p>
+${studio}<h2>More samples</h2><ul>${related.slice(0,4).map(x=>'<li>'+link(x)+'</li>').join('')}</ul><a href="/custom-greetings">Explore the video gallery</a></section></main><script defer src="/snera-help.js?v=newyear69"></script></body></html>`;
     fs.writeFileSync(outFile(route),doc);
-    return {path:route,indexable:true,images:[poster],video};
+    return {path:route,indexable:true,lastmod:'2026-12-25',images:[poster],video};
   });
 }
 
@@ -561,7 +564,7 @@ function updateShellImages(file) {
   if(weddings) weddingPages.push(require(messageModule).render(BUILD,manifest.siteUrl.replace(/\/$/,'')));
   // The standalone service page uses real links even before JavaScript loads.
   const hasGreetings = fs.existsSync(outFile('/custom-greetings'));
-  if (hasGreetings) weddingPages.push({path:'/custom-greetings',indexable:true,lastmod:'2026-12-24'});
+  if (hasGreetings) weddingPages.push({path:'/custom-greetings',indexable:true,lastmod:'2026-12-25'});
   if (hasGreetings) weddingPages.push(...watchPages(manifest.siteUrl.replace(/\/$/,'')));
   const paths = new Set(weddingPages.map(p=>p.path));
   for (const page of manifest.pages) {

@@ -172,7 +172,7 @@ const stages = ['visit','product','cart','checkout','payment_attempt','payment_v
 function detailed() {
   try { return localStorage.getItem(CHOICE + '_steps') === 'yes'; } catch { return false; }
 }
-function emit(session, kind, productId, productSlug) {
+function emit(session, kind, productId, productSlug, digitalSource) {
   if (traffic && stages.includes(kind) && (detailed() || kind === 'visit' || kind === 'whatsapp')) {
     const controller = new AbortController();
     requests.add(controller);
@@ -181,6 +181,7 @@ function emit(session, kind, productId, productSlug) {
     if (detailed()) {
       const path = window.location.pathname.replace(/\/$/, '');
       if (['/stl-files','/product/personalized-video-invitation','/collection/digital-video-invitations'].includes(path)) data.digital = path;
+      if (kind === 'enquiry' && digitalSource === '/custom-greetings' && localStorage.getItem(CHOICE + '_journey') === 'yes') data.digital = digitalSource;
       const slug = productSlug || window.location.pathname.match(/^\/product\/([a-z0-9_-]+)\/?$/i)?.[1];
       if (typeof slug === 'string' && /^[a-z0-9_-]{1,200}$/i.test(slug)) data.product = slug;
       data.channel = session.assistant ? 'ai_assistant' : session.channel || 'direct';
@@ -202,7 +203,7 @@ function emit(session, kind, productId, productSlug) {
     .catch(() => {}).finally(() => requests.delete(controller));
 }
 
-export function trackGrowth(kind, productId, productSlug) {
+export function trackGrowth(kind, productId, productSlug, digitalSource) {
   if (growthChoice() !== 'allow') return;
   try { if (googleAllowed()) shopEvent(kind, productId, localStorage.getItem(CHOICE + '_google') === 'with-source', detailed()); } catch { stopAnalytics(); }
   if (!fullGrowth && !['visit', 'whatsapp'].includes(kind) && !detailed()) return;
@@ -218,7 +219,7 @@ export function trackGrowth(kind, productId, productSlug) {
     session.last = Date.now();
     sessionStorage.setItem(SESSION, JSON.stringify(session));
     if (newVisit && kind !== 'visit') emit(session, 'visit');
-    emit(session, kind, productId, productSlug);
+    emit(session, kind, productId, productSlug, digitalSource);
   } catch { /* Analytics failures must never interrupt shopping. */ }
 }
 

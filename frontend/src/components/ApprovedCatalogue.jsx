@@ -199,6 +199,9 @@ function CardPhoto({ photo, name, priority }) {
 export const Card = memo(function Card({ p, priority=false }) {
   const url = p.prices ? p.path : `/product/${p.slug}`;
   const photo = thumb(p);
+  const action = p.slug==='personalized-video-invitation' ? 'Preview free'
+    : /converter|cover|phone case/i.test(p.name) ? 'Check fit'
+    : /\btee\b|t-shirt/i.test(p.name) ? 'View sizes' : 'View & order';
   // Compact cards only include a second image for the tee preview.
   const second = p.images?.[1];
   const front = second && (!p.category || p.category === 'Just Mind Things' || p.category === 'Anime') &&
@@ -241,7 +244,7 @@ export const Card = memo(function Card({ p, priority=false }) {
     },
   } : {};
   return (
-    <Link className="ap-card" {...previewEvents} to={url} aria-label={`View & order ${p.name}`}>
+    <Link className="ap-card" {...previewEvents} to={url} aria-label={`${action} · ${p.name}`}>
       <span className="ap-photo">
         {front ? (
           <span className={'tee-view' + (ready ? ' ready' : '') + (ready && (held || hover) ? ' turned' : '')}>
@@ -258,8 +261,8 @@ export const Card = memo(function Card({ p, priority=false }) {
       <div className="ap-in">
         <h3>{p.name}</h3>
         {photo?.endsWith('-3d-frame-preview.webp') && <small>Design preview · Made to order</small>}
-        <div className="ap-price"><b>{p.prices && "From "}{fmt(p.price)}</b>{p.comparePrice > p.price && <s>{fmt(p.comparePrice)}</s>}</div>
-        <span className="ap-add">View &amp; order</span>
+        <div className="ap-price"><b>{(p.prices || p.slug === "personalized-video-invitation") && "From "}{fmt(p.price)}</b>{p.comparePrice > p.price && <s>{fmt(p.comparePrice)}</s>}</div>
+        <span className="ap-add">{action}</span>
       </div>
     </Link>
   );

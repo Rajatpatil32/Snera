@@ -74,6 +74,9 @@ function buildItems(product) {
       ? 'Check the model name and camera layout before ordering.' : '';
   const category = googleCategory(product);
   const apparel = seo.isApparel(product); // gender / age_group only make sense for clothing
+  // Keep the identifying design, model and variant ahead of any truncation.
+  const listingName = apparel && /\btee$/i.test(subject) && /oversized/i.test(product.description || '')
+    ? subject.replace(/\btee$/i,'Oversized T-Shirt') : subject || name;
   const items = [];
   const problems = [];
   const images = base.images.map(i => i.url).filter(isHttps);
@@ -96,18 +99,19 @@ function buildItems(product) {
 
     const link = seo.variantUrl(base.url, v, colours.length, variants.length);
     const option = varyingSizes ? seo.clean(v.size) : seo.optionLabel(v.size);
+    const shade = /^(default(?: title)?|new colou?r)$/i.test(v.colour || '') ? '' : v.colour;
     const description = xmlEscape(seo.safeSlice([
       imported && subject + '.', material && 'Material: ' + material + '.',
-      v.colour && 'Colour: ' + v.colour + '.',
+      shade && 'Colour: ' + shade + '.',
       option && (apparel ? 'Size: ' : 'Option: ') + option + '.',
       fit, details
     ].filter(Boolean).join(' '), 5000));
-    const suffix = [v.colour, option].filter(Boolean).map(x => ' – ' + x).join('');
-    const title = seo.safeSlice(seo.safeSlice(name, Math.max(24,150-suffix.length)) + suffix, 150);
+    const suffix = [shade, option].filter(Boolean).map(x => ' – ' + x).join('');
+    const title = seo.safeSlice(seo.safeSlice(listingName, Math.max(24,150-suffix.length)) + suffix, 150);
 
     // Phone models and other selectable options aren't clothing sizes.
     const attributes = [];
-    if (varyingColours && v.colour) attributes.push(variantOption('Color', v.colour));
+    if (varyingColours && shade) attributes.push(variantOption('Color', shade));
     if (varyingSizes && option) attributes.push(variantOption(apparel ? 'Size' : 'Option', option));
 
     const onSale = v.comparePrice && v.comparePrice > v.price;
@@ -124,8 +128,8 @@ function buildItems(product) {
       ${tag('brand', seo.BRAND)}
       ${tag('condition', 'new')}
       ${tag('identifier_exists', 'no')}
-      ${attributes.length ? tag('item_group_id', id) + tag('item_group_title', seo.safeSlice(name, 150)) + attributes.join('') : ''}
-      ${tag('color', v.colour)}
+      ${attributes.length ? tag('item_group_id', id) + tag('item_group_title', seo.safeSlice(listingName, 150)) + attributes.join('') : ''}
+      ${tag('color', shade)}
       ${apparel ? tag('size', option) : ''}
       ${apparel ? tag('gender', gender) : ''}
       ${apparel ? tag('age_group', 'adult') : ''}
