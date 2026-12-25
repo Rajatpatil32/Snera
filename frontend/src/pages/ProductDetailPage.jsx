@@ -250,9 +250,14 @@ function ProductView({ product, colour, size }) {
 
   const unavailable = product.invalidSizes || product.seoMeta?.inStock === false || (requiresSize && (!selSize || isSold(selSize)));
   const clothing = ['Outerwear','Anime','Just Mind Things'].includes(product.category);
+  const ordered = product.seoMeta?.sizes;
+  const displaySizes = clothing && ordered?.length && ordered.length === product.sizes?.length &&
+    product.sizes.every(sz => ordered.includes(sz)) ? ordered : product.sizes;
+  // Keep the original colour identifier for checkout.
+  const colourLabel = name => /^muti-colou?r$/i.test(name) ? 'Multicolour' : name;
   const fixedOption = product.sizes?.length === 1 && /^(standard|default title|one size)$/i.test(product.sizes[0]);
   const optionLabel = clothing ? 'Size' : 'Choose option';
-  const choiceSummary = [showColour && activeGroup.name, !fixedOption && selSize].filter(Boolean).join(' · ');
+  const choiceSummary = [showColour && colourLabel(activeGroup.name), !fixedOption && selSize].filter(Boolean).join(' · ');
   const nfcGift = product.category === 'Gifts' && /\bNFC\b/i.test(product.name);
   const sizeExtra = sz => Number(product.sizePricing?.find(row => row.size === sz)?.extraPrice) || 0;
   const adjusted = price => Math.round((Number(price) + sizeExtra(selSize)) * 100) / 100;
@@ -280,7 +285,7 @@ function ProductView({ product, colour, size }) {
       },
     });
     dispatch({ type: 'OPEN' });
-    toast(`${product.name}${showColour ? ` (${activeGroup.name})` : ''} added`);
+    toast(`${product.name}${showColour ? ` (${colourLabel(activeGroup.name)})` : ''} added`);
     setAdded(true);
   };
 
@@ -367,7 +372,7 @@ function ProductView({ product, colour, size }) {
                 {images[activeImg] ? (
                   <img
                     src={getImageUrl(images[activeImg])}
-                    alt={altFor(images[activeImg], `${product.name}${showColour ? ` — ${activeGroup.name}` : ''} view ${activeImg+1}`)}
+                    alt={altFor(images[activeImg], `${product.name}${showColour ? ` — ${colourLabel(activeGroup.name)}` : ''} view ${activeImg+1}`)}
                     width="900" height="1200"
                     fetchpriority="high" loading="eager" decoding="async"
                     style={{ width:'100%', height:'100%', objectFit:'contain' }}
@@ -387,7 +392,7 @@ function ProductView({ product, colour, size }) {
                 {showColour && (
                   <div style={{ position:'absolute', bottom:'1rem', right:'1rem', display:'flex', alignItems:'center', gap:'.45rem', background:'rgba(255,255,255,.92)', padding:'.35rem .65rem', backdropFilter:'blur(4px)' }}>
                     <span style={{ width:12, height:12, borderRadius:'50%', background:activeGroup.hex, border:'1px solid rgba(0,0,0,.18)', flexShrink:0 }}/>
-                    <span style={{ fontSize:'.62rem', letterSpacing:'.1em', color:'var(--ink)', textTransform:'uppercase' }}>{activeGroup.name}</span>
+                    <span style={{ fontSize:'.62rem', letterSpacing:'.1em', color:'var(--ink)', textTransform:'uppercase' }}>{colourLabel(activeGroup.name)}</span>
                   </div>
                 )}
               </div>
@@ -406,7 +411,7 @@ function ProductView({ product, colour, size }) {
                         cursor:'pointer', background:'none', transition:'border-color var(--t)',
                       }}
                     >
-                      <img src={getImageUrl(img)} alt={altFor(img, `${product.name}${showColour ? ` ${activeGroup.name}` : ''} — view ${i + 1}`)} width="64" height="86" loading="lazy" decoding="async" style={{ width:'100%', height:'100%', objectFit:'contain' }}/>
+                      <img src={getImageUrl(img)} alt={altFor(img, `${product.name}${showColour ? ` ${colourLabel(activeGroup.name)}` : ''} — view ${i + 1}`)} width="64" height="86" loading="lazy" decoding="async" style={{ width:'100%', height:'100%', objectFit:'contain' }}/>
                     </button>
                   ))}
                 </div>
@@ -456,7 +461,7 @@ function ProductView({ product, colour, size }) {
                       Colour
                     </span>
                     <span style={{ fontSize:'.78rem', fontWeight:500, color:'var(--ink)' }}>
-                      {activeGroup?.name || ''}
+                      {colourLabel(activeGroup?.name) || ''}
                     </span>
                   </div>
                   <div style={{ display:'flex', gap:'.6rem', flexWrap:'wrap' }}>
@@ -466,8 +471,8 @@ function ProductView({ product, colour, size }) {
                         type="button"
                         onClick={() => handleColourSwitch(i)}
                         aria-pressed={i === activeColour}
-                        title={g.name}
-                        aria-label={`${g.name}${i===activeColour?' (selected)':''}`}
+                        title={colourLabel(g.name)}
+                        aria-label={`${colourLabel(g.name)}${i===activeColour?' (selected)':''}`}
                         style={{
                           display:'flex', flexDirection:'column', alignItems:'center', gap:'.35rem',
                           background:'transparent', border:'none', cursor:'pointer', padding:'.35rem',
@@ -482,7 +487,7 @@ function ProductView({ product, colour, size }) {
                           transform: i===activeColour ? 'scale(1.12)' : 'scale(1)',
                         }}/>
                         <span style={{ fontSize:'.56rem', color: i===activeColour ? 'var(--ink)' : 'var(--stone)', letterSpacing:'.06em', whiteSpace:'nowrap' }}>
-                          {g.name}
+                          {colourLabel(g.name)}
                         </span>
                       </button>
                     ))}
@@ -500,7 +505,7 @@ function ProductView({ product, colour, size }) {
                   <select aria-label={optionLabel} value={selSize} onChange={e => setSelSize(e.target.value)}
                     style={{ width:'100%', fontSize:16, minHeight:46, padding:'.75rem', border:'1px solid var(--sand)', background:'var(--card)', color:'var(--ink)' }}>
                     {!selSize && <option disabled value="">Out of stock</option>}
-                    {product.sizes.map(sz => (
+                    {displaySizes.map(sz => (
                       <option key={sz} disabled={isSold(sz)} value={sz}>
                         {sz}{sizeExtra(sz) > 0 ? ` (+${fmt(sizeExtra(sz))})` : ''}{isSold(sz) ? ' — Out of stock' : ''}
                       </option>
@@ -508,7 +513,7 @@ function ProductView({ product, colour, size }) {
                   </select>
                 ) : (
                 <div style={{ display:'flex', gap:'.45rem', flexWrap:'wrap' }}>
-                  {(product.sizes || []).map(sz => {
+                  {(displaySizes || []).map(sz => {
                     const extra = sizeExtra(sz);
                     return (
                     <div key={sz} style={{ position:'relative' }}>
