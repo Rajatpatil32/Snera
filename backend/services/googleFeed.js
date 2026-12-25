@@ -76,7 +76,7 @@ function buildItems(product) {
   const apparel = seo.isApparel(product); // gender / age_group only make sense for clothing
   // Keep the identifying design, model and variant ahead of any truncation.
   const listingName = apparel && /\btee$/i.test(subject) && /oversized/i.test(product.description || '')
-    ? subject.replace(/\btee$/i,'Oversized T-Shirt') : subject || name;
+    ? subject.replace(/\btee$/i, /\boversized\b/i.test(subject) ? 'T-Shirt' : 'Oversized T-Shirt') : subject || name;
   const items = [];
   const problems = [];
   const images = base.images.map(i => i.url).filter(isHttps);
