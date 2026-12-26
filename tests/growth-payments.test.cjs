@@ -49,6 +49,22 @@ function setup(t) {
     assert.equal(opts.projection.customer, undefined);
     return state.order;
   });
+  t.mock.method(Order.collection, 'updateOne', async (filter, update) => {
+    state.orderUpdates = (state.orderUpdates || 0) + 1;
+    if (state.orderUpdateFailure) throw Error('DB update interrupted');
+    assert.equal(String(filter._id), String(state.order._id));
+    assert.equal(filter.total, state.order.total);
+    if (state.order.status !== filter.status || state.order.payment.method !== filter['payment.method'] ||
+        !filter['payment.status'].$in.includes(state.order.payment.status) ||
+        state.order.payment.razorpayOrderId !== filter['payment.razorpayOrderId'] ||
+        !filter['payment.razorpayPaymentId'].$in.includes(state.order.payment.razorpayPaymentId ?? null)) {
+      return { matchedCount: 0, modifiedCount: 0 };
+    }
+    state.order.status = update.$set.status;
+    state.order.payment.status = update.$set['payment.status'];
+    state.order.payment.razorpayPaymentId = update.$set['payment.razorpayPaymentId'];
+    return { matchedCount: 1, modifiedCount: 1 };
+  });
   t.mock.method(Receipt, 'createIndexes', async () => {});
   t.mock.method(Receipt.collection, 'findOne', async filter =>
     state.receipt?.lastEventHash === filter.lastEventHash ? { _id: orderId } : null);
@@ -117,7 +133,11 @@ test('idempotent payment and refund signals recheck the live payment and never r
   const state = setup(t);
   assert.equal(await post(event()), 204);
   assert.equal(await post(event()), 204);
-  assert.deepEqual(state.calls, ['https://api.razorpay.com/v1/payments/pay_123']);
+  assert.deepEqual(state.calls, Array(2).fill('https://api.razorpay.com/v1/payments/pay_123'));
+  assert.equal(state.orderUpdates, 1);
+  assert.equal(state.order.status, 'confirmed');
+  assert.equal(state.order.payment.status, 'paid');
+  assert.equal(state.order.payment.razorpayPaymentId, payment.id);
   assert.equal(state.receipt.netPaise, 19995);
   assert.equal(state.receipt.paidAt.getTime(), payment.created_at * 1000);
   assert.equal(state.receipt.source, 'webhook');
@@ -134,7 +154,8 @@ test('idempotent payment and refund signals recheck the live payment and never r
   assert.equal(await post(event('order.paid')), 204);
   assert.equal(state.receipt.netPaise, 0);
   assert.equal(state.receipt.refundedPaise, 19995);
-  assert.equal(state.order.payment.status, 'pending');
+  assert.equal(state.order.payment.status, 'paid');
+  assert.equal(state.orderUpdates, 1);
 });
 
 test('provider mismatch, missing capture, failures and impossible refunds never create a receipt', async t => {
@@ -164,6 +185,9 @@ test('scheduled reconciliation covers a missed browser callback, repeats and una
   assert.equal((await reconcile()).verified, 1);
   assert.equal(state.receipt.netPaise, 19995);
   assert.equal(state.receipt.source, 'reconciliation');
+  assert.equal(state.order.status, 'confirmed');
+  assert.equal(state.order.payment.status, 'paid');
+  assert.equal(state.orderUpdates, 1);
   assert.equal(state.calls[0], 'https://api.razorpay.com/v1/orders/order_123/payments');
   state.order.payment.razorpayPaymentId = payment.id;
   state.payment = { ...payment, amount_refunded: 4995 };
@@ -320,4 +344,41 @@ test('operator payment incident check classifies existing references without upd
   assert.equal(disabled.reconciliation,false);
   assert.equal(disabled.checked,0);
   assert.equal(state.calls.length,count);
+});
+
+
+test('replayed webhook repairs a receipt saved before an interrupted order update', async t => {
+  const post = await listen(t);
+  const state = setup(t);
+  state.orderUpdateFailure = true;
+  assert.equal(await post(event()), 503);
+  assert.equal(state.receipt.netPaise, 19995);
+  assert.equal(state.order.payment.status, 'pending');
+  state.orderUpdateFailure = false;
+  assert.equal(await post(event()), 204);
+  assert.equal(state.order.payment.status, 'paid');
+  assert.equal(state.order.status, 'confirmed');
+  assert.equal(state.orderUpdates, 2);
+  assert.equal(await post(event()), 204);
+  assert.equal(state.orderUpdates, 2);
+});
+
+test('recovery does not confirm cancelled, already advanced, or refunded orders', async t => {
+  const post = await listen(t);
+  const state = setup(t);
+  for (const status of ['cancelled', 'confirmed', 'processing', 'shipped', 'delivered']) {
+    state.order.status = status;
+    assert.equal(await post(event()), 204);
+    assert.equal(state.order.status, status);
+    assert.equal(state.order.payment.status, 'pending');
+  }
+  state.order.status = 'pending';
+  state.payment = { ...payment, amount_refunded: 1 };
+  assert.equal(await post(event('refund.processed', state.payment)), 204);
+  assert.equal(state.receipt.refundedPaise, 1);
+  assert.equal(state.order.payment.status, 'pending');
+  state.payment = { ...payment };
+  assert.equal(await post(event()), 204);
+  assert.equal(state.order.payment.status, 'pending');
+  assert.equal(state.orderUpdates, undefined);
 });

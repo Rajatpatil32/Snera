@@ -118,10 +118,29 @@ async function record(order, payment, source, eventHash) {
   const { id, amount, refunded, created } = validateCaptured(order, payment);
   // Razorpay exposes payment creation time on both endpoints. Verification
   // happens later, so store its timestamp separately from this reporting date.
-  return save(order, {
+  const receipt = await save(order, {
     method: 'razorpay', reference: id, amountPaise: amount, refundedPaise: refunded,
     paidAt: new Date(created * 1000), source, verifiedBy: 'razorpay-live',
   }, eventHash);
+  // A customer may leave checkout after paying, before the signed browser
+  // callback arrives. A verified receipt alone does not update fulfilment.
+  // Promote only a still-pending, exact, completely unrefunded live capture.
+  // Save the unique receipt first: conflicting references must never confirm.
+  // Check persisted cumulative refunds too, so a stale capture cannot revive a
+  // previously refunded receipt. The conditional update is safe against a
+  // concurrent callback or admin cancellation. Do not send historical emails.
+  if (payment.status === 'captured' && refunded === 0 && receipt?.refundedPaise === 0 &&
+      receipt.netPaise === amount && order.status === 'pending' &&
+      ['pending', 'failed'].includes(order.payment.status) &&
+      created * 1000 >= Math.floor(+order.createdAt / 1000) * 1000) {
+    await Order.updateOne({
+      _id: order._id, total: order.total, status: 'pending',
+      'payment.method': 'razorpay', 'payment.status': { $in: ['pending', 'failed'] },
+      'payment.razorpayOrderId': payment.order_id,
+      'payment.razorpayPaymentId': { $in: [null, '', id] },
+    }, { $set: { status: 'confirmed', 'payment.status': 'paid', 'payment.razorpayPaymentId': id } });
+  }
+  return receipt;
 }
 
 async function webhook(req, res) {
@@ -141,7 +160,9 @@ async function webhook(req, res) {
   if (snapshot?.captured === false && event.event === 'refund.processed') return res.sendStatus(204);
   try {
     const hash = crypto.createHash('sha256').update(req.body).digest('hex');
-    if (await Receipt.exists({ method: 'razorpay', reference: id, lastEventHash: hash })) return res.sendStatus(204);
+    // Even a repeated event may need to repair an order if its receipt was
+    // saved before an interrupted order update. Recheck the provider and rely
+    // on unique receipts plus the conditional order update for idempotency.
     // Webhook is a signal only. Verify the current payment independently.
     const payment = await gateway('payments/' + id);
     if (payment?.id !== id || !captured(payment) || !live(payment) ||
