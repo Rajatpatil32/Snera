@@ -293,6 +293,9 @@ export default function CheckoutPage() {
   });
   const [payMethod,  setPayMethod]  = useState('razorpay');
   const [submitting, setSubmitting] = useState(false);
+  const [paymentReview, setPaymentReview] = useState('');
+  const recheckPayment = React.useRef(null);
+  const checkingPayment = React.useRef(false);
   const [errors,     setErrors]     = useState({});
   const [reminder, setReminder] = useState(() => {
     try { return sessionStorage.getItem('snera_skip_reminder') !== 'yes'; } catch { return true; }
@@ -429,15 +432,31 @@ export default function CheckoutPage() {
         },
 
         // Let Razorpay select supported UPI Intent / QR methods for the device.
-        handler: async (response) => {
+        handler: async function verifyResponse(response) {
+          if (checkingPayment.current) return;
+          checkingPayment.current = true;
+          recheckPayment.current = () => verifyResponse(response);
           try {
             setSubmitting(true);
-            const vRes = await API.post('/orders/payment/verify', {
+            const proof = {
               razorpayOrderId:   response.razorpay_order_id,
               razorpayPaymentId: response.razorpay_payment_id,
               razorpaySignature: response.razorpay_signature,
               orderId:           createdOrder._id,
-            });
+            };
+            let vRes;
+            // Recheck the same signed payment, never create another payment or order.
+            for (let attempt = 0; attempt < 3; attempt++) {
+              try {
+                vRes = await API.post('/orders/payment/verify', proof, {timeout:10000});
+                break;
+              } catch (err) {
+                const code = err.response?.data?.code;
+                const retryable = !err.response || ['PAYMENT_CAPTURE_PENDING','PAYMENT_CHECK_UNAVAILABLE'].includes(code);
+                if (!retryable || attempt === 2) throw err;
+                await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+              }
+            }
             const verified = vRes.data?.order;
             if (vRes.data?.success && verified?.orderNumber && verified.orderNumber === createdOrder.orderNumber &&
                 verified.payment?.method === 'razorpay' && verified.payment.status === 'paid' &&
@@ -447,9 +466,9 @@ export default function CheckoutPage() {
               dispatch({ type: 'CLEAR' });
               toast('Payment successful!');
               navigate(`/order-success?order=${encodeURIComponent(verified.orderNumber)}`, { state: { confirmedOrder: verified.orderNumber } });
-            } else { toast('Verification failed. Contact support.'); }
-          } catch { toast('Verification failed. Order: ' + createdOrder.orderNumber); }
-          finally { setSubmitting(false); }
+            } else { setPaymentReview(createdOrder.orderNumber); }
+          } catch { setPaymentReview(createdOrder.orderNumber); }
+          finally { checkingPayment.current = false; setSubmitting(false); }
         },
         modal: { ondismiss: () => { setSubmitting(false); toast('Payment cancelled. Order saved — you can retry.'); } },
       };
@@ -500,7 +519,7 @@ export default function CheckoutPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || paymentReview) return;
     if (needsReview) return;
     if (payMethod === 'whatsapp') {
       const errors = {};
@@ -742,13 +761,19 @@ export default function CheckoutPage() {
                       Email me once if checkout is unfinished after 30 minutes of inactivity. Copy the SNERA team.
                     </label>
                   )}
+                  {paymentReview && (
+                    <p role="alert" style={{ padding:'0 1.5rem 1rem', lineHeight:1.6 }}>
+                      We could not confirm payment for order <strong>{paymentReview}</strong> yet. Do not pay again. If your money was debited, recheck this same payment or contact SNERA with this order number.{' '}
+                      <button type="button" className="btn btn-ghost" disabled={submitting} onClick={() => recheckPayment.current?.()}>Recheck payment</button>
+                    </p>
+                  )}
                   {enquiryNote && (
                     <p role="status" style={{ marginBottom: '1rem', fontSize: '.85rem', lineHeight: 1.5 }}>{enquiryNote}</p>
                   )}
                   {/* CTA */}
                   <div style={{ padding: '0 1.5rem 1.5rem' }}>
                     <button
-                      type="submit" disabled={submitting || needsReview}
+                      type="submit" disabled={submitting || needsReview || Boolean(paymentReview)}
                       className="btn btn-dark"
                       style={{
                         width: '100%', justifyContent: 'center', opacity: submitting ? .7 : 1, fontSize: '.68rem',
