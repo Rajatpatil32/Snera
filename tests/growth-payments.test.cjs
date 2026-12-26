@@ -42,6 +42,7 @@ function setup(t) {
     assert.ok(options.signal);
     assert.ok(options.headers.Authorization.startsWith('Basic '));
     if (state.failure) throw Error('Private API response');
+    if (state.responseStatus) return {ok:false,status:state.responseStatus,body:{cancel:async()=>{}}};
     return { ok: true, json: async () => url.endsWith('/orders/order_123') ? state.providerOrder : state.payment };
   });
   t.mock.method(Order.collection, 'findOne', async (_, opts) => {
@@ -169,7 +170,15 @@ test('scheduled reconciliation covers a missed browser callback, repeats and una
   assert.equal((await reconcile()).verified, 1);
   assert.equal(state.receipt.netPaise, 15000);
   state.failure = true;
-  assert.equal((await reconcile()).errors, 1);
+  const failed = await reconcile();
+  assert.equal(failed.errors, 1);
+  assert.deepEqual(failed.errorReasons,{verification_unavailable:1});
+  assert.equal(state.receipt.netPaise, 15000);
+  state.failure=false;
+  state.responseStatus=404;
+  assert.deepEqual((await reconcile()).errorReasons,{provider_reference_not_found:1});
+  state.responseStatus=401;
+  assert.deepEqual((await reconcile()).errorReasons,{provider_access_denied:1});
   assert.equal(state.receipt.netPaise, 15000);
 });
 
