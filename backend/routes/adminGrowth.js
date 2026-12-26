@@ -4,7 +4,7 @@ const auth = require('../middleware/auth');
 const requestLimit = require('../middleware/requestLimit');
 const { enabled, permissions, prepare, problem } = require('../services/growth/access');
 const { Report, Job, Task } = require('../models/Growth');
-const { paymentReadiness } = require('../services/growth/payments');
+const { paymentReadiness, inspectRecentPayments } = require('../services/growth/payments');
 const connectors = require('../services/growth/connectors');
 const ai = require('../services/growth/ai');
 const publishing = require('../services/growth/publish');
@@ -66,6 +66,25 @@ router.get('/', handle(async (req, res) => {
   });
 }));
 
+// Keep incidents separate from the full growth worker, which may execute
+// separately approved actions. At most one bounded provider scan per minute.
+let paymentDiagnostic, diagnosticUntil = 0;
+router.get('/payment-diagnostic', handle(async (req, res) => {
+  if (!req.growth.canApprove) throw problem(403, 'Operator only.');
+  if (!paymentDiagnostic || Date.now() >= diagnosticUntil) {
+    diagnosticUntil = Infinity;
+    paymentDiagnostic = inspectRecentPayments().then(result => {
+      diagnosticUntil = Date.now() + 60000;
+      return result;
+    }).catch(error => {
+      paymentDiagnostic = undefined;
+      diagnosticUntil = 0;
+      throw error;
+    });
+  }
+  res.set('Cache-Control','no-store').json(await paymentDiagnostic);
+}));
+
 router.post('/run', handle(async (req, res) => {
   if (process.env.GROWTH_WORKER_DISABLED === 'true') throw problem(503, 'Growth worker paused.');
   await runner.requestRun(req.admin.adminId);
@@ -96,3 +115,4 @@ router.use((err, req, res, next) => {
 });
 
 module.exports = router;
+
