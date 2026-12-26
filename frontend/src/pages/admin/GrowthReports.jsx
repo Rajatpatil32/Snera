@@ -97,6 +97,15 @@ export function Overview({ report, pending, tasks, readiness }) {
     {report.reconciliation?.configured && <p className="gr-note">
       Latest Razorpay check · {number(report.reconciliation.checked)} checked · {number(report.reconciliation.verified)} verified · {number(report.reconciliation.pending)} pending · {number(report.reconciliation.errors)} errors. Older records are checked in batches.
     </p>}
+    {report.reconciliation?.errors > 0 && report.reconciliation?.errorReasons && (
+      <p className="gr-note">Verification errors: {Object.entries(report.reconciliation.errorReasons).map(([reason,count]) => {
+        const labels = { provider_reference_not_found:'Provider reference not found', provider_access_denied:'Provider access denied',
+          provider_rate_limited:'Provider rate limited', provider_unavailable:'Provider unavailable', provider_timeout:'Provider timeout',
+          invalid_provider_response:'Invalid provider response', payment_or_receipt_mismatch:'Payment or receipt mismatch',
+          verification_unavailable:'Verification unavailable' };
+        return (labels[reason] || 'Unclassified error') + ' · ' + number(count);
+      }).join(' · ')}. Unresolved errors are not verified payments.</p>
+    )}
     <div className="gr-box gr-next gr-row">
       <div><h2>Recommended next step</h2><p>{report.strategy || 'Review the latest tasks and their evidence.'}</p></div>
       <button onClick={tasks}>{pending ? 'Review pending (' + pending + ')' : 'View tasks'}</button>
