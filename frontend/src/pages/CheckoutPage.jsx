@@ -279,7 +279,7 @@ function CustomisationRow({ item, error, onChange }) {
 
 // ─── Main checkout ─────────────────────────────────────────────────────────────
 export default function CheckoutPage() {
-  const { items, total, dispatch, toast, couponCode, saleActive, discount = 0 } = useCart();
+  const { items, total, dispatch, toast, couponCode, discount = 0 } = useCart();
   useGrowthExposure('checkout', items.length > 0);
   const navigate = useNavigate();
 
@@ -308,7 +308,6 @@ export default function CheckoutPage() {
   };
   const [enquiryNote, setEnquiryNote] = useState('');
   const [showWaConfirm, setShowWaConfirm] = useState(false); // WhatsApp confirm modal
-  const [showDiscountOffer, setShowDiscountOffer] = useState(false); // pre-Razorpay discount nudge
   const [codEnabled, setCodEnabled] = useState(false); // toggled via backend/.env COD_ENABLED
   const collections = useCollections(); // used to recognise customised gifts (admin "Homepage Tab")
 
@@ -429,9 +428,7 @@ export default function CheckoutPage() {
           wallet: true
         },
 
-        upi: {
-          flow: 'collect'
-        },
+        // Let Razorpay select supported UPI Intent / QR methods for the device.
         handler: async (response) => {
           try {
             setSubmitting(true);
@@ -468,7 +465,7 @@ export default function CheckoutPage() {
 
   // Opening a WhatsApp draft is an enquiry, even if no message is sent.
   // Only send the disclosed website copy. Never put a shipping address in a link.
-  const handleWhatsApp = (askForPrice = false) => {
+  const handleWhatsApp = () => {
     if (needsReview) {setShowWaConfirm(false); return;}
     if (submitting) return;
     const lines = items.map(i => {
@@ -476,8 +473,7 @@ export default function CheckoutPage() {
       return [`• ${i.name}${variant ? ' (' + variant + ')' : ''} × ${i.qty}`, instructionLine(i)].filter(Boolean).join('\n');
     });
     const message = [
-      askForPrice ? 'Hi SNERA! Could you offer a better price for these items?'
-        : 'Hi SNERA! Can you check availability and pricing for these items?',
+      'Hi SNERA! Can you check availability and pricing for these items?',
       ...lines, ...(discount ? [couponCode + ' savings: ' + fmt(discount)] : []), '', `Estimated total: ${fmt(grandTotal)}`,
     ].join('\n');
     const details = {
@@ -487,7 +483,6 @@ export default function CheckoutPage() {
       interest: 'WhatsApp cart enquiry', message,
     };
     setShowWaConfirm(false);
-    setShowDiscountOffer(false);
     setSubmitting(true);
     setEnquiryNote('Sending your enquiry…');
     // Start the small, keepalive request before Android switches apps. Open
@@ -524,10 +519,7 @@ export default function CheckoutPage() {
     }
     if (!validate()) return;
     if (payMethod === 'razorpay') {
-      if (saleActive || couponCode) return handleRazorpay();
-      loadRazorpay(); // Start downloading while the customer considers the offer.
-      setShowDiscountOffer(true);
-      return;
+      return handleRazorpay();
     }
     await handleCOD();
   };
@@ -724,6 +716,11 @@ export default function CheckoutPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.8rem', color: 'var(--stone2)' }}>
                       <span>Subtotal</span><span>{fmt(total)}</span>
                     </div>
+                    {discount > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.8rem', color: 'var(--success)' }}>
+                        <span>Discount {couponCode}</span><span>−{fmt(discount)}</span>
+                      </div>
+                    )}
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.8rem', color: 'var(--stone2)' }}>
                       <span>Shipping</span>
                       <span>{shipping === 0 ? <span style={{ color: 'var(--success)' }}>Free</span> : fmt(shipping)}</span>
@@ -840,41 +837,6 @@ export default function CheckoutPage() {
                 disabled={submitting}
               >
                 Open WhatsApp →
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* ── Discount offer modal (shown before Razorpay) ── */}
-      {showDiscountOffer && (
-        <div style={{
-          position:'fixed', inset:0, background:'rgba(28,27,24,.55)', backdropFilter:'blur(4px)',
-          zIndex:200, display:'flex', alignItems:'center', justifyContent:'center', padding:'1rem',
-        }}>
-          <div style={{ background:'var(--white)', maxWidth:420, maxHeight:'90dvh', overflowY:'auto', overflowWrap:'anywhere', width:'100%', padding:'clamp(1rem, 5vw, 2rem)', border:'1px solid var(--sand)' }}>
-            <div style={{ display:'flex', alignItems:'center', gap:'.75rem', marginBottom:'1rem' }}>
-              <span style={{ fontSize:'1.6rem' }}>🎁</span>
-              <h3 style={{ fontFamily:'var(--serif)', fontWeight:300, fontSize:'1.2rem' }}>Get it at a discounted price!</h3>
-            </div>
-
-            <p style={{ fontSize:'.8rem', color:'var(--stone2)', lineHeight:1.75, marginBottom:'1.5rem' }}>
-              Ask about pricing on WhatsApp? SNERA will receive your contact and bag details. Your bag will stay saved and no order will be placed.
-            </p>
-
-            <div style={{ display:'flex', flexWrap:'wrap', gap:'.75rem' }}>
-              <button
-                className="btn btn-ghost"
-                style={{ flex:1, fontSize:'.7rem' }}
-                onClick={() => { setShowDiscountOffer(false); handleRazorpay(); }}
-              >
-                No, continue to pay
-              </button>
-              <button
-                className="btn btn-dark"
-                style={{ flex:2, fontSize:'.7rem', background:'#25D366', borderColor:'#25D366', justifyContent:'center' }}
-                onClick={() => handleWhatsApp(true)}
-              >
-                Yes, chat on WhatsApp →
               </button>
             </div>
           </div>
