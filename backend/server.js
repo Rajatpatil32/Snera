@@ -100,10 +100,16 @@ app.use('/api/blog',        require('./routes/blog'));
 app.use('/api/collections', require('./routes/collection'));
 app.use('/api/google-merchant',  require('./routes/googleMerchant'));
 
-// Health check
+// Health check. The pinned VPS release controller writes this public Git SHA
+// into the staged backend. Do not expose paths, configuration or credentials.
+let release;
+try {
+  const sha = require('node:fs').readFileSync(path.join(__dirname, 'DEPLOYED_COMMIT'), 'utf8').trim();
+  if (/^[a-f0-9]{40}$/.test(sha)) release = sha.slice(0,12);
+} catch { /* local and pre-release environments may not have a marker */ }
 app.get('/api/health', (req, res) => {
   const ready = !isVps || mongoose.connection.readyState === 1;
-  res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'starting', brand: 'SNERA' });
+  res.set('Cache-Control','no-store').status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'starting', brand: 'SNERA', ...(release ? {release} : {}) });
 });
 
 // Public runtime config — lets the frontend know which checkout options
