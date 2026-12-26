@@ -296,6 +296,10 @@ export default function CheckoutPage() {
   const [paymentReview, setPaymentReview] = useState('');
   const recheckPayment = React.useRef(null);
   const checkingPayment = React.useRef(false);
+  // Keep the pending order only in this mounted checkout. The same details
+  // must reuse its provider order instead of saving another abandoned order.
+  const checkoutAttempt = React.useRef(null);
+  const openingPayment = React.useRef(false);
   const [errors,     setErrors]     = useState({});
   const [reminder, setReminder] = useState(() => {
     try { return sessionStorage.getItem('snera_skip_reminder') !== 'yes'; } catch { return true; }
@@ -397,8 +401,11 @@ export default function CheckoutPage() {
 
   // ── Razorpay ───────────────────────────────────────────────────────────────
   const handleRazorpay = async () => {
+    if (openingPayment.current || checkingPayment.current || paymentReview) return;
+    openingPayment.current = true;
     setSubmitting(true);
     let createdOrder = null;
+    let modalOpened = false;
     try {
       // A script tag alone doesn't mean the gateway is ready. Don't save an
       // unpaid order when the download failed or a browser blocked it.
@@ -408,10 +415,24 @@ export default function CheckoutPage() {
         setSubmitting(false);
         return;
       }
-      const orderRes  = await API.post('/orders', buildOrderPayload('razorpay'));
-      createdOrder    = orderRes.data.order;
-      rememberCheckoutActivity(orderRes.data.reminderToken);
-      if (orderRes.data.priceAdjusted) toast(`Prices were updated — your total is ${fmt(createdOrder.total)}.`);
+      const payload = buildOrderPayload('razorpay');
+      // Tracking consent/reminder choices can change without changing the order.
+      // Include every purchased item, customization, address, coupon and price.
+      const { customer, address, items, couponCode, subtotal, shippingFee, total } = payload;
+      const fingerprint = JSON.stringify([customer, address, items, couponCode, subtotal, shippingFee, total]);
+      if (checkoutAttempt.current?.fingerprint === fingerprint) {
+        createdOrder = checkoutAttempt.current.order;
+      } else {
+        const orderRes = await API.post('/orders', payload);
+        createdOrder = orderRes.data?.order;
+        if (!orderRes.data?.success || !createdOrder?._id || !createdOrder.orderNumber ||
+            createdOrder.payment?.method !== 'razorpay' || createdOrder.payment.status !== 'pending') {
+          throw Error('Order status unclear');
+        }
+        checkoutAttempt.current = { fingerprint, order: createdOrder };
+        rememberCheckoutActivity(orderRes.data.reminderToken);
+        if (orderRes.data.priceAdjusted) toast(`Prices were updated — your total is ${fmt(createdOrder.total)}.`);
+      }
       // The amount charged is the total stored on the order; the browser never sends it.
       const rzpRes    = await API.post('/orders/payment/create', { orderId: createdOrder._id, receipt: createdOrder.orderNumber });
 
@@ -461,6 +482,7 @@ export default function CheckoutPage() {
             if (vRes.data?.success && verified?.orderNumber && verified.orderNumber === createdOrder.orderNumber &&
                 verified.payment?.method === 'razorpay' && verified.payment.status === 'paid' &&
                 ['confirmed', 'processing', 'shipped', 'delivered'].includes(verified.status)) {
+              checkoutAttempt.current = null;
               trackGrowth('payment_verified');
               clearCheckoutActivity();
               dispatch({ type: 'CLEAR' });
@@ -468,17 +490,27 @@ export default function CheckoutPage() {
               navigate(`/order-success?order=${encodeURIComponent(verified.orderNumber)}`, { state: { confirmedOrder: verified.orderNumber } });
             } else { setPaymentReview(createdOrder.orderNumber); }
           } catch { setPaymentReview(createdOrder.orderNumber); }
-          finally { checkingPayment.current = false; setSubmitting(false); }
+          finally { checkingPayment.current = false; openingPayment.current = false; setSubmitting(false); }
         },
-        modal: { ondismiss: () => { setSubmitting(false); toast('Payment cancelled. Order saved — you can retry.'); } },
+        modal: { ondismiss: () => {
+          // Never unlock a signed confirmation or label it cancelled.
+          if (checkingPayment.current || recheckPayment.current) return;
+          openingPayment.current = false;
+          setSubmitting(false);
+          toast('Payment window closed. Retry with the same order, or contact SNERA if money was debited.');
+        } },
       };
       const rzp = new window.Razorpay(options);
-      rzp.on('payment.failed', r => { toast(`Payment failed: ${r.error.description}`); setSubmitting(false); });
+      // Razorpay may offer another payment method inside the same modal.
+      // Keep the page locked until it closes or supplies a signed callback.
+      rzp.on('payment.failed', r => { toast(`Payment failed: ${r.error?.description || 'Try again or close the payment window.'}`); });
       rzp.open();
+      modalOpened = true;
       trackGrowth('payment_attempt');
     } catch (err) {
       toast(err.response?.data?.error || 'Payment gateway error. Please try again.');
-      setSubmitting(false);
+    } finally {
+      if (!modalOpened) { openingPayment.current = false; setSubmitting(false); }
     }
   };
 
@@ -870,3 +902,4 @@ export default function CheckoutPage() {
     </>
   );
 }
+
