@@ -185,11 +185,11 @@ async function relatedCards(product) {
 
 // Product as plain JSON + generated SEO data (title, description, canonical, JSON-LD …).
 // Additive: existing consumers of this endpoint simply ignore `seoMeta`.
-async function withSeoMeta(product) {
+async function withSeoMeta(product, includeRelated = true) {
   const [collection, activeSlugs, recommendations] = await Promise.all([
     Collection.findOne({ name: product.category, isActive: true, 'seo.noIndex': { $ne: true } }).select('name slug group').lean(),
     activeSlugSet(product),
-    relatedCards(product),
+    includeRelated ? relatedCards(product) : Promise.resolve([]),
   ]);
   const obj = publicProduct(product.toObject());
   obj.seoMeta = buildProductSeo(obj, { collection, activeSlugs });
@@ -199,6 +199,16 @@ async function withSeoMeta(product) {
   obj.relatedProducts = recommendations;
   return obj;
 }
+
+// Recommendations are optional and can be fetched after the buyer sees the live
+// price and ordering controls. Existing API callers still get them by default.
+router.get('/:slug/related', async (req, res) => {
+  try {
+    const product = await Product.findOne({ slug:req.params.slug, isActive:true }).select('slug name category price').maxTimeMS(1500).lean();
+    if (!product) return res.status(404).json({ error:'Product not found' });
+    res.json({ relatedProducts:await relatedCards(product) });
+  } catch { res.status(503).json({ error:'Recommendations temporarily unavailable' }); }
+});
 
 // GET /api/products/:slug — single product by slug.
 // An OLD slug (renamed in Admin) still resolves; the storefront sees product.slug !== requested slug
@@ -214,7 +224,7 @@ router.get('/:slug', async (req, res) => {
       product = await lookup({ $or: [{ slug: target }, { slugHistory: target }] });
     }
     if (!product) return res.status(404).json({ error: 'Product not found' });
-    res.json(await withSeoMeta(product));
+    res.json(await withSeoMeta(product, req.query.related !== 'false'));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
