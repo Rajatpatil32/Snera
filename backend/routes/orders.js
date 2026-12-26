@@ -8,7 +8,7 @@ const { priceOrder, MAX_ITEMS } = require('../services/orderPricing');
 const { checkoutAttribution } = require('../services/growthTracking');
 const auth    = require('../middleware/auth');
 const { sendOrderConfirmation, sendShippingNotification } = require('../services/email');
-const { createRazorpayOrder, verifyPaymentSignature }     = require('../services/payment');
+const { createRazorpayOrder, verifyPaymentSignature, capturedPaymentState }     = require('../services/payment');
 const { enrichOrderImages } = require('../services/orderImages');
 const SUMMARY_FIELDS = [
   'orderNumber customer.name customer.email total payment.status payment.method status createdAt',
@@ -85,8 +85,13 @@ router.post('/payment/verify', async (req, res) => {
       if(existing.payment.razorpayPaymentId !== razorpayPaymentId) return res.status(409).json({error:'Payment mismatch'});
       return res.json({success:true,order:existing});
     }
+    let capture;
+    try { capture = await capturedPaymentState(existing, razorpayPaymentId); }
+    catch { return res.status(503).json({ code:'PAYMENT_CHECK_UNAVAILABLE', error:'Payment verification temporarily unavailable. Do not pay again.' }); }
+    if (capture === 'pending') return res.status(409).json({ code:'PAYMENT_CAPTURE_PENDING', error:'Payment capture is pending. Do not pay again.' });
+    if (capture !== 'captured') return res.status(400).json({ error:'Unable to confirm this payment. Do not pay again before contacting support.' });
     const order = await Order.findOneAndUpdate(
-      {_id:orderId,'payment.status':{$in:['pending','failed']},'payment.razorpayOrderId':razorpayOrderId,status:{$ne:'cancelled'}},
+      {_id:orderId,'payment.method':'razorpay','payment.status':{$in:['pending','failed']},'payment.razorpayOrderId':razorpayOrderId,status:{$ne:'cancelled'},total:existing.total},
       {
         status:                      'confirmed',
         'payment.status':            'paid',

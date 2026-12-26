@@ -6,6 +6,9 @@ import { fmt, getImageUrl } from '../utils/api';
 export default function CartDrawer() {
   const { items, isOpen, total, discount = 0, dispatch } = useCart();
   const navigate = useNavigate();
+  // Match the checkout estimate; the server still determines the final charge.
+  const shipping = total >= 999 ? 0 : 99;
+  const estimatedTotal = Math.round((total + shipping - discount) * 100) / 100;
 
   const close    = () => dispatch({ type: 'CLOSE' });
   const remove   = (key) => dispatch({ type: 'REMOVE', payload: key });
@@ -51,7 +54,7 @@ export default function CartDrawer() {
         </div>
 
         {/* Body */}
-        <div style={{flex:1,overflowY:'auto',padding:'1.1rem clamp(1.25rem,4vw,1.75rem)'}}>
+        <div style={{flex:1,minHeight:0,overflowY:'auto',padding:'1.1rem clamp(1.25rem,4vw,1.75rem)'}}>
           {items.length === 0 ? (
             <div style={{
               height:'100%',display:'flex',flexDirection:'column',
@@ -64,7 +67,7 @@ export default function CartDrawer() {
                 👕
               </div>
               <p style={{fontSize:'.88rem',color:'var(--stone2)',letterSpacing:'.02em',lineHeight:1.6,fontWeight:500}}>
-                Your cart is empty.<br/>Add your custom tee!
+                Your cart is empty.<br/>Find something you love.
               </p>
               <button className="btn btn-gradient" style={{fontSize:'.7rem',padding:'.7rem 1.6rem'}} onClick={close}>
                 Start Shopping
@@ -128,25 +131,34 @@ export default function CartDrawer() {
               </div>
             ))
           )}
+          {items.length > 0 && isOpen && (
+            <div style={{padding:'1rem 0'}}><CouponPanel/></div>
+          )}
         </div>
 
         {/* Footer */}
         {items.length > 0 && (
           <div style={{
-            maxHeight:'62dvh',overflowY:'auto',padding:'1rem clamp(1.25rem,4vw,1.75rem)',
+            flexShrink:0,padding:'0.85rem clamp(1.25rem,4vw,1.75rem) max(0.85rem, env(safe-area-inset-bottom))',
             borderTop:'1px solid rgba(108,92,231,.1)',
-            display:'flex',flexDirection:'column',gap:'.9rem',
+            display:'flex',flexDirection:'column',gap:'.5rem',
             background:'rgba(255,255,255,.5)'
           }}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
               <span style={{fontSize:'.78rem',color:'var(--stone)',fontWeight:600}}>{discount ? 'After discount' : 'Subtotal'}</span>
               <span style={{fontSize:'1.15rem',fontWeight:700,color:'var(--ink)'}}>{fmt(total-discount)}</span>
             </div>
-            {isOpen && <CouponPanel/>}
-            <p style={{fontSize:'.72rem',color:'var(--stone2)',textAlign:'center'}}>Shipping & taxes calculated at checkout</p>
-            <button className="btn btn-gradient btn-pulse" style={{width:'100%',justifyContent:'center',padding:'1rem'}} onClick={goCheckout}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',fontSize:'.78rem',color:'var(--stone2)'}}>
+              <span>Estimated shipping</span><span>{shipping === 0 ? 'Free' : fmt(shipping)}</span>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',borderTop:'1px solid rgba(108,92,231,.1)',paddingTop:'.5rem'}}>
+              <strong style={{fontSize:'.85rem'}}>Estimated total</strong>
+              <strong style={{fontSize:'1.15rem'}}>{fmt(estimatedTotal)}</strong>
+            </div>
+            <button className="btn btn-gradient btn-pulse" style={{width:'100%',minHeight:48,justifyContent:'center',padding:'.8rem'}} onClick={goCheckout}>
               Proceed to Checkout →
             </button>
+            <p style={{fontSize:'.7rem',color:'var(--stone2)',textAlign:'center',margin:0}}>No account required. Final total confirmed at checkout.</p>
           </div>
         )}
       </aside>

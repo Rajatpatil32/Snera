@@ -91,7 +91,10 @@ async function gateway(path) {
   });
   if (!response.ok) {
     await response.body?.cancel();
-    throw problem(503, 'Payment reconciliation is temporarily unavailable.');
+    const reason = response.status === 404 ? 'provider_reference_not_found'
+      : [401,403].includes(response.status) ? 'provider_access_denied'
+      : response.status === 429 ? 'provider_rate_limited' : 'provider_unavailable';
+    throw Object.assign(problem(503, 'Payment reconciliation is temporarily unavailable.'), { reason });
   }
   return response.json();
 }
@@ -191,6 +194,7 @@ async function checkOrder(order) {
   } else {
     // Browser was closed before the signed callback reached SNERA.
     const result = await gateway('orders/' + razorpayOrderId + '/payments');
+    if (!Array.isArray(result?.items)) throw Object.assign(problem(503, 'Payment list unavailable.'), { reason:'invalid_provider_response' });
     const payments = result.items.filter(captured);
     if (payments.length > 1) throw problem(409, 'Multiple captured payments require review.');
     payment = payments[0];
@@ -220,7 +224,18 @@ async function reconcile() {
     try {
       if (await checkOrder(order)) result.verified++;
       else result.pending++;
-    } catch { result.errors++; }
+    } catch (err) {
+      result.errors++;
+      // Aggregate fixed categories only. Never log payment IDs, raw responses,
+      // keys, or buyer details; preserve an unresolved error rather than infer payment.
+      const known = ['provider_reference_not_found', 'provider_access_denied', 'provider_rate_limited',
+        'provider_unavailable', 'invalid_provider_response'];
+      const reason = known.includes(err.reason) ? err.reason
+        : ['TimeoutError','AbortError'].includes(err.name) ? 'provider_timeout'
+        : err.status === 409 ? 'payment_or_receipt_mismatch' : 'verification_unavailable';
+      result.errorReasons ??= {};
+      result.errorReasons[reason] = (result.errorReasons[reason] || 0) + 1;
+    }
   }
   await checkpoints.updateOne(key, { $set: { before: history.length < 16 ? null : history.at(-1)._id } }, { upsert: true });
   return result;
