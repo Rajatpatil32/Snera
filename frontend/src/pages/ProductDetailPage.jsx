@@ -123,7 +123,7 @@ function ProductRoute({ slug }) {
     const controller = new AbortController();
     const { signal } = controller;
     window.scrollTo(0, 0);
-    API.get(`/products/${encodeURIComponent(slug)}`, { signal, timeout: 15000 })
+    API.get(`/products/${encodeURIComponent(slug)}?related=false`, { signal, timeout: 15000 })
       .then(({ data }) => {
         if (signal.aborted) return;
         if (!data?.slug || !data.name || !Number.isFinite(data.price)) throw new Error('Incomplete product response');
@@ -142,6 +142,14 @@ function ProductRoute({ slug }) {
           setProduct(data);
         }
         setStatus('ready');
+        // Recommendations must not keep customers or crawlers waiting for the
+        // real price, stock, variant selectors and shopping controls.
+        API.get(`/products/${encodeURIComponent(data.slug)}/related`, { signal, timeout:5000 })
+          .then(({data: result}) => {
+            if (!signal.aborted && Array.isArray(result?.relatedProducts)) {
+              setProduct(current => current?.slug === data.slug ? {...current, relatedProducts: result.relatedProducts} : current);
+            }
+          }).catch(() => {});
       })
       .catch(error => {
         if (!signal.aborted) setStatus([404, 410].includes(error.response?.status) ? 'missing' : 'error');
