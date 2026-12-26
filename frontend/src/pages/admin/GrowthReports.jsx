@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import API from '../../utils/api';
 import { money } from './orderDisplay';
 
 const date = new Intl.DateTimeFormat('en-IN', {
@@ -80,9 +81,56 @@ function Pipeline({ metrics }) {
   );
 }
 
+
+function PaymentDiagnostic() {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(false);
+  async function check() {
+    setBusy(true); setError(false); setResult(null);
+    try {
+      const { data } = await API.get('/admin/growth/payment-diagnostic', { timeout: 30000 });
+      setResult(data);
+    } catch { setError(true); }
+    finally { setBusy(false); }
+  }
+  const descriptions = {
+    matched_capture_order_paid:'Captured, matches paid store order',
+    matched_capture_order_not_paid:'Captured, matches order not marked paid — review',
+    matched_fully_refunded:'Matched, fully refunded',
+    matched_partially_refunded:'Matched, partially refunded',
+    no_payment_attempt:'No provider payment attempt',
+    authorized_not_captured:'Authorized, not captured',
+    failed_attempts_only:'Only failed attempts',
+    uncompleted_attempts:'Uncompleted payment attempts',
+    provider_reference_rejected:'Provider rejected reference',
+    provider_reference_not_found:'Provider reference not found',
+    provider_access_denied:'Provider access denied',
+    provider_rate_limited:'Provider rate limited',
+    provider_unavailable:'Provider unavailable',
+    provider_timeout:'Provider timeout',
+    invalid_provider_response:'Invalid provider response',
+    payment_or_receipt_mismatch:'Payment or order mismatch',
+    verification_unavailable:'Verification unavailable',
+    missing_provider_order:'Missing provider order',
+    invalid_provider_payment:'Invalid provider payment reference',
+  };
+  return <section className="gr-box">
+    <h2>Razorpay payment diagnostic</h2>
+    <p className="gr-note">Read-only check of up to 12 recent existing Razorpay order references. No paid-order counts, customer details, transactions, receipt updates or messages are generated.</p>
+    <button type="button" disabled={busy} onClick={check}>{busy ? 'Checking existing references…' : 'Check Razorpay references'}</button>
+    {error && <p role="alert">Payment diagnostic unavailable. No payment or order was changed.</p>}
+    {result && <div role="status">
+      <p>Checked {number(result.checked)} · {when(result.checkedAt)} · Live verification {result.reconciliation ? 'configured' : 'off'} · Webhook {result.webhook ? 'configured' : 'off'}</p>
+      <Table headers={['Provider outcome','Orders']} rows={Object.entries(result.outcomes || {}).map(([key,count]) => [descriptions[key] || 'Unclassified outcome', number(count)])} empty="No provider references checked."/>
+      <p className="gr-note">A matched capture is diagnostic evidence only; unverified or unresolved records are not counted as new sales by this check.</p>
+    </div>}
+  </section>;
+}
+
 const periods = { week: 'Last 7 days', month: 'Last 30 days', lifetime: 'All time' };
 
-export function Overview({ report, pending, tasks, readiness }) {
+export function Overview({ report, pending, tasks, readiness, canApprove }) {
   const [period, setPeriod] = useState('week');
   const m = report[period] || {};
   const previous = report.previous;
@@ -99,13 +147,14 @@ export function Overview({ report, pending, tasks, readiness }) {
     </p>}
     {report.reconciliation?.errors > 0 && report.reconciliation?.errorReasons && (
       <p className="gr-note">Verification errors: {Object.entries(report.reconciliation.errorReasons).map(([reason,count]) => {
-        const labels = { provider_reference_not_found:'Provider reference not found', provider_access_denied:'Provider access denied',
+        const labels = { provider_reference_not_found:'Provider reference not found', provider_reference_rejected:'Provider rejected reference', provider_access_denied:'Provider access denied',
           provider_rate_limited:'Provider rate limited', provider_unavailable:'Provider unavailable', provider_timeout:'Provider timeout',
           invalid_provider_response:'Invalid provider response', payment_or_receipt_mismatch:'Payment or receipt mismatch',
           verification_unavailable:'Verification unavailable' };
         return (labels[reason] || 'Unclassified error') + ' · ' + number(count);
       }).join(' · ')}. Unresolved errors are not verified payments.</p>
     )}
+    {canApprove && <PaymentDiagnostic/>}
     <div className="gr-box gr-next gr-row">
       <div><h2>Recommended next step</h2><p>{report.strategy || 'Review the latest tasks and their evidence.'}</p></div>
       <button onClick={tasks}>{pending ? 'Review pending (' + pending + ')' : 'View tasks'}</button>
@@ -233,3 +282,4 @@ export function Agents({ report, readiness, tasks }) {
     </section>
   </>;
 }
+

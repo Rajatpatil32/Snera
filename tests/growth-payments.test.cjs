@@ -8,7 +8,7 @@ const deps = require('node:module').createRequire(require('node:path').resolve(_
 const express = deps('express');
 const Order = deps('./models/Order');
 const Receipt = deps('./models/GrowthReceipt');
-const { paymentReadiness, webhook, reconcile, verifyOffline, isUnpaidForReminder } = deps('./services/growth/payments');
+const { paymentReadiness, webhook, reconcile, verifyOffline, isUnpaidForReminder, inspectRecentPayments } = deps('./services/growth/payments');
 const { ObjectId } = deps('mongoose').Types;
 const orderId = new ObjectId();
 const order = {
@@ -273,4 +273,51 @@ test('offline receipts need a matching order, exact amount, payment time and adm
   state.order.status = 'cancelled';
   await assert.rejects(submit(), { status: 409 });
   assert.equal(state.calls.length, 0);
+});
+
+
+
+test('operator payment incident check classifies existing references without updating any order or receipt', async t => {
+  const state = setup(t);
+  t.mock.method(Order.collection,'find', () => ({toArray: async () => [state.order]}));
+  t.mock.method(Order.collection,'findOneAndUpdate', () => { throw Error('Unexpected order update'); });
+  t.mock.method(Order.db,'collection', () => { throw Error('Unexpected checkpoint access'); });
+  const cases = [
+    [[], 'no_payment_attempt'],
+    [[{...payment, captured:false, status:'failed'}], 'failed_attempts_only'],
+    [[{...payment, captured:false, status:'authorized'}], 'authorized_not_captured'],
+    [[{...payment, captured:false, status:'created'}], 'uncompleted_attempts'],
+    [[payment], 'matched_capture_order_not_paid'],
+    [[{...payment, amount_refunded:19995, status:'refunded'}], 'matched_fully_refunded'],
+    [[{...payment, amount_refunded:10}], 'matched_partially_refunded'],
+    [[{...payment, mode:'test'}], 'payment_or_receipt_mismatch'],
+    [[{...payment, amount:100}], 'payment_or_receipt_mismatch'],
+    [[{...payment, status:'captured', captured:false}], 'payment_or_receipt_mismatch'],
+    [[payment, {...payment,id:'pay_other'}], 'payment_or_receipt_mismatch'],
+  ];
+  for (const [items,outcome] of cases) {
+    state.payment = {count:items.length, items};
+    const result=await inspectRecentPayments();
+    assert.deepEqual(result.outcomes,{[outcome]:1});
+    assert.equal(result.checked,1);
+    assert.equal(result.webhook,true);
+    assert.ok(!JSON.stringify(result).includes('order_123'));
+    assert.ok(!JSON.stringify(result).includes('pay_123'));
+  }
+  state.order.payment.status='paid';
+  state.order.payment.razorpayPaymentId=payment.id;
+  state.payment={...payment};
+  assert.deepEqual((await inspectRecentPayments()).outcomes,{matched_capture_order_paid:1});
+  for (const [status,reason] of [[400,'provider_reference_rejected'],[404,'provider_reference_not_found'],
+    [401,'provider_access_denied'],[429,'provider_rate_limited'],[503,'provider_unavailable']]) {
+    state.responseStatus=status;
+    assert.deepEqual((await inspectRecentPayments()).outcomes,{[reason]:1});
+  }
+  assert.equal(state.receipt,undefined);
+  process.env.RAZORPAY_KEY_ID='rzp_test_fixture';
+  const count=state.calls.length;
+  const disabled=await inspectRecentPayments();
+  assert.equal(disabled.reconciliation,false);
+  assert.equal(disabled.checked,0);
+  assert.equal(state.calls.length,count);
 });

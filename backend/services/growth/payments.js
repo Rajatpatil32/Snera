@@ -92,6 +92,7 @@ async function gateway(path) {
   if (!response.ok) {
     await response.body?.cancel();
     const reason = response.status === 404 ? 'provider_reference_not_found'
+      : response.status === 400 ? 'provider_reference_rejected'
       : [401,403].includes(response.status) ? 'provider_access_denied'
       : response.status === 429 ? 'provider_rate_limited' : 'provider_unavailable';
     throw Object.assign(problem(503, 'Payment reconciliation is temporarily unavailable.'), { reason });
@@ -99,7 +100,7 @@ async function gateway(path) {
   return response.json();
 }
 
-async function record(order, payment, source, eventHash) {
+function validateCaptured(order, payment) {
   const { amount, amount_refunded: refunded, created_at: created, id, order_id: providerOrder } = payment;
   if (!live(payment) || !captured(payment) || !isPayment(id) || !isOrder(providerOrder) ||
       order.payment?.method !== 'razorpay' || order.payment.razorpayOrderId !== providerOrder ||
@@ -110,6 +111,11 @@ async function record(order, payment, source, eventHash) {
       !Number.isSafeInteger(created) || created <= 0 || created * 1000 > Date.now() + 60000) {
     throw problem(409, 'Unable to match the live payment to the order.');
   }
+  return { id, amount, refunded, created };
+}
+
+async function record(order, payment, source, eventHash) {
+  const { id, amount, refunded, created } = validateCaptured(order, payment);
   // Razorpay exposes payment creation time on both endpoints. Verification
   // happens later, so store its timestamp separately from this reporting date.
   return save(order, {
@@ -204,6 +210,76 @@ async function checkOrder(order) {
   return true;
 }
 
+
+function errorReason(err) {
+  const known = ['provider_reference_not_found', 'provider_reference_rejected', 'provider_access_denied',
+    'provider_rate_limited', 'provider_unavailable', 'invalid_provider_response'];
+  return known.includes(err.reason) ? err.reason
+    : ['TimeoutError','AbortError'].includes(err.name) ? 'provider_timeout'
+    : err.status === 409 ? 'payment_or_receipt_mismatch' : 'verification_unavailable';
+}
+
+// Separate, operator-only incident check. Inspect existing provider references;
+// no receipt writes, new payments, order changes, reminders or other audit jobs.
+async function inspectOrder(order) {
+  const { razorpayOrderId, razorpayPaymentId } = order.payment || {};
+  if (!isOrder(razorpayOrderId)) return 'missing_provider_order';
+  let items;
+  if (razorpayPaymentId) {
+    if (!isPayment(razorpayPaymentId)) return 'invalid_provider_payment';
+    const p = await gateway('payments/' + razorpayPaymentId);
+    if (p?.id !== razorpayPaymentId) throw problem(409, 'Payment mismatch.');
+    items = [p];
+  } else {
+    const list = await gateway('orders/' + razorpayOrderId + '/payments');
+    if (!live(list) || !Array.isArray(list.items) || list.items.length > 100 ||
+        (list.count !== undefined && list.count !== list.items.length)) {
+      throw Object.assign(problem(503, 'Payment list unavailable.'), { reason:'invalid_provider_response' });
+    }
+    items = list.items;
+  }
+  if (!items.length) return 'no_payment_attempt';
+  const matching = items.every(p => live(p) && isPayment(p.id) &&
+    p.order_id === razorpayOrderId && p.currency === 'INR' && validAmount(order, p.amount));
+  if (!matching || new Set(items.map(p => p.id)).size !== items.length) throw problem(409, 'Payment mismatch.');
+  const captures = items.filter(captured);
+  if (captures.length > 1) throw problem(409, 'Multiple captured payments require review.');
+  if (captures.length === 1) {
+    const { amount, refunded } = validateCaptured(order, captures[0]);
+    if (refunded === amount) return 'matched_fully_refunded';
+    if (refunded > 0) return 'matched_partially_refunded';
+    return order.payment.status === 'paid' ? 'matched_capture_order_paid' : 'matched_capture_order_not_paid';
+  }
+  if (items.some(p => p.captured === true || ['captured','refunded'].includes(p.status))) {
+    throw problem(409, 'Inconsistent capture status.');
+  }
+  if (items.some(p => p.status === 'authorized')) return 'authorized_not_captured';
+  if (items.every(p => p.status === 'failed')) return 'failed_attempts_only';
+  if (items.every(p => ['created','failed'].includes(p.status))) return 'uncompleted_attempts';
+  throw Object.assign(problem(503, 'Payment state unavailable.'), { reason:'invalid_provider_response' });
+}
+
+async function inspectRecentPayments() {
+  const readiness = paymentReadiness();
+  const result = { ...readiness, checked: 0, outcomes: {}, limit: 12, checkedAt: new Date() };
+  if (!readiness.reconciliation) return result;
+  const orders = await Order.find({
+    'payment.method':'razorpay', 'payment.razorpayOrderId': /^order_[A-Za-z0-9]+$/,
+  }).sort({ _id:-1 }).select(fields).limit(result.limit).maxTimeMS(4000).lean();
+  // Bounded parallelism and provider read timeout. No raw IDs, responses, keys
+  // or buyer information leave this function.
+  for (let i=0; i<orders.length; i+=3) {
+    const outcomes = await Promise.all(orders.slice(i,i+3).map(async order => {
+      try { return await inspectOrder(order); } catch (err) { return errorReason(err); }
+    }));
+    for (const outcome of outcomes) {
+      result.checked++;
+      result.outcomes[outcome]=(result.outcomes[outcome]||0)+1;
+    }
+  }
+  return result;
+}
+
 async function reconcile() {
   const result = { configured: paymentReadiness().reconciliation, checked: 0, verified: 0, pending: 0, errors: 0 };
   if (!result.configured) return result;
@@ -228,11 +304,7 @@ async function reconcile() {
       result.errors++;
       // Aggregate fixed categories only. Never log payment IDs, raw responses,
       // keys, or buyer details; preserve an unresolved error rather than infer payment.
-      const known = ['provider_reference_not_found', 'provider_access_denied', 'provider_rate_limited',
-        'provider_unavailable', 'invalid_provider_response'];
-      const reason = known.includes(err.reason) ? err.reason
-        : ['TimeoutError','AbortError'].includes(err.name) ? 'provider_timeout'
-        : err.status === 409 ? 'payment_or_receipt_mismatch' : 'verification_unavailable';
+      const reason = errorReason(err);
       result.errorReasons ??= {};
       result.errorReasons[reason] = (result.errorReasons[reason] || 0) + 1;
     }
@@ -241,4 +313,5 @@ async function reconcile() {
   return result;
 }
 
-module.exports = { paymentReadiness, webhook, reconcile, verifyOffline, isUnpaidForReminder };
+module.exports = { paymentReadiness, webhook, reconcile, verifyOffline, isUnpaidForReminder, inspectRecentPayments };
+

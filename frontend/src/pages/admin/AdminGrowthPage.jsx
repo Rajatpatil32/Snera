@@ -140,7 +140,7 @@ export default function AdminGrowthPage() {
         {tab === 'Agents' && nextAt && <p className="gr-note">Next audit · {when(nextAt)}</p>}
         {tab === 'Overview' && <>
           {report
-            ? <Overview report={report} pending={pending} tasks={() => setTab('Tasks')} readiness={readiness}/>
+            ? <Overview report={report} pending={pending} tasks={() => setTab('Tasks')} readiness={readiness} canApprove={canApprove}/>
             : <section className="gr-box">
                 <h2>Waiting for the first report</h2>
                 <p>{canRun ? 'Run an audit to check payments, review the catalogue and prepare tasks.' : 'A Growth operator can run the first audit.'}</p>
@@ -237,3 +237,4 @@ function StoreTraffic() {
     </>}
   </section>;
 }
+
