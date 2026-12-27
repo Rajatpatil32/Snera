@@ -183,17 +183,19 @@
     const maker = /^\/wedding-invitation-message\/?$/.test(path);
     const publicPage = maker || safeSlug ||
       /^\/invitations\/[a-z0-9_-]+\.html$/i.test(path) ||
-      /^\/(?:shop|custom|stl-files|build-your-(?:nfc|bag-charm)-pack)\/?$/.test(path);
+      /^\/(?:shop|custom|stl-files|personalised-nfc|build-your-(?:nfc|bag-charm)-pack)\/?$/.test(path);
     const invitation = maker || /^\/(?:invitations|wedding-websites)\//.test(path);
     const stl = /^\/stl-files\/?$/.test(path);
+    const nfc = /^\/personalised-nfc\/?$/i.test(path);
     const message = sensitive() ? 'Hi SNERA! I need help with an order.' :
+      nfc ? 'Hi SNERA Tech Team! I would like a personalised NFC product. Can you help with the options and a quote?' :
       stl ? 'Hi SNERA! I need a custom STL file for 3D printing. Can I share my design for a quote?' :
       invitation ? 'Hi SNERA! Can you help me choose or customise an invitation?' :
       'Hi SNERA! I have an idea in mind. Can you help me make it?';
-    link.href = 'https://wa.me/919009651839?text=' + encodeURIComponent(message +
+    link.href = 'https://wa.me/' + (nfc ? '918602086006' : '919009651839') + '?text=' + encodeURIComponent(message +
       (publicPage && !privateRoute() ? '\nhttps://snera.in' + path : ''));
-    root.querySelector('b').textContent = 'Can’t find what you’re looking for?';
-    root.querySelector('p').textContent = stl
+    root.querySelector('b').textContent = nfc ? 'Ask the SNERA tech team' : 'Can’t find what you’re looking for?';
+    root.querySelector('p').textContent = nfc ? 'Share your NFC product idea for a custom quote.' : stl
       ? 'Send a photo or sketch. Let’s turn your idea into an STL file.'
       : invitation ? 'Tell us about your celebration. Let’s bring your invitation idea to life.'
       : 'Tell us what’s on your mind. Let’s bring your idea to life.';
@@ -369,3 +371,4 @@
   }
   measureDigital().catch(()=>{});
 })();
+

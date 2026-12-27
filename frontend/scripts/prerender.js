@@ -140,7 +140,7 @@ function firstHome(html, home, manifest) {
     <a style="color:inherit" href="/invitation-samples/newyear">New Year wishes</a> · <a style="color:inherit" href="/invitation-samples/party">Party invitation</a> · <a style="color:inherit" href="/invitation-samples/business">Business greeting</a> · <a style="color:inherit" href="/custom-greetings">All 78 samples</a></nav><section class="ap-home-hero">
     <div class="sn-campaign"><a href="/shop"><img src="/snera-be-you.webp" alt="SNERA — Be different. Be you. Shop now" width="2172" height="724" fetchpriority="high"></a></div>
     <nav class="sn-home-picks" aria-label="Personalised products">
-    <a href="/build-your-nfc-pack" class="sn-pick-tap"><img src="/nfc-pack.webp" width="124" height="124" alt="NFC keychain pack preview"><span>Personalised NFC<small>Build a keychain pack</small></span></a>
+    <a href="/personalised-nfc" class="sn-pick-tap"><img src="/images/nfc-studio/keychain.webp" width="124" height="124" alt="SNERA personalised NFC keychain concept"><span>Personalised NFC<small>Cards, keychains &amp; gifts</small></span></a>
     <a href="/invitations/index.html" class="sn-pick-wedding"><img src="/invitations/covers/rajput-saga.webp" width="124" height="124" alt="Rajput Saga wedding invitation cover"><span>SNERA Invitations<small>Video invites &amp; wedding websites</small></span></a>
     </nav></section></div></div>`;
   // Only inline the small local entry sheet on the landing page. Other
@@ -216,7 +216,7 @@ async function refreshCatalogue(base, manifest, renderer) {
   const { collections } = await json('/collections');
   if (!Array.isArray(collections)) throw Error('Incomplete collections response');
   const fresh = renderer.buildManifest(products, collections);
-  const catalogue = p => ['/', '/shop', '/about', '/contact', '/stl-files', '/build-your-nfc-pack', '/build-your-bag-charm-pack', '/care-guide', '/privacy-policy', '/refund-policy', '/shipping-policy', '/size-guide', '/terms'].includes(p.path) || /^\/(?:product|collection)\//.test(p.path);
+  const catalogue = p => ['/', '/shop', '/about', '/contact', '/stl-files', '/personalised-nfc', '/build-your-nfc-pack', '/build-your-bag-charm-pack', '/care-guide', '/privacy-policy', '/refund-policy', '/shipping-policy', '/size-guide', '/terms'].includes(p.path) || /^\/(?:product|collection)\//.test(p.path);
   const compare = list => list.filter(p => p.path.startsWith('/product/')).map(p => p.path).sort();
   const refreshed = new Set(fresh.pages.map(p => p.path));
   if (fresh.siteUrl !== manifest.siteUrl ||
@@ -637,3 +637,4 @@ function updateShellImages(file) {
   writeSitemap(manifest.siteUrl, [...manifest.pages,...weddingPages]);
   log(`✓ wrote ${n} pre-rendered pages (${manifest.pages.filter((p) => p.path.startsWith('/product/')).length} products)`);
 })().catch((err) => bail(err.stack || err.message));
+

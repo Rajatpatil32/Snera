@@ -305,7 +305,8 @@ export const Rail = memo(function Rail({ c, products }) {
       </div>
       {c.slug === 'gifts' && <nav className="sn-gift-shortcuts" aria-label="Gift shortcuts">
         <Link to={keychainsUrl}><GiftIcon name="keychain"/>Keychains</Link>
-        <Link to={nfcUrl}><GiftIcon name="tap"/>Personalised NFC</Link>
+        <Link to="/personalised-nfc"><GiftIcon name="tap"/>Personalised NFC studio</Link>
+        <Link to={nfcUrl}><GiftIcon name="tap"/>NFC gifts</Link>
         <Link to="/build-your-bag-charm-pack"><GiftIcon name="bag"/>Bag charms</Link>
         <Link to="/stl-files"><GiftIcon name="model"/>Request an STL file</Link>
       </nav>}
@@ -317,3 +318,4 @@ export const Rail = memo(function Rail({ c, products }) {
     </section>
   );
 });
+

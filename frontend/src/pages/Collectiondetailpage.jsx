@@ -203,6 +203,7 @@ export default function CollectionDetailPage() {
         <WeddingMessageLink/>
       </nav>}
       {['browse-bmw-car-frames','browse-fortuner-car-frames'].includes(slug) && <p style={{marginBottom:18}}>Printing a stand for your miniature? <Link style={{textDecoration:'underline'}} to="/stl-files">Request a custom STL design</Link>.</p>}
+      {slug === 'gifts' && <p style={{marginBottom:18}}>Want to personalise a card, review stand or NFC gift? <Link style={{textDecoration:'underline'}} to="/personalised-nfc">Explore the SNERA NFC studio</Link>.</p>}
       {slug === 'gifts' && <p style={{marginBottom:18}}>Printing your own design? <Link style={{textDecoration:'underline'}} to="/stl-files">Request an STL file</Link> for a listed product or another idea.</p>}
       {devotional.length > 0 && <nav className="sn-gift-shortcuts" aria-label="Frame sections">
         <Link to={destination(path)} aria-current={!inDevotional ? 'page' : undefined}>All frames ({items.length})</Link>
@@ -268,3 +269,4 @@ export default function CollectionDetailPage() {
     </div>
   );
 }
+

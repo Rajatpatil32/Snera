@@ -14,11 +14,13 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 65;
+const SNAPSHOT_VERSION = 66;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
 const packs = require('../data/packs.json');
+const nfc = require('../data/personalisedNfc.json');
+const nfcLink = '<p><a href="/personalised-nfc">Personalised NFC cards, keychains and review stands</a></p>';
 const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
 const stlLink = '<p><a href="/stl-files">Request an STL file</a> to print a design yourself. A physical purchase does not include the digital file.</p>';
@@ -142,7 +144,7 @@ function renderCollectionBody(c, products, related = []) {
     parts.push(`<p>${esc(text)}${i === 0 && c.slug === 'just-mind-things' ? ' <a href="/size-guide">View size guide</a>' : ''}</p>`);
   });
   if (c.shoppingLinks?.length) parts.push('<h2>' + esc(c.shoppingHeading || 'Compare phone accessories') + '</h2><ul>' + c.shoppingLinks.map(x => '<li><a href="' + esc(x.path) + '">' + esc(x.label) + '</a></li>').join('') + '</ul>');
-  if (c.h1 === 'Gifts') parts.push(packLinks, stlLink);
+  if (c.h1 === 'Gifts') parts.push(nfcLink, packLinks, stlLink);
   if (['browse-bmw-car-frames','browse-fortuner-car-frames'].includes(c.slug)) parts.push('<p>Printing a stand for your miniature? <a href="/stl-files">Request a custom STL design</a>.</p>');
   parts.push(collectionLinks('Explore related collections', related));
   if (products.some(seo.isInvitation)) parts.push(invitationLinks, occasionLinks);
@@ -166,7 +168,7 @@ function renderHomeBody(collections, products, topics = []) {
     ', match the model name in Settings. A converter changes the look of your phone while the camera and internal hardware stay the same.</p>');
   parts.push('<p>For a personal gift, explore <a href="/custom/personalised-gifts-for-men">gifts for him</a>, <a href="/custom/personalised-gifts-for-women">gifts for her</a> or <a href="/custom/customised-clothing-online-india">custom clothing</a>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p>');
   parts.push('<p><a href="/shop">Browse all products</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
-  parts.push(invitationLinks, '<p><a href="/invitations/engagement-invitations.html">Engagement</a> · <a href="/invitations/baby-shower-invitations.html">Baby shower</a> · <a href="/invitations/hindi-invitation-maker.html">हिंदी निमंत्रण</a></p>', packLinks, collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
+  parts.push(invitationLinks, '<p><a href="/invitations/engagement-invitations.html">Engagement</a> · <a href="/invitations/baby-shower-invitations.html">Baby shower</a> · <a href="/invitations/hindi-invitation-maker.html">हिंदी निमंत्रण</a></p>', nfcLink, packLinks, collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
   if (products.length) parts.push(`<h2>Featured products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
   parts.push('</main><footer><nav aria-label="Store information">' +
     STATIC_PAGES.map(pg => `<a href="${esc(pg.path)}">${esc(pg.h1)}</a>`).join(' · ') + '</nav></footer>');
@@ -311,7 +313,9 @@ function buildBlogPage(blog) {
 // ─── Static pages ───────────────────────────────────────────────────────────
 // Titles/descriptions mirror the <SEOHead> of each page component. Without these, crawlers that
 // don't run JavaScript would see the generic homepage title on every static page.
+const nfcQuote = 'https://wa.me/918602086006?text=' + encodeURIComponent('Hi SNERA Tech Team! I would like a quote for a personalised NFC product. (Sent from snera.in/personalised-nfc)');
 const STATIC_PAGES = [
+  {...nfc, details: '<img src="'+esc(nfc.image)+'" width="1200" height="800" alt="SNERA NFC product design concepts"/><p>'+esc(nfc.intro)+'</p><p><a href="'+nfcQuote+'">Ask the SNERA tech team for a quote</a> · +91 86020 86006</p><h2>Explore personalised NFC products</h2>'+nfc.products.map(p=>'<h3>'+esc(p.name)+'</h3><img src="'+esc(p.image)+'" width="512" height="512" alt="'+esc(p.alt)+'" loading="lazy"/><p>'+esc(p.description)+'</p>').join('')+'<p>Images are illustrative design concepts. Choose a product, quantity, name, colour and tap destination. Confirm materials, availability, compatibility, price and turnaround with the tech team. Attach artwork in WhatsApp and press Send to enquire.</p><h2>Good to know</h2>'+nfc.questions.map(([q,a])=>'<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('')+'<p><a href="'+nfcQuote+'">Get an NFC quote on WhatsApp</a> · <a href="/build-your-nfc-pack">Build an existing NFC keychain pack</a></p>'},
   ...packs.map(p => ({...p,details:
     '<img width="480" height="480" alt="'+esc(p.h1)+'" src="'+p.image+'"/>'+
     '<p>Pick 1, 3, 5, 10 or 20. Choose your own designs or request a surprise mix. Add your pack to the cart and check out with SNERA.</p><p>'+Object.entries(p.prices).map(([n,price])=>n+' for ₹'+price).join(' · ')+'</p>'+
@@ -357,7 +361,7 @@ const storeInformation = {
 };
 function renderStaticBody(pg, extra = '') {
   return wrap(`${breadcrumbNav([{ name: 'Home', url: '/' }, { name: pg.h1, url: pg.path }])}<main><h1>${esc(pg.h1)}</h1><p>${esc(pg.description)}</p>${pg.details || ''}${storeInformation[pg.path] || ''}${extra}` +
-    '<p><a href="/shop">Shop</a> · <a href="/custom">Custom printing</a> · <a href="/size-guide">Size guide</a> · <a href="/shipping-policy">Shipping</a> · <a href="/refund-policy">Returns</a> · <a href="/contact">Contact</a></p></main>');
+    '<p><a href="/shop">Shop</a> · <a href="/custom">Custom printing</a> · <a href="/size-guide">Size guide</a> · <a href="/shipping-policy">Shipping</a> · <a href="/refund-policy">Returns</a> · ' + (pg.path === nfc.path ? '<a href="'+nfcQuote+'">Contact the NFC tech team</a>' : '<a href="/contact">Contact</a>') + '</p></main>');
 }
 
 // ─── Manifest consumed by frontend/scripts/prerender.js ─────────────────────
@@ -573,11 +577,15 @@ function buildManifest(products, collections, blogs = []) {
     pages.push({
       path: pg.path,
       ...(pg.path === stl.path && {lastmod:"2026-12-24T00:00:00Z"}),
+      ...(pg.path === nfc.path && {lastmod:"2026-12-28T00:00:00Z"}),
       indexable: true,
       head: renderHead({
         title: pg.title, description: pg.description, canonical: seo.absUrl(pg.path),
         og: pg.image ? {image: seo.absUrl(pg.image), imageAlt: pg.h1} : {},
-        jsonLd: [...(pg.prices ? [seo.packProductJsonLd(pg)] : []), ...(pg.path === stl.path ? [
+        jsonLd: [...(pg.path === nfc.path ? [
+          {'@context':'https://schema.org','@type':'Service','@id':seo.absUrl(nfc.path)+'#service',name:'Personalised NFC products',url:seo.absUrl(nfc.path),description:nfc.description,serviceType:'Custom NFC product design and configuration',areaServed:'India',provider:{'@type':'Organization',name:'SNERA','@id':seo.ORG_ID}},
+          {'@context':'https://schema.org','@type':'FAQPage',mainEntity:nfc.questions.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))}
+        ] : []), ...(pg.prices ? [seo.packProductJsonLd(pg)] : []), ...(pg.path === stl.path ? [
           {'@context':'https://schema.org','@type':'Service',name:stl.h1,url:seo.absUrl(stl.path),description:stl.description,
             '@id':seo.absUrl(stl.path)+'#service',serviceType:'Custom STL file design for 3D printing',areaServed:'India',provider:{'@type':'Organization',name:'SNERA','@id':seo.ORG_ID}},
           {'@context':'https://schema.org','@type':'FAQPage',mainEntity:stl.questions.map(([name,text])=>({
@@ -589,11 +597,12 @@ function buildManifest(products, collections, blogs = []) {
           '@id': seo.absUrl(pg.path) + '#webpage', name: pg.title, url: seo.absUrl(pg.path),
           description: pg.description, inLanguage: 'en-IN', isPartOf: { '@id': seo.SITE_URL + '/#website' },
           publisher: { '@id': seo.ORG_ID },
+          ...(pg.path === nfc.path && {mainEntity:{'@id':seo.absUrl(nfc.path)+'#service'}}),
           ...(pg.path === stl.path && {mainEntity:{'@id':seo.absUrl(stl.path)+'#service'}}),
           ...(pg.path === '/about' && { mainEntity: { '@id': seo.ORG_ID } }),
         }],
       }),
-      body: renderStaticBody(pg, pg.path === '/build-your-nfc-pack' ? nfcLinks : pg.path === '/blog' && visiblePosts.length
+      body: renderStaticBody(pg, pg.path === '/build-your-nfc-pack' ? nfcLink + nfcLinks : pg.path === '/blog' && visiblePosts.length
         ? `<h2>Latest posts</h2><ul>${visiblePosts.slice(0, 30).map((b) => `<li><a href="/blog/${esc(b.slug)}">${esc(seo.clean(b.title))}</a> — ${esc(seo.clean(b.excerpt))}</li>`).join('')}</ul>`
         : ''),
     });
@@ -638,3 +647,4 @@ module.exports = {
   SNAPSHOT_VERSION, relatedProducts, attachProductAliases,
   esc, jsonLdScript, renderHead, buildLandingPage, buildHubPage, buildBlogPage, sanitizeHtml, renderProductBody, renderCollectionBody, renderHomeBody, renderShopBody, buildManifest,
 };
+

@@ -5,9 +5,9 @@ import GiftIcon from './GiftIcon';
 export default function HomePicks() {
   return (
     <nav className="sn-home-picks" aria-label="Personalised products">
-      <Link to="/build-your-nfc-pack" className="sn-pick-tap">
-        <img src="/nfc-pack.webp" width="124" height="124" alt="NFC keychain pack preview" decoding="async"/>
-        <span>Personalised NFC<small>Build a keychain pack <GiftIcon name="forward"/></small></span>
+      <Link to="/personalised-nfc" className="sn-pick-tap">
+        <img src="/images/nfc-studio/keychain.webp" width="124" height="124" alt="SNERA personalised NFC keychain concept" decoding="async"/>
+        <span>Personalised NFC<small>Cards, keychains & gifts <GiftIcon name="forward"/></small></span>
       </Link>
       <a href="/invitations/index.html" className="sn-pick-wedding">
         <img src="/invitations/covers/rajput-saga.webp" width="124" height="124" alt="Rajput Saga wedding invitation cover" decoding="async"/>
@@ -16,3 +16,4 @@ export default function HomePicks() {
     </nav>
   );
 }
+
