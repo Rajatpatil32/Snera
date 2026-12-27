@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useNfcEnquiryRoute } from '../utils/nfcRoute';
 import { submitEnquiry } from '../utils/enquiry';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 import { trackGrowth } from '../utils/growth';
@@ -15,7 +15,11 @@ import { trackGrowth } from '../utils/growth';
 const HIDDEN_ON = ['/checkout', '/order-success'];   // never distract from paying
 
 export default function EnquiryChat() {
-  const { pathname } = useLocation();
+  const nfcRoute = useNfcEnquiryRoute();
+  const {pathname,search,tech}=nfcRoute;
+  const routeKey = pathname+search;
+  const currentPath = useRef(routeKey);
+  currentPath.current = routeKey;
   const [open, setOpen]     = useState(false);
   const [text, setText]     = useState('');
   const [status, setStatus] = useState('idle');
@@ -38,8 +42,10 @@ export default function EnquiryChat() {
   // The shared public widget also serves pages outside React.
   useEffect(() => {
     setOpen(false);
+    setText('');
+    setStatus('idle');
     window.dispatchEvent(new Event('snera:help-route'));
-  }, [pathname]);
+  }, [pathname,search,tech]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -56,14 +62,22 @@ export default function EnquiryChat() {
   if (HIDDEN_ON.includes(pathname)) return null;
 
   const message = text.trim();
-  const canSend = message.length >= 2 && status !== 'pending';
+  const canSend = message.length >= 2 && (tech || status !== 'pending');
   const send = (e) => {
     e.preventDefault();
-    if (!canSend || inFlight.current) return;
+    if (!canSend) return;
+    if (tech) {
+      window.open(buildWhatsAppUrl(message, pathname,nfcRoute), '_blank', 'noopener,noreferrer');
+      trackGrowth('whatsapp');
+      setStatus('whatsapp');
+      return;
+    }
+    if (inFlight.current) return;
     inFlight.current = true;
     setStatus('pending');
     submitEnquiry({ message, page: pathname }).then(accepted => {
       inFlight.current = false;
+      if (currentPath.current !== routeKey) return;
       setStatus(accepted ? 'received' : 'unconfirmed');
       if (accepted) {
         setText('');
@@ -99,7 +113,7 @@ export default function EnquiryChat() {
           <header style={{ display: 'flex', alignItems: 'center', gap: '.7rem', padding: '.9rem 1rem', color: '#fff', background: 'var(--gradient, #6c5ce7)' }}>
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 700, fontSize: '.92rem' }}>Tell us what you need</div>
-              <div style={{ fontSize: '.68rem', opacity: .85 }}>SNERA · custom tees &amp; personalised gifts</div>
+              <div style={{ fontSize: '.68rem', opacity: .85 }}>{tech ? 'SNERA Tech Team · personalised NFC' : 'SNERA · custom tees & personalised gifts'}</div>
             </div>
             <button type="button" aria-label="Close chat" onClick={() => setOpen(false)}
               style={{ border: 0, background: 'transparent', color: '#fff', fontSize: '1.4rem', lineHeight: 1, cursor: 'pointer' }}>×</button>
@@ -111,6 +125,7 @@ export default function EnquiryChat() {
             </div>
             {status !== 'idle' && (
               <div role="status" style={{ maxWidth: '88%', padding: '.6rem .85rem', fontSize: '.8rem', lineHeight: 1.45, borderRadius: '14px 14px 14px 2px', background: 'var(--white, #fff)', border: '1px solid var(--sand, #eee)', color: 'var(--ink, #111)' }}>
+                {status === 'whatsapp' && 'Your chat is pre-filled. Press Send in WhatsApp to share your enquiry with the tech team.'}
                 {status === 'pending' && 'Sending a copy to SNERA…'}
                 {status === 'received' && 'SNERA received your enquiry. Press Send in WhatsApp to start the chat.'}
                 {status === 'unconfirmed' && 'We couldn’t confirm the website copy. If you sent your message in WhatsApp, no need to retry.'}
@@ -134,3 +149,4 @@ export default function EnquiryChat() {
     </>
   );
 }
+

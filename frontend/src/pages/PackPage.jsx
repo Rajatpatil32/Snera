@@ -3,7 +3,7 @@ import { trackGrowth } from '../utils/growth';
 import {useCart} from '../context/CartContext';
 import {Link,useNavigate} from 'react-router-dom';
 import SEOHead from '../components/SEOHead';
-import {whatsAppLink} from '../utils/whatsapp';
+import {whatsAppLink,nfcWhatsAppLink} from '../utils/whatsapp';
 import pages from '../data/packs.json';
 import packSchema from '../data/packSchema';
 import './PackPage.css';
@@ -110,10 +110,11 @@ export default function PackPage({nfc=false}){
         {!ready && <p role="status">{total<size?'Pick '+(size-total)+' more':'Enter a link or username, or share it later.'}</p>}
         <button className="ap-btn pack-submit" disabled={!ready} onClick={()=>add(false)}>Add to Cart</button>
         <button className="ap-btn" disabled={!ready} onClick={()=>add(true)}>Buy Now</button>
-        <small><a onClick={() => trackGrowth('whatsapp')} href={whatsAppLink('Hi SNERA, I have a question about '+page.name+' (pack of '+size+', '+style+').')} target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></small>
+        <small><a onClick={() => trackGrowth('whatsapp')} href={(nfc?nfcWhatsAppLink:whatsAppLink)((nfc?'Hi SNERA Tech Team, ':'Hi SNERA, ')+'I have a question about '+page.name+' (pack of '+size+', '+style+').')} target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></small>
       </aside>
     </div>
     {nfc && <section><h2>More NFC keychains in Gifts</h2>
+      <p>Need a custom business card, review stand or your own NFC design? <Link to="/personalised-nfc">Explore the SNERA NFC studio</Link>.</p>
       <ul style={{lineHeight: 1.8}}>
         <li><Link to="/product/dog-quotes-nfc-set-of-six-keychain">Dog Quotes NFC keychains (set of six)</Link></li>
         <li><Link to="/product/instagram-profile-nfc-keychain">Instagram profile NFC keychain</Link></li>
@@ -130,3 +131,4 @@ export default function PackPage({nfc=false}){
     {!mix && <a className="pack-mobile" href="#pack-review">Review pack · {total}/{size} ↓</a>}
   </div>;
 }
+

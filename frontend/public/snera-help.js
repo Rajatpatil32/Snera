@@ -172,6 +172,17 @@
     return;
   }
   const sensitive = () => /^\/(?:checkout|order-success|track-order)\/?$/i.test(location.pathname);
+  function onNfcPage() {
+    const path = location.pathname.replace(/\/$/, '');
+    if (/^\/(?:personalised-nfc|build-your-nfc-pack)$/i.test(path)) return true;
+    if (path.toLowerCase() === '/collection/gifts' && new URLSearchParams(location.search).get('section') === 'nfc') return true;
+    const item = path.match(/^\/(?:product|collection)\/([a-z0-9_-]+)$/i);
+    if (item && /(?:^|[-_])nfc(?:[-_]|$)/i.test(item[1])) return true;
+    // Only an exact, currently displayed product may qualify by its metadata.
+    return /^\/product\/[a-z0-9_-]+$/i.test(path) &&
+      (document.documentElement.dataset.sneraNfcPath === path ||
+       document.querySelector('[data-snera-nfc-product]')?.getAttribute('data-snera-nfc-product') === path);
+  }
   function updateLink() {
     // Never copy a form value, a guest link, order details or campaign parameters.
     const path = location.pathname;
@@ -183,17 +194,19 @@
     const maker = /^\/wedding-invitation-message\/?$/.test(path);
     const publicPage = maker || safeSlug ||
       /^\/invitations\/[a-z0-9_-]+\.html$/i.test(path) ||
-      /^\/(?:shop|custom|stl-files|build-your-(?:nfc|bag-charm)-pack)\/?$/.test(path);
+      /^\/(?:shop|custom|stl-files|personalised-nfc|build-your-(?:nfc|bag-charm)-pack)\/?$/.test(path);
     const invitation = maker || /^\/(?:invitations|wedding-websites)\//.test(path);
     const stl = /^\/stl-files\/?$/.test(path);
+    const nfc = onNfcPage();
     const message = sensitive() ? 'Hi SNERA! I need help with an order.' :
+      nfc ? 'Hi SNERA Tech Team! I would like a personalised NFC product. Can you help with the options and a quote?' :
       stl ? 'Hi SNERA! I need a custom STL file for 3D printing. Can I share my design for a quote?' :
       invitation ? 'Hi SNERA! Can you help me choose or customise an invitation?' :
       'Hi SNERA! I have an idea in mind. Can you help me make it?';
-    link.href = 'https://wa.me/919009651839?text=' + encodeURIComponent(message +
-      (publicPage && !privateRoute() ? '\nhttps://snera.in' + path : ''));
-    root.querySelector('b').textContent = 'Can’t find what you’re looking for?';
-    root.querySelector('p').textContent = stl
+    link.href = 'https://wa.me/' + (nfc ? '918602086006' : '919009651839') + '?text=' + encodeURIComponent(message +
+      (publicPage && !privateRoute() ? '\nhttps://snera.in' + path + (nfc && /^\/collection\/gifts\/?$/i.test(path) ? '?section=nfc' : '') : ''));
+    root.querySelector('b').textContent = nfc ? 'Customise your NFC product' : 'Can’t find what you’re looking for?';
+    root.querySelector('p').textContent = nfc ? 'Need a custom design, NFC setup or pricing? Chat with the SNERA Tech Team.' : stl
       ? 'Send a photo or sketch. Let’s turn your idea into an STL file.'
       : invitation ? 'Tell us about your celebration. Let’s bring your invitation idea to life.'
       : 'Tell us what’s on your mind. Let’s bring your idea to life.';
@@ -234,13 +247,29 @@
   // A tab visit includes reloads, SPA navigation and trips to static pages.
   // Keep a memory fallback when browser storage is unavailable.
   const promptKey = 'snera_help_shown_v1';
+  const nfcPromptKey = 'snera_nfc_help_shown_v1';
   let shown = false;
+  const nfcShown = new Set();
+  function nfcPageKey() {
+    return location.pathname.replace(/\/$/, '') + (/^\/collection\/gifts\/?$/i.test(location.pathname) ? '?section=nfc' : '');
+  }
+  function shownNfcPages() {
+    try {
+      const list = JSON.parse(sessionStorage.getItem(nfcPromptKey) || '[]');
+      return Array.isArray(list) ? list.filter(x => typeof x === 'string').slice(-100) : [];
+    } catch { return []; }
+  }
   function alreadyShown() {
+    if (onNfcPage()) return nfcShown.has(nfcPageKey()) || shownNfcPages().includes(nfcPageKey());
     try { return shown || sessionStorage.getItem(promptKey) === '1'; }
     catch { return shown; }
   }
   function setExpanded(value) {
-    if (value && !shown) {
+    if (value && onNfcPage()) {
+      const key = nfcPageKey();
+      nfcShown.add(key);
+      try { sessionStorage.setItem(nfcPromptKey, JSON.stringify([...new Set([...shownNfcPages(),key])].slice(-100))); } catch { /* Memory only. */ }
+    } else if (value && !shown) {
       shown = true;
       try { sessionStorage.setItem(promptKey, '1'); } catch { /* Memory only. */ }
     }
@@ -249,7 +278,7 @@
     sync();
   }
   function visit(event) {
-    const page = location.pathname + location.hash;
+    const page = location.pathname + location.hash + (onNfcPage() ? '|nfc' : '');
     // A cached document may still contain an open panel from before dismissal.
     if (route === page && !event?.persisted) { schedule(); return; }
     route = page;
@@ -369,3 +398,4 @@
   }
   measureDigital().catch(()=>{});
 })();
+

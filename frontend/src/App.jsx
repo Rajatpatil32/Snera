@@ -11,6 +11,7 @@ import Footer      from './components/Footer';
 import CartDrawer  from './components/CartDrawer';
 import EnquiryChat from './components/EnquiryChat';
 import GrowthConsent from './utils/growthConsent';
+import { NfcRouteProvider } from './utils/nfcRoute';
 import { useCheckoutActivity } from './utils/checkoutActivity';
 import Toast       from './components/Toast';
 
@@ -27,6 +28,7 @@ const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const RefundPolicyPage = lazy(() => import('./pages/RefundPolicyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const PackPage = lazy(() => import('./pages/PackPage'));
+const PersonalisedNfcPage = lazy(() => import('./pages/PersonalisedNfcPage'));
 const StlPage = lazy(() => import('./pages/StlPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
 const ShippingPolicyPage = lazy(() => import('./pages/ShippingPolicyPage'));
@@ -98,7 +100,7 @@ function InvitationStudioEntry() {
 function StoreLayout() {
   useCheckoutActivity();
   return (
-    <div className="approved-store">
+    <NfcRouteProvider><div className="approved-store">
       <Navbar />
       {process.env.REACT_APP_GROWTH_ENABLED !== 'false' && <GrowthConsent/>}
       <main>
@@ -110,7 +112,7 @@ function StoreLayout() {
       <CartDrawer />
       <EnquiryChat />   {/* guided "Tell us what you need" chat → WhatsApp, on every storefront page */}
       <Toast />
-    </div>
+    </div></NfcRouteProvider>
   );
 }
 
@@ -135,6 +137,7 @@ export default function App({ productPreview }) {
                   <Route path="/privacy-policy" element={<PrivacyPolicyPage/>}/>
                   <Route path="/refund-policy" element={<RefundPolicyPage/>}/>
                   <Route path="/terms" element={<TermsPage/>}/>
+                  <Route path="/personalised-nfc" element={<PersonalisedNfcPage/>}/>
                   <Route path="/build-your-nfc-pack" element={<PackPage key="nfc" nfc/>}/>
                   <Route path="/build-your-bag-charm-pack" element={<PackPage key="charms"/>}/>
                   <Route path="/stl-files" element={<StlPage/>}/>
@@ -187,3 +190,4 @@ export default function App({ productPreview }) {
     </HelmetProvider>
   );
 }
+

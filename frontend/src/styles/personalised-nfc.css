@@ -1,0 +1,65 @@
+.nfc-studio{padding-bottom:64px!important}
+.nfc-studio *{box-sizing:border-box}
+.nfc-studio h1,.nfc-studio h2,.nfc-studio h3,.nfc-studio p,.nfc-studio figure{margin:0}
+.nfc-studio h1,.nfc-studio h2,.nfc-studio h3{font-family:var(--serif);font-weight:600;color:var(--ink)}
+.nfc-studio h1{font-size:clamp(42px,5.2vw,72px);line-height:.99;letter-spacing:-.035em}
+.nfc-studio h1 em{font-weight:600;color:var(--accent)}
+.nfc-studio h2{font-size:clamp(30px,3.5vw,46px);line-height:1.1;letter-spacing:-.02em}
+.nfc-studio h3{font-size:29px;line-height:1.1}
+.nfc-studio p{color:var(--stone);line-height:1.55}
+.nfc-crumb{display:flex;align-items:center;gap:10px;padding:19px 0;color:var(--stone);font-size:13px}
+.nfc-crumb a{text-decoration:underline;text-underline-offset:3px}
+.nfc-hero{display:grid;grid-template-columns: .96fr 1.04fr;align-items:stretch;border:1px solid var(--sand);border-radius:14px;background:var(--card);overflow:hidden}
+.nfc-hero-copy{padding:clamp(24px,4.1vw,56px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:20px}
+.nfc-studio .nfc-kicker{color:var(--accent);font:600 11px/1.4 var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.nfc-hero-copy>p:not(.nfc-kicker){font-size:17px;max-width:480px}
+.nfc-hero-photo{position:relative;min-width:0;min-height:100%;background:var(--sand)}
+.nfc-hero-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.nfc-hero-photo figcaption{position:absolute;right:9px;bottom:9px;background:var(--card);color:var(--stone);padding:3px 8px;border-radius:4px;font-size:11px}
+.nfc-actions{display:flex;flex-wrap:wrap;gap:10px}
+.nfc-button{font:600 14px/1.35 var(--sans);display:inline-flex;justify-content:center;align-items:center;gap:12px;padding:12px 18px;background:var(--accent);color:var(--card);border:1px solid var(--accent);border-radius:6px;text-decoration:none;cursor:pointer;min-height:44px;text-align:center}
+.nfc-button:hover{background:var(--accent2);color:var(--card)}
+.nfc-button:focus-visible,.nfc-studio :is(input,select,textarea,summary,a):focus-visible{outline:3px solid #708b73;outline-offset:3px}
+.nfc-outline{background:transparent;color:var(--accent)}
+.nfc-hero-note{display:flex;flex-wrap:wrap;gap:9px 20px;font-size:12px;color:var(--stone);padding-top:3px}
+.nfc-hero-note span+span{border-left:1px solid var(--sand2);padding-left:16px}
+.nfc-section{margin-top:clamp(38px,6vw,72px)}
+#nfc-products,#nfc-design{scroll-margin-top:180px}
+.nfc-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.nfc-heading h2+p{margin-top:6px}
+.nfc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.nfc-product{display:flex;flex-direction:column;min-width:0;border:1px solid var(--sand);border-radius:10px;overflow:hidden;background:var(--card)}
+.nfc-product>img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;background:var(--sand)}
+.nfc-product-copy{flex:1;padding:20px;display:flex;flex-direction:column;gap:9px}
+.nfc-product-copy .nfc-button{margin-top:auto;align-self:stretch}
+.nfc-studio .nfc-muted{font-size:12px;color:var(--stone);margin-top:10px}
+.nfc-config{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);border:1px solid var(--sand);border-radius:12px;overflow:hidden;background:var(--card)}
+.nfc-config-preview{background:var(--off2);padding:clamp(20px,3.5vw,40px);display:flex;flex-direction:column;gap:13px;min-width:0}
+.nfc-config-preview>img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.nfc-preview-info{background:var(--card);padding:18px;border-radius:8px;display:grid;gap:5px;overflow-wrap:anywhere}
+.nfc-preview-name{font-weight:600}
+.nfc-config-form{padding:clamp(20px,4vw,48px);min-width:0}
+.nfc-config-form>p{margin:8px 0 23px}
+.nfc-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.nfc-fields label{display:flex;flex-direction:column;gap:6px;font:600 13px/1.4 var(--sans);color:var(--ink);min-width:0}
+.nfc-fields :is(input,textarea,select){width:100%;min-width:0;min-height:45px;padding:11px 12px;border:1px solid var(--sand2);border-radius:5px;background:var(--cream);color:var(--ink);font:400 14px/1.4 var(--sans)}
+.nfc-fields textarea{resize:vertical}
+.nfc-full{grid-column:1/-1}
+.nfc-send{width:100%;margin-top:21px}
+.nfc-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--sand);background:var(--card);border-radius:10px}
+.nfc-steps>div{padding:24px;display:grid;gap:8px}
+.nfc-steps>div+div{border-left:1px solid var(--sand)}
+.nfc-existing,.nfc-last{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:26px;border-radius:10px;margin-top:40px;background:var(--off2)}
+.nfc-existing h2,.nfc-last h2{font-size:clamp(25px,3vw,36px);margin-bottom:6px}
+.nfc-existing .nfc-button,.nfc-last .nfc-button{flex-shrink:0}
+.nfc-faq{max-width:850px;margin-left:auto;margin-right:auto}
+.nfc-faq h2{margin-bottom:18px}
+.nfc-faq details{border-bottom:1px solid var(--sand2);padding:14px 0}
+.nfc-faq summary{cursor:pointer;font-weight:600;padding:4px 0}
+.nfc-faq details p{margin:10px 0 0}
+.nfc-last{background:var(--accent)}
+.nfc-last h2,.nfc-last p{color:var(--card)}
+.nfc-last .nfc-button{background:var(--card);color:var(--accent);border-color:var(--card)}
+@media(max-width:900px){.nfc-hero{grid-template-columns:1fr 1fr}.nfc-hero-copy{padding:24px}.nfc-grid{gap:12px}.nfc-product-copy{padding:15px}.nfc-product-copy h3{font-size:25px}.nfc-config-form{padding:24px}}
+@media(max-width:700px){.nfc-hero{grid-template-columns:1fr}.nfc-hero-copy{gap:16px}.nfc-hero-photo img{height:auto;aspect-ratio:3/2}.nfc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nfc-config{grid-template-columns:1fr}.nfc-config-preview>img{max-height:340px;object-fit:contain}.nfc-steps{grid-template-columns:1fr}.nfc-steps>div+div{border-left:0;border-top:1px solid var(--sand)}.nfc-existing,.nfc-last{align-items:flex-start;flex-direction:column}.nfc-existing .nfc-button,.nfc-last .nfc-button{width:100%}}
+@media(max-width:420px){.nfc-studio.ap-wrap{padding-left:12px;padding-right:12px}.nfc-product-copy{padding:12px;gap:7px}.nfc-product-copy h3{font-size:23px}.nfc-product-copy p{font-size:13px}.nfc-product-copy .nfc-kicker{font-size:10px;letter-spacing:.05em}.nfc-product-copy .nfc-button{font-size:12px;padding:9px 7px;gap:3px}.nfc-fields{grid-template-columns:1fr}.nfc-hero-note span+span{padding-left:0;border-left:0}.nfc-actions{width:100%}.nfc-actions .nfc-button{flex:1 1 100%}}
