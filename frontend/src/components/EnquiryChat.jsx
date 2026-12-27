@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useNfcEnquiryRoute } from '../utils/nfcRoute';
 import { submitEnquiry } from '../utils/enquiry';
-import { buildWhatsAppUrl, isNfcStudioPath } from '../utils/whatsapp';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
 import { trackGrowth } from '../utils/growth';
 
 /**
@@ -15,10 +15,11 @@ import { trackGrowth } from '../utils/growth';
 const HIDDEN_ON = ['/checkout', '/order-success'];   // never distract from paying
 
 export default function EnquiryChat() {
-  const { pathname } = useLocation();
-  const tech = isNfcStudioPath(pathname);
-  const currentPath = useRef(pathname);
-  currentPath.current = pathname;
+  const nfcRoute = useNfcEnquiryRoute();
+  const {pathname,search,tech}=nfcRoute;
+  const routeKey = pathname+search;
+  const currentPath = useRef(routeKey);
+  currentPath.current = routeKey;
   const [open, setOpen]     = useState(false);
   const [text, setText]     = useState('');
   const [status, setStatus] = useState('idle');
@@ -44,7 +45,7 @@ export default function EnquiryChat() {
     setText('');
     setStatus('idle');
     window.dispatchEvent(new Event('snera:help-route'));
-  }, [pathname]);
+  }, [pathname,search,tech]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -61,12 +62,12 @@ export default function EnquiryChat() {
   if (HIDDEN_ON.includes(pathname)) return null;
 
   const message = text.trim();
-  const canSend = message.length >= 2 && status !== 'pending';
+  const canSend = message.length >= 2 && (tech || status !== 'pending');
   const send = (e) => {
     e.preventDefault();
     if (!canSend) return;
     if (tech) {
-      window.open(buildWhatsAppUrl(message, pathname), '_blank', 'noopener,noreferrer');
+      window.open(buildWhatsAppUrl(message, pathname,nfcRoute), '_blank', 'noopener,noreferrer');
       trackGrowth('whatsapp');
       setStatus('whatsapp');
       return;
@@ -76,7 +77,7 @@ export default function EnquiryChat() {
     setStatus('pending');
     submitEnquiry({ message, page: pathname }).then(accepted => {
       inFlight.current = false;
-      if (currentPath.current !== pathname) return;
+      if (currentPath.current !== routeKey) return;
       setStatus(accepted ? 'received' : 'unconfirmed');
       if (accepted) {
         setText('');

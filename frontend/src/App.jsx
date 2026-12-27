@@ -11,6 +11,7 @@ import Footer      from './components/Footer';
 import CartDrawer  from './components/CartDrawer';
 import EnquiryChat from './components/EnquiryChat';
 import GrowthConsent from './utils/growthConsent';
+import { NfcRouteProvider } from './utils/nfcRoute';
 import { useCheckoutActivity } from './utils/checkoutActivity';
 import Toast       from './components/Toast';
 
@@ -99,7 +100,7 @@ function InvitationStudioEntry() {
 function StoreLayout() {
   useCheckoutActivity();
   return (
-    <div className="approved-store">
+    <NfcRouteProvider><div className="approved-store">
       <Navbar />
       {process.env.REACT_APP_GROWTH_ENABLED !== 'false' && <GrowthConsent/>}
       <main>
@@ -111,7 +112,7 @@ function StoreLayout() {
       <CartDrawer />
       <EnquiryChat />   {/* guided "Tell us what you need" chat → WhatsApp, on every storefront page */}
       <Toast />
-    </div>
+    </div></NfcRouteProvider>
   );
 }
 

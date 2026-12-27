@@ -1,4 +1,5 @@
-import { buildWhatsAppUrl, isNfcStudioPath } from '../utils/whatsapp';
+import { useNfcEnquiryRoute } from '../utils/nfcRoute';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
 import { trackGrowth } from '../utils/growth';
 import { collectionLabel } from '../utils/collectionLabel';
 import GiftIcon from './GiftIcon';
@@ -54,7 +55,7 @@ function Announcement({path}) {
   </div>;
 }
 
-export default function Navbar(){const cols=useCollections(),{count,dispatch}=useCart(),navigate=useNavigate();const [q,setQ]=useState(''),[menu,setMenu]=useState(null);const open=menu==="phone";const setOpen=value=>setMenu(value?"phone":null);const [active,setActive]=useState(0);const menuRef=useRef(null);const location=useLocation();useEffect(()=>{setMenu(null)},[location.pathname,location.search]);useEffect(()=>{if(!menu)return;const close=e=>{if(!menuRef.current?.contains(e.target))setMenu(null)};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[menu]);const phone=cols.find(c=>c.slug==='phone-cases-accessories'||/phone cases/i.test(c.name));return <>
+export default function Navbar(){const cols=useCollections(),{count,dispatch}=useCart(),navigate=useNavigate();const [q,setQ]=useState(''),[menu,setMenu]=useState(null);const open=menu==="phone";const setOpen=value=>setMenu(value?"phone":null);const [active,setActive]=useState(0);const menuRef=useRef(null);const location=useLocation();const nfcRoute=useNfcEnquiryRoute();useEffect(()=>{setMenu(null)},[location.pathname,location.search]);useEffect(()=>{if(!menu)return;const close=e=>{if(!menuRef.current?.contains(e.target))setMenu(null)};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[menu]);const phone=cols.find(c=>c.slug==='phone-cases-accessories'||/phone cases/i.test(c.name));return <>
     <Announcement path={location.pathname}/>
     <header className="ap-header">
       <div className="ap-wrap">
@@ -65,7 +66,7 @@ export default function Navbar(){const cols=useCollections(),{count,dispatch}=us
             <button aria-label="Search"><GiftIcon name="search"/><span>Search</span></button>
           </form>
           <div className="ap-icons">
-            {isNfcStudioPath(location.pathname) ? <a href={buildWhatsAppUrl("I need help with a personalised NFC product.", location.pathname)} target="_blank" rel="noopener noreferrer" onClick={()=>trackGrowth("whatsapp")}><GiftIcon name="envelope"/>Tech team</a> : <Link to="/contact"><GiftIcon name="envelope"/>Contact</Link>}
+            {nfcRoute.tech ? <a href={buildWhatsAppUrl("I need help with a personalised NFC product.", location.pathname,nfcRoute)} target="_blank" rel="noopener noreferrer" onClick={()=>trackGrowth("whatsapp")}><GiftIcon name="envelope"/>Tech team</a> : <Link to="/contact"><GiftIcon name="envelope"/>Contact</Link>}
             {location.pathname === '/' && (
               <button type="button" className="sn-header-chat" aria-haspopup="dialog"
                 aria-label="Tell us what you need — open chat"

@@ -1,4 +1,6 @@
 import GiftIcon from '../components/GiftIcon';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
+import { trackGrowth } from '../utils/growth';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import API from '../utils/api';
@@ -203,6 +205,7 @@ export default function CollectionDetailPage() {
         <WeddingMessageLink/>
       </nav>}
       {['browse-bmw-car-frames','browse-fortuner-car-frames'].includes(slug) && <p style={{marginBottom:18}}>Printing a stand for your miniature? <Link style={{textDecoration:'underline'}} to="/stl-files">Request a custom STL design</Link>.</p>}
+      {inNfc && <p style={{marginBottom:18}}><a className="ap-btn" href={buildWhatsAppUrl('I would like help customising an NFC gift.', '/collection/gifts', {search:'?section=nfc'})} target="_blank" rel="noopener noreferrer" onClick={()=>trackGrowth('whatsapp')}>Ask the NFC tech team on WhatsApp</a></p>}
       {slug === 'gifts' && <p style={{marginBottom:18}}>Want to personalise a card, review stand or NFC gift? <Link style={{textDecoration:'underline'}} to="/personalised-nfc">Explore the SNERA NFC studio</Link>.</p>}
       {slug === 'gifts' && <p style={{marginBottom:18}}>Printing your own design? <Link style={{textDecoration:'underline'}} to="/stl-files">Request an STL file</Link> for a listed product or another idea.</p>}
       {devotional.length > 0 && <nav className="sn-gift-shortcuts" aria-label="Frame sections">

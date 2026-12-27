@@ -51,7 +51,7 @@ export default function PersonalisedNfcPage() {
         <div className="nfc-actions"><a className="nfc-button" href="#nfc-products">Explore NFC products <span aria-hidden="true">↘</span></a><a className="nfc-button nfc-outline" href={generalEnquiry} onClick={trackClick} target="_blank" rel="noopener noreferrer">Ask the tech team</a></div>
         <div className="nfc-hero-note"><span>Personal &amp; bulk requests</span><span>Quotes tailored to your design</span></div>
       </div>
-      <figure className="nfc-hero-photo"><img src={nfc.image} width="1200" height="800" alt="SNERA NFC design concepts: cards, keyring, review display, memory frame and phone" fetchPriority="high"/><figcaption>Illustrative product concepts</figcaption></figure>
+      <figure className="nfc-hero-photo"><img src={nfc.image} width="1200" height="800" alt="SNERA NFC design concepts: cards, keyring, review display, memory frame and phone" fetchPriority="high"/><figcaption>Illustrative market-style designs</figcaption></figure>
     </section>
 
     <section className="nfc-section" id="nfc-products" aria-labelledby="nfc-products-heading">
@@ -60,7 +60,7 @@ export default function PersonalisedNfcPage() {
         <img src={p.image} alt={p.alt} width="512" height="512" loading="lazy" decoding="async"/>
         <div className="nfc-product-copy"><p className="nfc-kicker">{p.tag}</p><h3>{p.name}</h3><p>{p.description}</p><button type="button" className="nfc-button nfc-outline" onClick={()=>choose(p.id,true)}>Personalise &amp; enquire <span aria-hidden="true">↗</span></button></div>
       </article>)}</div>
-      <p className="nfc-muted">Images show design concepts, not confirmed stock or exact finishes. The tech team will confirm the final product.</p>
+      <p className="nfc-muted">Product images are realistic design examples, not stock photographs. Sample QR codes are illustrative; the tech team will confirm the final design and available finishes.</p>
     </section>
 
     <section className="nfc-section nfc-config" aria-labelledby="nfc-design">

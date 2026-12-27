@@ -12,19 +12,29 @@ const enquiry = import(moduleUrl(read('frontend/src/utils/nfcEnquiry.js').replac
 const data = JSON.parse(read('frontend/src/data/personalisedNfc.json'));
 const fields = {quantity:'20',finish:'Forest green',destination:'Contact profile or website',design:'SNERA & Co',link:'https://example.com/a?x=1&y=2',details:'Optional QR fallback'};
 
-test('tech recipient is scoped to NFC studio, including a trailing slash, and the rest of the store is unchanged', async()=>{
- const {buildWhatsAppUrl,isNfcStudioPath}=await wa;
- for (const p of ['/personalised-nfc','/personalised-nfc/','/Personalised-NFC']) {
-  assert.equal(isNfcStudioPath(p),true);
-  const url=new URL(buildWhatsAppUrl('A & B',p));
-  assert.equal(url.pathname,'/918602086006');
-  assert.match(url.searchParams.get('text'),/Hi SNERA Tech Team!/);
+const routes = [
+ ['/personalised-nfc','',true],['/personalised-nfc/','',true],['/Personalised-NFC','',true],
+ ['/build-your-nfc-pack','',true],['/collection/gifts','?section=nfc',true],
+ ['/product/instagram-profile-nfc-keychain','?colour=1',true],['/collection/browse-nfc-gifts','',true],
+ ['/','',false],['/product/card','',false],['/stl-files','',false],['/build-your-bag-charm-pack','',false],
+ ['/collection/gifts','',false],['/collection/gifts','?section=keychains',false],
+ ['/collection/gifts','?section=nfc-other',false],['/product/fanciful-gift','',false],['/contact','',false],['/checkout','',false]
+];
+test('tech recipient is scoped to all NFC routes and leaves other store pages unchanged', async()=>{
+ const {buildWhatsAppUrl,isNfcEnquiryPage,isNfcProduct}=await wa;
+ for (const [p,search,tech] of routes) {
+  assert.equal(isNfcEnquiryPage(p,search),tech,p+search);
+  const url=new URL(buildWhatsAppUrl('A & B',p,{search}));
+  assert.equal(url.pathname,tech?'/918602086006':'/919009651839',p+search);
   assert.match(url.searchParams.get('text'),/A & B/);
+  if(tech)assert.match(url.searchParams.get('text'),/Hi SNERA Tech Team!/);
  }
- for (const p of ['/','/product/card','/stl-files','/build-your-nfc-pack','/personalised-nfc-other','/contact','/checkout']) {
-  assert.equal(isNfcStudioPath(p),false);
-  assert.equal(new URL(buildWhatsAppUrl('Help',p)).pathname,'/919009651839');
- }
+ const filtered=new URL(buildWhatsAppUrl('Help','/collection/gifts',{search:'?section=nfc&private=not-forwarded'}));
+ assert.match(filtered.searchParams.get('text'),/section=nfc/);
+ assert.doesNotMatch(filtered.searchParams.get('text'),/not-forwarded/);
+ assert.equal(isNfcProduct({slug:'custom-tag',name:'Tap keyring',tags:['NFC']}),true);
+ assert.equal(isNfcProduct({slug:'ordinary-keyring',name:'Ordinary keyring',tags:['keychain']}),false);
+ assert.equal(new URL(buildWhatsAppUrl('Help','/product/custom-tag',{tech:true})).pathname,'/918602086006');
 });
 test('all six product briefs have the tech recipient, correct source and encoded custom details',async()=>{
  const {nfcEnquiryUrl}=await enquiry;
@@ -55,18 +65,22 @@ test('client and static snapshots use equal content and local image files',()=>{
  assert.match(read('frontend/scripts/prerender.js'),/'\/personalised-nfc'/);
  assert.match(read('backend/services/seoRender.js'),/wa\.me\/918602086006/);
 });
-test('the shared public WhatsApp widget selects the tech number only on the NFC route',()=>{
+test('shared public WhatsApp widget matches the client routes and tagged products',()=>{
  const vm=require('node:vm');
  const source=read('frontend/public/snera-help.js');
- const start=source.indexOf('  function updateLink() {');
+ const start=source.indexOf('  function onNfcPage() {');
  const end=source.indexOf('\n  function sync()',start);
  assert.ok(start>=0&&end>start);
  const root={querySelector:()=>({textContent:''})},link={};
- const ctx=vm.createContext({root,link,location:{pathname:'/'},sensitive:()=>false,privateRoute:()=>false});
+ const document={documentElement:{dataset:{}},querySelector:()=>null};
+ const ctx=vm.createContext({root,link,document,URLSearchParams,location:{pathname:'/',search:''},sensitive:()=>false,privateRoute:()=>false});
  vm.runInContext(source.slice(start,end),ctx);
- for(const route of ['/personalised-nfc','/personalised-nfc/','/','/stl-files','/build-your-nfc-pack','/personalised-nfc-other']){
-  ctx.location.pathname=route;vm.runInContext('updateLink()',ctx);
-  const url=new URL(link.href);
-  assert.equal(url.pathname,route==='/personalised-nfc'||route==='/personalised-nfc/'?'/918602086006':'/919009651839');
+ for(const [route,search,tech] of routes){
+  ctx.location.pathname=route; ctx.location.search=search;
+  vm.runInContext('updateLink()',ctx);
+  assert.equal(new URL(link.href).pathname,tech?'/918602086006':'/919009651839',route+search);
  }
+ ctx.location.pathname='/product/custom-tag';document.documentElement.dataset.sneraNfcPath='/product/custom-tag';
+ vm.runInContext('updateLink()',ctx);assert.equal(new URL(link.href).pathname,'/918602086006');
+ ctx.location.pathname='/product/ordinary-gift';vm.runInContext('updateLink()',ctx);assert.equal(new URL(link.href).pathname,'/919009651839');
 });

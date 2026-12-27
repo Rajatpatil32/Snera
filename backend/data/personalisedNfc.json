@@ -6,19 +6,85 @@
   "image": "/images/nfc-studio/hero.webp",
   "intro": "Make a lasting connection with a single tap. Personalise your NFC product with a name, logo, colour or design, and choose the page you want a compatible phone to open.",
   "products": [
-    {"id":"business","name":"NFC business cards","tag":"For professionals & teams","description":"Share your contact profile, portfolio or website instead of handing out another paper card.","image":"/images/nfc-studio/business.webp","alt":"Concept of green and cream SNERA NFC business cards with a contact name","destination":"Contact profile or website"},
-    {"id":"review","name":"Google review stands","tag":"For shops, salons & cafés","description":"Invite customers to leave an honest Google review with a tap or an optional QR code.","image":"/images/nfc-studio/review.webp","alt":"Concept of a tabletop review display with a green base and illustrative QR code","destination":"Google review link"},
-    {"id":"social","name":"Social NFC cards","tag":"For creators & brands","description":"Take people straight to your Instagram, social profile, link page or online store.","image":"/images/nfc-studio/social.webp","alt":"Green and ivory social-sharing card design concepts","destination":"Social profile or link page"},
-    {"id":"keychain","name":"Custom NFC keychains","tag":"For gifts & everyday use","description":"Add initials, a name or a brand mark to a keychain that opens a chosen link.","image":"/images/nfc-studio/keychain.webp","alt":"Green and cream round personalised NFC keychain design concepts","destination":"Website, playlist or chat"},
-    {"id":"wedding","name":"Wedding NFC tags","tag":"For celebrations & events","description":"Pair a personalised tag or card with your online invitation, RSVP page or event details.","image":"/images/nfc-studio/wedding.webp","alt":"Illustrative botanical wedding card with a matching green NFC tag","destination":"Invitation or RSVP link"},
-    {"id":"memory","name":"NFC memory gifts","tag":"For thoughtful surprises","description":"Request a personalised keepsake or photo frame that links to a memory, video or playlist.","image":"/images/nfc-studio/memory.webp","alt":"Concept of a wooden keepsake frame and matching NFC tag","destination":"Photo album, video or playlist"}
+    {
+      "id": "business",
+      "name": "NFC business cards",
+      "tag": "For professionals & teams",
+      "description": "Share your contact profile, portfolio or website instead of handing out another paper card.",
+      "image": "/images/nfc-studio/business.webp",
+      "alt": "White and black PVC-style SNERA NFC business card examples next to a phone showing a sample profile",
+      "destination": "Contact profile or website"
+    },
+    {
+      "id": "review",
+      "name": "Google review stands",
+      "tag": "For shops, salons & cafés",
+      "description": "Invite customers to leave an honest Google review with a tap or an optional QR code.",
+      "image": "/images/nfc-studio/review.webp",
+      "alt": "White acrylic Google review countertop stand example with a clear base, NFC tap symbol and illustrative QR code",
+      "destination": "Google review link"
+    },
+    {
+      "id": "social",
+      "name": "Social NFC cards",
+      "tag": "For creators & brands",
+      "description": "Take people straight to your Instagram, social profile, link page or online store.",
+      "image": "/images/nfc-studio/social.webp",
+      "alt": "Colourful Instagram social-sharing NFC card examples with illustrative QR and tap symbol",
+      "destination": "Social profile or link page"
+    },
+    {
+      "id": "keychain",
+      "name": "Custom NFC keychains",
+      "tag": "For gifts & everyday use",
+      "description": "Add initials, a name or a brand mark to a keychain that opens a chosen link.",
+      "image": "/images/nfc-studio/keychain.webp",
+      "alt": "Round and rectangular personalised NFC keychain examples with silver key rings",
+      "destination": "Website, playlist or chat"
+    },
+    {
+      "id": "wedding",
+      "name": "Wedding NFC tags",
+      "tag": "For celebrations & events",
+      "description": "Pair a personalised tag or card with your online invitation, RSVP page or event details.",
+      "image": "/images/nfc-studio/wedding.webp",
+      "alt": "Botanical wedding invitation with a separate round NFC tag example",
+      "destination": "Invitation or RSVP link"
+    },
+    {
+      "id": "memory",
+      "name": "NFC memory gifts",
+      "tag": "For thoughtful surprises",
+      "description": "Request a personalised keepsake or photo frame that links to a memory, video or playlist.",
+      "image": "/images/nfc-studio/memory.webp",
+      "alt": "Black photo frame with a small NFC tag and a phone displaying an illustrative couple photo",
+      "destination": "Photo album, video or playlist"
+    }
   ],
   "questions": [
-    ["What is NFC and how does it work?","Near-field communication lets a compatible phone read a nearby tag. A programmed NFC product can open a public web link without typing its address. The phone may need NFC enabled and may ask the user to confirm."],
-    ["Can I add my own name, logo and colours?","Yes, share your preferred text, artwork and colours. The tech team will confirm the available design, material, finish and dimensions before quoting."],
-    ["Will it work with every phone?","Not every phone supports NFC tag reading. Compatibility depends on the device, settings and tag placement. Ask for a QR fallback if you need one."],
-    ["Can I change the link later?","That depends on the chosen tag and whether it is locked or uses a managed redirect. Ask the tech team about update options before ordering."],
-    ["How much does a personalised NFC product cost?","The quote depends on the design, product type, quantity, materials, configuration and delivery. Ask the tech team for confirmed pricing and production timing."],
-    ["How do I share my artwork or order in bulk?","Choose a product and quantity, open your enquiry in WhatsApp and attach your artwork there. The tech team can confirm feasibility and a quote for individual or bulk requests."]
+    [
+      "What is NFC and how does it work?",
+      "Near-field communication lets a compatible phone read a nearby tag. A programmed NFC product can open a public web link without typing its address. The phone may need NFC enabled and may ask the user to confirm."
+    ],
+    [
+      "Can I add my own name, logo and colours?",
+      "Yes, share your preferred text, artwork and colours. The tech team will confirm the available design, material, finish and dimensions before quoting."
+    ],
+    [
+      "Will it work with every phone?",
+      "Not every phone supports NFC tag reading. Compatibility depends on the device, settings and tag placement. Ask for a QR fallback if you need one."
+    ],
+    [
+      "Can I change the link later?",
+      "That depends on the chosen tag and whether it is locked or uses a managed redirect. Ask the tech team about update options before ordering."
+    ],
+    [
+      "How much does a personalised NFC product cost?",
+      "The quote depends on the design, product type, quantity, materials, configuration and delivery. Ask the tech team for confirmed pricing and production timing."
+    ],
+    [
+      "How do I share my artwork or order in bulk?",
+      "Choose a product and quantity, open your enquiry in WhatsApp and attach your artwork there. The tech team can confirm feasibility and a quote for individual or bulk requests."
+    ]
   ]
 }

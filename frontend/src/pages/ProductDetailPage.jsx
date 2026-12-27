@@ -13,7 +13,8 @@ import useSEO from '../hooks/useseo';
 import { useCart } from '../context/CartContext';
 import { trackGrowth, useGrowthExposure } from '../utils/growth';
 import { UnitOffer } from '../context/CartContext';
-import { whatsAppLink } from '../utils/whatsapp';
+import { whatsAppLink, nfcWhatsAppLink, isNfcProduct } from '../utils/whatsapp';
+import { useNfcProductRoute } from '../utils/nfcRoute';
 
 function BuyerReviews({id}) {
   const [rows,setRows]=useState([]);
@@ -79,12 +80,13 @@ function QuickQuestion({ product, draft }) {
 }
 
 function ProductEnquiry({ product, selection, qty = 1 }) {
+  const tech = isNfcProduct(product);
   const details = product.seoMeta?.enquiry;
   const url = 'https://snera.in/product/' + product.slug;
   const category = String(product.category || '');
   const [label, question, hint] =
     /\bconverter\b/i.test(product.name) ? ['Check my phone model', 'Can you confirm this style fits my current phone and explain what the kit includes?', 'For a fit check, share the exact Model Name from Settings → General → About. These kits change the look of the phone only.'] :
-    /\bnfc\b/i.test(product.name) ? ['Ask about NFC setup', 'Which phones can tap this and how do I set up my link?', 'Tell us what you want a tap to open, such as a profile or business page.'] :
+    tech ? ['Ask about NFC setup', 'Which phones can tap this and how do I set up my link?', 'Tell us what you want a tap to open, such as a profile or business page.'] :
     /keychain/i.test(product.name) ? ['Ask about this keychain', 'What are the dimensions and personalisation options?', 'For a gift or bulk order, mention the quantity and date you need it.'] :
     /3D (?:Car )?Frames?/i.test(category) || /3D (car |bike )?frame/i.test(product.name) ? ['Check frame details', 'Can you confirm the size, display format and available colours for this design?', 'Looking for another model or colour? Include it in your message.'] :
     /^(Anime|Just Mind Things|Outerwear)$/i.test(category) ? ['Get sizing help', 'Can you confirm the garment measurements for this design?', 'For help choosing a size, mention your usual size and preferred fit.'] :
@@ -93,16 +95,18 @@ function ProductEnquiry({ product, selection, qty = 1 }) {
     ['Ask about this product', '', 'If you need this by a particular date, mention it in your enquiry.'];
   const message = question ? 'Hi SNERA, I’m interested in ' + product.name + '. ' + question + '\n' + url :
     details?.message || 'Hi SNERA, can you help me with ' + product.name + '?\n' + url;
-  const text = [message, selection && 'Selected option: ' + selection, qty > 1 && 'Quantity: ' + qty].filter(Boolean).join('\n');
+  const text = [tech ? message.replace(/^Hi SNERA,/, 'Hi SNERA Tech Team,') : message, selection && 'Selected option: ' + selection, qty > 1 && 'Quantity: ' + qty].filter(Boolean).join('\n');
   return <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center',marginBlock:12}}>
     <p style={{flexBasis:"100%",fontSize:"0.92rem",lineHeight:1.5,margin:0}}>{hint}</p>
-    <a href={whatsAppLink(text)} target="_blank" rel="noopener noreferrer"
+    <a href={(tech ? nfcWhatsAppLink : whatsAppLink)(text)} target="_blank" rel="noopener noreferrer"
       style={{display:'inline-flex',alignItems:'center',justifyContent:'center',minHeight:46,flex:'1 1 225px',
         textAlign:'center',padding:'10px 14px',borderRadius:10,color:'#fff',background:'#146442',fontWeight:600}}
       onClick={() => trackGrowth('whatsapp',product._id)}>{label} on WhatsApp</a>
-    <QuickQuestion product={product} draft={text}/>
-    <Link to="/contact" state={{productDraft:text, productSlug:product.slug}}
-      style={{display:'inline-flex',alignItems:'center',minHeight:44,textDecoration:'underline'}}>Edit message in full form</Link>
+    {tech ? <><p style={{flexBasis:'100%',fontSize:13,margin:0}}>Chat with the SNERA tech team for NFC customisation. Open WhatsApp and press Send.</p>
+      <Link to="/personalised-nfc#nfc-design" style={{textDecoration:'underline'}}>Explore personalised NFC options</Link></> :
+      <><QuickQuestion product={product} draft={text}/>
+      <Link to="/contact" state={{productDraft:text, productSlug:product.slug}}
+        style={{display:'inline-flex',alignItems:'center',minHeight:44,textDecoration:'underline'}}>Edit message in full form</Link></>}
   </div>;
 }
 
@@ -117,6 +121,7 @@ function ProductRoute({ slug }) {
   const [product, setProduct] = useState(null);
   const [status, setStatus] = useState('loading');
   const [attempt, setAttempt] = useState(0);
+  useNfcProductRoute(product);
   useGrowthExposure('product', product?.slug === slug && product?._id, product?._id);
 
   useEffect(() => {
