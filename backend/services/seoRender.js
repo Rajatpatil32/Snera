@@ -14,12 +14,13 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 69;
+const SNAPSHOT_VERSION = 70;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
 const packs = require('../data/packs.json');
 const nfc = require('../data/personalisedNfc.json');
+const nfcProfessions = require('../data/nfcProfessions.json');
 const isNfcProduct = p => /(?:^|[-_])nfc(?:[-_]|$)/i.test(p.slug || '') || /\bnfc\b/i.test(p.name || '') ||
   (Array.isArray(p.tags) && p.tags.some(tag => /^nfc$/i.test(String(tag).trim())));
 const nfcTechUrl = message => 'https://wa.me/918602086006?text=' + encodeURIComponent(message);
@@ -324,7 +325,7 @@ function buildBlogPage(blog) {
 // don't run JavaScript would see the generic homepage title on every static page.
 const nfcQuote = 'https://wa.me/918602086006?text=' + encodeURIComponent('Hi SNERA Tech Team! I would like a quote for a personalised NFC product. (Sent from snera.in/personalised-nfc)');
 const STATIC_PAGES = [
-  {...nfc, details: '<img src="'+esc(nfc.image)+'" width="1200" height="800" alt="SNERA NFC product design concepts"/><p>'+esc(nfc.intro)+'</p><p><a href="'+nfcQuote+'">Ask the SNERA tech team for a quote</a> · +91 86020 86006</p><h2>Explore personalised NFC products</h2>'+nfc.products.map(p=>'<h3>'+esc(p.name)+'</h3><img src="'+esc(p.image)+'" width="512" height="512" alt="'+esc(p.alt)+'" loading="lazy"/><p>'+esc(p.description)+'</p>').join('')+'<p>Product images are realistic design examples, not stock photographs. Sample QR codes are illustrative. Choose a product, quantity, name, colour and tap destination. Confirm materials, availability, compatibility, price and turnaround with the tech team. Attach artwork in WhatsApp and press Send to enquire.</p><h2>Questions about personalised NFC</h2>'+nfc.questions.map(([q,a])=>'<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('')+'<p><a href="'+nfcQuote+'">Get an NFC quote on WhatsApp</a> · <a href="/collection/browse-nfc-keychains">Compare NFC keychain designs</a> · <a href="/build-your-nfc-pack">Build an NFC keychain pack</a></p>'},
+  {...nfc, details: '<img src="'+esc(nfc.image)+'" width="1200" height="800" alt="SNERA NFC product design concepts"/><p>'+esc(nfc.intro)+'</p><p><a href="'+nfcQuote+'">Ask the SNERA tech team for a quote</a> · +91 86020 86006</p><h2 id="nfc-live">Live NFC demo by profession</h2><p>Choose your profession and preview a sample tap on a phone. Interactive previews require JavaScript. One NFC link opens one destination. For multiple buttons, ask about a linked page.</p><ul>'+nfcProfessions.map(r=>'<li id="nfc-for-'+esc(r.id)+'"><strong>'+esc(r.role)+'</strong> · '+esc(r.goal)+'</li>').join('')+'</ul><h2>Explore personalised NFC products</h2>'+nfc.products.map(p=>'<h3>'+esc(p.name)+'</h3><img src="'+esc(p.image)+'" width="512" height="512" alt="'+esc(p.alt)+'" loading="lazy"/><p>'+esc(p.description)+'</p>').join('')+'<p>Product images are realistic design examples, not stock photographs. Sample QR codes are illustrative. Choose a product, quantity, name, colour and tap destination. Confirm materials, availability, compatibility, price and turnaround with the tech team. Attach artwork in WhatsApp and press Send to enquire.</p><h2>Questions about personalised NFC</h2>'+nfc.questions.map(([q,a])=>'<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('')+'<p><a href="'+nfcQuote+'">Get an NFC quote on WhatsApp</a> · <a href="/collection/browse-nfc-keychains">Compare NFC keychain designs</a> · <a href="/build-your-nfc-pack">Build an NFC keychain pack</a></p>'},
   ...packs.map(p => ({...p,details:
     '<img width="480" height="480" alt="'+esc(p.h1)+'" src="'+p.image+'"/>'+
     '<p>Pick 1, 3, 5, 10 or 20. Choose your own designs or request a surprise mix. Add your pack to the cart and check out with SNERA.</p><p>'+Object.entries(p.prices).map(([n,price])=>n+' for ₹'+price).join(' · ')+'</p>'+

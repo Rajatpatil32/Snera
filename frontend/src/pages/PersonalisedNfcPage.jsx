@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import NfcLiveDemo from '../components/NfcLiveDemo';
 import SEOHead from '../components/SEOHead';
 import { buildWhatsAppUrl, NFC_TECH_LABEL } from '../utils/whatsapp';
 import { nfcDestinations, nfcEnquiryUrl, nfcFinishes } from '../utils/nfcEnquiry';
@@ -30,7 +31,7 @@ export default function PersonalisedNfcPage() {
     const selected = nfc.products.find(p=>p.id===id);
     if (!selected) return;
     setProductId(id);
-    setFields(prev=>({...prev,destination:selected.destination}));
+    setFields(prev=>({...prev,destination:selected.destination,demo:null}));
     if (scroll) {
       formHeading.current?.scrollIntoView({block:'start',behavior:'auto'});
       formHeading.current?.focus({preventScroll:true});
@@ -40,7 +41,7 @@ export default function PersonalisedNfcPage() {
     if (!requested && hash !== '#nfc-design') return;
     if (requested) {
       setProductId(requested.id);
-      setFields(prev=>({...prev,destination:requested.destination}));
+      setFields(prev=>({...prev,destination:requested.destination,demo:null}));
     }
     const frame = requestAnimationFrame(() => {
       formHeading.current?.scrollIntoView({block:'start'});
@@ -48,6 +49,10 @@ export default function PersonalisedNfcPage() {
     });
     return () => cancelAnimationFrame(frame);
   },[hash,requested]);
+  function useDemo(demo) {
+    choose(demo.product,true);
+    setFields(prev=>({...prev,design:demo.design || prev.design,finish:demo.finish,demo}));
+  }
   function submit(event) {
     event.preventDefault();
     const url = nfcEnquiryUrl(product,fields);
@@ -65,10 +70,12 @@ export default function PersonalisedNfcPage() {
         <h1>{nfc.h1}</h1>
         <p>{nfc.intro}</p>
         <div className="nfc-actions"><a className="nfc-button" href="#nfc-products">Explore NFC products <span aria-hidden="true">↘</span></a><a className="nfc-button nfc-outline" href={generalEnquiry} onClick={trackClick} target="_blank" rel="noopener noreferrer">Get a WhatsApp quote</a></div>
-        <div className="nfc-hero-note"><span>Personal &amp; bulk requests</span><span>Quotes tailored to your design</span></div>
+        <Link to="#nfc-live" className="nfc-live-jump">Try a live demo for your profession <span aria-hidden="true">↓</span></Link>
       </div>
       <figure className="nfc-hero-photo"><img src={nfc.image} width="1200" height="800" alt="SNERA NFC design concepts: cards, keyring, review display, memory frame and phone" fetchPriority="high"/><figcaption>Illustrative market-style designs</figcaption></figure>
     </section>
+
+    <NfcLiveDemo onUse={useDemo}/>
 
     <section className="nfc-section" id="nfc-products" aria-labelledby="nfc-products-heading">
       <div className="nfc-heading"><div><h2 id="nfc-products-heading">Choose your NFC product</h2><p>For your shop, team or a personal gift.</p></div><p>Select a product to customise it.</p></div>
@@ -89,6 +96,11 @@ export default function PersonalisedNfcPage() {
       <div className="nfc-config-form">
         <h2 id="nfc-design" ref={formHeading} tabIndex={-1}>Make it yours.</h2>
         <p>Tell our tech team what you have in mind. No payment is required to enquire.</p>
+        {fields.demo && <div className="nfc-demo-summary">
+          <strong>{fields.demo.role} · {fields.demo.look} preview</strong>
+          <p>{fields.demo.goal}</p>
+          <button type="button" onClick={()=>set('demo',null)}>Remove preview from quote</button>
+        </div>}
         <form onSubmit={submit}>
           <div className="nfc-fields">
             <label>Product<select value={productId} onChange={e=>choose(e.target.value)}>{nfc.products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>

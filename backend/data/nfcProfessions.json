@@ -1,0 +1,439 @@
+[
+  {
+    "id": "doctor",
+    "role": "Doctor",
+    "sample": "Ira Kulkarni",
+    "product": "business",
+    "goal": "Share clinic hours and bookings",
+    "description": "Patients can tap your card at reception to check consultation times and request a visit through your booking page.",
+    "actions": [
+      {
+        "label": "Clinic hours",
+        "detail": "Monday to Friday, 10 am to 1 pm and 5 pm to 7 pm. Saturday mornings only."
+      },
+      {
+        "label": "Book a visit",
+        "detail": "Choose a morning or evening visit and wait for reception to confirm a slot."
+      },
+      {
+        "label": "Find the clinic",
+        "detail": "Use the east entrance. The lift beside reception goes to the first floor."
+      }
+    ],
+    "scene": "clinic"
+  },
+  {
+    "id": "advocate",
+    "role": "Advocate",
+    "sample": "Kabir Narvekar",
+    "product": "business",
+    "goal": "Share chamber hours and meeting options",
+    "description": "Link your visiting card to chamber directions, appointment requests and a checklist for first meetings.",
+    "actions": [
+      {
+        "label": "Chamber hours",
+        "detail": "Weekdays from 4 pm to 7 pm, by appointment."
+      },
+      {
+        "label": "Request a meeting",
+        "detail": "Choose a visit to chambers or a video appointment and suggest a day."
+      },
+      {
+        "label": "What to bring",
+        "detail": "Bring the appointment reference and any documents the office has requested."
+      }
+    ],
+    "scene": "office"
+  },
+  {
+    "id": "ca",
+    "role": "Chartered accountant",
+    "sample": "Meera Dandekar",
+    "product": "business",
+    "goal": "Help clients prepare for a meeting",
+    "description": "Let clients tap your desk card to see document checklists and book a call without putting private records on the card.",
+    "actions": [
+      {
+        "label": "Meeting checklist",
+        "detail": "Choose a checklist for salaried work, freelance income or a small business."
+      },
+      {
+        "label": "Schedule a call",
+        "detail": "Select a weekday morning for an introductory call with the accounts team."
+      },
+      {
+        "label": "Office directions",
+        "detail": "Take the courtyard stairs to the office above the stationery shop."
+      }
+    ],
+    "scene": "office"
+  },
+  {
+    "id": "photographer",
+    "role": "Photographer",
+    "sample": "Chitra Courtyard",
+    "product": "social",
+    "goal": "Show albums and take shoot enquiries",
+    "description": "Give couples a tap-through preview of your photography at a wedding fair and let them ask about their date.",
+    "actions": [
+      {
+        "label": "Wedding gallery",
+        "detail": "Browse a courtyard haldi, a sunset ceremony and a candlelit reception."
+      },
+      {
+        "label": "Portrait sessions",
+        "detail": "See natural-light portraits from the studio and a lakeside family shoot."
+      },
+      {
+        "label": "Check availability",
+        "detail": "Choose a shoot type, date and city to start an availability request."
+      }
+    ],
+    "scene": "creative"
+  },
+  {
+    "id": "designer",
+    "role": "Graphic designer",
+    "sample": "Bindi Type Studio",
+    "product": "business",
+    "goal": "Share a design portfolio and brief",
+    "description": "Use your NFC card at a pitch to show logo concepts, packaging mockups and the project brief in one place.",
+    "actions": [
+      {
+        "label": "Brand identities",
+        "detail": "View a tea label’s wordmark, colour palette and storefront lettering."
+      },
+      {
+        "label": "Packaging work",
+        "detail": "Compare box artwork with the finished print on a spice collection."
+      },
+      {
+        "label": "Start a brief",
+        "detail": "Choose a logo, packaging or a full identity and add your launch month."
+      }
+    ],
+    "scene": "creative"
+  },
+  {
+    "id": "real-estate",
+    "role": "Real estate agent",
+    "sample": "Rishi Baveja",
+    "product": "keychain",
+    "goal": "Share property tours and viewing times",
+    "description": "Tap the keyring you carry on site to show buyers a floor plan, a walkthrough and the next viewing options.",
+    "actions": [
+      {
+        "label": "Floor plan",
+        "detail": "Explore a two-bedroom layout with a study nook and an east-facing balcony."
+      },
+      {
+        "label": "Video walkthrough",
+        "detail": "Follow the route from the entrance hall through the rooms to the terrace."
+      },
+      {
+        "label": "Plan a visit",
+        "detail": "Pick a weekend viewing and see where to meet at the main gate."
+      }
+    ],
+    "scene": "property"
+  },
+  {
+    "id": "teacher",
+    "role": "Teacher",
+    "sample": "Naina Borkar",
+    "product": "business",
+    "goal": "Give students quick access to class links",
+    "description": "A tap at your classroom desk opens the weekly timetable, reading list and practice material for your batch.",
+    "actions": [
+      {
+        "label": "Class timetable",
+        "detail": "The evening batch meets on Tuesdays and Thursdays at 5 pm."
+      },
+      {
+        "label": "Reading list",
+        "detail": "This week’s reading covers short stories and writing in the first person."
+      },
+      {
+        "label": "Practice sheet",
+        "detail": "Open the worksheet on dialogue and punctuation for Thursday’s class."
+      }
+    ],
+    "scene": "office"
+  },
+  {
+    "id": "fitness",
+    "role": "Fitness trainer",
+    "sample": "Arjun Raut",
+    "product": "social",
+    "goal": "Show class formats and trial sessions",
+    "description": "Let visitors at the gym tap your NFC card to compare group classes and request a trial session.",
+    "actions": [
+      {
+        "label": "Class schedule",
+        "detail": "Morning mobility runs on weekdays. Small group sessions run on Saturdays."
+      },
+      {
+        "label": "Meet your coach",
+        "detail": "See a short studio introduction and a walk-through of a typical class."
+      },
+      {
+        "label": "Request a trial",
+        "detail": "Choose a class format and preferred time for a first visit."
+      }
+    ],
+    "scene": "wellness"
+  },
+  {
+    "id": "salon",
+    "role": "Salon or barber",
+    "sample": "Kajal & Comb",
+    "product": "review",
+    "goal": "Invite salon feedback after a visit",
+    "description": "Place an NFC stand by the mirror so clients can share honest Google feedback after a cut or styling session.",
+    "actions": [
+      {
+        "label": "Leave a review",
+        "detail": "The Google review form lets visitors choose their own rating and comments."
+      },
+      {
+        "label": "Service menu",
+        "detail": "Browse haircuts, beard trims, colour consultations and occasion styling."
+      },
+      {
+        "label": "Book another visit",
+        "detail": "Select a service and preferred stylist to request your next appointment."
+      }
+    ],
+    "scene": "wellness"
+  },
+  {
+    "id": "cafe",
+    "role": "Café or chef",
+    "sample": "Kesar & Crumb",
+    "product": "review",
+    "goal": "Share a menu and invite Google reviews",
+    "description": "Put a tap stand on the café counter so diners can check today’s specials and leave an honest Google review.",
+    "actions": [
+      {
+        "label": "Today’s menu",
+        "detail": "Try the roasted corn toast, masala buns and house filter coffee."
+      },
+      {
+        "label": "Leave a review",
+        "detail": "Share your own experience in the café’s Google review form."
+      },
+      {
+        "label": "Opening hours",
+        "detail": "The kitchen serves breakfast from 8 am and closes at 7 pm on Sundays."
+      }
+    ],
+    "scene": "cafe"
+  },
+  {
+    "id": "musician",
+    "role": "Musician",
+    "sample": "Raag After Rain",
+    "product": "keychain",
+    "goal": "Turn a band keychain into a listening link",
+    "description": "A fan can tap a souvenir keychain after your show to find your latest tracks, gig dates and booking page.",
+    "actions": [
+      {
+        "label": "Listen now",
+        "detail": "Open the band’s acoustic session and browse the full release list."
+      },
+      {
+        "label": "Upcoming gigs",
+        "detail": "See the Friday courtyard set and the Sunday afternoon unplugged session."
+      },
+      {
+        "label": "Book a performance",
+        "detail": "Choose a solo or full-band set and share the event city and date."
+      }
+    ],
+    "scene": "music"
+  },
+  {
+    "id": "creator",
+    "role": "Content creator",
+    "sample": "Tara Makes",
+    "product": "social",
+    "goal": "Connect followers and brand partners",
+    "description": "Share your NFC social card at a meetup so people can find your channels, recent work and collaboration brief.",
+    "actions": [
+      {
+        "label": "Social profiles",
+        "detail": "Choose between short tutorials, long-form videos and studio updates."
+      },
+      {
+        "label": "Latest series",
+        "detail": "Watch the studio makeover series from the first sketch to the final reveal."
+      },
+      {
+        "label": "Work together",
+        "detail": "View collaboration formats and start a brief for a tutorial or campaign."
+      }
+    ],
+    "scene": "creative"
+  },
+  {
+    "id": "events",
+    "role": "Event planner",
+    "sample": "Genda Gatherings",
+    "product": "wedding",
+    "goal": "Give event guests a schedule and venue map",
+    "description": "Pair an NFC tag with each guest pass so visitors can check session times, find the right hall and RSVP.",
+    "actions": [
+      {
+        "label": "Event schedule",
+        "detail": "Registration opens at 9 am. The opening session starts at 10 am."
+      },
+      {
+        "label": "Venue map",
+        "detail": "Enter through the garden gate for the main hall and workshop rooms."
+      },
+      {
+        "label": "Choose a session",
+        "detail": "Pick a morning workshop or an afternoon panel before confirming attendance."
+      }
+    ],
+    "scene": "wedding"
+  },
+  {
+    "id": "it-freelancer",
+    "role": "IT freelancer",
+    "sample": "Neel Kamat",
+    "product": "business",
+    "goal": "Share live demos and collect project briefs",
+    "description": "Use a visiting card at a client meeting to open working demos, explain your services and collect a project brief.",
+    "actions": [
+      {
+        "label": "Project demos",
+        "detail": "Explore a sample booking calendar and an inventory dashboard."
+      },
+      {
+        "label": "Services",
+        "detail": "Compare a new website build, an API integration and website maintenance."
+      },
+      {
+        "label": "Discuss a project",
+        "detail": "Choose a project type and share a short outline and preferred launch date."
+      }
+    ],
+    "scene": "office"
+  },
+  {
+    "id": "interior",
+    "role": "Interior designer",
+    "sample": "Neem & Nook",
+    "product": "business",
+    "goal": "Show interiors and plan a site visit",
+    "description": "Tap your card during a site visit to show room transformations and finish options alongside a consultation link.",
+    "actions": [
+      {
+        "label": "Room makeovers",
+        "detail": "Compare the original kitchen layout with the finished open-plan space."
+      },
+      {
+        "label": "Material palette",
+        "detail": "View warm oak, fluted glass and brushed brass in a dining room project."
+      },
+      {
+        "label": "Request a visit",
+        "detail": "Choose the room type and suggest a date for the first walkthrough."
+      }
+    ],
+    "scene": "property"
+  },
+  {
+    "id": "retailer",
+    "role": "Shop owner",
+    "sample": "Kesar Pantry",
+    "product": "review",
+    "goal": "Invite shop reviews and share a catalogue",
+    "description": "Set a tap stand beside the till so shoppers can revisit your catalogue and share honest feedback on Google.",
+    "actions": [
+      {
+        "label": "Browse the shop",
+        "detail": "Explore small-batch chutneys, coffee beans and ready-to-gift hampers."
+      },
+      {
+        "label": "Leave a review",
+        "detail": "Open the shop’s Google review form to describe your visit in your own words."
+      },
+      {
+        "label": "Store hours",
+        "detail": "Open Tuesday to Sunday from 11 am to 8 pm. Closed on Mondays."
+      }
+    ],
+    "scene": "cafe"
+  },
+  {
+    "id": "wedding",
+    "role": "Wedding couple",
+    "sample": "Diya & Ahan",
+    "product": "wedding",
+    "goal": "Share wedding details and collect RSVPs",
+    "description": "Add an NFC tag to your invitation so guests can open the ceremony schedule, venue directions and RSVP page.",
+    "actions": [
+      {
+        "label": "Celebrations",
+        "detail": "Haldi begins in the courtyard at 10 am. The evening ceremony starts at 6 pm."
+      },
+      {
+        "label": "Venue directions",
+        "detail": "Follow the floral signs from the garden entrance to the wedding lawn."
+      },
+      {
+        "label": "RSVP",
+        "detail": "Choose the events you’ll attend and confirm how many guests are joining."
+      }
+    ],
+    "scene": "wedding"
+  },
+  {
+    "id": "gift",
+    "role": "Gift buyer",
+    "sample": "A note for Ishaan",
+    "product": "memory",
+    "goal": "Add a personal message to a photo gift",
+    "description": "Link a photo frame to a birthday video or shared album and check that the recipient can open it before gifting.",
+    "actions": [
+      {
+        "label": "Play the message",
+        "detail": "A birthday greeting opens with a wave from the whole family."
+      },
+      {
+        "label": "Open the album",
+        "detail": "Browse favourite moments from the family’s monsoon trip."
+      },
+      {
+        "label": "Hear the playlist",
+        "detail": "Open a selection of songs picked by friends for the birthday drive."
+      }
+    ],
+    "scene": "creative"
+  },
+  {
+    "id": "other",
+    "role": "Other",
+    "sample": "Mitti & More",
+    "product": "business",
+    "goal": "Create your own tap experience",
+    "description": "Start with a public page you already use and tell SNERA which link you want people to open with a tap.",
+    "actions": [
+      {
+        "label": "About the studio",
+        "detail": "Meet a small pottery studio that runs weekend workshops."
+      },
+      {
+        "label": "Explore the work",
+        "detail": "Browse hand-thrown planters, serving bowls and custom pieces."
+      },
+      {
+        "label": "Make an enquiry",
+        "detail": "Choose a workshop or a custom piece and start a conversation with the studio."
+      }
+    ],
+    "scene": "office"
+  }
+]
