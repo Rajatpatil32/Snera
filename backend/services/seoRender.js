@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 72;
+const SNAPSHOT_VERSION = 73;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -129,6 +129,7 @@ function renderProductBody(p, s, related = [], topics = []) {
         '</div>',
     );
   }
+  if (s.imageNotice) parts.push(`<p class="product-image-notice">${esc(s.imageNotice)}</p>`);
   parts.push(`<h2 id="product-faq">Frequently asked questions</h2>${s.faq.filter(f=>f.a!==tip?.a).map((f) => `<h3 id="${esc(f.anchor)}">${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}`);
   parts.push('<p>' + (digital ? '' : '<a href="/shipping-policy">Shipping policy</a> · ') + '<a href="/refund-policy">Refund policy</a>' +
     (seo.isApparel(p) ? ' · <a href="/size-guide">Size guide</a>' : '') + '</p>');
@@ -168,7 +169,7 @@ function collectionLinks(title, items) {
   return `<h2>${esc(title)}</h2><ul>${items.map(c => `<li><a href="${esc(seo.collectionPath(c.slug))}">${esc(seo.collectionLabel(c.name))}</a></li>`).join('')}</ul>`;
 }
 
-function renderHomeBody(collections, products, topics = []) {
+function renderHomeBody(collections, products, topics = [], spotlight = []) {
   const parts = ['<main>', '<h1>Find your style. Make it yours.</h1>', `<p>${esc(seo.HOME.description)}</p>`];
   parts.push('<h2>Need a custom STL file?</h2><p>Send a photo, sketch or product link for a <a href="/stl-files">custom STL file for 3D printing</a>. <a href="/stl-files#scale">Calculate STL scale</a>.</p>');
   const topic = (slug, label) => topics.some(t => t.slug === slug) ? `<a href="/collection/${slug}">${label}</a>` : label;
@@ -176,6 +177,8 @@ function renderHomeBody(collections, products, topics = []) {
     topic('browse-bmw-car-frames', 'BMW 3D car frames') + ' and ' + topic('browse-fortuner-car-frames', 'Fortuner frames') +
     ' by model, colour and display format.</p><p>For ' + topic('browse-iphone-converter-kits', 'iPhone converter cases and kits') +
     ', match the model name in Settings. A converter changes the look of your phone while the camera and internal hardware stay the same.</p>');
+  const phonePicks = spotlight.filter(p => ['multi-color-silicone-suction-pads','pitaka-magsafe-case-for-iphone-ultra-slim-aramid-fiber-cover','xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max'].includes(p.slug));
+  if (phonePicks.length) parts.push('<p>Compare phone accessories: ' + phonePicks.map(p => '<a href="' + esc(seo.productPath(p.slug)) + '">' + esc(p.name) + '</a>').join(' · ') + '. Check your model or surface before ordering.</p>');
   parts.push('<p>For a personal gift, explore <a href="/custom/personalised-gifts-for-men">gifts for him</a>, <a href="/custom/personalised-gifts-for-women">gifts for her</a> or <a href="/custom/customised-clothing-online-india">custom clothing</a>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p>');
   parts.push('<p><a href="/shop">Browse all products</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
   parts.push(invitationLinks, '<p><a href="/invitations/engagement-invitations.html">Engagement</a> · <a href="/invitations/baby-shower-invitations.html">Baby shower</a> · <a href="/invitations/hindi-invitation-maker.html">हिंदी निमंत्रण</a></p>', nfcLink, packLinks, collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
@@ -528,7 +531,7 @@ function buildManifest(products, collections, blogs = []) {
     const lastmod = [c, ...prods].reduce((latest, item) => {
       const time = Date.parse(item.updatedAt);
       return Number.isFinite(time) ? Math.max(time, latest) : latest;
-    }, ['browse-bmw-car-frames','browse-iphone-converter-kits','3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T10:30:00Z') : ['anime','outerwear','gifts','browse-personalised-phone-cases', '3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T00:00:00Z')
+    }, cs.slug === 'browse-iphone-converter-kits' ? Date.parse(require('./phoneReviewedEditorial').revision) : ['browse-bmw-car-frames','3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T10:30:00Z') : ['anime','outerwear','gifts','browse-personalised-phone-cases', '3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T00:00:00Z')
       : cs.slug === 'phone-cases-accessories' ? Date.parse(require('./phoneEditorial').revision) : cs.slug === 'browse-iphone-converter-kits' ? Date.parse(discoveryRevision)
       : cs.slug === 'digital-video-invitations' ? Date.parse('2026-12-24T00:00:00Z') : cs.guide ? collectionGuideRevision : 0);
     pages.push({
@@ -629,11 +632,13 @@ function buildManifest(products, collections, blogs = []) {
     {slug:'personalised-spotify-photo-nfc-keychain', name:'Personalised photo NFC keychain'},
     {slug:'ferrari-488-3d-car-frame-racing-red', name:'Ferrari 488 3D frame'},
     {slug:'multi-color-silicone-suction-pads', name:'Silicone suction stickers for phones'},
+    {slug:'pitaka-magsafe-case-for-iphone-ultra-slim-aramid-fiber-cover', name:'Pitaka slim iPhone cases'},
+    {slug:'xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max', name:'Xmart 8K tempered glass'},
     {slug:'luxury-iphone-diamond-camera-ring', name:'Decorative iPhone camera rings'},
   ].filter(p => publicPaths.has(seo.productPath(p.slug)));
   pages.push({
     path: '/',
-    lastmod: '2026-12-24T10:30:00Z',
+    lastmod: spotlight.some(p => ['multi-color-silicone-suction-pads','pitaka-magsafe-case-for-iphone-ultra-slim-aramid-fiber-cover','xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max'].includes(p.slug)) ? require('./phoneReviewedEditorial').revision : '2026-12-24T10:30:00Z',
     indexable: true,
     head: renderHead({
       title: seo.HOME.title, description: seo.HOME.description, canonical: seo.SITE_URL,
@@ -645,7 +650,7 @@ function buildManifest(products, collections, blogs = []) {
         isPartOf: { '@id': seo.SITE_URL + '/#website' }, publisher: { '@id': seo.ORG_ID },
       }],
     }),
-    body: renderHomeBody(live, (featured.length ? featured : discoverable).slice(0, 12), menuTopics),
+    body: renderHomeBody(live, (featured.length ? featured : discoverable).slice(0, 12), menuTopics, spotlight),
   });
 
   return attachProductAliases({
