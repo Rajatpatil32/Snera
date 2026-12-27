@@ -1786,7 +1786,7 @@ function buildProductSeo(product, ctx = {}) {
     },
   };
   if (!clean(seoFields.ogDescription)) seo.og.description = seo.description;
-  require('./teeEditorial')(product, seo);
+  require('./teeEditorial')(product, seo, seoFields);
   // Use the public design title rather than truncated import terms. Keep
   // model numbers and distinct designs intact. Never expose workflow tags.
   const subject = clean(seo.title).replace(/\s*[|—–-]\s*SNERA$/i, '').trim();
@@ -1872,7 +1872,8 @@ function buildProductSeo(product, ctx = {}) {
   if (isApparel(product) && (Object.hasOwn(designCopy, product.slug) ||
       product.slug === 'snera-eren-and-mikasa-red-scarf-tee' ||
       sizes.some((size,i) => size !== product.sizes?.[i]) ||
-      publicMaterial(product.fabric) !== clean(product.fabric))) {
+      publicMaterial(product.fabric) !== clean(product.fabric)) &&
+      !(Date.parse(seo.editorialRevision) >= Date.parse('2026-12-25T10:30:00Z'))) {
     seo.editorialRevision = '2026-12-25T10:30:00Z';
   }
   const anchors = new Set();
