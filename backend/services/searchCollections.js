@@ -3,6 +3,7 @@
 const { absUrl, productPath, resolveCanonical } = require('./seo');
 
 const { listingCard } = require('./catalogueCards');
+const { reviewed: reviewedGraphicTees, revision: graphicReviewRevision } = require('./reviewedGraphicTees');
 
 const MIN_PRODUCTS = 4;
 const PHONE = 'Phone Cases & Accessories';
@@ -90,7 +91,7 @@ const definitions = [
     p => tee(p) && ANIME.test(p.name)),
   topic('oversized-graphic-tshirts', 'Oversized Graphic T-Shirts',
     'Compare the print and fit of each oversized tee. Measure the width and length of a favourite T-shirt and check them against the size guide.',
-    p => tee(p) && /\boversized\b/i.test(p.name) && /\b(graphic|print|printed)\b/i.test(p.name)),
+    p => tee(p) && /\boversized\b/i.test(p.name) && (/\b(graphic|print|printed)\b/i.test(p.name) || (p.category === 'Outerwear' && reviewedGraphicTees.has(p.slug)))),
   // Keep the established department URL when there is a varied public range.
   // Specific case collections take priority if their memberships overlap.
   {slug:'phone-cases-accessories', name:PHONE, minimum:12,
@@ -164,6 +165,10 @@ function buildSearchCollections(products, existing = []) {
     for (const p of rows) {
       const at = p.updatedAt && new Date(p.updatedAt);
       if (at && Number.isFinite(at.getTime()) && (!updatedAt || at > updatedAt)) updatedAt = at;
+    }
+    if (slug === 'browse-oversized-graphic-tshirts' && rows.some(p => reviewedGraphicTees.has(p.slug))) {
+      const revision = new Date(graphicReviewRevision);
+      if (!updatedAt || revision > updatedAt) updatedAt = revision;
     }
     const showMSeries = slug === 'browse-bmw-car-frames' &&
       [/\bBMW M4\b/i, /\bBMW M8\b/i].every(model => rows.some(p => model.test(p.name)));
