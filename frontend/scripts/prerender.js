@@ -326,6 +326,35 @@ function watchPages(base) {
     'godh-bharai':'Godh Bharai video invitation', 'birthday-dream':'First birthday video invitation', 'birthday-royal':'Birthday dinner video invitation',
     house:'Griha Pravesh video invitation', 'nikah':'Nikah video invitation'
   };
+  const occasionTips = {
+    "sakharpuda": "For a Sakharpuda invitation, decide whether the hosts should be named separately and include the engagement time, venue and RSVP contact. Specify whether you want Marathi or English wording.",
+    "birthday-dream": "For a first birthday invitation, send the child’s name and the correct age to display. If the party includes a cake-cutting time or a particular theme, include those details with the venue.",
+    "chandla": "For a Chandla Vidhi invitation, specify the exact ceremony name and preferred Gujarati spelling. Include the couple’s names, who is hosting and whether guests should arrive before the ritual begins.",
+    "naming": "For a naming ceremony invitation, tell us whether the baby’s name should be revealed in the video or kept as a surprise. Give the family name, ceremony time and venue.",
+    "gol-dhana": "For a Gol Dhana invitation, include both names and the date of the engagement ritual. Tell us if the wording should be in Gujarati or English and whether there is a meal afterward.",
+    "janmashtami": "For a Janmashtami gathering, share the bhajan, pooja or celebration schedule that guests need to know. If you are hosting at home, provide the address and preferred contact details.",
+    "south-indian": "For a South Indian wedding invitation, share the couple’s names in the correct order and the actual ceremony or muhurtham time. Specify the language and any separate reception details.",
+    "haldi": "For a Haldi invitation, state whose celebration it is and whether guests should follow a colour or clothing theme. If Haldi and another function share a venue, include their separate timings.",
+    "tamil-temple": "For a Tamil wedding invitation, provide the names and ceremony time in the exact script you wish to use. Confirm the temple or hall address and whether a reception is part of the invitation.",
+    "announcement": "For a birth announcement, send only the details you are comfortable sharing: the baby’s name or nickname, birth date if desired, and the family sign-off. No venue or RSVP is needed unless you are also inviting guests.",
+    "moon-and-stars": "For a baby shower, decide whether the invitation is from the expecting parents or the hosts. Share the event time and location, and note if the celebration is a surprise.",
+    "cradle": "For a cradle ceremony invitation, provide the baby’s preferred name or family nickname, the hosts and the ceremony schedule. Tell us if another family ritual is planned alongside it.",
+    "half-saree": "For a half saree function, include the young person’s name, family hosts and the venue. Specify whether you would like a traditional or contemporary invitation wording style.",
+    "inauguration": "For a business inauguration invitation, give the precise business or studio name and opening address. Include the ribbon-cutting or opening time, contact person and a logo if you want it used.",
+    "chhathi": "For a Chhathi ceremony invitation, provide the family’s preferred spelling of the occasion and the baby’s name if you want it shown. Include the ceremony and meal timing separately if applicable.",
+    "blush-bloom": "For a garden wedding, clarify whether the ceremony and dinner take place outdoors or at separate locations. Include dress guidance only if guests need it.",
+    "retirement": "For a retirement celebration, provide the honouree’s preferred title and name, the host and venue. Include any short tribute wording that should appear before the invitation details.",
+    "ear-piercing": "For an ear piercing ceremony invitation, share the child’s name, family hosts and the exact ceremony venue. Include a separate gathering or meal time only if there is one.",
+    "dhoti": "For a Dhoti ceremony invitation, provide the young person’s name and preferred local-language ceremony wording. Include the host family, date and start time.",
+    "kanku": "For Kanku Pagla, tell us the name of the person being welcomed, the family hosting and the actual event time. Confirm the spelling in Gujarati or English before the film is finalised.",
+    "christian-garden": "For a Christian wedding invitation, specify the couple’s names and the church or chapel name. Give the ceremony time and any reception address or separate timing.",
+    "dhund": "For a Dhund Utsav invitation, share the child’s name or nickname, the host family and the venue. Let us know the wording and language your family prefers.",
+    "gujarati-ganesh": "For a Gujarati wedding invitation, include the couple’s names and the Lagna or ceremony timing. Mention any separate Ganesh pooja or reception only if that event is part of your celebration.",
+    "annaprashan": "For an Annaprashan invitation, give the child’s preferred name, the host family and the first-feeding ceremony time. Include a meal or gathering time if guests should be informed.",
+    "ring-affair": "For an engagement invitation, show both partners’ names clearly and confirm the ring ceremony time. Include the venue and RSVP contact if you need guests to respond.",
+    "marathi-mangal": "For a Marathi wedding invitation, provide the names and wedding time in your preferred Marathi or English spelling. If there is a separate reception, share its location and time too.",
+    "mehndi": "For a Mehndi night invitation, give the host or bride’s preferred name, the gathering time and venue. Include colour or dress guidance if guests are expected to follow a theme."
+  };
   for (const [,group,options] of groups) {
     for (const [,id,caption,label] of options.matchAll(/<option value="([a-z0-9-]+)" data-caption="([^"]+)">([^<]+)<\/option>/g)) {
       const [occasion,design] = decode(label).split(' · ');
@@ -338,9 +367,12 @@ function watchPages(base) {
   }
   if (!films.length || new Set(films.map(f=>f.id)).size !== films.length) throw Error('Invalid invitation film catalogue');
   const link = f => '<a href="'+f.route+'">'+esc(f.heading+' · '+f.design)+'</a>';
+  const templateRoute = f => '/invitations/create-'+f.id+'.html';
   const directory = '<section id="occasion-directory"><h2>Find a sample by occasion</h2>' +
-    groups.map(([,group])=>'<details><summary>'+group+'</summary><div class="film-list">'+
-      films.filter(f=>f.group===group).map(link).join('')+'</div></details>').join('')+'</section>';
+    groups.map(([,group],index)=>'<details><summary>'+group+'</summary><div class="film-list">'+
+      films.filter(f=>f.group===group).map(f=>'<div>'+link(f)+
+        (index===0?'':'<a href="'+templateRoute(f)+'">Edit '+esc(f.heading.replace(/ video invitation$/i,''))+' template</a>')+
+        '</div>').join('')+'</div></details>').join('')+'</section>';
   fs.writeFileSync(hub,html.replace(/<section id="occasion-directory">[\s\S]*?<\/section>/,'').replace('</main>',directory+'</main>'));
   fs.mkdirSync(path.join(BUILD,'invitation-samples'), {recursive:true});
   return films.map(f=>{
@@ -355,10 +387,18 @@ function watchPages(base) {
     const video={'@context':'https://schema.org','@type':'VideoObject',name,description,thumbnailUrl:poster,
       contentUrl:file,url,mainEntityOfPage:url,uploadDate:'2026-12-24T23:09:41+05:30',duration:'PT25S',
       transcript,inLanguage:'en-IN',publisher:{'@type':'Organization',name:'SNERA',url:base}};
-    const related=films.filter(x=>x.group===group&&x.id!==id).sort((a,b)=>Number(b.heading===heading)-Number(a.heading===heading));
+    // Use both adjacent designs within the occasion as well as the closest same-event
+    // alternatives. A fixed first-four list previously left later samples with no
+    // incoming sample-to-sample links, despite being browseable from the main gallery.
+    const peers=films.filter(x=>x.group===group);
+    const at=peers.findIndex(x=>x.id===id);
+    const adjacent=[peers[(at+peers.length-1)%peers.length],peers[(at+1)%peers.length]];
+    const sameEvent=peers.filter(x=>x.id!==id&&x.heading===heading);
+    const related=[...new Map([...adjacent,...sameEvent,...peers]
+      .filter(x=>x.id!==id).map(x=>[x.id,x])).values()].slice(0,4);
     const quote='/contact?greeting=film-'+id+'#design-request';
     const wa='https://wa.me/919009651839?text='+encodeURIComponent('Hi SNERA! I like '+name+'. Could you confirm the price and delivery time for a personalised version? '+url);
-    const studio=i===0?'<p>Looking for editable invitations? <a href="/invitations/invitation-templates.html">Browse studio templates from ₹199</a>. Custom films are priced separately.</p>':'<p>Prefer to edit it yourself? <a href="/invitations/create-'+id+'.html">Preview the separate studio template</a>. HD MP4 downloads start at ₹199 after payment and rendering.</p>';
+    const studio=i===0?'<p>Looking for editable invitations? <a href="/invitations/invitation-templates.html">Browse studio templates from ₹199</a>. Custom films are priced separately.</p>':'<p>Prefer to edit it yourself? <a href="'+templateRoute(f)+'">Preview the separate studio template</a>. HD MP4 downloads start at ₹199 after payment and rendering.</p>';
     const doc=`<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(name)} | SNERA</title><link rel="canonical" href="${url}">
 <meta name="description" content="${esc(description)}"><meta name="robots" content="index,follow,max-image-preview:large,max-video-preview:-1">
@@ -380,10 +420,10 @@ section{max-width:760px;padding-bottom:32px}li{margin:10px 0}summary{cursor:poin
 <nav aria-label="Request this design"><a href="${quote}">Get a free quote</a><a href="${esc(wa)}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></nav>
 <p>Silent sample with stock footage and fictional details.</p>
 <details><summary>Read the wording</summary><p id="words">${esc(transcript)}</p></details></div></article>
-<section><h2>When will my personalised video be ready?</h2><p>Include your preferred language and deadline. SNERA will confirm the details and price before you order.</p>
+<section>${occasionTips[id]?'<h2>What details should I send?</h2><p>'+esc(occasionTips[id])+'</p>':''}<h2>When will my personalised video be ready?</h2><p>Include your preferred language and deadline. SNERA will confirm the details and price before you order.</p>
 ${studio}<h2>More samples</h2><ul>${related.slice(0,4).map(x=>'<li>'+link(x)+'</li>').join('')}</ul><a href="/custom-greetings">Explore the video gallery</a></section></main><script defer src="/snera-help.js?v=newyear69"></script></body></html>`;
     fs.writeFileSync(outFile(route),doc);
-    return {path:route,indexable:true,lastmod:'2026-12-25',images:[poster],video};
+    return {path:route,indexable:true,lastmod:'2026-12-28',images:[poster],video};
   });
 }
 
@@ -569,7 +609,7 @@ function updateShellImages(file) {
   if(weddings) weddingPages.push(require(messageModule).render(BUILD,manifest.siteUrl.replace(/\/$/,'')));
   // The standalone service page uses real links even before JavaScript loads.
   const hasGreetings = fs.existsSync(outFile('/custom-greetings'));
-  if (hasGreetings) weddingPages.push({path:'/custom-greetings',indexable:true,lastmod:'2026-12-25'});
+  if (hasGreetings) weddingPages.push({path:'/custom-greetings',indexable:true,lastmod:'2026-12-28'});
   if (hasGreetings) weddingPages.push(...watchPages(manifest.siteUrl.replace(/\/$/,'')));
   const paths = new Set(weddingPages.map(p=>p.path));
   for (const page of manifest.pages) {
