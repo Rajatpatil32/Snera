@@ -8,7 +8,7 @@ import InvitationFeature, { InvitationGallery } from '../components/InvitationFe
 import useSEO from '../hooks/useseo';
 import { Card, ShopByInterest, collectionUrl, PAGE_SIZE, pageNumber, pageUrl, productList, useCollections, readTopics } from '../components/ApprovedCatalogue';
 import { shoppingGuide } from '../data/shoppingGuide';
-import { whatsAppLink } from '../utils/whatsapp';
+import { nfcWhatsAppLink, whatsAppLink } from '../utils/whatsapp';
 import { trackGrowth } from '../utils/growth';
 import { useReveal } from '../hooks/useReveal';
 
@@ -45,6 +45,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
   const catParam    = searchParams.get('category') || 'All';
   const query = searchParams.get('q') || '';
   const guide = query && page === 1 && shoppingGuide(query, readTopics('snera-related'), readTopics('snera-spotlight'));
+  const nfcSearch = guide && (guide[0] === '/build-your-nfc-pack' || guide[0].startsWith('/personalised-nfc'));
   const genderParam = searchParams.get('gender')   || 'All';
   useReveal();
 
@@ -94,7 +95,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
 
   const filtered = catParam !== 'All' || genderParam !== 'All' || Boolean(query);
   const collection = collections.find(c => c.name === catParam && c.slug);
-  const digitalMatch = page === 1 && query && [
+  const digitalMatch = !nfcSearch && page === 1 && query && [
     [/\bstl\b|3d model(?:ling)?\b|3d print(?:able)? files?/i, '/stl-files','Request a custom STL file from a photo or sketch'],
     [/rsvp|wedding (?:web)?site|wedding link/i,'/invitations/weddings.html','Preview wedding websites with RSVP'],
     [/birthday|जन्मदिन/i,'/invitations/birthday-invitations.html','Birthday invitation videos'],
@@ -106,9 +107,9 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
     [/wedding|shaadi|shadi|nikah|शादी|विवाह/i,'/invitations/wedding-invitations.html','Wedding invitation videos'],
     [/invitation|invite|digital products?|e-card|निमंत्रण/i,'/collection/digital-video-invitations','Choose a video invitation by occasion and language']
   ].find(([pattern]) => pattern.test(query));
-  const searchDesigns = page === 1 && !/rsvp|website|\bstl\b|gift|frame|case|keychain|t-shirt/i.test(query) &&
+  const searchDesigns = !nfcSearch && page === 1 && !/rsvp|website|\bstl\b|gift|frame|case|keychain|t-shirt/i.test(query) &&
     /invitations?|invites?|shaadi|shadi|wedding video|निमंत्रण|शादी|विवाह|लग्न|લગ્ન|திருமணம்|పెళ్లి|বিয়ে/i.test(query);
-  const showInvitations = page === 1 && (!filtered || collection?.slug === 'digital-video-invitations' ||
+  const showInvitations = !nfcSearch && page === 1 && (!filtered || collection?.slug === 'digital-video-invitations' ||
     /\b(?:weddings?|invitations?|invites?|shaadi|shadi|vivah|nikah|haldi|mehndi|sangeet|rsvp)\b|शादी|विवाह|लग्न|निमंत्रण/i.test(query));
   const path = pageUrl('/shop', filtered ? 1 : page);
   const canonicalUrl = SITE + path;
@@ -216,12 +217,19 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
           {budget && !loading && !error && <p role="status" style={{marginBottom:16}}>
             Listed base prices {budget.inclusive ? 'up to' : 'under'} ₹{budget.amount.toLocaleString('en-IN')}. Check stock, option charges and delivery on the product page.
           </p>}
-          {guide && !loading && !budget && <Link to={guide[0]} style={{display:'block',padding:'1rem',marginBottom:'1.25rem',background:'var(--sand)',borderRadius:8,textDecoration:'underline'}}>
+          {guide && !loading && (!budget || nfcSearch) && <Link to={guide[0]} style={{display:'block',padding:'1rem',marginBottom:'1.25rem',background:'var(--sand)',borderRadius:8,textDecoration:'underline'}}>
             {guide[1]} <span aria-hidden="true">→</span>
           </Link>}
           {loading ? (
             <SneraLoader skeleton/>
-          ) : error ? (<div role="alert" style={{textAlign:"center",padding:32}}>Unable to load products. <button className="ap-btn" onClick={fetchProducts}>Try again</button></div>) : products.length === 0 ? (
+          ) : error ? (<div role="alert" style={{textAlign:"center",padding:32}}>Unable to load products. <button className="ap-btn" onClick={fetchProducts}>Try again</button></div>) : products.length === 0 && nfcSearch ? (
+            <div style={{textAlign:'center',padding:'2rem 0'}}>
+              <p>No ready-made match. Ask our tech team about a custom NFC design and price.</p>
+              <a className="ap-btn" style={{marginTop:18,whiteSpace:'normal'}}
+                href={nfcWhatsAppLink('Hi SNERA Tech Team! Can you help me choose a personalised NFC product and share a quote?')}
+                onClick={() => trackGrowth('whatsapp')} target="_blank" rel="noopener noreferrer">Ask the NFC team on WhatsApp</a>
+            </div>
+          ) : products.length === 0 ? (
             <div style={{textAlign:'center',padding:'2rem 0',color:'var(--stone2)'}}>
               <p style={{fontFamily:'var(--sans)',fontSize:'1.5rem',fontWeight:600,marginBottom:'1rem'}}>{digitalMatch || searchDesigns ? 'Explore the digital options above.' : page > pages ? 'This page is no longer available.' : 'No products match your filters.'}</p>
               <p style={{fontSize:'.88rem'}}>Try adjusting your filters or <Link to="/shop" style={{ textDecoration: 'underline' }}>browse all products</Link>.</p>

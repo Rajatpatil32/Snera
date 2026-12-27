@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useLayoutEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { shoppingGuide } from '../data/shoppingGuide';
 import { isNfcEnquiryPage, isNfcProduct } from './whatsapp';
 
 const Context = createContext(null);
@@ -12,7 +13,9 @@ export function NfcRouteProvider({ children }) {
     const snapshotPath = document.querySelector('[data-snera-nfc-product]')?.getAttribute('data-snera-nfc-product');
     return snapshotPath === path ? {path, tech:true} : null;
   });
-  const tech = isNfcEnquiryPage(pathname, search) || (record?.path === path && record.tech === true);
+  const guide = path === '/shop' && shoppingGuide(new URLSearchParams(search).get('q'));
+  const nfcSearch = guide && (guide[0].startsWith('/personalised-nfc') || guide[0] === '/build-your-nfc-pack');
+  const tech = Boolean(nfcSearch) || isNfcEnquiryPage(pathname, search) || (record?.path === path && record.tech === true);
   useLayoutEffect(() => {
     if (tech) document.documentElement.dataset.sneraNfcPath = path;
     else delete document.documentElement.dataset.sneraNfcPath;

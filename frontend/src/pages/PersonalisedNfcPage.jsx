@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import SEOHead from '../components/SEOHead';
 import { buildWhatsAppUrl, NFC_TECH_LABEL } from '../utils/whatsapp';
 import { nfcDestinations, nfcEnquiryUrl, nfcFinishes } from '../utils/nfcEnquiry';
@@ -11,14 +11,18 @@ const canonical = 'https://snera.in' + nfc.path;
 const generalEnquiry = buildWhatsAppUrl('I would like help choosing a personalised NFC product. Please share the options and a quote.', nfc.path);
 const trackClick = () => trackGrowth('whatsapp');
 const schemas = [
-  {'@context':'https://schema.org','@type':'Service','@id':canonical+'#service',name:'Personalised NFC products',url:canonical,description:nfc.description,serviceType:'Custom NFC product design and configuration',areaServed:'India',provider:{'@type':'Organization',name:'SNERA','@id':'https://snera.in/#organization'}},
+  {'@context':'https://schema.org','@type':'Service','@id':canonical+'#service',name:'Personalised NFC products',url:canonical,description:nfc.description,serviceType:'Custom NFC product design and configuration',areaServed:'India',image:'https://snera.in'+nfc.image,provider:{'@type':'Organization',name:'SNERA','@id':'https://snera.in/#organization'}},
   {'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:'https://snera.in/'},{'@type':'ListItem',position:2,name:'Personalised NFC',item:canonical}]},
   {'@context':'https://schema.org','@type':'FAQPage',mainEntity:nfc.questions.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))}
 ];
 
 export default function PersonalisedNfcPage() {
-  const [productId,setProductId] = useState(nfc.products[0].id);
-  const [fields,setFields] = useState({quantity:'1',finish:nfcFinishes[0],destination:nfc.products[0].destination,design:'',link:'',details:''});
+  const { hash } = useLocation();
+  // Only known catalogue entries can prefill the form. Keep customer inputs out of URLs.
+  const requested = nfc.products.find(p => hash === '#nfc-' + p.id);
+  const initial = requested || nfc.products[0];
+  const [productId,setProductId] = useState(initial.id);
+  const [fields,setFields] = useState({quantity:'1',finish:nfcFinishes[0],destination:initial.destination,design:'',link:'',details:''});
   const formHeading = useRef(null);
   const product = nfc.products.find(p=>p.id===productId);
   const set = (name,value)=>setFields(prev=>({...prev,[name]:value}));
@@ -32,6 +36,18 @@ export default function PersonalisedNfcPage() {
       formHeading.current?.focus({preventScroll:true});
     }
   }
+  useEffect(() => {
+    if (!requested && hash !== '#nfc-design') return;
+    if (requested) {
+      setProductId(requested.id);
+      setFields(prev=>({...prev,destination:requested.destination}));
+    }
+    const frame = requestAnimationFrame(() => {
+      formHeading.current?.scrollIntoView({block:'start'});
+      formHeading.current?.focus({preventScroll:true});
+    });
+    return () => cancelAnimationFrame(frame);
+  },[hash,requested]);
   function submit(event) {
     event.preventDefault();
     const url = nfcEnquiryUrl(product,fields);
@@ -46,19 +62,19 @@ export default function PersonalisedNfcPage() {
     <section className="nfc-hero">
       <div className="nfc-hero-copy">
         <p className="nfc-kicker">SNERA · NFC STUDIO</p>
-        <h1>Personalised NFC,<br/><em>made for you.</em></h1>
+        <h1>{nfc.h1}</h1>
         <p>{nfc.intro}</p>
-        <div className="nfc-actions"><a className="nfc-button" href="#nfc-products">Explore NFC products <span aria-hidden="true">↘</span></a><a className="nfc-button nfc-outline" href={generalEnquiry} onClick={trackClick} target="_blank" rel="noopener noreferrer">Ask the tech team</a></div>
+        <div className="nfc-actions"><a className="nfc-button" href="#nfc-products">Explore NFC products <span aria-hidden="true">↘</span></a><a className="nfc-button nfc-outline" href={generalEnquiry} onClick={trackClick} target="_blank" rel="noopener noreferrer">Get a WhatsApp quote</a></div>
         <div className="nfc-hero-note"><span>Personal &amp; bulk requests</span><span>Quotes tailored to your design</span></div>
       </div>
       <figure className="nfc-hero-photo"><img src={nfc.image} width="1200" height="800" alt="SNERA NFC design concepts: cards, keyring, review display, memory frame and phone" fetchPriority="high"/><figcaption>Illustrative market-style designs</figcaption></figure>
     </section>
 
     <section className="nfc-section" id="nfc-products" aria-labelledby="nfc-products-heading">
-      <div className="nfc-heading"><div><h2 id="nfc-products-heading">Find your kind of tap.</h2><p>For your business, your people and the moments that matter.</p></div><p>Choose a design direction to request a quote.</p></div>
+      <div className="nfc-heading"><div><h2 id="nfc-products-heading">Choose your NFC product</h2><p>For your shop, team or a personal gift.</p></div><p>Select a product to customise it.</p></div>
       <div className="nfc-grid">{nfc.products.map(p=><article className="nfc-product" key={p.id}>
         <img src={p.image} alt={p.alt} width="512" height="512" loading="lazy" decoding="async"/>
-        <div className="nfc-product-copy"><p className="nfc-kicker">{p.tag}</p><h3>{p.name}</h3><p>{p.description}</p><button type="button" className="nfc-button nfc-outline" onClick={()=>choose(p.id,true)}>Personalise &amp; enquire <span aria-hidden="true">↗</span></button></div>
+        <div className="nfc-product-copy"><p className="nfc-kicker">{p.tag}</p><h3>{p.name}</h3><p>{p.description}</p><button type="button" className="nfc-button nfc-outline" aria-label={'Personalise & enquire about '+p.name} onClick={()=>choose(p.id,true)}>Personalise &amp; enquire <span aria-hidden="true">↗</span></button></div>
       </article>)}</div>
       <p className="nfc-muted">Product images are realistic design examples, not stock photographs. Sample QR codes are illustrative; the tech team will confirm the final design and available finishes.</p>
     </section>
@@ -68,7 +84,7 @@ export default function PersonalisedNfcPage() {
         <p className="nfc-kicker">YOUR DESIGN DIRECTION</p>
         <img src={product.image} alt={product.alt} width="512" height="512" loading="lazy" decoding="async"/>
         <div className="nfc-preview-info"><h3>{product.name}</h3><p>{fields.finish} · {fields.quantity || '—'} {Number(fields.quantity)===1?'piece':'pieces'}</p>{fields.design.trim()&&<p className="nfc-preview-name">Print text: {fields.design}</p>}<p>Tap target: {fields.destination}</p></div>
-        <p className="nfc-muted">Your brief, not a final artwork proof.</p>
+        <p className="nfc-muted">Your design brief</p>
       </div>
       <div className="nfc-config-form">
         <h2 id="nfc-design" ref={formHeading} tabIndex={-1}>Make it yours.</h2>
@@ -92,8 +108,8 @@ export default function PersonalisedNfcPage() {
     <section className="nfc-section" aria-labelledby="nfc-process"><div className="nfc-heading"><h2 id="nfc-process">From your idea to a tap.</h2></div>
       <div className="nfc-steps"><div><h3>Choose &amp; personalise</h3><p>Pick a product, colour direction and the link you want to share.</p></div><div><h3>Confirm with SNERA</h3><p>Share your artwork; the tech team confirms feasibility, price and timeline.</p></div><div><h3>Approve the design</h3><p>Check the final details and tap destination before confirming your order.</p></div></div>
     </section>
-    <section className="nfc-existing"><div><h2>Looking for our ready-to-order NFC keychains?</h2><p>Explore the original SNERA NFC keychain pack and select designs directly.</p></div><Link className="nfc-button nfc-outline" to="/build-your-nfc-pack">Build an NFC keychain pack</Link></section>
-    <section className="nfc-section nfc-faq" aria-labelledby="nfc-faq-heading"><h2 id="nfc-faq-heading">Good to know.</h2>{nfc.questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
+    <section className="nfc-existing"><div><h2>Looking for our ready-to-order NFC keychains?</h2><p><Link to="/collection/browse-nfc-keychains" style={{textDecoration:'underline'}}>Compare NFC keychain designs</Link> or build a pack.</p></div><Link className="nfc-button nfc-outline" to="/build-your-nfc-pack">Build an NFC keychain pack</Link></section>
+    <section className="nfc-section nfc-faq" aria-labelledby="nfc-faq-heading"><h2 id="nfc-faq-heading">Questions about personalised NFC</h2>{nfc.questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
     <section className="nfc-last"><div><h2>Have something else in mind?</h2><p>Tell the SNERA tech team about your idea, whether it is one piece or a bulk request.</p></div><a className="nfc-button" href={generalEnquiry} onClick={trackClick} target="_blank" rel="noopener noreferrer">Chat with the tech team <span aria-hidden="true">↗</span></a></section>
   </div>;
 }

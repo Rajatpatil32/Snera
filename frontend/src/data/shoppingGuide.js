@@ -11,10 +11,22 @@ function shoppingGuide(value, topics = [], spotlight = []) {
   if (/\b(?:stl|s t l)\b/.test(q) && /\b(?:scale|scaling|resize|enlarge|shrink|percentage)\b/.test(q)) {
     return ['/stl-files#scale','Calculate the scale for a 3D print'];
   }
-  if (/\b(?:nfc|n f c)\b/.test(q) && /\b(?:keychains?|key rings?|keyrings?|packs?|tags?)\b/.test(q)) {
+  const nfc = /\b(?:nfc|n f c)\b|एनएफसी/.test(q);
+  if (nfc && /\b(?:key ?chains?|key ?rings?|packs?)\b/.test(q)) {
     return ['/build-your-nfc-pack','Choose a personalised NFC keychain pack'];
   }
   if (/\b(?:stl|s t l)\b/.test(q)) return ['/stl-files', 'Request a custom STL file for 3D printing'];
+  // Only fixed product IDs go into links, even if a search includes personal details.
+  const reviewStand = /\bgoogle reviews?\b/.test(q) && /\b(?:stands?|cards?|plaques?|displays?)\b/.test(q);
+  if (nfc || reviewStand) {
+    if (reviewStand || /\breviews?\b/.test(q)) return ['/personalised-nfc#nfc-review', 'Customise a Google review stand'];
+    if (/\b(?:weddings?|rsvp|invites?|invitations?|shaadi|shadi)\b|शादी/.test(q)) return ['/personalised-nfc#nfc-wedding', 'Personalise a wedding NFC tag'];
+    if (/\b(?:photos?|frames?|memory|memories|keepsakes?)\b/.test(q)) return ['/personalised-nfc#nfc-memory', 'Personalise an NFC photo frame or memory gift'];
+    if (/\b(?:instagram|insta|social|whatsapp|facebook|youtube)\b/.test(q)) return ['/personalised-nfc#nfc-social', 'Customise a social NFC card'];
+    if (/\b(?:business|visiting|contact|vcard|portfolio)\b/.test(q)) return ['/personalised-nfc#nfc-business', 'Personalise an NFC business card'];
+    if (/\b(?:key ?fobs?|key ?tags?)\b/.test(q)) return ['/personalised-nfc#nfc-keychain', 'Customise an NFC keychain'];
+    return ['/personalised-nfc', 'Explore personalised NFC cards, review stands and gifts'];
+  }
   if (/\b(?:convert(?:er|or)?|conversion)\b/.test(q) && /\biphone|\b1[3-8]\b/.test(q)) {
     return topic('browse-iphone-converter-kits', 'Compare iPhone converter styles and check which models fit');
   }

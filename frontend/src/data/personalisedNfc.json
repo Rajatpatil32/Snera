@@ -1,16 +1,16 @@
 {
   "path": "/personalised-nfc",
-  "title": "Personalised NFC Cards, Keychains & Review Stands in India | SNERA",
-  "h1": "Personalised NFC, made for you.",
-  "description": "Request custom NFC business cards, Google review stands, social cards, personalised keychains, wedding tags and memory gifts from SNERA India. Share your design with our tech team for a quote.",
+  "title": "Custom NFC Cards, Google Review Stands & Keychains | SNERA",
+  "h1": "Personalised NFC cards & gifts",
+  "description": "Get a WhatsApp quote for custom NFC business cards, Google review stands and keychains in India. Add your logo, choose a link and ask about bulk pricing.",
   "image": "/images/nfc-studio/hero.webp",
-  "intro": "Make a lasting connection with a single tap. Personalise your NFC product with a name, logo, colour or design, and choose the page you want a compatible phone to open.",
+  "intro": "Share your contact details, invite Google reviews or open a favourite playlist with a tap. Choose a design, add your name or logo and get a WhatsApp quote.",
   "products": [
     {
       "id": "business",
       "name": "NFC business cards",
       "tag": "For professionals & teams",
-      "description": "Share your contact profile, portfolio or website instead of handing out another paper card.",
+      "description": "Turn a visiting card into a link to your contact details or portfolio. Add a name and logo for each member of your team.",
       "image": "/images/nfc-studio/business.webp",
       "alt": "White and black PVC-style SNERA NFC business card examples next to a phone showing a sample profile",
       "destination": "Contact profile or website"
@@ -19,7 +19,7 @@
       "id": "review",
       "name": "Google review stands",
       "tag": "For shops, salons & cafés",
-      "description": "Invite customers to leave an honest Google review with a tap or an optional QR code.",
+      "description": "Place a stand at your counter so customers can tap to leave an honest Google review. Ask for a printed QR code for phones without NFC.",
       "image": "/images/nfc-studio/review.webp",
       "alt": "White acrylic Google review countertop stand example with a clear base, NFC tap symbol and illustrative QR code",
       "destination": "Google review link"
@@ -28,7 +28,7 @@
       "id": "social",
       "name": "Social NFC cards",
       "tag": "For creators & brands",
-      "description": "Take people straight to your Instagram, social profile, link page or online store.",
+      "description": "Open your Instagram profile, WhatsApp chat or a page with all your social links. Add your handle and brand colours.",
       "image": "/images/nfc-studio/social.webp",
       "alt": "Colourful Instagram social-sharing NFC card examples with illustrative QR and tap symbol",
       "destination": "Social profile or link page"
@@ -37,7 +37,7 @@
       "id": "keychain",
       "name": "Custom NFC keychains",
       "tag": "For gifts & everyday use",
-      "description": "Add initials, a name or a brand mark to a keychain that opens a chosen link.",
+      "description": "Personalise a keyring with a name or initials and link it to a playlist, a photo album or your business website.",
       "image": "/images/nfc-studio/keychain.webp",
       "alt": "Round and rectangular personalised NFC keychain examples with silver key rings",
       "destination": "Website, playlist or chat"
@@ -46,7 +46,7 @@
       "id": "wedding",
       "name": "Wedding NFC tags",
       "tag": "For celebrations & events",
-      "description": "Pair a personalised tag or card with your online invitation, RSVP page or event details.",
+      "description": "Add an NFC tag to your wedding invitation so guests can open the venue map, check the schedule or RSVP.",
       "image": "/images/nfc-studio/wedding.webp",
       "alt": "Botanical wedding invitation with a separate round NFC tag example",
       "destination": "Invitation or RSVP link"
@@ -55,7 +55,7 @@
       "id": "memory",
       "name": "NFC memory gifts",
       "tag": "For thoughtful surprises",
-      "description": "Request a personalised keepsake or photo frame that links to a memory, video or playlist.",
+      "description": "Pair a photo frame with a link to a video message, a shared album or a playlist. Check that the recipient has access before you share it.",
       "image": "/images/nfc-studio/memory.webp",
       "alt": "Black photo frame with a small NFC tag and a phone displaying an illustrative couple photo",
       "destination": "Photo album, video or playlist"
@@ -65,6 +65,18 @@
     [
       "What is NFC and how does it work?",
       "Near-field communication lets a compatible phone read a nearby tag. A programmed NFC product can open a public web link without typing its address. The phone may need NFC enabled and may ask the user to confirm."
+    ],
+    [
+      "How does a Google review stand work in my shop?",
+      "Share your Google Business Profile review link with SNERA. Customers can tap a compatible phone on the stand or scan an optional QR code to open the review page. They choose their own rating and submit the review themselves."
+    ],
+    [
+      "Can I get NFC visiting cards for my whole team?",
+      "Yes. Select NFC business cards and enter the total quantity. Tell us whether everyone will use the same company link or each person needs a separate profile. Attach your logo in WhatsApp for a bulk quote."
+    ],
+    [
+      "Can an NFC card open Instagram or WhatsApp?",
+      "Yes. Choose a social NFC card and provide your public profile or chat link. To offer several options with one tap, use a single page that lists your links."
     ],
     [
       "Can I add my own name, logo and colours?",
