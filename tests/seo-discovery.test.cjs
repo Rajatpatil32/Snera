@@ -115,6 +115,7 @@ test('first release refreshes old snapshots, preserves redirects and fails close
     const sampleIds = Array.from(greeting.matchAll(/<option value="([a-z0-9-]+)" data-caption=/g), m=>m[1]);
     const sitemap = read('sitemap.xml');
     assert.equal(sitemap.split('<video:video>').length-1,sampleIds.length);
+    const incoming = new Map(sampleIds.map(id => [id,0]));
     for (const id of sampleIds) {
       const route = '/invitation-samples/' + id;
       const film = read(route.slice(1)+'.html');
@@ -124,10 +125,25 @@ test('first release refreshes old snapshots, preserves redirects and fails close
       assert.ok(film.includes('href="/contact?greeting=film-'+id+'#design-request"'));
       assert.ok(film.includes('rel="canonical" href="https://snera.in'+route+'"'));
       assert.ok(film.includes('"duration":"PT25S"'));
+      const peers = [...film.matchAll(/href="\/invitation-samples\/([a-z0-9-]+)"/g)].map(m => m[1]);
+      assert.equal(new Set(peers).size, peers.length, id + ' related links are unique');
+      assert.ok(!peers.includes(id), id + ' does not link to itself');
+      for (const peer of peers) {
+        assert.ok(incoming.has(peer), peer + ' is in the watch-page catalogue');
+        incoming.set(peer, incoming.get(peer) + 1);
+      }
+      const studio = film.match(/href="\/invitations\/create-([a-z0-9-]+)\.html"/);
+      if (studio) assert.ok(greeting.includes('href="/invitations/create-'+id+'.html"'), id + ' has a direct studio link from the gallery');
+      if (id === 'sakharpuda') assert.match(film, /What details should I send[\s\S]*Marathi or English wording/);
+      if (id === 'announcement') assert.match(film, /No venue or RSVP is needed/);
     }
+    assert.ok([...incoming].every(([id,n]) => n >= 2), 'Every watch page has at least two related inbound links');
     assert.match(greeting,/rel="canonical" href="https:\/\/snera.in\/custom-greetings"/);
     assert.equal(JSON.parse(greeting.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])['@type'],'Service');
-    assert.doesNotMatch(greeting,/₹|razorpay/i);
+    // The separate self-serve service has a published starting price; quote-based films do not.
+    const separateStudio = '<a href="/invitations/invitation-templates.html">Studio templates from ₹199</a>';
+    assert.ok(greeting.includes(separateStudio));
+    assert.doesNotMatch(greeting.replace(separateStudio,''),/₹|razorpay/i);
     assert.match(read('llms.txt'), /collection\/browse-iphone-cases/);
     assert.match(read('llms.txt'), /product\/iphone-case-11\)/);
     assert.match(read('sitemap.xml'), /collection\/browse-iphone-cases/);
