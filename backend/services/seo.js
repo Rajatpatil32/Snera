@@ -1238,7 +1238,8 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
         // Use the existing concise catalogue description and exact option labels.
         description: [seo.description || truncate(seo.longDescription, 160),
           displayColour(v.colour) ? 'Colour: ' + displayColour(v.colour) + '.' : '',
-          label ? (apparel ? 'Size: ' : 'Option: ') + label + '.' : ''].filter(Boolean).join(' '),
+          label ? (apparel ? 'Size: ' : 'Option: ') + label + '.' : '',
+          seo.imageNotice || ''].filter(Boolean).join(' '),
       } : {}),
       ...(grouped && image ? { image } : {}),
       offers: offerFor(url, v, noReturns, policies, isInvitation(product), seo.madeToOrder),
@@ -1832,6 +1833,7 @@ function buildProductSeo(product, ctx = {}) {
   require('./devotionalEditorial')(product, seo);
   applyShoppingAnswers(product, seo, options);
   require('./frameEditorial')(product, seo);
+  require('./phoneReviewedEditorial')(product, seo);
   if (product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain' && seo.inStock) seo.editorialRevision='2026-12-27T22:20:00Z';
   // Preserve curated copy. Only quote prices for orderable variants.
   if (seo.inStock && options.range && !isInvitation(product)) {
@@ -1984,7 +1986,7 @@ function shortCollectionGuide(slug, products) {
       return [
         'Can an iPhone 13 use an iPhone 18 Pro style converter? Only if the product lists your exact model. A listing for iPhone 13 Pro or Pro Max does not confirm a fit for the standard iPhone 13. Find the model name under Settings → General → About, then match it to the option on the product page.',
         'What changes with a converter? The design changes the appearance of the back or camera surround. Your lenses, zoom, battery and software stay the same. The 17 Pro or 18 Pro name describes the look you want. Use your current phone model when choosing the size.',
-        'Which part should I choose? A case covers the back, a side bumper runs around the edges and adhesive rings sit around the camera lenses. Check the included pieces before ordering. If you already have a lens protector, compare its outer edge with the space around the openings. Stacking accessories can block the camera or stop the case from sitting flat.',
+        'Which part should I choose? A case covers the back, a side bumper runs around the edges and adhesive rings sit around the camera lenses. Compare the bumper-and-camera-frame kits with the converter cases that have an integrated camera surround. Select the same current iPhone model on each product page to compare its price and listed finishes. Check the included pieces before ordering; stacking a lens protector can block the camera or stop a case sitting flat.',
         'For magnetic charging, check the specific case description and your charger. If you are unsure about fit, share the product link and model name with SNERA before ordering. Keep your serial number and IMEI private.',
       ].join('\n\n');
     case 'browse-bmw-car-frames':
