@@ -27,6 +27,7 @@ function readHome() {
 
 export default function HomePage() {
   const topics = readTopics();
+  const phonePicks = readTopics('snera-spotlight').filter(p => ['multi-color-silicone-suction-pads','pitaka-magsafe-case-for-iphone-ultra-slim-aramid-fiber-cover','xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max'].includes(p.slug));
   const topic = (slug, label) => topics.some(t => t.slug === slug) ? <Link to={`/collection/${slug}`}>{label}</Link> : label;
   const [initial] = useState(readHome);
   const [attempt,retry] = useState(0);
@@ -113,6 +114,7 @@ export default function HomePage() {
         <p style={{marginBottom:'1rem'}}>Shopping for a driver? Compare {topic('browse-bmw-car-frames', 'BMW 3D car frames')} and {topic('browse-fortuner-car-frames', 'Fortuner frames')} by model, colour and display format.</p>
         <p style={{marginBottom:'1rem'}}>For {topic('browse-iphone-converter-kits', 'iPhone converter cases and kits')}, match the model name in Settings. A converter changes the look of your phone while the camera and internal hardware stay the same.</p>
 
+        {!!phonePicks.length && <p style={{marginBottom:'1rem'}}>Compare phone accessories: {phonePicks.map((p,i)=><React.Fragment key={p.slug}>{i>0 && ' · '}<Link to={'/product/'+p.slug}>{p.name}</Link></React.Fragment>)}. Check your model or surface before ordering.</p>}
         <p style={{marginBottom:'1rem'}}>For a personal gift, explore <Link to="/custom/personalised-gifts-for-men">gifts for him</Link>, <Link to="/custom/personalised-gifts-for-women">gifts for her</Link> or <Link to="/custom/customised-clothing-online-india">custom clothing</Link>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p></section>
       <nav className="sn-services" aria-label="Shopping information">
         <Link to="/shipping-policy"><GiftIcon name="truck"/>Free shipping above ₹999</Link>
