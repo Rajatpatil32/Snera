@@ -1599,6 +1599,7 @@ function productEnquiry(product, name, url) {
 
 // Keep answers tied to the selected design and current sellable options.
 const giftDecisions = new Map([
+  ['3d-printed-hanuman-chalisa-mini-book-keychain', ['Does the Hanuman Chalisa book keychain open?', 'Yes. The 3D-printed miniature book folds open and attaches to keys or a bag. If you need readable verses inside, ask SNERA to confirm the interior before ordering.']],
   ['instagram-profile-nfc-keychain', ['What link should I use for an Instagram NFC keychain?', 'Copy your Instagram profile link and open it in a signed-out browser to check what a visitor can see. A tap on a compatible NFC phone opens the link. Private posts stay private.']],
   ['personalised-spotify-photo-nfc-keychain', ['How do I choose a song and photo for my Spotify NFC keychain?', 'Use Share → Copy link on the exact Spotify track, then open it to check the artist and version. Send the link with your original photo and short message. The NFC tag opens the song link on a compatible phone.']],
   ['dog-quotes-nfc-set-of-six-keychain', ['How do I prepare links for the six dog keychains?', 'Make a list pairing each dog design with its intended link. Check every destination on a phone and confirm the six pairings with SNERA before ordering.']],
@@ -1830,6 +1831,8 @@ function buildProductSeo(product, ctx = {}) {
   if (category === 'Phone Cases & Accessories') require('./phoneEditorial')(seo, subject, devicePrices(product, options), options.range, seoFields);
   require('./devotionalEditorial')(product, seo);
   applyShoppingAnswers(product, seo, options);
+  require('./frameEditorial')(product, seo);
+  if (product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain' && seo.inStock) seo.editorialRevision='2026-12-27T22:20:00Z';
   // Preserve curated copy. Only quote prices for orderable variants.
   if (seo.inStock && options.range && !isInvitation(product)) {
     const label = options.min === options.max ? options.range : 'from ' + inr(options.min);
