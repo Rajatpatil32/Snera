@@ -1,21 +1,24 @@
 import React, { createContext, useContext, useLayoutEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { shoppingGuide } from '../data/shoppingGuide';
-import { isNfcEnquiryPage, isNfcProduct } from './whatsapp';
+import { isNfcCart, isNfcEnquiryPage, isNfcProduct } from './whatsapp';
+import { useCart } from '../context/CartContext';
 
 const Context = createContext(null);
 const canonicalPath = path => path.replace(/\/$/, '');
 export function NfcRouteProvider({ children }) {
   const { pathname, search } = useLocation();
+  const { items } = useCart();
   const path = canonicalPath(pathname);
   // The server snapshot can identify a tagged product whose slug does not contain NFC.
   const [record, setRecord] = useState(() => {
     const snapshotPath = document.querySelector('[data-snera-nfc-product]')?.getAttribute('data-snera-nfc-product');
     return snapshotPath === path ? {path, tech:true} : null;
   });
-  const guide = path === '/shop' && shoppingGuide(new URLSearchParams(search).get('q'));
+  const guide = /^\/(?:shop|collection\/gifts)$/i.test(path) && shoppingGuide(new URLSearchParams(search).get('q'));
   const nfcSearch = guide && (guide[0].startsWith('/personalised-nfc') || guide[0] === '/build-your-nfc-pack');
-  const tech = Boolean(nfcSearch) || isNfcEnquiryPage(pathname, search) || (record?.path === path && record.tech === true);
+  const tech = Boolean(nfcSearch) || isNfcEnquiryPage(pathname, search) ||
+    (path.toLowerCase() === '/checkout' && isNfcCart(items)) || (record?.path === path && record.tech === true);
   useLayoutEffect(() => {
     if (tech) document.documentElement.dataset.sneraNfcPath = path;
     else delete document.documentElement.dataset.sneraNfcPath;

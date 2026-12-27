@@ -30,6 +30,8 @@ const Blog       = require('../models/Blog');
 const seoSlugs   = require('../data/Seoslugs.json');
 const seo        = require('../services/seo');
 const { buildSearchCollections, discoverableProducts } = require('../services/searchCollections');
+const studio = require('../services/studio');
+const studioCovers = require('../services/studio.json');
 const { shareBuild } = require('../services/seoGeneration');
 
 const SITE = seo.SITE_URL;
@@ -158,7 +160,7 @@ router.get('/products.xml', dynamicSitemap(async () => {
       lastmod: day(p.updatedAt),
       changefreq: 'weekly',
       priority: '0.9',
-      images: seo.getImages(p).slice(0, 10).map((i) => i.url),
+      images: seo.getImages(studioCovers[p.slug]?.[2] === 'nfc' ? studio(p) : p).slice(0, 10).map((i) => i.url),
     }));
   return urlset(entries);
 }));

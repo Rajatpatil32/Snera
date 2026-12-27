@@ -84,3 +84,32 @@ test('shared public WhatsApp widget matches the client routes and tagged product
  vm.runInContext('updateLink()',ctx);assert.equal(new URL(link.href).pathname,'/918602086006');
  ctx.location.pathname='/product/ordinary-gift';vm.runInContext('updateLink()',ctx);assert.equal(new URL(link.href).pathname,'/919009651839');
 });
+test('NFC checkout routes include a pack or mixed cart without changing other bags',async()=>{
+ const {isNfcCart}=await wa;
+ const [nfc,ordinary]=JSON.parse(read('frontend/src/data/packs.json'));
+ assert.equal(isNfcCart([]),false);
+ assert.equal(isNfcCart([{name:ordinary.name}]),false);
+ assert.equal(isNfcCart([{name:nfc.name}]),true);
+ assert.equal(isNfcCart([{name:'Gift'},{name:'Kitten NFC Keychain'}]),true);
+ assert.equal(isNfcCart([{name:'Personalised tag',nfc:true}]),true);
+ assert.equal(isNfcCart([{name:'Gift',customisation:'NFC'}]),false);
+});
+
+test('NFC search and checkout widget follow the current route only and never copy search details',()=>{
+ const vm=require('node:vm');
+ const source=read('frontend/public/snera-help.js');
+ const link={},document={documentElement:{dataset:{}},querySelector:()=>null};
+ const ctx=vm.createContext({root:{querySelector:()=>({textContent:''})},link,document,URLSearchParams,
+   location:{pathname:'/',search:'?q=nfc+confidential'},sensitive:()=>false,privateRoute:()=>false});
+ vm.runInContext(source.slice(source.indexOf('  function onNfcPage() {'),source.indexOf('\n  function sync()')),ctx);
+ for(const path of ['/collection/gifts','/shop','/checkout']){
+   ctx.location.pathname=path;
+   document.documentElement.dataset.sneraNfcPath=path;
+   vm.runInContext('updateLink()',ctx);
+   assert.equal(new URL(link.href).pathname,'/918602086006');
+   assert.ok(!decodeURIComponent(link.href).includes('confidential'));
+   delete document.documentElement.dataset.sneraNfcPath;
+   vm.runInContext('updateLink()',ctx);
+   assert.equal(new URL(link.href).pathname,'/919009651839');
+ }
+});

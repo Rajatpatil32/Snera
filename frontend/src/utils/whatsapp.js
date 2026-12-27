@@ -10,6 +10,10 @@ export function isNfcProduct(product) {
   return !!product && (nfcSlug(product.slug) || /\bnfc\b/i.test(product.name || '') ||
     (Array.isArray(product.tags) && product.tags.some(tag => /^nfc$/i.test(String(tag).trim()))));
 }
+// Cart lines from earlier sessions have a product name but no routing flag.
+export function isNfcCart(items) {
+  return Array.isArray(items) && items.some(item => item?.nfc === true || isNfcProduct(item));
+}
 export function isNfcEnquiryPage(path = '', search = '') {
   const route = String(path).replace(/\/$/, '');
   if (isNfcStudioPath(route) || /^\/build-your-nfc-pack$/i.test(route)) return true;
