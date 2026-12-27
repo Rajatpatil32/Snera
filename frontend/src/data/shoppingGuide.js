@@ -19,6 +19,31 @@ function shoppingGuide(value, topics = [], spotlight = []) {
   // Only fixed product IDs go into links, even if a search includes personal details.
   const reviewStand = /\bgoogle reviews?\b/.test(q) && /\b(?:stands?|cards?|plaques?|displays?)\b/.test(q);
   if (nfc || reviewStand) {
+    if (nfc && /\b(?:demo|preview|simulat(?:e|or))\b/.test(q) && !/\b(?:for|doctor|clinic|cafe|salon|photographer)\b/.test(q)) {
+      return ['/personalised-nfc#nfc-live', 'Preview an NFC tap for your profession'];
+    }
+    // Preserve precise product requests. A profession search opens a matching sample profile.
+    if (nfc && !reviewStand && !/\b(?:reviews?|wedding tags?|photo frames?)\b/.test(q)) {
+      const role = [
+        [/\b(?:doctors?|clinics?|dentists?|physicians?)\b/,'doctor','a clinic'],
+        [/\b(?:advocates?|lawyers?)\b/,'advocate','an advocate'],
+        [/\b(?:ca|chartered accountants?)\b/,'ca','a chartered accountant'],
+        [/\bphotographers?\b/,'photographer','a photographer'],
+        [/\b(?:interior designers?|interiors?)\b/,'interior','an interior designer'],
+        [/\b(?:graphic )?designers?\b/,'designer','a designer'],
+        [/\b(?:real estate|realtors?|property agents?)\b/,'real-estate','a property agent'],
+        [/\b(?:teachers?|tutors?)\b/,'teacher','a teacher'],
+        [/\b(?:trainers?|fitness|gyms?)\b/,'fitness','a trainer'],
+        [/\b(?:salons?|barbers?|hairdressers?)\b/,'salon','a salon'],
+        [/\b(?:cafes?|restaurants?|chefs?)\b|café/,'cafe','a café'],
+        [/\b(?:musicians?|bands?|singers?)\b/,'musician','a musician'],
+        [/\b(?:creators?|influencers?)\b/,'creator','a creator'],
+        [/\b(?:event|wedding) planners?\b/,'events','an event planner'],
+        [/\b(?:developers?|freelancers?|programmers?)\b/,'it-freelancer','a freelancer'],
+        [/\b(?:retailers?|shop owners?)\b/,'retailer','a shop owner']
+      ].find(([pattern])=>pattern.test(q));
+      if (role) return ['/personalised-nfc#nfc-for-'+role[1], 'Try the NFC demo for '+role[2]];
+    }
     if (reviewStand || /\breviews?\b/.test(q)) return ['/personalised-nfc#nfc-review', 'Customise a Google review stand'];
     if (/\b(?:weddings?|rsvp|invites?|invitations?|shaadi|shadi)\b|शादी/.test(q)) return ['/personalised-nfc#nfc-wedding', 'Personalise a wedding NFC tag'];
     if (/\b(?:photos?|frames?|memory|memories|keepsakes?)\b/.test(q)) return ['/personalised-nfc#nfc-memory', 'Personalise an NFC photo frame or memory gift'];
