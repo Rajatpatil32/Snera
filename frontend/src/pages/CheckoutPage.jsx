@@ -7,7 +7,7 @@ import { useCollections } from '../components/ApprovedCatalogue';
 import { isGiftItem, hasInstructions, instructionLine } from '../utils/giftItems';
 import { rememberCheckoutActivity, clearCheckoutActivity, cancelCheckoutReminder } from '../utils/checkoutActivity';
 import { submitEnquiry } from '../utils/enquiry';
-import { whatsAppLink } from '../utils/whatsapp';
+import { whatsAppLink, isNfcCart, nfcWhatsAppLink, NFC_TECH_LABEL } from '../utils/whatsapp';
 import { growthOrderFields, storefrontConfig, trackGrowth, useGrowthExposure } from '../utils/growth';
 
 const FREE_THRESHOLD = 999;
@@ -280,6 +280,7 @@ function CustomisationRow({ item, error, onChange }) {
 // ─── Main checkout ─────────────────────────────────────────────────────────────
 export default function CheckoutPage() {
   const { items, total, dispatch, toast, couponCode, discount = 0 } = useCart();
+  const nfcBag = isNfcCart(items);
   useGrowthExposure('checkout', items.length > 0);
   const navigate = useNavigate();
 
@@ -524,9 +525,18 @@ export default function CheckoutPage() {
       return [`• ${i.name}${variant ? ' (' + variant + ')' : ''} × ${i.qty}`, instructionLine(i)].filter(Boolean).join('\n');
     });
     const message = [
-      'Hi SNERA! Can you check availability and pricing for these items?',
+      nfcBag ? 'Hi SNERA Tech Team! Can you check availability and pricing for these items?' :
+        'Hi SNERA! Can you check availability and pricing for these items?',
       ...lines, ...(discount ? [couponCode + ' savings: ' + fmt(discount)] : []), '', `Estimated total: ${fmt(grandTotal)}`,
     ].join('\n');
+    // NFC customisation questions go directly to Tech, without a general enquiry copy.
+    if (nfcBag) {
+      setShowWaConfirm(false);
+      window.open(nfcWhatsAppLink(message), '_blank', 'noopener,noreferrer');
+      setEnquiryNote('Press Send in WhatsApp to reach the NFC tech team. Your bag is saved and no order was placed.');
+      trackGrowth('whatsapp');
+      return;
+    }
     const details = {
       name: form.name.trim(), phone: form.phone.trim(), page: '/checkout',
       source:'checkout', email:form.email.trim(), checkoutReminder:reminder,
@@ -554,6 +564,7 @@ export default function CheckoutPage() {
     if (submitting || paymentReview) return;
     if (needsReview) return;
     if (payMethod === 'whatsapp') {
+      if (nfcBag) { setShowWaConfirm(true); return; }
       const errors = {};
       if (!form.name.trim()) errors.name = 'Full name is required';
       if ((reminder || form.email.trim()) && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(form.email.trim())) {
@@ -602,6 +613,9 @@ export default function CheckoutPage() {
               {/* ── LEFT ── */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
 
+                {nfcBag && payMethod === 'whatsapp' ? (
+                  <p>Your NFC enquiry opens directly in WhatsApp. You can leave your contact and shipping details out of the draft.</p>
+                ) : <>
                 {/* Contact */}
                 <div>
                   <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: '1.4rem', marginBottom: '1.25rem', paddingBottom: '.75rem', borderBottom: '1px solid var(--sand)' }}>Contact</h2>
@@ -630,6 +644,7 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
+                </>}
                 {/* ── Customised gifts: instructions ── */}
                 {giftItems.length > 0 && (
                   <div>
@@ -786,7 +801,7 @@ export default function CheckoutPage() {
                     </div>
                   </div>
 
-                  {payMethod !== 'cod' && (
+                  {payMethod !== 'cod' && !(nfcBag && payMethod === 'whatsapp') && (
                     <label style={{display:'flex',alignItems:'flex-start',gap:'.55rem',padding:'0 1.5rem 1rem',fontSize:'.78rem',lineHeight:1.55}}>
                       <input type="checkbox" aria-label="Checkout email reminder" checked={reminder}
                         disabled={submitting} onChange={changeReminder} style={{marginTop:3, accentColor:'var(--accent)'}}/>
@@ -864,7 +879,8 @@ export default function CheckoutPage() {
             </div>
 
             <p style={{ fontSize:'.8rem', color:'var(--stone2)', lineHeight:1.75, marginBottom:'1.25rem' }}>
-              SNERA will receive your contact and bag details, including customisation notes.
+              {nfcBag ? 'Your bag and customisation notes will open in a WhatsApp draft for SNERA Tech at ' + NFC_TECH_LABEL + '. ' :
+                'SNERA will receive your contact and bag details, including customisation notes. '}
               Press Send in WhatsApp to start the chat. No order will be placed.
             </p>
 

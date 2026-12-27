@@ -181,8 +181,8 @@
     if (path.toLowerCase() === '/collection/gifts' && new URLSearchParams(location.search).get('section') === 'nfc') return true;
     const item = path.match(/^\/(?:product|collection)\/([a-z0-9_-]+)$/i);
     if (item && /(?:^|[-_])nfc(?:[-_]|$)/i.test(item[1])) return true;
-    // React marks a shop search only when its catalogue guide leads to an NFC page.
-    if (path === '/shop') return document.documentElement.dataset.sneraNfcPath === path;
+    // React resolves searches and checkout bags without exposing their contents.
+    if (/^\/(?:shop|collection\/gifts|checkout)$/i.test(path)) return document.documentElement.dataset.sneraNfcPath === path;
     // Only an exact, currently displayed product may qualify by its metadata.
     return /^\/product\/[a-z0-9_-]+$/i.test(path) &&
       (document.documentElement.dataset.sneraNfcPath === path ||

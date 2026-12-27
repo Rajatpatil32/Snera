@@ -3,7 +3,7 @@
   "title": "Custom NFC Cards, Google Review Stands & Keychains | SNERA",
   "h1": "Personalised NFC cards & gifts",
   "description": "Try a live NFC demo for your profession. Customise NFC visiting cards, Google review stands or keychains in India and request a WhatsApp quote from SNERA.",
-  "image": "/images/nfc-studio/hero.webp",
+  "image": "/images/nfc-studio/hero-tap.webp",
   "intro": "Share your contact details, invite Google reviews or open a favourite playlist with a tap. Choose a design, add your name or logo and get a WhatsApp quote.",
   "products": [
     {
@@ -20,8 +20,8 @@
       "name": "Google review stands",
       "tag": "For shops, salons & cafés",
       "description": "Place a stand at your counter so customers can tap to leave an honest Google review. Ask for a printed QR code for phones without NFC.",
-      "image": "/images/nfc-studio/review.webp",
-      "alt": "White acrylic Google review countertop stand example with a clear base, NFC tap symbol and illustrative QR code",
+      "image": "/images/nfc-studio/review-tap.webp",
+      "alt": "SNERA Google review stand with a phone tap symbol labelled “Tap with NFC” and a separate example QR code",
       "destination": "Google review link"
     },
     {

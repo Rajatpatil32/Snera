@@ -15,7 +15,9 @@ module.exports = function studio(product) {
     : gallery;
   const result = { ...product, images: [url, ...rest] };
   if (mode && product.description) {
-    const note = mode === 'accessory'
+    const note = mode === 'nfc'
+      ? 'AI-generated design preview. Confirm the artwork, colours and tap destination with the SNERA tech team before ordering.'
+      : mode === 'accessory'
       ? 'Illustrative preview. Confirm the phone model and selected option before ordering. The shape and number of pieces can vary by model.'
       : mode === 'illustration'
       ? 'Design preview. The phone is shown for scale. The artwork position and camera opening depend on your phone model.'

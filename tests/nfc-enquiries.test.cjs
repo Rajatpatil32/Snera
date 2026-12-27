@@ -97,3 +97,26 @@ test('studio click and visit honour Google opt-in and withdrawal independently o
  assert.deepEqual(Array.from(host.dataLayer).filter(a=>a[0]==='event').map(a=>a[1]),['page_view','whatsapp_click']);
  assert.doesNotMatch(JSON.stringify(host.dataLayer),/message|private/);
 });
+
+test('four NFC covers match their catalogue, SEO and thumbnail, while newer admin images take precedence',()=>{
+ const {publicProduct,card,listingCard,collectionCard}=require('../backend/services/catalogueCards');
+ const {getImages}=require('../backend/services/seo');
+ const covers=Object.entries(require('../backend/services/studio.json')).filter(([,v])=>v[2]==='nfc');
+ assert.equal(covers.length,4);
+ for(const [slug,[source,url]] of covers){
+  const p={slug,images:[source],description:'Test item',name:'NFC gift',price:299,seo:{ogImage:source},homepageImage:source};
+  const bytes=fs.readFileSync('frontend/public'+new URL(url).pathname);
+  assert.equal(bytes.subarray(8,12).toString(),'WEBP');
+  assert.equal(url,'https://snera.in/studio/'+require('node:crypto').createHash('sha256').update(bytes).digest('hex').slice(0,16)+'.webp');
+  for(const project of [publicProduct,card,listingCard,collectionCard]){
+   assert.equal(project(p).images[0],url);
+   assert.equal(project({...p,images:['changed'],homepageImage:'changed'}).images[0],'changed');
+   assert.equal(project({...p,slug:'ordinary'}).images[0],source);
+  }
+  const item=publicProduct(p);
+  assert.match(item.description,/AI-generated design preview/);
+  assert.equal(item.seo.ogImage,url);
+  assert.equal(getImages(item)[0].url,url);
+  assert.deepEqual(p.images,[source]);
+ }
+});
