@@ -540,8 +540,25 @@ const designs = {
     "front": "Just Kind black oversized T-shirt"
   }
 };
-function apply(product, seo) {
-  if (!Object.hasOwn(designs, product.slug)) return;
+function apply(product, seo, fields = product.seo || {}) {
+  if (!Object.hasOwn(designs, product.slug)) {
+    const { designs: reviewed, revision } = require('./reviewedGraphicTees');
+    const editorial = Object.hasOwn(reviewed, product.slug) && reviewed[product.slug];
+    if (!editorial || product.category !== 'Outerwear') return;
+    // Keep verified admin metadata and the current stock/price/variant facts.
+    if (!fields.metaTitle) seo.title = editorial.title;
+    if (!fields.metaDescription) seo.description = editorial.description;
+    // catalogueText strips recognised generated text, leaving user overrides.
+    const generated = !fields.metaTitle && !fields.metaDescription &&
+      (!!product.seo?.metaTitle || !!product.seo?.metaDescription);
+    if (!fields.focusKeyword || generated) seo.focusKeyword = editorial.focus;
+    seo.keywords = [...new Set([seo.focusKeyword, ...seo.keywords])].slice(0, 12);
+    seo.faq.push({q: editorial.q, a: editorial.a});
+    if (!fields.ogTitle) seo.og.title = seo.title;
+    if (!fields.ogDescription) seo.og.description = seo.description;
+    seo.editorialRevision = revision;
+    return;
+  }
   const d = designs[product.slug];
   seo.title = d.title;
   seo.description = d.desc;
