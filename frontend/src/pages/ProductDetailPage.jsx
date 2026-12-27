@@ -455,6 +455,8 @@ function ProductView({ product, colour, size }) {
                 )}
               </div>
 
+              {sm?.imageNotice && <p style={{fontSize:'.86rem',lineHeight:1.5,marginBottom:'.65rem'}}>{sm.imageNotice}</p>}
+
               {/* Thumbnails for active colour */}
               {images.length > 1 && (
                 <div style={{ display:'flex', gap:'.5rem', flexWrap:'wrap', marginBottom:'.65rem' }}>
