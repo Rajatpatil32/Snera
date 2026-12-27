@@ -156,10 +156,15 @@ function firstHome(html, home, manifest) {
 }
 
 function inject(shell, page) {
-  const html = shell.replace('</head>', () => `    ${markTags(page.head)}\n      <noscript><style>#boot-loader{display:none!important}</style></noscript>\n  </head>`);
+  // Also keep the NFC quote path usable if the application bundle fails to load.
+  const nfcPage = ['/personalised-nfc','/build-your-nfc-pack','/collection/browse-nfc-keychains'].includes(page.path) ||
+    page.body?.includes('data-snera-nfc-product=');
+  const source = nfcPage ? shell.replace('<a href="/contact">ask SNERA for ordering help</a>',
+    '<a href="https://wa.me/918602086006?text=Hi%20SNERA%20Tech%20Team%2C%20please%20help%20me%20with%20an%20NFC%20product.">ask the NFC tech team on WhatsApp</a>') : shell;
+  const html = source.replace('</head>', () => `    ${markTags(page.head)}\n      <noscript><style>#boot-loader{display:none!important}</style></noscript>\n  </head>`);
   // A slow or failed script should never obscure a real product with a
   // full-screen loader. The React app can adopt this same article on boot.
-  if (/^\/(product|collection|blog|custom)\/[a-z0-9_-]+$/i.test(page.path)) {
+  if (nfcPage || /^\/(product|collection|blog|custom)\/[a-z0-9_-]+$/i.test(page.path)) {
     return html.replace(LOADER, () => '<div id="root"><div class="snera-product-preview">' + page.body + '</div>');
   }
   return html.replace(LOADER, (m) => m + page.body);

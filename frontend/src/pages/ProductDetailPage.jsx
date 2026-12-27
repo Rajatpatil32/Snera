@@ -103,7 +103,7 @@ function ProductEnquiry({ product, selection, qty = 1 }) {
         textAlign:'center',padding:'10px 14px',borderRadius:10,color:'#fff',background:'#146442',fontWeight:600}}
       onClick={() => trackGrowth('whatsapp',product._id)}>{label} on WhatsApp</a>
     {tech ? <><p style={{flexBasis:'100%',fontSize:13,margin:0}}>Chat with the SNERA tech team for NFC customisation. Open WhatsApp and press Send.</p>
-      <Link to="/personalised-nfc#nfc-design" style={{textDecoration:'underline'}}>Explore personalised NFC options</Link></> :
+      <Link to={/key[ -]?(?:chain|ring)/i.test(product.name) ? "/personalised-nfc#nfc-keychain" : "/personalised-nfc"} style={{textDecoration:'underline'}}>Explore personalised NFC options</Link></> :
       <><QuickQuestion product={product} draft={text}/>
       <Link to="/contact" state={{productDraft:text, productSlug:product.slug}}
         style={{display:'inline-flex',alignItems:'center',minHeight:44,textDecoration:'underline'}}>Edit message in full form</Link></>}

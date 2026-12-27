@@ -32,6 +32,9 @@
       :focus-visible{outline:3px solid #127b41;outline-offset:3px}
       @media(max-width:600px),(max-height:550px){section{width:min(226px,calc(100vw - 32px));padding:12px 15px 16px}i{width:29px;height:29px;margin-bottom:7px}p{margin:4px 0 10px}}
       @media(max-height:470px){section{bottom:calc(100% + 10px);max-height:calc(100dvh - 95px - var(--lift,0px));overflow:auto;border-radius:18px}i{display:none}}
+      section[data-nfc-prompt]{right:54px;bottom:0;width:max-content;max-width:calc(100vw - 94px);max-height:none;padding:0;border:0;border-radius:24px;background:transparent}
+      section[data-nfc-prompt] :is(i,b,p),section[data-nfc-prompt]:before,section[data-nfc-prompt]:after{display:none}
+      section[data-nfc-prompt] a{background:#153e33;border-radius:24px;min-height:46px;padding:0 16px;box-shadow:0 0 0 1px #fff}
       @media print{:host{display:none!important}}
       section{transform-origin:bottom right}
       section[inert]{opacity:0;visibility:hidden;pointer-events:none}
@@ -54,7 +57,7 @@
   const link = root.querySelector('a');
   const toggle = root.querySelector('button');
   const panel = root.querySelector('section');
-  let route, show, frame, expanded = false;
+  let route, show, frame, promptScrollY, expanded = false;
   const overlays = '.cart-drw.open,.snera-chat-panel,dialog[open],#modalRoot:not(:empty),#mainnav.open,#snera-phone-menu,#snera-gift-menu,.razorpay-container,[aria-modal="true"]';
   const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
   const privateRoute = () => /^\/(?:admin|api|_shell\.html)(?:\/|$)/i.test(location.pathname) ||
@@ -178,6 +181,8 @@
     if (path.toLowerCase() === '/collection/gifts' && new URLSearchParams(location.search).get('section') === 'nfc') return true;
     const item = path.match(/^\/(?:product|collection)\/([a-z0-9_-]+)$/i);
     if (item && /(?:^|[-_])nfc(?:[-_]|$)/i.test(item[1])) return true;
+    // React marks a shop search only when its catalogue guide leads to an NFC page.
+    if (path === '/shop') return document.documentElement.dataset.sneraNfcPath === path;
     // Only an exact, currently displayed product may qualify by its metadata.
     return /^\/product\/[a-z0-9_-]+$/i.test(path) &&
       (document.documentElement.dataset.sneraNfcPath === path ||
@@ -235,6 +240,23 @@
         break;
       }
     }
+    // Keep the automatic NFC invitation clear of purchase and consent controls,
+    // including when the page finishes loading after the prompt has appeared.
+    if (onNfcPage() && (!expanded || promptScrollY != null)) {
+      const floor = box.bottom + (parseFloat(host.style.getPropertyValue('--lift')) || 0);
+      const left = expanded ? box.right - 54 - panel.offsetWidth : box.left;
+      const height = expanded ? Math.max(box.height, panel.offsetHeight) : box.height;
+      const controls = expanded
+        ? 'main .nfc-button,main button,main input,main select,main textarea,main a[href^="https://wa.me/"],aside[aria-label="Optional analytics"] button'
+        : 'aside[aria-label="Optional analytics"] button';
+      const rects = Array.from(document.querySelectorAll(controls), el => el.getBoundingClientRect())
+        .filter(r => r.width && r.height && r.right > left && r.left < box.right && r.top < floor && r.bottom > 0)
+        .sort((a,b) => b.top - a.top);
+      for (const r of rects) {
+        if (r.top < floor - lift && r.bottom > floor - lift - height && r.top > height + 16)
+          lift = Math.ceil(floor - r.top + 8);
+      }
+    }
     const next = lift + 'px';
     if (host.style.getPropertyValue('--lift') !== next) host.style.setProperty('--lift',next);
     panel.toggleAttribute('inert', !expanded);
@@ -264,7 +286,14 @@
     try { return shown || sessionStorage.getItem(promptKey) === '1'; }
     catch { return shown; }
   }
-  function setExpanded(value) {
+  function setExpanded(value, automatic = false) {
+    const compact = value && automatic && onNfcPage();
+    promptScrollY = compact ? window.scrollY : null;
+    if (value) {
+      panel.toggleAttribute('data-nfc-prompt', compact);
+      link.lastChild.textContent = compact ? 'Customise NFC' : 'Chat With Us';
+      link.setAttribute('aria-label', compact ? 'Customise NFC on WhatsApp' : 'Chat With Us on WhatsApp');
+    }
     if (value && onNfcPage()) {
       const key = nfcPageKey();
       nfcShown.add(key);
@@ -286,7 +315,7 @@
     updateLink();
     if (document.getElementById('design-request') || location.hash === '#design-request' || document.getElementById('snera-occasion-strip') || sensitive() || privateRoute() || alreadyShown()) return;
     show = setTimeout(() => {
-      if (!alreadyShown() && !host.hidden && !sensitive() && !privateRoute()) setExpanded(true);
+      if (!alreadyShown() && !host.hidden && !sensitive() && !privateRoute()) setExpanded(true, true);
     }, 1400);
   }
   toggle.addEventListener('click', () => {
@@ -308,6 +337,10 @@
   document.body.setAttribute('data-snera-help', '');
   for (const event of ['snera:help-route','hashchange','popstate','pageshow']) window.addEventListener(event, visit);
   for (const event of ['resize','focusin','focusout']) window.addEventListener(event,schedule,{passive:true});
+  // A deliberate tap on the launcher still opens the full help panel.
+  window.addEventListener('scroll', () => {
+    if (promptScrollY != null && Math.abs(window.scrollY - promptScrollY) > 12) setExpanded(false);
+  }, { passive: true });
   new MutationObserver(records => {
     if (records.some(r => r.attributeName !== 'style' || r.target.matches('.razorpay-container'))) schedule();
   }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','class','style','aria-modal']});
