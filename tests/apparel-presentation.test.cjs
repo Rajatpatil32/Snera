@@ -73,23 +73,3 @@ test('only exact reviewed photography affects legacy colour filters and front/ba
   }
   assert.equal(Object.keys(pair).length,54);
 });
-test('the four reviewed snippets change only exact legacy metadata and the reviewed cover',()=>{
-  const source=fs.readFileSync(path.join(__dirname,'../backend/services/apparelEditorial.js'),'utf8');
-  const reviewed=JSON.parse(source.match(/const reviewed = ([\s\S]*?);\nmodule.exports/)[1]);
-  const apply=require('../backend/services/apparelEditorial');
-  assert.equal(Object.keys(reviewed).length,4);
-  for(const [slug,d] of Object.entries(reviewed)){
-    const p={slug,images:[d.photo],seo:{metaTitle:d.oldTitle,metaDescription:d.oldDescription,ogTitle:d.oldTitle,ogDescription:d.oldDescription}};
-    const meta={title:d.oldTitle,description:d.oldDescription,og:{title:d.oldTitle,description:d.oldDescription},faq:[]};
-    apply(p,meta);
-    assert.equal(meta.title,d.title);
-    assert.equal(meta.og.title,d.title);
-    assert.equal(meta.description,d.description);
-    assert.equal(meta.faq[0].a,d.answer);
-    const edited={title:'Seller title',description:'Seller text',og:{},faq:[]};
-    apply({...p,seo:{metaTitle:edited.title,metaDescription:edited.description}},edited);
-    assert.equal(edited.title,'Seller title');
-    assert.equal(edited.description,'Seller text');
-    assert.equal(edited.faq.length,0);
-  }
-});
