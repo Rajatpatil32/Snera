@@ -23,13 +23,16 @@
 .ml-card fieldset input[type="checkbox"]{width:18px;height:18px;min-height:0;flex-shrink:0;accent-color:var(--accent);padding:0;margin:0}
 .ml-card button:disabled{opacity:.62;cursor:not-allowed}
 @media(max-width:820px){
-  .ml-card .nfc-hero{grid-template-columns:1fr}
-  .ml-card .nfc-hero-photo{grid-row:1;justify-items:center}
+  .ml-card .nfc-hero{grid-template-columns:minmax(0,1fr);row-gap:14px;padding:20px 0}
+  .ml-card .nfc-hero-copy{display:contents}
+  .ml-card .nfc-hero-copy>*{margin-inline:20px}
+  .ml-card .nfc-hero-copy h1{font-size:clamp(32px,9vw,42px);text-wrap:balance}
+  .ml-card .nfc-hero-photo{grid-row:3;justify-items:center;min-height:0}
   .ml-card .nfc-hero-photo img{max-width:390px}
   .ml-card .nfc-fields :is(input,textarea,select){font-size:16px}
 }
 @media(max-width:420px){
   .ml-card fieldset,.ml-card .nfc-fields{grid-template-columns:1fr}
   .ml-card .nfc-crumb{gap:6px;font-size:12px}
-  .ml-card .nfc-actions,.ml-card .nfc-actions a{width:100%}
+  .ml-card .nfc-actions a{width:100%}
 }
