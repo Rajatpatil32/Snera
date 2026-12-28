@@ -13,6 +13,7 @@ const data = JSON.parse(read('frontend/src/data/personalisedNfc.json'));
 const fields = {quantity:'20',finish:'Forest green',destination:'Contact profile or website',design:'SNERA & Co',link:'https://example.com/a?x=1&y=2',details:'Optional QR fallback'};
 
 const routes = [
+ ['/personalised-nfc/multi-link-social-card','',true],['/personalised-nfc/multi-link-social-card/','',true],['/personalised-nfc/multi-link-social-card-other','',false],
  ['/personalised-nfc','',true],['/personalised-nfc/','',true],['/Personalised-NFC','',true],
  ['/build-your-nfc-pack','',true],['/collection/gifts','?section=nfc',true],
  ['/product/instagram-profile-nfc-keychain','?colour=1',true],['/collection/browse-nfc-gifts','',true],
@@ -36,7 +37,7 @@ test('tech recipient is scoped to all NFC routes and leaves other store pages un
  assert.equal(isNfcProduct({slug:'ordinary-keyring',name:'Ordinary keyring',tags:['keychain']}),false);
  assert.equal(new URL(buildWhatsAppUrl('Help','/product/custom-tag',{tech:true})).pathname,'/918602086006');
 });
-test('all six product briefs have the tech recipient, correct source and encoded custom details',async()=>{
+test('all product briefs have the tech recipient, correct source and encoded custom details',async()=>{
  const {nfcEnquiryUrl}=await enquiry;
  for(const p of data.products) {
   const u=new URL(nfcEnquiryUrl(p,fields));
@@ -53,8 +54,8 @@ test('invalid quantities cannot start a quote; max-length brief preserves the cl
 });
 test('client and static snapshots use equal content and local image files',()=>{
  assert.deepEqual(JSON.parse(read('backend/data/personalisedNfc.json')),data);
- assert.equal(data.products.length,6);
- assert.equal(new Set(data.products.map(p=>p.id)).size,6);
+ assert.equal(data.products.length,7);
+ assert.equal(new Set(data.products.map(p=>p.id)).size,7);
  for(const image of [data.image,...data.products.map(p=>p.image)]) {
   const content=fs.readFileSync(path.join(root,'frontend/public'+image));
   assert.equal(content.subarray(0,4).toString(),'RIFF');

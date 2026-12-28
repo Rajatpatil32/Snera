@@ -31,6 +31,7 @@ function GiftsMenu({collection, open, setMenu, menuRef}) {
         <Link to={keychainsUrl} onClick={close}><GiftIcon name="keychain"/>Keychains</Link>
         <Link to="/build-your-bag-charm-pack" onClick={close}><GiftIcon name="bag"/>Bag charm packs</Link>
         <Link to="/personalised-nfc" onClick={close}><GiftIcon name="tap"/>Personalised NFC studio</Link>
+        <Link to="/personalised-nfc/multi-link-social-card" onClick={close}><GiftIcon name="tap"/>Multi-Link Social NFC Card</Link>
         <Link to={nfcUrl} onClick={close}><GiftIcon name="tap"/>NFC gifts &amp; keychains</Link>
         <Link to={collectionUrl(collection)} onClick={close}><GiftIcon name="gift"/>All gifts</Link>
         <Link to="/stl-files" onClick={close}><GiftIcon name="model"/>Request an STL file</Link>

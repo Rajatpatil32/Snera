@@ -17,6 +17,11 @@ function shoppingGuide(value, topics = [], spotlight = []) {
   }
   if (/\b(?:stl|s t l)\b/.test(q)) return ['/stl-files', 'Request a custom STL file for 3D printing'];
   // Only fixed product IDs go into links, even if a search includes personal details.
+  const multiLink = /\b(?:multi ?links?|multiple links?|all (?:my |our )?links?|all in one|link in bio)\b/.test(q);
+  if ((multiLink && (nfc || /\b(?:social|qr|cards?|stands?)\b/.test(q))) ||
+      (/\b(?:social (?:media )?(?:nfc )?cards?|instagram (?:and )?whatsapp|whatsapp (?:and )?instagram)\b/.test(q) && (nfc || /\b(?:cards?|qr)\b/.test(q)))) {
+    return ['/personalised-nfc/multi-link-social-card','Preview the Multi-Link Social NFC Card with QR'];
+  }
   const reviewStand = /\bgoogle reviews?\b/.test(q) && /\b(?:stands?|cards?|plaques?|displays?)\b/.test(q);
   if (nfc || reviewStand) {
     if (nfc && /\b(?:demo|preview|simulat(?:e|or))\b/.test(q) && !/\b(?:for|doctor|clinic|cafe|salon|photographer)\b/.test(q)) {

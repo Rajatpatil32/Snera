@@ -157,7 +157,7 @@ function firstHome(html, home, manifest) {
 
 function inject(shell, page) {
   // Also keep the NFC quote path usable if the application bundle fails to load.
-  const nfcPage = ['/personalised-nfc','/build-your-nfc-pack','/collection/browse-nfc-keychains'].includes(page.path) ||
+  const nfcPage = ['/personalised-nfc','/personalised-nfc/multi-link-social-card','/build-your-nfc-pack','/collection/browse-nfc-keychains'].includes(page.path) ||
     page.body?.includes('data-snera-nfc-product=');
   const source = nfcPage ? shell.replace('<a href="/contact">ask SNERA for ordering help</a>',
     '<a href="https://wa.me/918602086006?text=Hi%20SNERA%20Tech%20Team%2C%20please%20help%20me%20with%20an%20NFC%20product.">ask the NFC tech team on WhatsApp</a>') : shell;
@@ -221,7 +221,7 @@ async function refreshCatalogue(base, manifest, renderer) {
   const { collections } = await json('/collections');
   if (!Array.isArray(collections)) throw Error('Incomplete collections response');
   const fresh = renderer.buildManifest(products, collections);
-  const catalogue = p => ['/', '/shop', '/about', '/contact', '/stl-files', '/personalised-nfc', '/build-your-nfc-pack', '/build-your-bag-charm-pack', '/care-guide', '/privacy-policy', '/refund-policy', '/shipping-policy', '/size-guide', '/terms'].includes(p.path) || /^\/(?:product|collection)\//.test(p.path);
+  const catalogue = p => ['/', '/shop', '/about', '/contact', '/stl-files', '/personalised-nfc','/personalised-nfc/multi-link-social-card', '/build-your-nfc-pack', '/build-your-bag-charm-pack', '/care-guide', '/privacy-policy', '/refund-policy', '/shipping-policy', '/size-guide', '/terms'].includes(p.path) || /^\/(?:product|collection)\//.test(p.path);
   const compare = list => list.filter(p => p.path.startsWith('/product/')).map(p => p.path).sort();
   const refreshed = new Set(fresh.pages.map(p => p.path));
   if (fresh.siteUrl !== manifest.siteUrl ||

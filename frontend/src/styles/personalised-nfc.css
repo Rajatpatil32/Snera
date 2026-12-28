@@ -63,3 +63,9 @@
 @media(max-width:900px){.nfc-hero{grid-template-columns:1fr 1fr}.nfc-hero-copy{padding:24px}.nfc-grid{gap:12px}.nfc-product-copy{padding:15px}.nfc-product-copy h3{font-size:25px}.nfc-config-form{padding:24px}}
 @media(max-width:700px){.nfc-hero{grid-template-columns:1fr}.nfc-hero-copy{gap:16px}.nfc-hero-photo img{height:auto;aspect-ratio:3/2}.nfc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nfc-config{grid-template-columns:1fr}.nfc-config-preview>img{max-height:340px;object-fit:contain}.nfc-steps{grid-template-columns:1fr}.nfc-steps>div+div{border-left:0;border-top:1px solid var(--sand)}.nfc-existing,.nfc-last{align-items:flex-start;flex-direction:column}.nfc-existing .nfc-button,.nfc-last .nfc-button{width:100%}}
 @media(max-width:420px){.nfc-studio.ap-wrap{padding-left:12px;padding-right:12px}.nfc-product-copy{padding:12px;gap:7px}.nfc-product-copy h3{font-size:23px}.nfc-product-copy p{font-size:13px}.nfc-product-copy .nfc-kicker{font-size:10px;letter-spacing:.05em}.nfc-product-copy .nfc-button{font-size:12px;padding:9px 7px;gap:3px}.nfc-fields{grid-template-columns:1fr}.nfc-hero-note span+span{padding-left:0;border-left:0}.nfc-actions{width:100%}.nfc-actions .nfc-button{flex:1 1 100%}}
+
+.nfc-feature{display:grid;grid-template-columns:168px minmax(0,1fr) auto;align-items:center;gap:21px;margin-top:24px;background:var(--card);border:1px solid var(--sand);border-radius:12px;padding:16px 24px 16px 16px}
+.nfc-feature img{width:100%;height:auto;border-radius:8px;aspect-ratio:1}
+.nfc-feature h2{font-size:clamp(28px,3vw,38px);margin:4px 0 9px}
+@media(max-width:820px){.nfc-feature{grid-template-columns:124px minmax(0,1fr);gap:12px;padding:16px}.nfc-feature .nfc-button{grid-column:1/-1}}
+@media(max-width:540px){.nfc-feature{grid-template-columns:1fr}.nfc-feature img{max-width:320px;justify-self:center}}
