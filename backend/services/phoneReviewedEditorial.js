@@ -3,6 +3,35 @@ const {createHash}=require('node:crypto');
 // Product-specific review of current SNERA photos and exact option labels.
 // Keep later catalogue, cover and seller edits authoritative.
 const entries=Object.freeze({
+  "ferrari-silicone-iphone-18-pro-18-pro-max-case": {
+    "alt": "Red racing-inspired silicone phone case held in one hand, rear view",
+    "second": "https://cdn.snera.in/images/snera_import_2ceaf69e95e3c7625cdeddbdd8ce26b9.webp",
+    "secondAlt": "Four case examples in neon green, blue, lavender and yellow, rear views",
+    "notice": "The red image and four-colour comparison are examples of the case finish, not individual photos of each phone model and colour. Choose your exact model and colour, and confirm the finish with SNERA if needed.",
+    "q": "How do I choose the phone model and colour for this silicone case?",
+    "a": "Select iPhone 18 Pro or iPhone 18 Pro Max, then choose Red, Neon Green, Blue, Lavender (listed as Levender), or Yellow. The red photo illustrates Red; the comparison image shows the other four colours. Check Settings → General → About for your model name. Individual model-and-colour photos are not available in this gallery.",
+    "append": "For a colour comparison, use the red photo and the four-colour gallery image. A shared colour preview does not establish the camera and button layout for each model. Check the selected option, and ask SNERA to confirm any exact finish or fit details before ordering.",
+    "name": "Ferrari Silicone iPhone 18 Pro & 18 Pro Max Case",
+    "cover": "https://cdn.snera.in/images/snera_import_c3704f70d27d5dd5e2d4b6991550af5a.webp",
+    "hash": "b871902cd894769e1e992ef4fd262c7ec64952dfb6c8ec094373222e97f0fbed",
+    "sizes": [
+      "iPhone 18 Pro / Red",
+      "iPhone 18 Pro / Neon Green",
+      "iPhone 18 Pro / Blue",
+      "iPhone 18 Pro / Levender",
+      "iPhone 18 Pro / Yellow",
+      "iPhone 18 Pro Max / Red",
+      "iPhone 18 Pro Max / Neon Green",
+      "iPhone 18 Pro Max / Blue",
+      "iPhone 18 Pro Max / Levender",
+      "iPhone 18 Pro Max / Yellow"
+    ],
+    "oldAlt": "Ferrari Silicone iPhone 18 Pro & 18 Pro Max Case",
+    "oldDescription": "Ferrari Silicone iPhone 18 Pro & 18 Pro. Explore the listed device and accessory options. Options: iPhone 18 Pro / Red, iPhone 18 Pro / Neon Green, iPhone 18",
+    "oldOgDescription": "Ferrari Silicone iPhone 18 Pro & 18 Pro. Explore the listed device and accessory options. Options: iPhone 18 Pro / Red, iPhone 18 Pro / Neon Green, iPhone 18",
+    "meta": "Ferrari Silicone iPhone 18 Pro & 18 Pro Max Case. Compare red, neon green, blue, lavender and yellow examples before choosing your model.",
+    "revision": "2026-12-28T02:18:00Z"
+  },
   "iphone-13-17-pro-series-to-iphone-18-pro-converter-with-side-bumper-camera-frame-upgrade-kit": {
     "alt": "Black, burgundy, glacier and silver iPhone 18 Pro style side bumper converter examples",
     "notice": "The gallery shows example finishes. Camera openings and button positions vary with the phone model selected.",
@@ -314,7 +343,8 @@ const revision='2026-12-27T23:10:00Z';
 function phoneReviewedEditorial(product, s) {
   const row=entries[product.slug];
   if (!row || !s.inStock || product.isActive===false || product.category!=='Phone Cases & Accessories' ||
-      product.name!==row.name || product.images?.[0]!==row.cover || product.designMode || product.colorGroups?.length ||
+      product.name!==row.name || product.images?.[0]!==row.cover ||
+      (row.second && (product.images.length!==2 || product.images[1]!==row.second)) || product.designMode || product.colorGroups?.length ||
       JSON.stringify(Array.from(product.sizes||[]))!==JSON.stringify(row.sizes) ||
       createHash('sha256').update(String(product.description||'')).digest('hex')!==row.hash) return false;
   if (row.copy) s.longDescription=row.copy;
@@ -322,7 +352,7 @@ function phoneReviewedEditorial(product, s) {
   const answer={q:row.q,a:row.a};
   s.faq.unshift(answer);
   // Retain the existing standard-iPhone-13 compatibility/price answer on converters.
-  if (!row.append) s.buyerTip=answer;
+  if (!row.append || row.second) s.buyerTip=answer;
   const raw=product.seo||{};
   if (!raw.imageAlt || raw.imageAlt===row.oldAlt) {
     const cover=s.images.find(im=>im.url===row.cover);
@@ -331,8 +361,18 @@ function phoneReviewedEditorial(product, s) {
       if (s.images[0]===cover) s.imageAlt=s.og.imageAlt=row.alt;
     }
   }
+  if (row.second) {
+    // Shared colour comparison, not an individual variant photograph.
+    // Never use this map as a Merchant Center variant image.
+    s.optionPreviewImages=Object.fromEntries(row.sizes.map(size=>[size,size.endsWith(' / Red') ? row.cover : row.second]));
+    const comparison=s.images.find(im=>im.url===row.second);
+    if (comparison && (!raw.imageAlt || raw.imageAlt===row.oldAlt)) comparison.alt=row.secondAlt;
+    if (!raw.metaDescription || raw.metaDescription===row.oldDescription) s.description=row.meta;
+    if (!raw.ogDescription || raw.ogDescription===row.oldOgDescription) s.og.description=s.description;
+  }
   s.imageNotice=row.notice;
-  if (!(Date.parse(s.editorialRevision)>=Date.parse(revision))) s.editorialRevision=revision;
+  const updated=row.revision || revision;
+  if (!(Date.parse(s.editorialRevision)>=Date.parse(updated))) s.editorialRevision=updated;
   return true;
 }
 module.exports=phoneReviewedEditorial;
