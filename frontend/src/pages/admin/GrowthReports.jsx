@@ -82,7 +82,7 @@ function Pipeline({ metrics }) {
 }
 
 
-function PaymentDiagnostic() {
+export function PaymentDiagnostic() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(false);
@@ -123,6 +123,22 @@ function PaymentDiagnostic() {
     {result && <div role="status">
       <p>Checked {number(result.checked)} · {when(result.checkedAt)} · Live verification {result.reconciliation ? 'configured' : 'off'} · Webhook {result.webhook ? 'configured' : 'off'}</p>
       <Table headers={['Provider outcome','Orders']} rows={Object.entries(result.outcomes || {}).map(([key,count]) => [descriptions[key] || 'Unclassified outcome', number(count)])} empty="No provider references checked."/>
+      {Array.isArray(result.failedAttempts) && result.failedAttempts.length > 0 && <>
+        <h3>Failed payment attempts</h3>
+        <Table headers={['Order','Method','Provider reason / code','Source / step','Attempt time']} rows={result.failedAttempts.map(row => [
+          row.orderNumber || '—', label(row.method),
+          <>{label(row.reason)}<br/><small>{row.code || '—'}</small></>,
+          <>{label(row.source)}<br/><small>{label(row.step)}</small></>, when(row.createdAt),
+        ])}/>
+      </>}
+      {Array.isArray(result.referenceErrors) && result.referenceErrors.length > 0 && <>
+        <h3>Unresolved order references</h3>
+        <Table headers={['Order','Outcome','Provider reason / code','Source / step','Order created']} rows={result.referenceErrors.map(row => [
+          row.orderNumber || '—', descriptions[row.outcome] || 'Unclassified outcome',
+          <>{label(row.reason)}<br/><small>{row.code || '—'}</small></>,
+          <>{label(row.source)}<br/><small>{label(row.step)}</small></>, when(row.orderCreatedAt),
+        ])}/>
+      </>}
       <p className="gr-note">A matched capture is diagnostic evidence only; unverified or unresolved records are not counted as new sales by this check.</p>
     </div>}
   </section>;
