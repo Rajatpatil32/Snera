@@ -295,6 +295,7 @@ export default function CheckoutPage() {
   const [payMethod,  setPayMethod]  = useState('razorpay');
   const [submitting, setSubmitting] = useState(false);
   const [paymentReview, setPaymentReview] = useState('');
+  const [paymentFailure, setPaymentFailure] = useState(null);
   const recheckPayment = React.useRef(null);
   const checkingPayment = React.useRef(false);
   // Keep the pending order only in this mounted checkout. The same details
@@ -404,6 +405,7 @@ export default function CheckoutPage() {
   const handleRazorpay = async () => {
     if (openingPayment.current || checkingPayment.current || paymentReview) return;
     openingPayment.current = true;
+    setPaymentFailure(null);
     setSubmitting(true);
     let createdOrder = null;
     let modalOpened = false;
@@ -457,6 +459,7 @@ export default function CheckoutPage() {
         handler: async function verifyResponse(response) {
           if (checkingPayment.current) return;
           checkingPayment.current = true;
+          setPaymentFailure(null);
           recheckPayment.current = () => verifyResponse(response);
           try {
             setSubmitting(true);
@@ -498,13 +501,27 @@ export default function CheckoutPage() {
           if (checkingPayment.current || recheckPayment.current) return;
           openingPayment.current = false;
           setSubmitting(false);
+          setPaymentFailure(previous => previous || {
+            orderNumber: createdOrder.orderNumber,
+            advice: 'The payment window was closed before confirmation. Check your payment app before retrying this order.',
+          });
           toast('Payment window closed. Retry with the same order, or contact SNERA if money was debited.');
         } },
       };
       const rzp = new window.Razorpay(options);
       // Razorpay may offer another payment method inside the same modal.
       // Keep the page locked until it closes or supplies a signed callback.
-      rzp.on('payment.failed', r => { toast(`Payment failed: ${r.error?.description || 'Try again or close the payment window.'}`); });
+      rzp.on('payment.failed', response => {
+        if (checkingPayment.current || recheckPayment.current) return;
+        const reason = response?.error?.reason;
+        const advice = reason === 'bank_account_invalid'
+          ? 'The selected bank account could not be used. If no money was debited, try another linked bank account or another available payment method.'
+          : reason === 'payment_timed_out'
+            ? 'This payment attempt timed out before confirmation. If no money was debited, retry the same order and complete the approval promptly.'
+            : 'This payment attempt was not completed. If no money was debited, retry the same order or choose another payment method.';
+        setPaymentFailure({ orderNumber: createdOrder.orderNumber, advice });
+        toast('Payment attempt unsuccessful. See payment help below.');
+      });
       rzp.open();
       modalOpened = true;
       trackGrowth('payment_attempt');
@@ -807,6 +824,13 @@ export default function CheckoutPage() {
                         disabled={submitting} onChange={changeReminder} style={{marginTop:3, accentColor:'var(--accent)'}}/>
                       Email me once if checkout is unfinished after 30 minutes of inactivity. Copy the SNERA team.
                     </label>
+                  )}
+                  {paymentFailure && !paymentReview && (
+                    <div role="alert" style={{ padding:'0 1.5rem 1rem', fontSize:'.85rem', lineHeight:1.6 }}>
+                      <p><strong>Payment help · Order {paymentFailure.orderNumber}</strong></p>
+                      <p>{paymentFailure.advice}</p>
+                      <p>If money was debited, do not pay again; <Link to="/contact">contact SNERA</Link> with this order number.</p>
+                    </div>
                   )}
                   {paymentReview && (
                     <p role="alert" style={{ padding:'0 1.5rem 1rem', lineHeight:1.6 }}>
