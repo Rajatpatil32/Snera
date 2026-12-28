@@ -28,7 +28,14 @@ test('the quoted multi-link card has one crawlable page, a visible FAQ and no in
   for(const [q,a] of card.questions) assert.ok(page.body.includes(q)&&page.body.includes(a));
   const phones=[...page.body.matchAll(/wa\.me\/(\d+)/g)].map(match=>match[1]);
   assert.deepEqual([...new Set(phones)],['918602086006']);
-  for(const f of ['backend/routes/sitemap.js','frontend/scripts/prerender.js','frontend/src/App.jsx','frontend/public/llms.txt'])
+  const sitemap = require('../backend/routes/sitemap');
+  const pagesRoute = sitemap.stack.find(layer=>layer.route?.path==='/pages.xml').route;
+  let xml;
+  pagesRoute.stack[0].handle({}, {set(){}, send(body){xml=body;}});
+  for (const product of studio.products.filter(p=>p.path)) {
+    assert.equal(xml.split(product.path+'</loc>').length,2,product.path);
+  }
+  for(const f of ['frontend/scripts/prerender.js','frontend/src/App.jsx','frontend/public/llms.txt'])
     assert.ok(fs.readFileSync(f,'utf8').includes(card.path),f);
 });
 
@@ -36,7 +43,7 @@ test('search distinguishes a multi-link card from single destinations and keycha
   for (const q of ['multi-link social card','multi link NFC','multi link qr card','social media NFC card','Instagram WhatsApp NFC','all in one nfc card'])
     assert.equal(shoppingGuide(q)?.[0],card.path,q);
   assert.equal(shoppingGuide('instagram NFC')?.[0],studio.path+'#nfc-social');
-  assert.equal(shoppingGuide('Google review card')?.[0],studio.path+'#nfc-review');
+  assert.equal(shoppingGuide('Google review card')?.[0],studio.path+'/google-review-stand');
   assert.equal(shoppingGuide('social nfc keychain')?.[0],'/build-your-nfc-pack');
 });
 

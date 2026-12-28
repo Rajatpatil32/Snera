@@ -185,7 +185,18 @@ export default function CollectionDetailPage() {
           poster={video.thumbnailUrl} src={video.contentUrl} aria-label={video.name}/>
         <figcaption style={{flex:'1 1 230px',lineHeight:1.6}}><strong>{video.name}</strong><p>{video.description}</p></figcaption>
       </figure>}
-      {firstPage && slug === 'digital-video-invitations' && <><FilmShowcase/><InvitationGallery/></>}
+      {firstPage && slug === 'digital-video-invitations' && <>
+        {!!sm?.designChoices?.length && <nav aria-label="Compare invitation designs" style={{marginBottom:24}}>
+          <h2 style={{fontFamily:'var(--serif)',fontSize:'1.5rem',marginBottom:12}}>Choose a video by occasion</h2>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 205px),1fr))',gap:12}}>
+            {sm.designChoices.map(x=><a key={x.path} href={x.path} style={{padding:16,borderRadius:12,background:'var(--cream)',color:'inherit',lineHeight:1.5}}>
+              <strong style={{display:'block',textDecoration:'underline'}}>{x.occasion} · {x.design}</strong>
+              <span style={{fontSize:14}}>{x.tip}</span>
+            </a>)}
+          </div>
+        </nav>}
+        <InvitationGallery/><FilmShowcase/>
+      </>}
       {sm?.guide && <details open={sm.guide.length < 550} style={{marginBottom:18,maxWidth:'72ch',lineHeight:1.6}}>
         <summary style={{cursor:'pointer'}}>Choosing from {c.name}</summary>
         {sm.guide.split(/\n\n+/).map((text, i) => <p key={i} style={{marginTop:10}}>{text}{i === 0 && slug === 'just-mind-things' && <Link to="/size-guide"> View size guide</Link>}</p>)}
@@ -206,10 +217,11 @@ export default function CollectionDetailPage() {
       </nav>}
       {['browse-bmw-car-frames','browse-fortuner-car-frames'].includes(slug) && <p style={{marginBottom:18}}>Printing a stand for your miniature? <Link style={{textDecoration:'underline'}} to="/stl-files">Request a custom STL design</Link>.</p>}
       {slug === 'browse-nfc-keychains' && <p style={{marginBottom:18}}>
-        <Link className="ap-btn" to="/personalised-nfc#nfc-keychain">Customise an NFC keychain</Link>
+        <Link className="ap-btn" to="/personalised-nfc#nfc-keychain">Customise an NFC keychain</Link>{' '}
+        <Link className="ap-btn" to="/build-your-nfc-pack">Compare NFC pack sizes</Link>
       </p>}
       {inNfc && <p style={{marginBottom:18}}><a className="ap-btn" href={buildWhatsAppUrl('I would like help customising an NFC gift.', '/collection/gifts', {search:'?section=nfc'})} target="_blank" rel="noopener noreferrer" onClick={()=>trackGrowth('whatsapp')}>Ask the NFC tech team on WhatsApp</a></p>}
-      {slug === 'gifts' && <p style={{marginBottom:18}}>Want to personalise a card, review stand or NFC gift? <Link style={{textDecoration:'underline'}} to="/personalised-nfc">Explore the SNERA NFC studio</Link>.</p>}
+      {slug === 'gifts' && <p style={{marginBottom:18}}>Explore <Link style={{textDecoration:'underline'}} to="/personalised-nfc/business-card">NFC visiting cards</Link>, <Link style={{textDecoration:'underline'}} to="/personalised-nfc/google-review-stand">Google review stands</Link> and <Link style={{textDecoration:'underline'}} to="/personalised-nfc">personalised NFC gifts</Link>.</p>}
       {slug === 'gifts' && <p style={{marginBottom:18}}>Printing your own design? <Link style={{textDecoration:'underline'}} to="/stl-files">Request an STL file</Link> for a listed product or another idea.</p>}
       {devotional.length > 0 && <nav className="sn-gift-shortcuts" aria-label="Frame sections">
         <Link to={destination(path)} aria-current={!inDevotional ? 'page' : undefined}>All frames ({items.length})</Link>

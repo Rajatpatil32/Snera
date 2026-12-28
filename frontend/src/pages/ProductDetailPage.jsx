@@ -259,10 +259,10 @@ function InvitationProduct({ product }) {
         <div>
           <p style={{color:'var(--accent)',fontSize:'.8rem',fontWeight:600,letterSpacing:'.12em',textTransform:'uppercase'}}>Digital product · No shipping</p>
           <h1 style={{fontFamily:'var(--serif)',fontSize:'clamp(2rem, 5vw, 3.5rem)',fontWeight:400,margin:'1rem 0'}}>{product.name}</h1>
-          <p style={{fontSize:'1.3rem',fontWeight:600,marginBottom:'1rem'}}>From {fmt(product.price)}</p>
+          <p style={{fontSize:'1.15rem',fontWeight:600,marginBottom:'1rem'}}>Free preview · HD MP4 from {fmt(product.price)}</p>
+          <a className="btn btn-dark" href="/invitations/invitation-templates.html" style={{display:'inline-flex',maxWidth:'100%',whiteSpace:'normal',padding:'1rem 1.5rem',marginBottom:16}}>Choose a design and preview free</a>
           <p style={{lineHeight:1.75,marginBottom:'1rem'}}>{sm?.longDescription || product.description}</p>
           <ul style={{paddingLeft:'1.2rem',lineHeight:1.9,marginBottom:'1.4rem'}}><li>Regional and occasion-based invitation designs</li><li>Personalize names, dates, venue, photos and soundtrack</li><li>Preview free. Download the HD MP4 after payment and rendering.</li></ul>
-          <a className="btn btn-dark" href="/invitations/invitation-templates.html" style={{display:'inline-flex',padding:'1rem 1.5rem'}}>Choose a design and preview free</a>
           <p style={{marginBlock:16}}>Want a custom film? <a href="/custom-greetings" style={{textDecoration:"underline"}}>Watch 78 video samples and request a separate quote</a>.</p>
           <ProductEnquiry product={product}/>
           <p style={{marginTop:'1rem'}}><a href="/invitations/index.html" style={{textDecoration:'underline'}}>Explore the online invitation maker</a> · <a href="/invitations/invitation-templates.html" style={{textDecoration:'underline'}}>Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html" style={{textDecoration:'underline'}}>Wedding invitations</a> · <a href="/invitations/birthday-invitations.html" style={{textDecoration:'underline'}}>Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html" style={{textDecoration:'underline'}}>Invitation messages</a></p>

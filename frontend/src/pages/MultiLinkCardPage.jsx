@@ -131,7 +131,12 @@ export default function MultiLinkCardPage() {
       <h2>Before you order</h2>
       {card.questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}
     </section>
-    <section className="nfc-existing"><h2>Need a different kind of tap?</h2>
+    <section className="nfc-existing">
+      <div><h2>Need a different kind of tap?</h2>
+        <div className="nfc-actions">{nfc.products.filter(p=>p.path && p.id!==card.id).map(p=>
+          <Link className="nfc-live-jump" key={p.id} to={p.path}>{p.name} ↗</Link>
+        )}</div>
+      </div>
       <Link to={nfc.path} className="nfc-button nfc-outline">Explore the NFC studio</Link>
     </section>
   </div>;

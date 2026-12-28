@@ -145,6 +145,6 @@ test('each public shell loads the same local WhatsApp helper exactly once', () =
   for (const file of ['frontend/public/index.html', 'frontend/scripts/wedding-pages.cjs',
     'invitations/public/index.html', 'invitations/public/weddings.html']) {
     const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-    assert.equal(source.split('src="/snera-help.js"').length, 2, file);
+    assert.equal((source.match(/src="\/snera-help\.js(?:\?v=[a-z0-9_-]+)?"/gi) || []).length, 1, file);
   }
 });

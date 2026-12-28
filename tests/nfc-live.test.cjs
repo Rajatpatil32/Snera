@@ -30,7 +30,7 @@ test('profession searches open only known demo profiles while specific product s
   assert.equal(shoppingGuide(q)[0],nfc.path+'#nfc-for-'+role);
   assert.ok(roles.find(r=>r.id===role));
  }
- assert.equal(shoppingGuide('NFC Google review stand for salon')[0],nfc.path+'#nfc-review');
+ assert.equal(shoppingGuide('NFC Google review stand for salon')[0],nfc.path+'/google-review-stand');
  assert.equal(shoppingGuide('NFC demo')[0],nfc.path+'#nfc-live');
  assert.equal(shoppingGuide('doctor appointment'),null);
 });

@@ -1858,6 +1858,19 @@ function buildProductSeo(product, ctx = {}) {
   require('./frameEditorial')(product, seo);
   require('./phoneReviewedEditorial')(product, seo);
   if (product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain' && seo.inStock) seo.editorialRevision='2026-12-27T22:20:00Z';
+  // Retire only the original invitation listing copy. Later edits in the shop take precedence.
+  if (product.slug === 'personalized-video-invitation' && seo.inStock && options.min > 0) {
+    const price = inr(options.min);
+    if (!clean(seoFields.metaTitle) || clean(seoFields.metaTitle) === 'Personalized Video Invitations Online | SNERA') {
+      seo.title = `Video Invitation Maker for WhatsApp | HD MP4 from ${price} | SNERA`;
+      if (!clean(seoFields.ogTitle)) seo.og.title = seo.title;
+    }
+    if (!clean(seoFields.metaDescription) || clean(seoFields.metaDescription) === 'Customize original video invitation templates for weddings, birthdays and more. Add event details, preview, and download your MP4 invitation online.') {
+      seo.description = `Make a wedding, birthday or engagement video invitation with your photos and music. Preview free, then download an HD MP4 from ${price} to share on WhatsApp.`;
+      if (!clean(seoFields.ogDescription)) seo.og.description = seo.description;
+    }
+    seo.editorialRevision = '2026-12-28T05:15:00Z';
+  }
   // Preserve curated copy. Only quote prices for orderable variants.
   if (seo.inStock && options.range && !isInvitation(product)) {
     const label = options.min === options.max ? options.range : 'from ' + inr(options.min);
@@ -1992,7 +2005,8 @@ function shortCollectionGuide(slug, products) {
   const buyerGuides = {
   "browse-nfc-keychains": [
     "What happens when someone taps the keychain? An NFC-enabled phone reads the link on the tag. The recipient may need to unlock the phone and tap a notification to open it. The website or app controls what they can see. A private Instagram profile stays private.",
-    "Which design should I pick? Choose the Instagram keychain to share a profile at a pop-up or event. For a music gift, the Spotify photo design pairs a picture with a link to a track. Copy the song link from Share in Spotify and check the artist and version. Playback depends on the listener’s app and account.",
+    "Which design should I pick? Choose Instagram for a profile or Spotify Photo for a favourite track. The Kitten is a single bag or key charm. Dog Quotes comes as a set of six. For a custom design or a different quantity, compare the NFC packs.",
+    "How do I link a song? Copy its link from Share in Spotify and check the artist and version. Playback depends on the listener’s app and account.",
     "How do I prepare the order? Open your link in a signed-out browser first. For a set, ask whether each piece can use a different link and label each design clearly. Only share a public URL. You never need to send a password or login code.",
     "Will it work with my phone? Check the exact model for NFC support. On Android, look for NFC in Settings. The reader position varies by device. Hold the tag still near the reader and try without a thick or metal case. Ask SNERA about the exact tag and setup before ordering a batch.",
     "Buying a photo keychain as a surprise? Pick a clear picture with some space around the faces so the crop has room for the edges. Check whether the song opens on someone else’s phone. If the recipient rarely uses Spotify, ask which other public links the selected design can support."
@@ -2067,6 +2081,14 @@ function buildCollectionSeo(collection, products = []) {
   const count = products.length;
 
   const invitations = collection.slug === 'digital-video-invitations';
+  const video = invitations && products.find(p => p.slug === 'personalized-video-invitation' && p.isActive !== false);
+  const videoPrice = video && Number(video.price) > 0 ? inr(video.price) : '';
+  const designChoices = invitations ? [
+    ['royal-vows', 'Wedding', 'Royal Vows', 'Plan the ceremony and venue details.'],
+    ['ring-affair', 'Engagement', 'A Ring Affair', 'Introduce the couple and share the ring ceremony time.'],
+    ['birthday-dream', 'Birthday', 'Birthday Dream', 'Add a favourite photo and the party address.'],
+    ['little-miracle', 'Baby shower', 'Little Miracle', 'Share the celebration date and host details.'],
+  ].map(([id, occasion, design, tip]) => ({path:'/invitations/create-' + id + '.html', occasion, design, tip})) : null;
   const hasKeys = collection.slug === 'gifts' && products.some(p => /keychain/i.test(p.name));
   const frames = collection.slug === '3d-car-frames';
   const tees = collection.slug === 'outerwear' && count > 0 && products.every(p => /\b(?:t[ -]?shirts?|tees?)\b/i.test(p.name));
@@ -2082,7 +2104,7 @@ function buildCollectionSeo(collection, products = []) {
     : frames
     ? 'Browse 3D car frames and automotive wall art by model. Compare miniatures, colours and panel sets. Check the dimensions for your wall or desk.'
     : invitations
-    ? 'Explore wedding, engagement and birthday video invitations for WhatsApp. Add photos and music, preview for free and buy a personalised HD MP4.'
+    ? `Compare wedding, engagement, birthday and baby shower video invitations for WhatsApp. Preview designs free and download a personalised HD MP4${videoPrice ? ' from ' + videoPrice : ''}.`
     : count
     ? `Shop the ${BRAND} ${name} collection — ${count} ${count === 1 ? 'piece' : 'pieces'} including ${sample.join(', ')}. Free shipping above ${inr(POLICY.freeShippingThreshold)}.`
     : `The ${BRAND} ${name} collection.`;
@@ -2124,6 +2146,7 @@ function buildCollectionSeo(collection, products = []) {
     slug: collection.slug, path, url, canonical: url, indexable,
     robots: indexable ? ROBOTS_INDEX : ROBOTS_NOINDEX,
     title, description, intro, h1: name, image, count,
+    ...(designChoices ? { designChoices } : {}),
     ...(guide ? { guide } : {}),
     ...(shoppingLinks.length ? { shoppingLinks, shoppingHeading: frames ? 'Compare 3D frames' : collection.slug === 'gifts' ? 'Choose a personalised gift' : 'Compare phone accessories' } : {}),
     keywords: unique([name.toLowerCase(), `${name.toLowerCase()} ${BRAND.toLowerCase()}`, ...Array.from(s.keywords || []).map(clean)]).slice(0, 10),

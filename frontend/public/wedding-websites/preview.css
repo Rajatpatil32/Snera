@@ -1,0 +1,40 @@
+#designs + .website-price {
+  max-width: none;
+  margin: -10px auto 26px;
+  text-align: center;
+  color: var(--pine);
+  font-size: 15px;
+}
+.website-price b { font: bold 21px Georgia, serif; }
+
+/* Keep both controls outside the invitation so the music button stays reachable. */
+.full:has(.useDesign) {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  background: #fcf7ef;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+.full:has(.useDesign) iframe { grid-column: 1 / -1; min-height: 0; }
+.full:has(.useDesign) .close,
+.full .useDesign {
+  position: static;
+  margin: 0;
+  min-height: 44px;
+  padding: 10px 16px;
+}
+.full:has(.useDesign) .close {
+  justify-self: end;
+  color: var(--wine);
+  border-color: #c6a99d;
+  background: transparent;
+}
+.full .useDesign { justify-self: start; background: var(--pine); }
+.full button:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+@media(max-width: 480px) {
+  .full:has(.useDesign) { grid-template-columns: auto minmax(0, 1fr); }
+  .full:has(.useDesign) .close { margin-left: 8px; }
+  .full .useDesign { justify-self: stretch; margin-right: 8px; }
+  .full:has(.useDesign) .close, .full .useDesign { padding-inline: 9px; }
+}

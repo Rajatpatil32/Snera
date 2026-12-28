@@ -54,7 +54,7 @@ function rotation(products,history){
   const {p,segment,audience,pitch}=options[0];
   const index=rows.findIndex(r=>audience.includes(r.category));
   const [row]=rows.splice(index,1);
-  const url=p.productType==='digital-invitation'?'https://snera.in/invitations/':'https://snera.in/product/'+encodeURIComponent(p.slug);
+  const url=p.productType==='digital-invitation'?'https://snera.in/invitations/index.html':'https://snera.in/product/'+encodeURIComponent(p.slug);
   return {...row,segment,productSlug:p.slug,interest:p.name,
    proposal:'Hi '+row.name+' team, I’m Rajat from SNERA. Would '+p.name+' be a fit for '+pitch+' in '+row.city+'? Here’s the product: '+url+'\nMay I share options and pricing based on your requirements?'};
  }

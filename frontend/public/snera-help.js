@@ -4,6 +4,18 @@
   'use strict';
   if (window.self !== window.top || document.getElementById('snera-help')) return;
 
+  // The invitation service can serve an older gallery between its own releases.
+  // Supply the same gallery enhancements once, never on private invitations.
+  if (location.pathname === '/invitations/weddings.html' &&
+      !new URLSearchParams(location.search).has('invite') &&
+      !document.querySelector('script[src^="/wedding-websites/preview.js"]')) {
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = '/wedding-websites/preview.css?v=1';
+    const script = document.createElement('script');
+    script.src = '/wedding-websites/preview.js?v=1';
+    document.head.append(style, script);
+  }
   const host = document.createElement('aside');
   host.id = 'snera-help';
   host.setAttribute('aria-label', 'SNERA WhatsApp help');
@@ -177,7 +189,7 @@
   const sensitive = () => /^\/(?:checkout|order-success|track-order)\/?$/i.test(location.pathname);
   function onNfcPage() {
     const path = location.pathname.replace(/\/$/, '');
-    if (/^\/(?:personalised-nfc(?:\/multi-link-social-card)?|build-your-nfc-pack)$/i.test(path)) return true;
+    if (/^\/(?:personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|build-your-nfc-pack)$/i.test(path)) return true;
     if (path.toLowerCase() === '/collection/gifts' && new URLSearchParams(location.search).get('section') === 'nfc') return true;
     const item = path.match(/^\/(?:product|collection)\/([a-z0-9_-]+)$/i);
     if (item && /(?:^|[-_])nfc(?:[-_]|$)/i.test(item[1])) return true;
@@ -199,7 +211,7 @@
     const maker = /^\/wedding-invitation-message\/?$/.test(path);
     const publicPage = maker || safeSlug ||
       /^\/invitations\/[a-z0-9_-]+\.html$/i.test(path) ||
-      /^\/(?:shop|custom|stl-files|personalised-nfc(?:\/multi-link-social-card)?|build-your-(?:nfc|bag-charm)-pack)\/?$/.test(path);
+      /^\/(?:shop|custom|stl-files|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|build-your-(?:nfc|bag-charm)-pack)\/?$/.test(path);
     const invitation = maker || /^\/(?:invitations|wedding-websites)\//.test(path);
     const stl = /^\/stl-files\/?$/.test(path);
     const nfc = onNfcPage();

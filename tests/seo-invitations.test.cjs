@@ -83,3 +83,24 @@ test('retired invitation guide paths consolidate to the exact canonical guide', 
     assert.ok(discovery.includes(target));
   }
 });
+
+test('the video maker explains the free preview and paid download, preserving new editorial changes', () => {
+  const old = { metaTitle:'Personalized Video Invitations Online | SNERA',
+    metaDescription:'Customize original video invitation templates for weddings, birthdays and more. Add event details, preview, and download your MP4 invitation online.' };
+  for(const price of [199,249]) {
+    const product = {...invitation,price,seo:old};
+    const s=buildProductSeo(product);
+    assert.match(s.title,/Video Invitation Maker for WhatsApp/);
+    for (const field of [s.title,s.description,s.og.title,s.og.description]) assert.ok(field.includes('₹'+price));
+    assert.match(s.description,/Preview free/);
+    assert.ok(s.description.length<=160);
+    const c=buildCollectionSeo(collection,[product]);
+    assert.ok(c.description.includes('₹'+price));
+    assert.deepEqual(c.designChoices.map(x=>x.occasion), ['Wedding','Engagement','Birthday','Baby shower']);
+    const {body}=buildManifest([product],[collection]).pages.find(page=>page.path==='/collection/'+collection.slug);
+    for(const option of c.designChoices) assert.ok(body.includes('href="'+option.path+'"'));
+  }
+  const edited = buildProductSeo({...invitation,seo:{metaTitle:'My new title | SNERA',metaDescription:'A new description.'}});
+  assert.equal(edited.title,'My new title | SNERA');
+  assert.equal(edited.description,'A new description.');
+});

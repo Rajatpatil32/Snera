@@ -49,11 +49,11 @@ function shoppingGuide(value, topics = [], spotlight = []) {
       ].find(([pattern])=>pattern.test(q));
       if (role) return ['/personalised-nfc#nfc-for-'+role[1], 'Try the NFC demo for '+role[2]];
     }
-    if (reviewStand || /\breviews?\b/.test(q)) return ['/personalised-nfc#nfc-review', 'Customise a Google review stand'];
+    if (reviewStand || /\breviews?\b/.test(q)) return ['/personalised-nfc/google-review-stand', 'Customise a Google review stand'];
     if (/\b(?:weddings?|rsvp|invites?|invitations?|shaadi|shadi)\b|शादी/.test(q)) return ['/personalised-nfc#nfc-wedding', 'Personalise a wedding NFC tag'];
     if (/\b(?:photos?|frames?|memory|memories|keepsakes?)\b/.test(q)) return ['/personalised-nfc#nfc-memory', 'Personalise an NFC photo frame or memory gift'];
     if (/\b(?:instagram|insta|social|whatsapp|facebook|youtube)\b/.test(q)) return ['/personalised-nfc#nfc-social', 'Customise a social NFC card'];
-    if (/\b(?:business|visiting|contact|vcard|portfolio)\b/.test(q)) return ['/personalised-nfc#nfc-business', 'Personalise an NFC business card'];
+    if (/\b(?:business|visiting|contact|vcard|portfolio)\b/.test(q)) return ['/personalised-nfc/business-card', 'Personalise an NFC business card'];
     if (/\b(?:key ?fobs?|key ?tags?)\b/.test(q)) return ['/personalised-nfc#nfc-keychain', 'Customise an NFC keychain'];
     return ['/personalised-nfc', 'Explore personalised NFC cards, review stands and gifts'];
   }

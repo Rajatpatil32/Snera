@@ -19,7 +19,10 @@ test('validate design, plan, gallery and audio for each wedding',async()=>{
 
 test('the wedding collection offers direct customisation and a WhatsApp enquiry without tier cards',()=>{
  const html=fs.readFileSync(path.join(__dirname,'../public/weddings.html'),'utf8');
- assert.doesNotMatch(html,/data-plan=|₹|#plans|Self-service|Premium|"offers"/);
+ assert.doesNotMatch(html,/data-plan=|#plans|Self-service|Premium/);
+ assert.match(html,/<p class="website-price"><b>₹1,599<\/b> per website · One-time payment/);
+ assert.match(html,/Preview any design for free/);
+ assert.ok(html.includes('/wedding-websites/preview.js'));
  assert.match(html,/wa\.me\/919009651839/);
  for(const key of ['royal',...Object.keys(themes)])assert.ok(html.includes('data-do=choose data-id="'+key+'"'));
 });

@@ -139,6 +139,8 @@ export default function App({ productPreview }) {
                   <Route path="/refund-policy" element={<RefundPolicyPage/>}/>
                   <Route path="/terms" element={<TermsPage/>}/>
                   <Route path="/personalised-nfc/multi-link-social-card" element={<MultiLinkCardPage/>}/>
+                  <Route path="/personalised-nfc/business-card" element={<PersonalisedNfcPage/>}/>
+                  <Route path="/personalised-nfc/google-review-stand" element={<PersonalisedNfcPage/>}/>
                   <Route path="/personalised-nfc" element={<PersonalisedNfcPage/>}/>
                   <Route path="/build-your-nfc-pack" element={<PackPage key="nfc" nfc/>}/>
                   <Route path="/build-your-bag-charm-pack" element={<PackPage key="charms"/>}/>
