@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 75;
+const SNAPSHOT_VERSION = 76;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -113,6 +113,7 @@ function renderProductBody(p, s, related = [], topics = []) {
   parts.push(
     `<p><strong>${esc(seo.inr(s.price))}</strong>${s.comparePrice ? ` <s>${esc(seo.inr(s.comparePrice))}</s>` : ''} · ${s.inStock ? (digital ? 'One-time purchase' : s.madeToOrder ? 'Made to order · Design preview' : 'In stock') : 'Out of stock'}</p>`,
   );
+  if (s.preOrderAdvice) parts.push(`<p class="product-preorder-advice">${esc(s.preOrderAdvice)}</p>`);
   const tip = s.buyerTip;
   if (tip?.a) parts.push(`<details id="${esc(tip.anchor || 'buyer-advice')}"><summary>${esc(tip.q)}</summary><p>${esc(tip.a)}${tip.href ? ' <a href="' + esc(tip.href) + '">' + esc(tip.label) + '</a>' : ''}</p></details>`);
   for (const line of String(s.longDescription || '').split(/[━─]{3,}|\n+/).map(t => t.trim()).filter(Boolean)) {

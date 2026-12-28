@@ -3,6 +3,26 @@ const {createHash}=require('node:crypto');
 // Product-specific review of current SNERA photos and exact option labels.
 // Keep later catalogue, cover and seller edits authoritative.
 const entries=Object.freeze({
+  "mini-polaroid-photo-collage-personalized-phone-case": {
+    "name": "Mini Polaroid Photo Collage Personalized Phone Case",
+    "cover": "https://snera.in/studio/0f91abd3d5b1c017.webp",
+    "hash": "40e22d21c502cdab5cd71d2e29222c20cf21f1bd823fb49313d3e39e046e3b5c",
+    "sizes": [
+      "Standard"
+    ],
+    "oldAlt": "Mini Polaroid Photo Collage Personalized Phone Case",
+    "oldDescription": "Mini Polaroid Photo Collage Personalized. Explore the listed device and accessory options. Shop online in India.",
+    "oldOgDescription": "Mini Polaroid Photo Collage Personalized. Explore the listed device and accessory options. Shop online in India.",
+    "alt": "Clear phone-case design preview with white-bordered mini photo collage",
+    "notice": "Design preview: the phone and sample photographs illustrate the layout. The finished artwork and camera opening depend on the confirmed phone model.",
+    "q": "How do I order a mini Polaroid photo collage case for my phone?",
+    "a": "Before paying, ask SNERA on WhatsApp to confirm your exact phone model, the number of photos and the layout. The Standard option is not a phone model. There is no model selector or photo upload on this listing or in its checkout.",
+    "copy": "Personalised mini Polaroid-style photo collage phone case with white-bordered photo prints. The listing describes a transparent glitter case design; ask SNERA to confirm the finish and fit for your phone. One personalised phone case is included; the phone in the preview is shown for scale.\n\nChoose original, clear photos of the moments you want to include. Leave space around faces so the collage can fit around the camera opening. Confirm the exact phone model, photo count, layout and available case finish with SNERA on WhatsApp before paying; the Standard option does not select your phone or collect your photos.",
+    "meta": "Confirm your exact phone model, photo count and layout on WhatsApp before ordering.",
+    "preOrderAdvice": "Before paying, confirm your exact phone model, photo count and layout with SNERA. Standard is not a phone model, and this checkout does not collect your photos.",
+    "enquiryLabel": "Confirm model and photos on WhatsApp",
+    "revision": "2026-12-28T03:09:00Z"
+  },
   "ferrari-silicone-iphone-18-pro-18-pro-max-case": {
     "alt": "Red racing-inspired silicone phone case held in one hand, rear view",
     "second": "https://cdn.snera.in/images/snera_import_2ceaf69e95e3c7625cdeddbdd8ce26b9.webp",
@@ -344,7 +364,8 @@ function phoneReviewedEditorial(product, s) {
   const row=entries[product.slug];
   if (!row || !s.inStock || product.isActive===false || product.category!=='Phone Cases & Accessories' ||
       product.name!==row.name || product.images?.[0]!==row.cover ||
-      (row.second && (product.images.length!==2 || product.images[1]!==row.second)) || product.designMode || product.colorGroups?.length ||
+      (row.second && (product.images.length!==2 || product.images[1]!==row.second)) ||
+      (row.preOrderAdvice && product.images.length!==1) || product.designMode || product.colorGroups?.length ||
       JSON.stringify(Array.from(product.sizes||[]))!==JSON.stringify(row.sizes) ||
       createHash('sha256').update(String(product.description||'')).digest('hex')!==row.hash) return false;
   if (row.copy) s.longDescription=row.copy;
@@ -367,6 +388,12 @@ function phoneReviewedEditorial(product, s) {
     s.optionPreviewImages=Object.fromEntries(row.sizes.map(size=>[size,size.endsWith(' / Red') ? row.cover : row.second]));
     const comparison=s.images.find(im=>im.url===row.second);
     if (comparison && (!raw.imageAlt || raw.imageAlt===row.oldAlt)) comparison.alt=row.secondAlt;
+    if (!raw.metaDescription || raw.metaDescription===row.oldDescription) s.description=row.meta;
+    if (!raw.ogDescription || raw.ogDescription===row.oldOgDescription) s.og.description=s.description;
+  }
+  if (row.preOrderAdvice) {
+    s.preOrderAdvice=row.preOrderAdvice;
+    s.enquiry={label:row.enquiryLabel, message:`Hi SNERA, I’m interested in ${product.name}. Could you confirm the exact phone model, number of photos, layout and available case finish before I order?\n${s.url}`};
     if (!raw.metaDescription || raw.metaDescription===row.oldDescription) s.description=row.meta;
     if (!raw.ogDescription || raw.ogDescription===row.oldOgDescription) s.og.description=s.description;
   }
