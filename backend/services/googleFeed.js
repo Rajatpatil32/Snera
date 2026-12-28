@@ -57,6 +57,7 @@ function listedMaterial(product, name) {
 }
 
 function buildItems(product) {
+  product = require('./apparelGallery')(product);
   const base = seo.productDetails(product);
   const { variants, colours, name } = base;
   const id = String(product._id || product.slug);
