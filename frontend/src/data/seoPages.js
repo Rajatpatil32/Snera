@@ -63,7 +63,7 @@ export const SEO_PAGES = [
    ],
    [
     "What fabric do you use?",
-    "All SNERA t-shirts use 220 GSM super-combed, pre-shrunk, bio-washed cotton."
+    "Our custom T-shirt offering uses 220 GSM super-combed, pre-shrunk, bio-washed cotton. Other catalogue styles have their own listed fabric and weight."
    ],
    [
     "How do I go from an idea to print-ready artwork?",
