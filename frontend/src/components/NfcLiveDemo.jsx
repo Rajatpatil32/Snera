@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import roles from '../data/nfcProfessions.json';
+import allRoles from '../data/nfcProfessions.json';
 import nfc from '../data/personalisedNfc.json';
 import '../styles/nfc-demo.css';
 
@@ -37,7 +37,8 @@ function Phone({role, display, enlarged = false, open}) {
   </div>;
 }
 
-export default function NfcLiveDemo({onUse}) {
+export default function NfcLiveDemo({onUse, item}) {
+  const roles=item ? allRoles.filter(r=>r.product===item.id) : allRoles;
   const {hash}=useLocation();
   const linked=roles.find(r=>hash==='#nfc-for-'+r.id);
   const [role,setRole]=useState(linked||roles[0]);
@@ -67,7 +68,7 @@ export default function NfcLiveDemo({onUse}) {
     <div className="nfc-demo-controls">
       <p className="nfc-kicker">LIVE NFC DEMO</p>
       <h2 id="nfc-live-title">What will your customers see?</h2>
-      <p>Choose your profession, then try the buttons on the phone.</p>
+      <p>{item?.demoIntro || 'Choose your profession, then try the buttons on the phone.'}</p>
       <div className="nfc-demo-fields">
         <label htmlFor="nfc-profession">Profession or occasion
           <select id="nfc-profession" value={role.id} onChange={e=>setRole(roles.find(r=>r.id===e.target.value))}>
@@ -85,7 +86,9 @@ export default function NfcLiveDemo({onUse}) {
       <button type="button" className="nfc-show-phone nfc-button nfc-outline" onClick={openPreview} aria-haspopup="dialog">View full-screen demo</button>
       <div className="nfc-demo-recommend" aria-live="polite" aria-atomic="true">
         <img src={product.image} alt="" width="82" height="82" loading="lazy"/>
-        <div><strong>{product.name}</strong><p>{role.description}</p></div>
+        <div><strong>{product.name}</strong><p>{role.description}</p>
+          {!item && product.path && <Link className="nfc-live-jump" to={product.path+'#nfc-for-'+role.id}>Explore {product.name} ↗</Link>}
+        </div>
       </div>
     </div>
     <div className="nfc-demo-stage">

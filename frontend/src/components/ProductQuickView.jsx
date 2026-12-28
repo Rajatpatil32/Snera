@@ -52,7 +52,7 @@ export default function ProductQuickView({ product, initialColour = 0, onClose }
 
   const digitalInvitation = product.productType === 'digital-invitation' || product.slug === 'personalized-video-invitation';
   const addToCart = () => {
-    if (digitalInvitation) { window.location.assign('/invitations/#templates'); return; }
+    if (digitalInvitation) { window.location.assign('/invitations/invitation-templates.html'); return; }
     if (requiresSize && !selSize) return;
     dispatch({
       type: 'ADD',

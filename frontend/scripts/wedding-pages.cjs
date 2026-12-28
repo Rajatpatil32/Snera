@@ -59,20 +59,21 @@ function render(build,site){
    {'@type':'BreadcrumbList','@id':url+'#crumbs',itemListElement:[['SNERA',site+'/'],['Wedding websites',hub],[d.name,url]].map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}
   ]};
   const other=designs.filter(o=>o!==d).map(o=>`<a href="${route(o)}"><img loading="lazy" width="820" height="1640" src="${photo(o)}" alt="${escape(o.alt)}">${escape(o.name)}</a>`).join('');
+  // The shared wedding studio offers “Customise this design” only on screens with .choices.
   const html=`<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><base href="/invitations/">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title>
 <link rel="canonical" href="${url}"><meta name="description" content="${escape(description)}">
 <meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:site_name" content="SNERA"><meta property="og:type" content="website">
 <meta property="og:url" content="${url}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}">
 <meta property="og:image" content="${image}"><meta property="og:image:alt" content="${escape(d.alt)}"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon-32x32.webp"><link rel="stylesheet" href="/invitations/wedding/studio.css?v=9"><link rel="stylesheet" href="/wedding-websites/design.css?v=2">
+<link rel="icon" href="/favicon-32x32.webp"><link rel="stylesheet" href="/invitations/wedding/studio.css?v=9"><link rel="stylesheet" href="/wedding-websites/design.css?v=2"><link rel="stylesheet" href="/wedding-websites/preview.css?v=1">
 <script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script></head>
 <body><header><a href="/" class="logo">snera<span>.</span></a><nav><a href="/invitations/weddings.html?view=gallery#designs">← Back to designs</a><a href="/invitations/weddings.html#orders">My websites</a><button data-do="logout" hidden>Sign out</button></nav></header>
 <main id="root"><div class="wed-detail" style="--ink:${d.accent}">
 <section class="wed-hero"><button class="wed-art" aria-label="Preview ${escape(d.name)}" data-do="demo" data-id="${d.id}"><img width="820" height="1640" fetchpriority="high" src="${photo(d)}" alt="${escape(d.alt)}"></button>
 <div><small>Wedding website template</small><h1>${escape(d.name)}</h1><h2>${escape(d.label)}</h2><p>${escape(d.intro)}</p>
 <p><strong>₹1,599</strong> · One-time payment for this wedding website with online RSVP.</p>
-<div class="wed-actions"><button data-do="demo" data-id="${d.id}">Preview website</button><button class="soft" data-do="choose" data-id="${d.id}">Customise this design</button></div>
+<div class="wed-actions choices"><button data-do="demo" data-id="${d.id}">Preview website</button><button class="soft" data-do="choose" data-id="${d.id}">Customise this design</button></div>
 <p class="wed-note">Preview with sound. Sample names, dates and venues are editable.</p>
 <h3>Sample schedule</h3><ol>${d.events.map(e=>'<li>'+e+'</li>').join('')}</ol></div></section>
 <section class="wed-guide"><div><h2>Planning your invitation</h2><p>${escape(d.tip)}</p></div><div><h2>${escape(d.q)}</h2><p>${escape(d.a)}</p></div></section>
@@ -94,9 +95,9 @@ function render(build,site){
 <h2 class="wed-next">More wedding websites</h2><nav class="wed-links" aria-label="Other wedding templates">${other}</nav></div></main>
 <footer><a href="/invitations/index.html">SNERA Invitations</a><a href="/invitations/weddings.html">All five designs</a></footer>
 <dialog id="checkout" aria-labelledby="checkoutTitle"></dialog><dialog id="modal"></dialog><div id="toast" role="status" hidden></div>
-<script src="/wedding-websites/open.js"></script><script defer src="/snera-help.js?v=festive27"></script></body></html>`;
+<script src="/wedding-websites/open.js"></script><script defer src="/wedding-websites/preview.js?v=1"></script><script defer src="/snera-help.js?v=festive27"></script></body></html>`;
   fs.writeFileSync(path.join(dir,d.slug+'.html'),html);
-  return {path:route(d),lastmod:"2026-12-24T00:00:00Z",images:[image],indexable:true};
+  return {path:route(d),lastmod:"2026-12-28T00:00:00Z",images:[image],indexable:true};
  });
  return rows;
 }

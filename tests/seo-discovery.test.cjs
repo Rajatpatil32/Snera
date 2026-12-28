@@ -116,6 +116,8 @@ test('first release refreshes old snapshots, preserves redirects and fails close
     const sitemap = read('sitemap.xml');
     assert.equal(sitemap.split('<video:video>').length-1,sampleIds.length);
     const incoming = new Map(sampleIds.map(id => [id,0]));
+    const customFilms = new Set(['newyear','christmas','party','business','memories']);
+    const headings = new Set(), titles = new Set(), descriptions = new Set();
     for (const id of sampleIds) {
       const route = '/invitation-samples/' + id;
       const film = read(route.slice(1)+'.html');
@@ -125,6 +127,18 @@ test('first release refreshes old snapshots, preserves redirects and fails close
       assert.ok(film.includes('href="/contact?greeting=film-'+id+'#design-request"'));
       assert.ok(film.includes('rel="canonical" href="https://snera.in'+route+'"'));
       assert.ok(film.includes('"duration":"PT25S"'));
+      const heading = film.match(/<h1>([^<]+)<\/h1>/)[1];
+      const title = film.match(/<title>([^<]+)<\/title>/)[1].replace(/&amp;/g,'&');
+      const video = JSON.parse(film.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+      assert.equal(video['@type'], 'VideoObject');
+      assert.equal(video.url, 'https://snera.in'+route);
+      assert.ok(video.transcript && video.description.includes('quote'), id);
+      assert.ok(title.length <= 60 && video.description.length <= 160, id);
+      assert.ok(!headings.has(heading) && !titles.has(title) && !descriptions.has(video.description), id+' has distinct sample copy');
+      headings.add(heading);
+      titles.add(title);
+      descriptions.add(video.description);
+      assert.match(film, /href="https:\/\/wa\.me\/919009651839\?text=/);
       const peers = [...film.matchAll(/href="\/invitation-samples\/([a-z0-9-]+)"/g)].map(m => m[1]);
       assert.equal(new Set(peers).size, peers.length, id + ' related links are unique');
       assert.ok(!peers.includes(id), id + ' does not link to itself');
@@ -133,7 +147,15 @@ test('first release refreshes old snapshots, preserves redirects and fails close
         incoming.set(peer, incoming.get(peer) + 1);
       }
       const studio = film.match(/href="\/invitations\/create-([a-z0-9-]+)\.html"/);
-      if (studio) assert.ok(greeting.includes('href="/invitations/create-'+id+'.html"'), id + ' has a direct studio link from the gallery');
+      if (customFilms.has(id)) {
+        assert.equal(studio, null);
+        assert.match(film, /Get a free custom quote/);
+        assert.match(film, /href="\/invitations\/invitation-templates\.html">browse other editable invitations from ₹199/);
+        assert.match(film, /Custom films are priced separately/);
+      } else {
+        assert.equal(studio?.[1], id, 'Matching editor for '+id);
+        assert.ok(greeting.includes('href="/invitations/create-'+id+'.html"'), id + ' has a direct studio link from the gallery');
+      }
       if (id === 'sakharpuda') assert.match(film, /What details should I send[\s\S]*Marathi or English wording/);
       if (id === 'announcement') assert.match(film, /No venue or RSVP is needed/);
     }

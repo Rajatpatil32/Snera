@@ -15,7 +15,8 @@ test('NFC search links select published Studio products without carrying search 
   for (const [query, id] of examples) {
     assert.ok(studio.products.some(product => product.id === id));
     const [path, label] = shoppingGuide(query + ' private@example.com');
-    assert.equal(path, studio.path + '#nfc-' + id, query);
+    const dedicated = {business:'/business-card', review:'/google-review-stand'};
+    assert.equal(path, studio.path + (dedicated[id] || '#nfc-' + id), query);
     assert.doesNotMatch(label, /private@example/);
   }
   assert.equal(shoppingGuide('personalised NFC')[0], studio.path);

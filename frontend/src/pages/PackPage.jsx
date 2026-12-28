@@ -114,7 +114,7 @@ export default function PackPage({nfc=false}){
       </aside>
     </div>
     {nfc && <section><h2>More NFC keychains in Gifts</h2>
-      <p>Need a custom business card, review stand or your own NFC design? <Link to="/personalised-nfc">Explore the SNERA NFC studio</Link>.</p>
+      <p>Need a <Link to="/personalised-nfc/business-card">business card</Link>, <Link to="/personalised-nfc/google-review-stand">Google review stand</Link> or your own NFC design? <Link to="/personalised-nfc">Explore the SNERA NFC studio</Link>.</p>
       <ul style={{lineHeight: 1.8}}>
         <li><Link to="/product/dog-quotes-nfc-set-of-six-keychain">Dog Quotes NFC keychains (set of six)</Link></li>
         <li><Link to="/product/instagram-profile-nfc-keychain">Instagram profile NFC keychain</Link></li>

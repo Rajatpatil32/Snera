@@ -13,6 +13,8 @@ const data = JSON.parse(read('frontend/src/data/personalisedNfc.json'));
 const fields = {quantity:'20',finish:'Forest green',destination:'Contact profile or website',design:'SNERA & Co',link:'https://example.com/a?x=1&y=2',details:'Optional QR fallback'};
 
 const routes = [
+ ['/personalised-nfc/business-card','',true],['/personalised-nfc/business-card/','',true],['/personalised-nfc/business-card-copy','',false],
+ ['/personalised-nfc/google-review-stand','',true],['/personalised-nfc/google-review-stand/','',true],['/personalised-nfc/google-review-stand-copy','',false],
  ['/personalised-nfc/multi-link-social-card','',true],['/personalised-nfc/multi-link-social-card/','',true],['/personalised-nfc/multi-link-social-card-other','',false],
  ['/personalised-nfc','',true],['/personalised-nfc/','',true],['/Personalised-NFC','',true],
  ['/build-your-nfc-pack','',true],['/collection/gifts','?section=nfc',true],

@@ -111,10 +111,10 @@ test('a single-colour phone case uses the decoded model link and handles a long 
 
 test('the invitation product opens the interactive catalogue and links to canonical public guides', async () => {
   display('', { slug: 'personalized-video-invitation', productType: 'digital-invitation', seoMeta: undefined });
-  const action = await screen.findByRole('link', { name: 'Choose an invitation template' });
-  expect(action.getAttribute('href')).toBe('/invitations/index.html#templates');
+  const action = await screen.findByRole('link', { name: 'Choose a design and preview free' });
+  expect(action.getAttribute('href')).toBe('/invitations/invitation-templates.html');
   expect(screen.getByRole('link', { name: 'Invitation messages' }).getAttribute('href'))
     .toBe('/invitations/whatsapp-invitation-message.html');
-  expect(screen.getByRole('link', { name: 'Browse invitation templates' }).getAttribute('href'))
-    .toBe('/invitations/invitation-templates.html');
+  expect(screen.getByRole('link', { name: /Explore the online invitation/ }).getAttribute('href'))
+    .toBe('/invitations/index.html');
 });

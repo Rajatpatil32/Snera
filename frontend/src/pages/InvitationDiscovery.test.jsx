@@ -9,6 +9,7 @@ import ProductDetailPage from './ProductDetailPage';
 import API from '../utils/api';
 import designs from '../data/weddingSites.json';
 
+jest.mock('../context/CartContext', () => ({ SaleBanner: () => null, useCart: () => ({saleActive:false,items:[]}) }));
 jest.mock('../utils/api', () => ({
   __esModule: true, default: { get: jest.fn() }, getImageUrl: src => src, fmt: String,
 }));
@@ -23,7 +24,7 @@ function visit(path) {
     if (url === '/homepage') return {data:{shelves:[{c:collection, products:[video]}]}};
     if (url === '/collections') return {data:{collections:[collection]}};
     if (url === '/collections/slug/' + collection.slug) return {data:collection};
-    if (url === '/products/' + video.slug) return {data:video};
+    if (url === '/products/' + video.slug + '?related=false') return {data:video};
     return {data:{products:[], total:0, pages:1}};
   });
   render(<HelmetProvider>
@@ -49,7 +50,7 @@ function checkLinks(scope) {
 
 test('home keeps the catalogue, studio and five designs alongside the two wedding formats', async () => {
   visit('/');
-  expect(await screen.findByRole('link', {name:'View & order Video invitation'})).toBeInTheDocument();
+  expect(await screen.findByRole('link', {name:'Preview free · Video invitation'})).toBeInTheDocument();
   const feature = screen.getByRole('region', {name:'SNERA Invitations'});
   checkLinks(feature);
   expect(within(feature).getByRole('link', {name:/all occasions/i})).toHaveAttribute('href','/invitations/index.html');
@@ -61,8 +62,17 @@ test('home keeps the catalogue, studio and five designs alongside the two weddin
 test.each(['/shop', '/shop?q=Wedding+Website', '/shop?q=लग्न', '/shop?category=Digital+Video+Invitations'])(
   'shop offers invitation tools even with no matches at %s', async path => {
     visit(path);
-    await screen.findByText('No products match your filters.');
-    checkLinks(screen.getByRole('navigation', {name:'Wedding invitations'}));
+    if (path.includes('Wedding') || path.includes('लग्न')) {
+      await screen.findByText('Explore the digital options above.');
+    } else {
+      await screen.findByText('No products match your filters.');
+    }
+    if (path.includes('लग्न')) {
+      expect(screen.getByRole('region', {name:'Video designs'})).toBeInTheDocument();
+      expect(screen.getByRole('link',{name:/Open the full template library/})).toHaveAttribute('href','/invitations/invitation-templates.html');
+    } else {
+      checkLinks(screen.getByRole('navigation', {name:'Wedding invitations'}));
+    }
   });
 
 test.each(['/shop?q=phone', '/shop?page=2', '/shop?gender=Women'])(
@@ -75,7 +85,7 @@ test.each(['/shop?q=phone', '/shop?page=2', '/shop?gender=Women'])(
 test.each(['/collection/' + collection.slug, '/product/' + video.slug])(
   'digital pages retain the video templates and offer websites and a message maker at %s', async path => {
     visit(path);
-    await screen.findByRole('link', {name:/video templates|browse invitation templates/i});
+    await screen.findByRole('link', {name:/video templates|choose a design and preview free/i});
     checkLinks(document.body);
     const ideas = screen.getByRole('navigation', {name:'More invitation ideas'});
     const slugs = ['save-the-date','engagement-invitations','haldi-mehndi-invitations',

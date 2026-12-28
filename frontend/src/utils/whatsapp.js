@@ -4,7 +4,7 @@ export const WA_NUMBER = WA_LABEL.replace(/\D/g, '');
 export const NFC_TECH_LABEL = '+91 86020 86006';
 export const NFC_TECH_NUMBER = '918602086006';
 
-export const isNfcStudioPath = path => /^\/personalised-nfc(?:\/multi-link-social-card)?\/?$/i.test(path || '');
+export const isNfcStudioPath = path => /^\/personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?\/?$/i.test(path || '');
 const nfcSlug = slug => /(?:^|[-_])nfc(?:[-_]|$)/i.test(slug || '');
 export function isNfcProduct(product) {
   return !!product && (nfcSlug(product.slug) || /\bnfc\b/i.test(product.name || '') ||

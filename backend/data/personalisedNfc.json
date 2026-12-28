@@ -10,19 +10,111 @@
       "id": "business",
       "name": "NFC business cards",
       "tag": "For professionals & teams",
-      "description": "Turn a visiting card into a link to your contact details or portfolio. Add a name and logo for each member of your team.",
+      "description": "Share your contact page, portfolio or booking link with a tap. Preview a custom NFC visiting card and request a quote for one card or an entire team.",
       "image": "/images/nfc-studio/business.webp",
       "alt": "White and black PVC-style SNERA NFC business card examples next to a phone showing a sample profile",
-      "destination": "Contact profile or website"
+      "destination": "Contact profile or website",
+      "path": "/personalised-nfc/business-card",
+      "title": "NFC Business Cards & Visiting Cards in India | SNERA",
+      "h1": "Personalised NFC business cards",
+      "serviceType": "NFC visiting card design and link setup",
+      "intro": "Hand someone your card and let them tap it with a compatible phone. They can open your public profile while you talk, without typing a web address.",
+      "demoIntro": "Choose a profession and enter your name to try a sample profile. You can also point the card straight to your own website.",
+      "guide": "What should your visiting card open?",
+      "examples": [
+        [
+          "For a first meeting",
+          "Send a new contact to a profile with your role, work number and a save-contact option. They choose whether to save your details.",
+          "other"
+        ],
+        [
+          "For a portfolio review",
+          "Show a prospective client selected projects and a way to request a brief. Use a public gallery that works on a phone.",
+          "designer"
+        ],
+        [
+          "For appointments",
+          "Direct visitors to your practice hours and booking page. Check the location and appointment link before approving the design.",
+          "doctor"
+        ]
+      ],
+      "questions": [
+        [
+          "How does a digital visiting card work?",
+          "The NFC chip stores a link. Hold the card close to the NFC reader on an unlocked, compatible phone and open the prompt. Viewing a web profile requires an internet connection."
+        ],
+        [
+          "Can I add a QR code to my business card?",
+          "Ask for a printed QR code that opens the same public page. It gives people another option if their phone cannot read NFC tags."
+        ],
+        [
+          "Can each person on my team have a separate card?",
+          "Yes. Tell us the number of cards and whether each person needs a different name and link. Share your logo in WhatsApp and use only contact details intended for public sharing."
+        ],
+        [
+          "Can I update my contact details later?",
+          "If your card points to a profile you control, you can update that page while keeping its address. Ask about link changes, hosting and any fees if you need a new profile or a different address."
+        ],
+        [
+          "How much do custom NFC business cards cost in India?",
+          "Request a quote with the quantity, preferred finish, print details and delivery PIN code. The SNERA tech team confirms the material, link setup, price and turnaround before you order."
+        ]
+      ]
     },
     {
       "id": "review",
       "name": "Google review stands",
       "tag": "For shops, salons & cafés",
-      "description": "Place a stand at your counter so customers can tap to leave an honest Google review. Ask for a printed QR code for phones without NFC.",
+      "description": "Invite honest feedback at your counter. Preview an NFC Google review stand with your business name, request an optional QR code and get a custom quote.",
       "image": "/images/nfc-studio/review-tap.webp",
       "alt": "SNERA Google review stand with a phone tap symbol labelled “Tap with NFC” and a separate example QR code",
-      "destination": "Google review link"
+      "destination": "Google review link",
+      "path": "/personalised-nfc/google-review-stand",
+      "title": "Google Review Stand with NFC & Optional QR | SNERA",
+      "h1": "NFC Google review stand",
+      "serviceType": "Google review stand design and NFC link setup",
+      "intro": "A customer taps the stand with a compatible phone or scans an optional QR code. Your Google review page opens and they decide what to write and whether to post.",
+      "demoIntro": "Try the “Leave a review” button in a sample layout. A direct review link skips this menu. Extra buttons need a separate links page.",
+      "guide": "Where can customers tap?",
+      "examples": [
+        [
+          "At the salon mirror",
+          "Keep the stand in reach at the end of a visit. Give each client space to share feedback in their own words.",
+          "salon"
+        ],
+        [
+          "At a café counter",
+          "Place it beside the bill where guests can tap or scan without holding up the queue. Keep the printed code clear of glare.",
+          "cafe"
+        ],
+        [
+          "At the shop till",
+          "Match each location to its own Google Business Profile. Check that the correct branch opens on a phone before putting out the stand.",
+          "retailer"
+        ]
+      ],
+      "questions": [
+        [
+          "What link do I need for my Google review stand?",
+          "Share the public review link from your Google Business Profile for the correct location. Open it on a phone first to check that it shows your business. Never send account passwords."
+        ],
+        [
+          "Does the stand automatically give a five-star review?",
+          "No. The stand opens a link. Each visitor chooses a rating, writes their own feedback and decides whether to post. Invite honest feedback from all customers without incentives."
+        ],
+        [
+          "What if a customer cannot use NFC?",
+          "Request a printed QR code for the same review link. A compatible phone camera can scan it. Opening the link requires internet access and Google may ask the customer to sign in."
+        ],
+        [
+          "Can I include my menu or WhatsApp as well?",
+          "A direct review link opens Google. For a menu, WhatsApp and reviews together, choose a multi-link card or ask the team about a separate page with buttons."
+        ],
+        [
+          "How much does a custom review stand cost?",
+          "Send your business name, logo, quantity, QR preference and delivery PIN code. For multiple locations, specify the number per branch. The team confirms size, material, price and turnaround before you order."
+        ]
+      ]
     },
     {
       "id": "social",

@@ -19,6 +19,7 @@ test('wedding website collection links every design and preserves preview and ch
   assert.equal(page.about['@id'],service['@id']);
   assert.equal(page.breadcrumb['@id'],crumbs['@id']);
   assert.equal(list['@type'],'ItemList');
+  assert.deepEqual(service.offers,{'@type':'Offer',url:page.url,price:1599,priceCurrency:'INR'});
   assert.equal(list.numberOfItems,5);
   assert.equal(list.itemListElement.length,5);
   const ids=['royal','desert-rose','lotus-morning','noor','salt-and-silk'];
@@ -33,7 +34,7 @@ test('wedding website collection links every design and preserves preview and ch
   }
   assert.ok(hub.includes('<dialog id=checkout') && hub.includes('wedding/studio.js'));
   assert.ok(hub.includes(messageLink) && hub.includes('href="wedding-invitations.html"'));
-  assert.doesNotMatch(hub,/invite=|\?token=|₹|personalized-video-invitation/);
+  assert.doesNotMatch(hub,/invite=|\?token=|personalized-video-invitation/);
 });
 
 test('public pages have one canonical, help widget and matching graph with unique metadata',()=>{

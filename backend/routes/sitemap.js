@@ -130,7 +130,8 @@ function staticSitemap() {
     { loc: '/size-guide',     priority: '0.8', changefreq: 'monthly' },
     { loc: '/care-guide',     priority: '0.7', changefreq: 'monthly' },
     ...require('../data/packs.json').map(p => ({loc:p.path, priority:'0.8', changefreq:'monthly'})),
-    { loc: '/personalised-nfc/multi-link-social-card', priority: '0.8', changefreq: 'monthly' },
+    ...require('../data/personalisedNfc.json').products.filter(item => item.path)
+      .map(item => ({loc:item.path, priority:'0.8', changefreq:'monthly'})),
     { loc: '/personalised-nfc', priority: '0.8', changefreq: 'monthly' },
     { loc: '/stl-files',      priority: '0.8', changefreq: 'monthly' },
     { loc: '/contact',        priority: '0.7', changefreq: 'monthly' },
