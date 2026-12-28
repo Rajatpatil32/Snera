@@ -104,3 +104,25 @@ test('the video maker explains the free preview and paid download, preserving ne
   assert.equal(edited.title,'My new title | SNERA');
   assert.equal(edited.description,'A new description.');
 });
+
+test('invitation shopping answers match the studio handoff, with Hindi guidance and no physical-product spillover', () => {
+  const { pages } = buildManifest([invitation], [collection]);
+  const product = buildProductSeo(invitation, {collection});
+  const group = buildCollectionSeo(collection, [invitation]);
+  assert.match(product.studioAnswers[0].q, /without signing in/);
+  assert.match(product.studioAnswers[0].a, /Sign in or create an account/);
+  assert.match(group.studioAnswers[0].a, /separate quote/);
+  assert.equal(group.studioAnswers[1].lang, 'hi');
+  assert.equal(group.studioAnswers[1].path, '/invitations/create-hindi-royal.html');
+  for (const meta of [product,group]) {
+    const {body} = pages.find(page=>page.path===meta.path);
+    for (const answer of meta.studioAnswers) {
+      assert.equal(body.split(answer.q).length,2);
+      assert.ok(body.includes(answer.a));
+      if (answer.path) assert.ok(body.includes('href="'+answer.path+'">'+answer.label+'</a>'));
+      if (answer.lang) assert.ok(body.includes('<section lang="hi"><h2>'+answer.q+'</h2>'));
+    }
+  }
+  assert.equal(buildCollectionSeo({...collection,slug:'gifts'},[]).studioAnswers,undefined);
+  assert.equal(buildProductSeo({...invitation,slug:'mug',name:'Mug',category:'Gifts',productType:'physical'}).studioAnswers,undefined);
+});

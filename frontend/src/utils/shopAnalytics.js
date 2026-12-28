@@ -1,7 +1,7 @@
 // Keep enhanced measurement away from forms, navigation history and chat links.
 // Only manual events enter this empty document. No tag before explicit opt-in.
 const stream = 'G-BCW8R0LR9Y';
-const events = { visit: 'page_view', product: 'view_item', cart: 'add_to_cart', whatsapp: 'whatsapp_click', checkout:'begin_checkout', enquiry:'generate_lead', payment_attempt:'payment_open', payment_verified:'payment_verified' };
+const events = { preview: 'invitation_preview', customise: 'invitation_customise', visit: 'page_view', product: 'view_item', cart: 'add_to_cart', whatsapp: 'whatsapp_click', checkout:'begin_checkout', enquiry:'generate_lead', payment_attempt:'payment_open', payment_verified:'payment_verified' };
 let frame;
 let tag;
 
@@ -35,10 +35,15 @@ function publicSource() {
   return {};
 }
 
-export function shopEvent(kind, productId, includeSource = false, steps = false) {
+export function shopEvent(kind, productId, includeSource = false, steps = false, digitalConsent = false) {
   if (!steps && ['checkout','enquiry','payment_attempt','payment_verified'].includes(kind)) return;
   const { origin, pathname } = window.location;
-  if (origin !== 'https://snera.in' || (!(steps && /^\/(?:contact|checkout|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|build-your-nfc-pack|build-your-bag-charm-pack)\/?$/.test(pathname)) && !/^\/(?:shop|stl-files|(?:product|collection|blog|custom)\/[a-z0-9_-]{1,160})?\/?$/.test(pathname))) {
+  // The separately hosted invitation editor and account screens must never
+  // load this tag. Only the public shop samples have a digital Google option.
+  const sample = digitalConsent && steps && ['visit','preview','customise','whatsapp'].includes(kind) &&
+    /^\/(?:collection\/digital-video-invitations\/?|custom-greetings|wedding-invitation-message|wedding-websites\/[a-z0-9-]{1,70}|invitation-samples\/[a-z0-9-]{1,90})$/.test(pathname);
+  if (['preview','customise'].includes(kind) && !sample) return;
+  if (origin !== 'https://snera.in' || (!sample && !(steps && /^\/(?:contact|checkout|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|build-your-nfc-pack|build-your-bag-charm-pack)\/?$/.test(pathname)) && !/^\/(?:shop|stl-files|(?:product|collection|blog|custom)\/[a-z0-9_-]{1,160})?\/?$/.test(pathname))) {
     stopAnalytics();
     return;
   }

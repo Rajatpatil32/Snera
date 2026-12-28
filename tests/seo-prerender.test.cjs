@@ -9,12 +9,13 @@ const { spawnSync } = require('node:child_process');
 test('strict prerender rejects missing snapshots and custom renderer, then emits unique legacy rules', t => {
   const root = fs.mkdtempSync(path.join(tmpdir(), 'snera-prerender-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  for (const dir of ['backend/services', 'frontend/scripts', 'frontend/build', 'frontend/src/data']) {
+  for (const dir of ['backend/services', 'frontend/scripts', 'frontend/build', 'frontend/src/utils', 'frontend/src/data']) {
     fs.mkdirSync(path.join(root, dir), { recursive: true });
   }
   const write = (file, data) => fs.writeFileSync(path.join(root, file), data);
   const read = file => fs.readFileSync(path.join(root, 'frontend/build', file), 'utf8');
   fs.copyFileSync(path.join(__dirname, '../frontend/scripts/prerender.js'), path.join(root, 'frontend/scripts/prerender.js'));
+  fs.copyFileSync(path.join(__dirname, '../frontend/src/utils/shopAnalytics.js'), path.join(root, 'frontend/src/utils/shopAnalytics.js'));
   write('frontend/build/.htaccess', '# @@PRERENDER_RULES@@');
   write('frontend/build/index.html', '<head></head><body></body>');
   const page = { path: '/product/new', head: '<link rel="canonical" href="https://example.org/product/new" />', body: '<main>Test $1</main>' };

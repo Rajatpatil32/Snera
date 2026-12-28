@@ -16,8 +16,10 @@ jest.mock('../utils/api', () => ({
 jest.mock('../utils/growth', () => ({ useGrowthExposure: () => {} }));
 jest.mock('../hooks/useReveal', () => ({ useReveal: () => {} }));
 
-const video = { slug:'personalized-video-invitation', name:'Video invitation', price:100 };
-const collection = { slug:'digital-video-invitations', name:'Digital Video Invitations', products:[video] };
+const video = { slug:'personalized-video-invitation', name:'Video invitation', price:100,
+  seoMeta:{ studioAnswers:[{q:'Can I preview without signing in?',a:'Yes. Sign in to save your design.'}] } };
+const collection = { slug:'digital-video-invitations', name:'Digital Video Invitations', products:[video],
+  seoMeta:{ studioAnswers:[{q:'हिंदी में नाम कैसे लिखूँ?',a:'हिंदी चुनें।',lang:'hi',path:'/invitations/create-hindi-royal.html',label:'शुभ विवाह'}] } };
 
 function visit(path) {
   API.get.mockImplementation(async url => {
@@ -87,6 +89,14 @@ test.each(['/collection/' + collection.slug, '/product/' + video.slug])(
     visit(path);
     await screen.findByRole('link', {name:/video templates|choose a design and preview free/i});
     checkLinks(document.body);
+    if (path.startsWith('/collection/')) {
+      const example = screen.getByRole('link',{name:'शुभ विवाह'});
+      expect(example).toHaveAttribute('href','/invitations/create-hindi-royal.html');
+      expect(example.closest('section')).toHaveAttribute('lang','hi');
+    } else {
+      expect(screen.getByRole('heading',{name:'Can I preview without signing in?'})).toBeInTheDocument();
+      expect(screen.getByText('Yes. Sign in to save your design.')).toBeInTheDocument();
+    }
     const ideas = screen.getByRole('navigation', {name:'More invitation ideas'});
     const slugs = ['save-the-date','engagement-invitations','haldi-mehndi-invitations',
       'baby-shower-invitations','create-announcement','create-chhathi','create-naming','create-dhund',
@@ -94,3 +104,50 @@ test.each(['/collection/' + collection.slug, '/product/' + video.slug])(
     expect(within(ideas).getAllByRole('link').map(a => a.getAttribute('href')))
       .toEqual(slugs.map(slug => '/invitations/' + slug + '.html'));
   });
+
+test('homepage leads with editable invitations and keeps quote films and NFC distinct', async () => {
+  visit('/');
+  const studio = screen.getByRole('region', {name:'Personalised video invitations'});
+  expect(within(studio).getByRole('link',{name:/Choose a design/})).toHaveAttribute('href','/collection/digital-video-invitations');
+  expect(studio).toHaveTextContent(/Preview for free/);
+  expect(studio).toHaveTextContent(/HD MP4 from ₹199/);
+  const nav = within(studio).getByRole('navigation');
+  expect(within(nav).getAllByRole('link').map(a => a.getAttribute('href'))).toEqual([
+    '/invitations/wedding-invitations.html', '/invitations/birthday-invitations.html', '/invitations/baby-shower-invitations.html',
+  ]);
+  expect(screen.getByRole('link', {name:/NFC/})).toHaveAttribute('href', '/personalised-nfc');
+  const films = screen.getByRole('region', {name:'Personalised video greetings'});
+  expect(studio.compareDocumentPosition(films) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(within(films).getByRole('link',{name:/Get a free quote/})).toHaveAttribute('href',expect.stringMatching(/^\/contact\?greeting=film-/));
+  expect(await screen.findByRole('link', {name:'Preview free · Video invitation'})).toBeInTheDocument();
+});
+
+test.each([
+  ['digital invitations', 2],
+  ['digital wedding invitation', 1],
+  ['personalized e-invite for marriage', 1],
+  ['digital wedding card', 1],
+  ['Hindi e-card under ₹200', 1],
+  ['हिंदी में शादी का डिजिटल निमंत्रण २०० रुपये से कम', 1],
+])('shop includes the gallery and matching designs for %s even if no physical results', async (term,count) => {
+  const previous = global.fetch;
+  const templates = [
+    {id:'hindi-royal',name:'Shubh Vivah',category:'Wedding',language:'Hindi'},
+    {id:'birthday-dream',name:'Birthday Dream',category:'Birthday',language:'English'},
+    {id:'retired',name:'Retired',category:'Wedding',language:'Hindi',active:false},
+  ];
+  global.fetch = jest.fn(async url => ({ ok:true, json:async () => url.endsWith('/templates')
+    ? {templates} : {checkoutEnabled:true,singlePricePaise:19900} }));
+  try {
+    visit('/shop?q='+encodeURIComponent(term));
+    const designs = within(await screen.findByRole('region',{name:'Video designs'}));
+    expect(await designs.findByText(count+' available')).toBeInTheDocument();
+    expect(designs.getByRole('link',{name:/Shubh Vivah/})).toHaveAttribute('href','/invitations/create-hindi-royal.html');
+    expect(designs.getAllByRole('link',{name:/Preview free/})).toHaveLength(count);
+    expect(document.querySelector('a[href="/collection/digital-video-invitations"]')).toBeInTheDocument();
+    expect(screen.queryByText('0 products')).toBeNull();
+  } finally {
+    if (previous) global.fetch = previous;
+    else delete global.fetch;
+  }
+});

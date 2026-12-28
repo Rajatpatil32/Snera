@@ -28,6 +28,9 @@ test('Google measurement needs independent consent and excludes private routes a
   assert.equal(scripts.length,1);
   assert.equal(Array.from(host.dataLayer).filter(a=>a[0]==='event').map(a=>a[1]).join(','),'page_view,view_item,add_to_cart,whatsapp_click');
   assert.doesNotMatch(JSON.stringify(host.dataLayer),/phone|9999999999|private/);
+  // An older consent lacks checkout permission. Even after new opt-in,
+  // the studio account pages and private order information stay excluded.
+  storage.delete('snera_traffic_v1_steps');
   window.location.pathname='/checkout';
   context.trackGrowth('visit');
   assert.equal(removed,1);
@@ -61,4 +64,25 @@ test('only newly consented visits carry fixed source labels, without paths or se
   check(true,'chatgpt.com');
   location.search='?utm_source=snera_qa&utm_medium=test';
   check(true,'snera_qa');
+});
+
+test('new Google sample consent only sends public paths and fixed events',()=>{
+  const scripts=[];
+  const host={document:{createElement:()=>({}),head:{appendChild:s=>scripts.push(s)}}};
+  const location={origin:'https://snera.in',pathname:'/invitation-samples/godh',search:'?utm_term=family-secret',hash:'#editor/private'};
+  const ctx=vm.createContext({document:{createElement:()=>({contentWindow:host,remove:()=>{}}),body:{appendChild:()=>{}}},window:{location},URL,URLSearchParams});
+  vm.runInContext(fs.readFileSync('frontend/src/utils/shopAnalytics.js','utf8').replace(/^export /gm,''),ctx);
+  ctx.shopEvent('visit',undefined,true,true);
+  ctx.shopEvent('preview',undefined,true,true);
+  assert.equal(scripts.length,0);
+  for(const kind of ['visit','preview','customise','whatsapp']) ctx.shopEvent(kind,undefined,true,true,true);
+  assert.equal(scripts.length,1);
+  for(const pathname of ['/invitations/index.html','/invitations/weddings.html','/admin','/account','/track-order']) {
+    location.pathname=pathname;
+    ctx.shopEvent('visit',undefined,true,true,true);
+  }
+  const rows=Array.from(host.dataLayer).filter(a=>a[0]==='event');
+  assert.deepEqual(rows.map(x=>x[1]),['page_view','invitation_preview','invitation_customise','whatsapp_click']);
+  assert.ok(rows.every(x=>x[2].page_location==='https://snera.in/invitation-samples/godh'));
+  assert.doesNotMatch(JSON.stringify(host.dataLayer),/editor|private|family-secret|utm_term/);
 });

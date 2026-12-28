@@ -104,11 +104,11 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
     [/engagement|roka|sagai|सगाई/i,'/invitations/engagement-invitations.html','Engagement and roka invitation videos'],
     [/save the date/i,'/invitations/save-the-date.html','Save the date videos'],
     [/hindi.*(?:invitation|wedding)|हिंदी/i,'/invitations/hindi-invitation-maker.html','हिंदी में निमंत्रण बनाएं'],
-    [/wedding|shaadi|shadi|nikah|शादी|विवाह/i,'/invitations/wedding-invitations.html','Wedding invitation videos'],
-    [/invitation|invite|digital products?|e-card|निमंत्रण/i,'/collection/digital-video-invitations','Choose a video invitation by occasion and language']
+    [/wedding|shaadi|shadi|vivah|marriage|nikah|शादी|विवाह/i,'/invitations/wedding-invitations.html','Wedding invitation videos'],
+    [/invitation|invite|digital products?|\be[ -]?cards?\b|निमंत्रण/i,'/collection/digital-video-invitations','Choose a video invitation by occasion and language']
   ].find(([pattern]) => pattern.test(query));
   const searchDesigns = !nfcSearch && page === 1 && !/rsvp|website|\bstl\b|gift|frame|case|keychain|t-shirt/i.test(query) &&
-    /invitations?|invites?|shaadi|shadi|wedding video|निमंत्रण|शादी|विवाह|लग्न|લગ્ન|திருமணம்|పెళ్లి|বিয়ে/i.test(query);
+    /invitations?|invites?|\be[ -]?cards?\b|shaadi|shadi|\bvivah\b|(?:wedding|marriage|birthday|anniversary|engagement|baby shower) (?:cards?|videos?)|निमंत्रण|शादी|विवाह|लग्न|લગ્ન|திருமணம்|పెళ్లి|বিয়ে/i.test(query);
   const showInvitations = !nfcSearch && page === 1 && (!filtered || collection?.slug === 'digital-video-invitations' ||
     /\b(?:weddings?|invitations?|invites?|shaadi|shadi|vivah|nikah|haldi|mehndi|sangeet|rsvp)\b|शादी|विवाह|लग्न|निमंत्रण/i.test(query));
   const path = pageUrl('/shop', filtered ? 1 : page);
@@ -162,7 +162,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
                 }}>
                   {categoryLabel}{page > 1 ? ` · Page ${page}` : ''}
                 </h1>
-                {!loading && !error && <p style={{fontSize:'.82rem',color:'var(--stone2)',marginTop:'.35rem',fontWeight:500}}>{total} {total === 1 ? 'product' : 'products'}</p>}
+                {!loading && !error && (!searchDesigns || total>0) && <p style={{fontSize:'.82rem',color:'var(--stone2)',marginTop:'.35rem',fontWeight:500}}>{total} {total === 1 ? 'product' : 'products'}</p>}
                 {collection && <Link to={collectionUrl(collection)} style={{ textDecoration: 'underline' }}>Browse the full {collectionLabel(collection.name)} collection</Link>}
               </div>
 
@@ -213,7 +213,11 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
         {/* Products grid */}
         <div className="container sect">
           {digitalMatch && <a className="ap-btn" style={{display:'inline-flex',maxWidth:'100%',whiteSpace:'normal',marginBottom:16}} href={digitalMatch[1]}>{digitalMatch[2]} →</a>}
-          {searchDesigns ? <InvitationGallery key={query} initialTerm={query}/> : showInvitations && <InvitationFeature compact/>}
+          {searchDesigns ? <>
+            {digitalMatch?.[1] !== '/collection/digital-video-invitations' &&
+              <a href="/collection/digital-video-invitations" style={{display:'block',width:'fit-content',textDecoration:'underline',marginBottom:16}}>All digital invitations →</a>}
+            <InvitationGallery key={query} initialTerm={query}/>
+          </> : showInvitations && <InvitationFeature compact/>}
           {budget && !loading && !error && <p role="status" style={{marginBottom:16}}>
             Listed base prices {budget.inclusive ? 'up to' : 'under'} ₹{budget.amount.toLocaleString('en-IN')}. Check stock, option charges and delivery on the product page.
           </p>}

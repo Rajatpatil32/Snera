@@ -1869,7 +1869,11 @@ function buildProductSeo(product, ctx = {}) {
       seo.description = `Make a wedding, birthday or engagement video invitation with your photos and music. Preview free, then download an HD MP4 from ${price} to share on WhatsApp.`;
       if (!clean(seoFields.ogDescription)) seo.og.description = seo.description;
     }
-    seo.editorialRevision = '2026-12-28T05:15:00Z';
+    seo.studioAnswers = [{
+      q: 'Can I preview my video invitation without signing in?',
+      a: 'Yes. Choose a template, add your details and play the preview for free. Sign in or create an account when you want to save your design or order the HD MP4.',
+    }];
+    seo.editorialRevision = '2026-12-28T06:11:00Z';
   }
   // Preserve curated copy. Only quote prices for orderable variants.
   if (seo.inStock && options.range && !isInvitation(product)) {
@@ -2146,7 +2150,18 @@ function buildCollectionSeo(collection, products = []) {
     slug: collection.slug, path, url, canonical: url, indexable,
     robots: indexable ? ROBOTS_INDEX : ROBOTS_NOINDEX,
     title, description, intro, h1: name, image, count,
-    ...(designChoices ? { designChoices } : {}),
+    ...(designChoices ? { designChoices, studioAnswers: [
+      {
+        q: 'Can I edit a sample film myself?',
+        a: 'The sample films are examples. To make your own video, choose a studio template and add your text, photos and music. For a custom film in the sample style, ask SNERA for a separate quote.',
+        path: '/custom-greetings', label: 'See custom film samples',
+      },
+      {
+        lang: 'hi', q: 'शादी के वीडियो में नाम हिंदी में कैसे लिखूँ?',
+        a: 'शुभ विवाह डिज़ाइन खोलें। फ़ोन के कीबोर्ड में हिंदी चुनें और दोनों के नाम लिखें। भुगतान से पहले प्रीव्यू में नाम और मात्राएँ जाँच लें।',
+        path: '/invitations/create-hindi-royal.html', label: 'शुभ विवाह डिज़ाइन खोलें',
+      },
+    ] } : {}),
     ...(guide ? { guide } : {}),
     ...(shoppingLinks.length ? { shoppingLinks, shoppingHeading: frames ? 'Compare 3D frames' : collection.slug === 'gifts' ? 'Choose a personalised gift' : 'Compare phone accessories' } : {}),
     keywords: unique([name.toLowerCase(), `${name.toLowerCase()} ${BRAND.toLowerCase()}`, ...Array.from(s.keywords || []).map(clean)]).slice(0, 10),

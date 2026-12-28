@@ -95,7 +95,7 @@ function render(build,site){
 <h2 class="wed-next">More wedding websites</h2><nav class="wed-links" aria-label="Other wedding templates">${other}</nav></div></main>
 <footer><a href="/invitations/index.html">SNERA Invitations</a><a href="/invitations/weddings.html">All five designs</a></footer>
 <dialog id="checkout" aria-labelledby="checkoutTitle"></dialog><dialog id="modal"></dialog><div id="toast" role="status" hidden></div>
-<script src="/wedding-websites/open.js"></script><script defer src="/wedding-websites/preview.js?v=1"></script><script defer src="/snera-help.js?v=festive27"></script></body></html>`;
+<script src="/wedding-websites/open.js"></script><script defer src="/wedding-websites/preview.js?v=1"></script><script defer src="/snera-help.js?v=invite28"></script></body></html>`;
   fs.writeFileSync(path.join(dir,d.slug+'.html'),html);
   return {path:route(d),lastmod:"2026-12-28T00:00:00Z",images:[image],indexable:true};
  });

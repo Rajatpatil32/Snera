@@ -66,12 +66,13 @@ test('home and shop feature only public topics and all article headings have a s
 test('first release refreshes old snapshots, preserves redirects and fails closed on incomplete data', t => {
   const root = mkdtempSync(path.join(tmpdir(), 'snera-release-seo-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const dir of ['backend/services', 'frontend/scripts', 'frontend/build', 'frontend/public', 'frontend/src/data']) {
+  for (const dir of ['backend/services', 'frontend/scripts', 'frontend/build', 'frontend/src/utils', 'frontend/public', 'frontend/src/data']) {
     mkdirSync(path.join(root, dir), { recursive: true });
   }
   const write = (file, data) => writeFileSync(path.join(root, file), data);
   const read = file => readFileSync(path.join(root, 'frontend/build', file), 'utf8');
   copyFileSync(path.join(__dirname, '../frontend/scripts/prerender.js'), path.join(root, 'frontend/scripts/prerender.js'));
+  copyFileSync(path.join(__dirname, '../frontend/src/utils/shopAnalytics.js'), path.join(root, 'frontend/src/utils/shopAnalytics.js'));
   write('backend/services/seoRender.js', 'module.exports = require(' + JSON.stringify(require.resolve('../backend/services/seoRender')) + ');');
   write('frontend/build/index.html', '<head></head><div id="root"><div id="boot-loader"></div></div>');
   copyFileSync(path.join(__dirname, '../frontend/public/custom-greetings.html'),path.join(root,'frontend/build/custom-greetings.html'));
@@ -115,6 +116,11 @@ test('first release refreshes old snapshots, preserves redirects and fails close
     const sampleIds = Array.from(greeting.matchAll(/<option value="([a-z0-9-]+)" data-caption=/g), m=>m[1]);
     const sitemap = read('sitemap.xml');
     assert.equal(sitemap.split('<video:video>').length-1,sampleIds.length);
+    const gallery = JSON.parse(greeting.match(/<script id="gallery-schema"[^>]*>(.*?)<\/script>/)[1]);
+    assert.equal(gallery.mainEntity.numberOfItems,78);
+    assert.deepEqual(gallery.mainEntity.itemListElement.map(item=>item.url),sampleIds.map(id=>'https://snera.in/invitation-samples/'+id));
+    assert.ok(greeting.includes('property="og:image" content="https://snera.in/films/newyear.jpg"'));
+    assert.ok(greeting.includes('id="copy-sample"'));
     const incoming = new Map(sampleIds.map(id => [id,0]));
     const customFilms = new Set(['newyear','christmas','party','business','memories']);
     const headings = new Set(), titles = new Set(), descriptions = new Set();
@@ -131,6 +137,16 @@ test('first release refreshes old snapshots, preserves redirects and fails close
       const title = film.match(/<title>([^<]+)<\/title>/)[1].replace(/&amp;/g,'&');
       const video = JSON.parse(film.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
       assert.equal(video['@type'], 'VideoObject');
+      assert.equal(video.isPartOf['@id'],gallery['@id']);
+      assert.match(film,/id="sample-wording">[^<]+\?<\/h2><p id="words">/);
+      const snippet = film.match(/name="description" content="([^"]+)"/)[1];
+      assert.ok(snippet.replace(/&[a-z]+;/g,'x').length<=160, id);
+      assert.ok(snippet.includes('quote'), id);
+      assert.equal(snippet.includes('HD MP4 from ₹199'),!customFilms.has(id));
+      assert.ok(film.includes('property="og:description" content="'+snippet+'"'));
+      assert.ok(film.includes('name="twitter:description" content="'+snippet+'"'));
+      assert.ok(film.includes('name="twitter:image" content="'+video.thumbnailUrl+'"'));
+      assert.ok(film.includes('property="og:image:alt" content="'));
       assert.equal(video.url, 'https://snera.in'+route);
       assert.ok(video.transcript && video.description.includes('quote'), id);
       assert.ok(title.length <= 60 && video.description.length <= 160, id);
@@ -150,10 +166,16 @@ test('first release refreshes old snapshots, preserves redirects and fails close
       if (customFilms.has(id)) {
         assert.equal(studio, null);
         assert.match(film, /Get a free custom quote/);
-        assert.match(film, /href="\/invitations\/invitation-templates\.html">browse other editable invitations from ₹199/);
+        assert.match(film, /href="\/invitations\/invitation-templates\.html">browse other editable invitations</);
+        assert.doesNotMatch(film, /₹|class="studio-action"/, id + ' is a custom quote only');
         assert.match(film, /Custom films are priced separately/);
       } else {
         assert.equal(studio?.[1], id, 'Matching editor for '+id);
+        const firstAction = film.match(/<article>[\s\S]*?<a (.*?)<\/a>/)?.[1];
+        assert.ok(firstAction?.includes('href="/invitations/create-'+id+'.html"'), id + ' offers the matching studio design first');
+        assert.match(firstAction, /Personalise &amp; preview free.*Different design · HD MP4 from ₹199/);
+        assert.match(film, /Sign in to pay for your HD MP4/);
+        assert.doesNotMatch(JSON.stringify(video), /₹|offers/i, 'Bespoke samples have no fixed price');
         assert.ok(greeting.includes('href="/invitations/create-'+id+'.html"'), id + ' has a direct studio link from the gallery');
       }
       if (id === 'sakharpuda') assert.match(film, /What details should I send[\s\S]*Marathi or English wording/);

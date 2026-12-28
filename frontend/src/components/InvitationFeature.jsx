@@ -19,13 +19,23 @@ const formats = [
   },
 ];
 
+export function StudioAnswers({ answers }) {
+  if (!answers?.length) return null;
+  return <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:16,marginBottom:20}}>
+    {answers.map(({q,a,lang,path,label}) => <section key={q} lang={lang} style={{lineHeight:1.6}}>
+      <h2 style={{fontSize:'1.05rem',lineHeight:1.45,marginBottom:4}}>{q}</h2>
+      <p>{a}{path && <> <a href={path} style={link}>{label}</a></>}</p>
+    </section>)}
+  </div>;
+}
+
 export function WeddingMessageLink() {
   return <a href="/wedding-invitation-message" style={link}>Free WhatsApp wedding message maker</a>;
 }
 
 const aliases = new Map(Object.entries({
   shaadi:'wedding', shadi:'wedding', marriage:'wedding', vivah:'wedding', sagai:'engagement',
-  bday:'birthday', mehendi:'mehndi', nikkah:'nikah', puja:'pooja', naamkaran:'naming',
+  weddings:'wedding', birthdays:'birthday', bday:'birthday', mehendi:'mehndi', nikkah:'nikah', puja:'pooja', naamkaran:'naming',
   शादी:'wedding', विवाह:'wedding', लग्न:'wedding', हिंदी:'hindi', हिन्दी:'hindi', मराठी:'marathi',
   ગુજરાતી:'gujarati', લગ્ન:'wedding', தமிழ்:'tamil', திருமணம்:'wedding', ਪੰਜਾਬੀ:'punjabi',
   বাংলা:'bengali', বিয়ে:'wedding', తెలుగు:'telugu', పెళ్లి:'wedding', اردو:'urdu',
@@ -35,12 +45,17 @@ const aliases = new Map(Object.entries({
 const normalize = str => str.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
 
 export function matchInvitation(term) {
-  const input = term.toLowerCase().replace(/(\d),(?=\d{3}\b)/g,'$1');
+  const input = term.toLowerCase()
+    .replace(/[०-९]/g,n=>String(n.charCodeAt(0)-2406))
+    .replace(/(\d),(?=\d{3}\b)/g,'$1')
+    .replace(/\be[ -]?(invites?|invitations?|cards?)\b/g,'$1')
+    .replace(/\b(?:housewarming|griha pravesh)\b/g,'house warming')
+    .replace(/\bgodhbharai\b/g,'godh bharai');
   const price = input.match(/(?:\b(under|below|less than|up to|within|max(?:imum)?)\s*(?:rs\.?|inr|₹)?\s*(\d{1,6})\b|(?:₹|rs\.?|inr)?\s*(\d{1,6})\s*(?:रुपये|रुपए)?\s*(?:से कम|तक|के अंदर))/);
   const limit = price ? Number(price[2] || price[3])*100 : null;
   const strict = price && /under|below|less than|से कम/.test(price[0]);
   const words = normalize(price ? input.replace(price[0],' ') : input).split(' ')
-    .filter(w=>w && !/^(where|how|can|i|find|get|make|create|show|me|a|an|the|my|with|to|for|of|in|on|and|online|whatsapp|invitations?|invites?|maker|designs?|templates?|videos?|cards?|photos?|music|rupees|rs|का|की|के|लिए|में|वीडियो|निमंत्रण|कार्ड|कैसे|बनाएं|बनाए|चाहिए|पत्रिका)$/.test(w))
+    .filter(w=>w && !/^(where|how|can|i|find|get|make|create|show|me|a|an|the|my|with|to|for|of|in|on|and|online|digital|editable|personali[sz]ed|customi[sz]ed|custom|hd|mp4|whatsapp|invitations?|invites?|maker|designs?|templates?|videos?|cards?|photos?|music|rupees|rs|का|की|के|लिए|में|डिजिटल|ऑनलाइन|वीडियो|निमंत्रण|कार्ड|कैसे|बनाएं|बनाए|चाहिए|पत्रिका)$/.test(w))
     .map(w=>aliases.get(w)||w);
   return t=>{
     if (price && (!Number.isSafeInteger(t.cost) || (strict ? t.cost>=limit : t.cost>limit))) return false;
@@ -88,12 +103,12 @@ export function InvitationGallery({initialTerm=''}) {
       <p role="status">{matches.length ? matches.length+' available' : 'No confirmed matches. Try another language or remove the price limit.'}</p>
       {term && <button type="button" onClick={()=>{setTerm('');setAll(false);}} style={{padding:12,textDecoration:'underline'}}>Clear search</button>}
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(138px,100%),1fr))',gap:16,marginBlock:16}}>
-        {matches.slice(0,all?matches.length:6).map(t=><a key={t.id} href={'/invitations/create-'+t.id+'.html'} style={{color:'inherit'}}>
+        {matches.slice(0,all?matches.length:6).map(t=><a key={t.id} onClick={()=>trackGrowth('preview')} href={'/invitations/create-'+t.id+'.html'} style={{color:'inherit'}}>
           <img src={'/invitations/covers/'+t.id+'.webp'} width="414" height="736" loading="lazy" alt=""
             style={{display:'block',width:'100%',height:'auto',borderRadius:12,marginBottom:8}}/>
           <strong>{t.name}</strong><br/><small>{t.category} · {t.language}</small>
           {Number.isSafeInteger(t.cost) && t.cost>0 && <div style={{marginTop:4}}>₹{(t.cost/100).toLocaleString('en-IN')} · HD MP4</div>}
-          <span style={{...link,display:'block',paddingBlock:8}}>View design →</span>
+          <span style={{...link,display:'block',paddingBlock:8}}>Preview free →</span>
         </a>)}
       </div>
       {matches.length>6 && <button className="ap-btn" type="button" aria-expanded={all} onClick={()=>setAll(!all)}>{all?'Show fewer':'Show all '+matches.length+' designs'}</button>}
@@ -189,6 +204,31 @@ export default function InvitationFeature({ compact = false }) {
   );
 }
 
+const featuredOccasions = [
+  ['Wedding', 'wedding', 'rajput-saga'],
+  ['Birthday', 'birthday', 'birthday-dream'],
+  ['Baby shower', 'baby-shower', 'godh-bharai'],
+];
+
+export function InvitationSpotlight() {
+  return <section className="sn-studio-spotlight" aria-label="Personalised video invitations">
+    <div>
+      <h2>Make a video invitation</h2>
+      <p>Add your names, photos and music. Preview for free.</p>
+      <div className="sn-studio-choices">
+        <a href="/collection/digital-video-invitations">Choose a design →</a>
+        <span>HD MP4 from ₹199</span>
+      </div>
+    </div>
+    <nav aria-label="Video invitations by occasion">
+      {featuredOccasions.map(([label, path, cover]) => <a key={path} href={'/invitations/'+path+'-invitations.html'}>
+        <img src={'/invitations/covers/'+cover+'.webp'} width="414" height="736" decoding="async" alt=""/>
+        {label}
+      </a>)}
+    </nav>
+  </section>;
+}
+
 export function FilmShowcase() {
   const festive = Date.now() >= Date.parse('2026-12-24T00:00:00+05:30') && Date.now() < Date.parse('2027-01-08T00:00:00+05:30');
   const films = festive ? [
@@ -211,7 +251,7 @@ export function FilmShowcase() {
     <div className="sn-film-copy">
       <div className="sn-film-tabs">{films.map(([key,label],j)=><button type="button" key={key} aria-pressed={j===selected} onClick={()=>choose(j)}>{label}</button>)}</div>
       <div aria-live="polite"><h2>{title}</h2><p>{description}</p></div>
-      <p className="sn-film-note">25-second sample with stock footage · Get a price and delivery date before ordering.</p>
+      <p className="sn-film-note">Custom film · 25-second sample with stock footage. Request a quote for price and delivery.</p>
       <div className="sn-film-links"><a href={'/contact?greeting=film-'+id+'#design-request'}>Get a free quote →</a>
       <a href="/custom-greetings">All 78 films</a></div>
     </div>
