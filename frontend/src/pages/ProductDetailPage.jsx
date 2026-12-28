@@ -116,6 +116,48 @@ export default function ProductDetailPage() {
   return <ProductRoute key={slug} slug={slug}/>;
 }
 
+// These retired listings have alternatives, not equivalent replacement products.
+// Never redirect a shopper or carry a size selection across different models.
+function RetiredProductOptions({ slug }) {
+  const linkStyle = { display:'inline-flex', alignItems:'center', justifyContent:'center', minHeight:44, textDecoration:'underline' };
+  let options;
+  switch (slug) {
+    case 'casesafe-xmart-8k-borderless-tempered-glass-iphone-13-17-9217180074122':
+      options = <>
+        <p>This Xmart glass is unavailable. For a privacy screen, check your exact iPhone model in the options before ordering.</p>
+        <Link style={linkStyle} to="/product/privacy-tempered-glass-screen-protector-for-iphone">Privacy tempered glass for iPhone 13–15 models</Link>
+        <Link style={linkStyle} to="/collection/phone-cases-accessories?model=Screen+Protector&kind=accessory">Browse all screen protectors</Link>
+      </>;
+      break;
+    case 'alpin-loop-for-apple-watch-rugged-stylish-band-for-adventurers':
+      options = <>
+        <p>This band is unavailable. Check the series and case size on the back of your Apple Watch before choosing a strap.</p>
+        <Link style={linkStyle} to="/collection/phone-cases-accessories?model=Watch+Band&kind=accessory">Browse watch straps</Link>
+      </>;
+      break;
+    case 'personalized-couple-phone-case-with-names-eyes-on-you-illustrated-design':
+    case 'personalized-couple-phone-case-with-names-together-forever-illustrated-design':
+      options = <>
+        <p>This couple design is unavailable. Check which designs support two names and your exact phone model.</p>
+        <Link style={linkStyle} to="/collection/browse-personalised-phone-cases">Browse personalised phone cases</Link>
+      </>;
+      break;
+    case 'personalized-name-pink-girl-floral-phone-case':
+    case 'personalized-pink-bow-girl-phone-case-with-name-floral-aesthetic-cover':
+    case 'personalized-doctor-name-phone-case-custom-medical-cover':
+      options = <>
+        <p>This design is unavailable. Check your phone model and the artwork on each case before adding your name.</p>
+        {slug !== 'personalized-doctor-name-phone-case-custom-medical-cover' &&
+          <Link style={linkStyle} to="/product/cute-girl-pink-floral-custom-name-soft-case">See a different pink floral name case</Link>}
+        <Link style={linkStyle} to="/collection/browse-personalised-phone-cases">Browse personalised phone cases</Link>
+      </>;
+      break;
+    default:
+      return null;
+  }
+  return <nav aria-label="Product alternatives" style={{ display:'grid', maxWidth:'48ch', margin:'0 auto 1rem', lineHeight:1.6 }}>{options}</nav>;
+}
+
 function ProductRoute({ slug }) {
   const [searchParams] = useSearchParams();
   const { search } = useLocation();
@@ -177,6 +219,7 @@ function ProductRoute({ slug }) {
     <div style={{ paddingTop:'var(--nav-h)', textAlign:'center', padding:'8rem 2rem' }}>
       <SEOHead title="Product not found | SNERA" description="This product is no longer available. Browse the SNERA collection." url={`https://snera.in/product/${slug}`} noindex={true} />
       <h1 style={{ fontFamily:'var(--serif)', fontSize:'2rem', fontWeight:300, marginBottom:'1rem' }}>Product not found</h1>
+      {status === 'missing' && <RetiredProductOptions slug={slug}/>}
       <Link to="/shop" className="btn btn-dark">Back to Shop</Link>
     </div>
   );

@@ -1,5 +1,5 @@
 const { frameDetails, frameOption } = require('./frameDetails');
-const { listingCard } = require('./catalogueCards');
+const { listingCard, buyerDescription } = require('./catalogueCards');
 const slugify = require('slugify');
 const { createHash } = require('node:crypto');
 /**
@@ -369,6 +369,11 @@ function catalogueText(product) {
   if (![seo.metaDescription, seo.ogDescription].some(value => clean(value) === description)) return { fields: seo, original };
   for (const key of ['metaTitle', 'ogTitle']) if (clean(fields[key]) === title) delete fields[key];
   for (const key of ['metaDescription', 'ogDescription']) if (clean(fields[key]) === description) delete fields[key];
+  if (product.slug === 'xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max' &&
+      focus === 'Xmart 8K Borderless Tempered 2') {
+    fields.focusKeyword = 'Xmart 8K tempered glass';
+    fields.keywords = Array.from(fields.keywords || []).filter(k => ![focus.toLowerCase(), focus.toLowerCase() + ' india'].includes(clean(k).toLowerCase()));
+  }
   if (converterKit(product) && /^iPhone 13–1[67] Pro Series to 2$/.test(focus)) {
     fields.focusKeyword = productSearchName(product, name).toLowerCase();
     const obsolete = [focus.toLowerCase(), focus.toLowerCase() + ' india'];
@@ -465,7 +470,7 @@ const reviewedTitles = new Map(Object.entries({
   ],
   "xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max": [
     "Xmart 8K Borderless Tempered Glass for iPhone 18 Pro & 18 Pro Max",
-    "Xmart 8K Borderless Glass for iPhone 18 Pro & Pro Max"
+    "Xmart 8K Tempered Glass for iPhone 18 Pro & Pro Max"
   ],
   "wine-red-silicone-case-for-iphone-16-16e-16-plus-16-pro-16-pro-max": [
     "Wine Red Silicone Case for iPhone 16, 16E, 16 Plus, 16 Pro & Pro Max",
@@ -791,6 +796,7 @@ const namedFinishes = new Set([
   'lake green', 'plum', 'star fruit', 'stone gray', 'ultramarine', 'evergreen', 'champagne',
   'everest black', 'rocky blue', 'alpine grey', 'crisp blue', 'chambray blue', 'mulberry',
   'black & burgundy', 'granite grey', 'bedrock blue', 'lime stone', 'pebble pink',
+  'light rainbow', 'pink rainbow',
 ]);
 const finishLabels = new Map([
   ['seaira blue', 'Sierra Blue'], ['cosmic ornage','Cosmic Orange'], ['levender','Lavender'],
@@ -1182,6 +1188,13 @@ function offerFor(url, variant, noReturns, policies, digital, madeToOrder) {
   };
 }
 
+// Both the store and the shopping feed must use the same verified option.
+// Models and generic labels such as "other" carry no colour information.
+function variantColour(product, variant) {
+  return frameOption(product, variant.size)?.attributes?.color ||
+    displayColour(variant.colour) || optionColour(product, variant.size);
+}
+
 function productJsonLd(product, seo, variants = getVariants(product)) {
   const id = String(product._id || product.slug);
   const name = clean(product.name);
@@ -1216,7 +1229,7 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
   const measured = !apparel && !frame && priced.every(v => /^\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?\s*(?:mm|cm|inches|inch)$/i.test(clean(v.size)));
   const attributes = v => {
     const frameAttrs = frameOption(product, v.size)?.attributes || {};
-    const color = frameAttrs.color || displayColour(v.colour) || optionColour(product, v.size);
+    const color = variantColour(product, v);
     const size = (apparel || measured) && (varyingSizes && !/^(true|false)$/i.test(clean(v.size)) ? clean(v.size) : optionLabel(v.size));
     return { ...frameAttrs, ...(color && {color}), ...(size && {size}) };
   };
@@ -1322,9 +1335,10 @@ function productDetails(product, collection) {
   const url = absUrl(productPath(product.slug));
   // Customised gifts ask the customer for instructions at checkout (see services/orderPricing.js)
   const customisable = !['Phone Cases & Accessories', '3D Car Frames'].includes(category) && collectionGroup(collection || { name: category || name }) === 'gifts';
-  const { fields, original } = catalogueText(product);
+  const { fields, original: source } = catalogueText(product);
+  const original = buyerDescription(category, source);
   const description = buildDescription(product, name, colours, sizes, options, fields);
-  return { name, category, colours, sizes, images, variants, url, customisable, description, options, fields, original };
+  return { name, category, colours, sizes, images, variants, url, customisable, description, options, fields, original, shippingCopyUpdated: source !== original };
 }
 
 /**
@@ -1675,7 +1689,7 @@ function applyShoppingAnswers(p, s, options) {
 }
 
 function buildProductSeo(product, ctx = {}) {
-  const { name, category, colours, sizes, images, variants, url, customisable, description, options, fields: seoFields, original } = productDetails(product, ctx.collection);
+  const { name, category, colours, sizes, images, variants, url, customisable, description, options, fields: seoFields, original, shippingCopyUpdated } = productDetails(product, ctx.collection);
   const canonical = resolveCanonical(product, ctx);
   const indexable = !!(name && product.slug && options.priced.length) && !seoFields.noIndex && product.isActive !== false && Number.isFinite(Number(product.price)) && Number(product.price) > 0;
 
@@ -1898,6 +1912,18 @@ function buildProductSeo(product, ctx = {}) {
       !(Date.parse(seo.editorialRevision) >= Date.parse('2026-12-28T01:17:00Z'))) {
     seo.editorialRevision = '2026-12-28T01:17:00Z';
   }
+  // A shared gallery can illustrate multiple options, but it cannot confirm
+  // the colour selected. Retain more specific, reviewed guidance when present.
+  const sharedGallery = !seo.imageNotice && category === 'Phone Cases & Accessories' &&
+    seo.images.length > 0 && new Set(options.priced.map(v => v.image || seo.image)).size === 1 &&
+    new Set(options.priced.map(v => variantColour(product, v)).filter(Boolean)).size > 1;
+  if (sharedGallery) seo.imageNotice = 'These photos are shared across colours. Check the colour in your selected option before ordering.';
+
+  const searchRevision = '2026-12-28T04:30:00Z';
+  if ((sharedGallery || shippingCopyUpdated || (product.slug === 'xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max' &&
+      !clean(seoFields.metaTitle) && title.startsWith('Xmart 8K Tempered Glass '))) &&
+      !(Date.parse(seo.editorialRevision) >= Date.parse(searchRevision))) seo.editorialRevision = searchRevision;
+  require('./apparelSearchCopy')(product, seo);
   const anchors = new Set();
   seo.faq = seo.faq.map(row => {
     const stem = 'answer-' + (toSlug(row.q).slice(0,84).replace(/-+$/, '') || 'detail');
@@ -2148,6 +2174,6 @@ module.exports = {
   BRAND, CURRENCY, SITE_URL, ORG_ID, POLICY, ROBOTS_INDEX, ROBOTS_NOINDEX, HOME, SHOP, HERO_IMAGE,
   publicMaterial, clean, truncate, leadingSentences, inr, round2, unique, toSlug,
   absUrl, absMedia, productPath, collectionPath, collectionLabel,
-  getColours, getImages, getVariants, variantUrl, optionLabel, imageAlt, genderLabel, isApparel, isInvitation, collectionGroup, productDetails,
+  getColours, getImages, getVariants, variantUrl, variantColour, optionLabel, imageAlt, genderLabel, isApparel, isInvitation, collectionGroup, productDetails,
   productSearchName, buildProductSeo, buildCollectionSeo, breadcrumbJsonLd, productJsonLd, packProductJsonLd, safeSlice, resolveCanonical,
 };

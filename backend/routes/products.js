@@ -1,4 +1,4 @@
-const { CARD_FIELDS, card, listingCard, PUBLIC_FIELDS, publicProduct } = require('../services/catalogueCards');
+const { CARD_FIELDS, card, listingCard, PUBLIC_FIELDS, publicProduct, projectProduct, withBuyerDescription } = require('../services/catalogueCards');
 const { validateProductUrl, validateProductFields } = require('../services/productUrls');
 const { previousProductSlugs } = require('../services/establishedUrls');
 const router  = require('express').Router();
@@ -191,13 +191,14 @@ async function withSeoMeta(product, includeRelated = true) {
     activeSlugSet(product),
     includeRelated ? relatedCards(product) : Promise.resolve([]),
   ]);
-  const obj = publicProduct(product.toObject());
+  // Reviewed editorial copy checks the exact catalogue description before public cleanup.
+  const obj = projectProduct(product.toObject());
   obj.seoMeta = buildProductSeo(obj, { collection, activeSlugs });
   // React intersects matches with the published collections embedded at build time.
   obj.seoMeta.topicSlugs = require('../services/searchCollections').definitions
     .filter(topic => topic.matches(obj)).map(topic => topic.slug);
   obj.relatedProducts = recommendations;
-  return obj;
+  return withBuyerDescription(obj);
 }
 
 // Recommendations are optional and can be fetched after the buyer sees the live

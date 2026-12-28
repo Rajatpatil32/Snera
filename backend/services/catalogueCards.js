@@ -7,7 +7,7 @@ const CARD_FIELDS = LISTING_FIELDS + ' colorGroups.isDefault designColors.isDefa
 const PUBLIC_FIELDS = '_id name slug productType category gender price comparePrice description fabric careInstructions ' +
   'sizes sizePricing soldSizes colorGroups images designMode designColors glyph badge isActive isFeatured tags weight seo createdAt updatedAt';
 const publicKeys = PUBLIC_FIELDS.split(' ').concat('homepageImage');
-function publicProduct(product) {
+function projectProduct(product) {
   product = studio(product);
   const result = {};
   for (const key of publicKeys) if (Object.hasOwn(product, key)) result[key] = product[key];
@@ -15,6 +15,24 @@ function publicProduct(product) {
     result.seo = { ...result.seo, canonicalUrl: '' };
   }
   return result;
+}
+
+// Two imported promotional badges contradict the shipping rate computed
+// from the basket. Keep qualified shipping terms and seller edits intact.
+function buyerDescription(category, text) {
+  if (category !== 'Phone Cases & Accessories' || typeof text !== 'string' ||
+      !/^Explore [^\n]+? at SNERA\. Choose the available (?:options that suit your device or accessory needs|personalisation options for your design)\./.test(text)) return text;
+  return text.replace(/ \| 🚚 Free Shipping(?=\r?\n|$)/g, '')
+    .replace(/🚚 Free (?:Shipping|Delivery) \| /g, '');
+}
+
+function withBuyerDescription(result) {
+  const description = buyerDescription(result.category, result.description);
+  return description === result.description ? result : { ...result, description };
+}
+
+function publicProduct(product) {
+  return withBuyerDescription(projectProduct(product));
 }
 
 // Just Mind Things and tagged anime tees use a back print first and its matching chest view second.
@@ -57,5 +75,5 @@ function collectionCard(p) {
   };
 }
 
-module.exports = { CARD_FIELDS, card, LISTING_FIELDS, listingCard, collectionCard, PUBLIC_FIELDS, publicProduct };
+module.exports = { CARD_FIELDS, card, LISTING_FIELDS, listingCard, collectionCard, PUBLIC_FIELDS, publicProduct, projectProduct, withBuyerDescription, buyerDescription };
 
