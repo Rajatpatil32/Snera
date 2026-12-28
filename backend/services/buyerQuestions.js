@@ -1,6 +1,14 @@
 'use strict';
 // Design-specific shopping advice. Keep inventory and prices in the live offer data.
 module.exports = {
+  "personalised-3d-printed-name-pen-holder": [
+    "How does the ninja pen holder support a pen?",
+    "The two black figure examples hold a single pen across their hands. Measure your pen's length and thickness and confirm which figure can be supplied, whether the pen is included and any personalisation before ordering."
+  ],
+  "personalised-3d-printed-name-pen-holder-1": [
+    "Can I request a doctor-themed or initial name pen stand?",
+    "The gallery shows a doctor-themed name stand, a large initial and a full-name design. Send your exact spelling and preferred example; confirm the layout, available colours and whether pens are included before ordering."
+  ],
   "fortuner-3d-car-frame-design-1": [
     "What should I check before ordering Fortuner Design 1?",
     "Compare the Fortuner angle and background in the first image with your preferred design. For a scale model display, confirm the depth and car scale with SNERA before buying."
