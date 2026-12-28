@@ -9,7 +9,7 @@ import { ProductPreview } from '../components/ProductPreview';
 import SneraLoader from '../components/SneraLoader';
 import packs from '../data/packs.json';
 import SEOHead from '../components/SEOHead';
-import { FilmShowcase, InvitationGallery, InvitationIdeas, WeddingMessageLink } from '../components/InvitationFeature';
+import { FilmShowcase, InvitationGallery, InvitationIdeas, StudioAnswers, WeddingMessageLink } from '../components/InvitationFeature';
 import { Card, collectionUrl, CollectionShortcuts, PAGE_SIZE, pageNumber, pageUrl, productList } from '../components/ApprovedCatalogue';
 
 // Match whole words independently so “3D frames” finds “3D car frame”.
@@ -195,6 +195,7 @@ export default function CollectionDetailPage() {
             </a>)}
           </div>
         </nav>}
+        <StudioAnswers answers={sm?.studioAnswers}/>
         <InvitationGallery/><FilmShowcase/>
       </>}
       {sm?.guide && <details open={sm.guide.length < 550} style={{marginBottom:18,maxWidth:'72ch',lineHeight:1.6}}>

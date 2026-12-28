@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 79;
+const SNAPSHOT_VERSION = 80;
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -99,6 +99,12 @@ function wrap(inner) {
   return `<div id="seo-snapshot">${inner}</div>`;
 }
 
+function renderStudioAnswers(answers = []) {
+  return answers.map(({ q, a, lang, path, label }) =>
+    '<section' + (lang ? ' lang="' + esc(lang) + '"' : '') + '><h2>' + esc(q) + '</h2><p>' + esc(a) +
+    (path ? ' <a href="' + esc(path) + '">' + esc(label) + '</a>' : '') + '</p></section>').join('');
+}
+
 const invitationLinks = '<p><a href="/invitations/index.html">Create a video invitation online</a> · ' +
   '<a href="/invitations/invitation-templates.html">Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html">Wedding invitation videos</a> · <a href="/invitations/birthday-invitations.html">Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html">Invitation messages</a> · <a href="/invitations/weddings.html">Wedding websites with RSVP</a> · <a href="/wedding-invitation-message">Free WhatsApp wedding message maker</a></p>';
 
@@ -119,6 +125,7 @@ function renderProductBody(p, s, related = [], topics = []) {
   parts.push(
     `<p><strong>${esc(seo.inr(s.price))}</strong>${s.comparePrice ? ` <s>${esc(seo.inr(s.comparePrice))}</s>` : ''} · ${s.inStock ? (digital ? 'One-time purchase' : s.madeToOrder ? 'Made to order · Design preview' : 'In stock') : 'Out of stock'}</p>`,
   );
+  if (digital) parts.push(renderStudioAnswers(s.studioAnswers));
   if (s.preOrderAdvice) parts.push(`<p class="product-preorder-advice">${esc(s.preOrderAdvice)}</p>`);
   const tip = s.buyerTip;
   if (tip?.a) parts.push(`<details id="${esc(tip.anchor || 'buyer-advice')}"><summary>${esc(tip.q)}</summary><p>${esc(tip.a)}${tip.href ? ' <a href="' + esc(tip.href) + '">' + esc(tip.label) + '</a>' : ''}</p></details>`);
@@ -159,6 +166,7 @@ function renderCollectionBody(c, products, related = []) {
   });
   if (c.shoppingLinks?.length) parts.push('<h2>' + esc(c.shoppingHeading || 'Compare phone accessories') + '</h2><ul>' + c.shoppingLinks.map(x => '<li><a href="' + esc(x.path) + '">' + esc(x.label) + '</a></li>').join('') + '</ul>');
   if (c.designChoices?.length) {
+    parts.push(renderStudioAnswers(c.studioAnswers));
     parts.push('<nav aria-label="Compare invitation designs"><h2>Choose a video by occasion</h2><ul>' +
       c.designChoices.map(x => '<li><a href="' + esc(x.path) + '">' + esc(x.occasion) + ' · ' + esc(x.design) + '</a> ' + esc(x.tip) + '</li>').join('') +
       '</ul></nav>');
@@ -587,7 +595,8 @@ function buildManifest(products, collections, blogs = []) {
       return Number.isFinite(time) ? Math.max(time, latest) : latest;
     }, cs.slug === 'browse-iphone-converter-kits' ? Date.parse(require('./phoneReviewedEditorial').revision) : ['browse-bmw-car-frames','3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T10:30:00Z') : ['anime','outerwear','gifts','browse-personalised-phone-cases', '3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T00:00:00Z')
       : cs.slug === 'phone-cases-accessories' ? Date.parse(require('./phoneEditorial').revision) : cs.slug === 'browse-iphone-converter-kits' ? Date.parse(discoveryRevision)
-      : ['digital-video-invitations','browse-nfc-keychains'].includes(cs.slug) ? Date.parse('2026-12-28T05:15:00Z') : cs.guide ? collectionGuideRevision : 0);
+      : cs.slug === 'digital-video-invitations' ? Date.parse('2026-12-28T06:11:00Z')
+      : cs.slug === 'browse-nfc-keychains' ? Date.parse('2026-12-28T05:15:00Z') : cs.guide ? collectionGuideRevision : 0);
     pages.push({
       path: cs.path,
       indexable: cs.indexable,

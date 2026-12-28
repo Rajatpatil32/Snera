@@ -89,11 +89,15 @@ export function setGrowthChoice(choice, google = false) {
   stopThisTab = choice !== 'allow';
   try {
     localStorage.removeItem(CHOICE + '_google');
+    localStorage.removeItem(CHOICE + '_digital_google');
     localStorage.removeItem(CHOICE + '_steps');
     localStorage.removeItem(CHOICE + '_journey');
     if (choice === 'allow') localStorage.setItem(CHOICE + '_journey','yes');
     if (choice === 'allow') localStorage.setItem(CHOICE + '_steps','yes');
-    if (google && choice === 'allow') localStorage.setItem(CHOICE + '_google', 'with-source');
+    if (google && choice === 'allow') {
+      localStorage.setItem(CHOICE + '_google', 'with-source');
+      localStorage.setItem(CHOICE + '_digital_google', 'yes');
+    }
     localStorage.setItem(CHOICE, choice === 'allow' ? 'allow' : 'decline');
     stopThisTab = false;
     window.dispatchEvent(new Event(CHANGE));
@@ -168,7 +172,7 @@ function currentSession() {
   return elapsed >= 0 && elapsed < IDLE ? item : null;
 }
 
-const stages = ['visit','product','cart','checkout','payment_attempt','payment_verified','whatsapp','enquiry'];
+const stages = ['preview','visit','product','cart','checkout','payment_attempt','payment_verified','whatsapp','enquiry'];
 function detailed() {
   try { return localStorage.getItem(CHOICE + '_steps') === 'yes'; } catch { return false; }
 }
@@ -191,7 +195,7 @@ function emit(session, kind, productId, productSlug, digitalSource) {
       keepalive:true, signal:controller.signal, referrerPolicy:'no-referrer', body:JSON.stringify(data)
     }).catch(() => {}).finally(() => requests.delete(controller));
   }
-  if (!fullGrowth || kind === 'payment_verified') return;
+  if (!fullGrowth || kind === 'payment_verified' || kind === 'preview') return;
   const section = window.location.pathname.split('/')[1];
   const path = !section ? '/' : PAGES.has(section) ? '/' + section : '/other';
   const data = { consent: true, eventId: randomId(), session: session.id, kind, path,
@@ -205,7 +209,12 @@ function emit(session, kind, productId, productSlug, digitalSource) {
 
 export function trackGrowth(kind, productId, productSlug, digitalSource) {
   if (growthChoice() !== 'allow') return;
-  try { if (googleAllowed()) shopEvent(kind, productId, localStorage.getItem(CHOICE + '_google') === 'with-source', detailed()); } catch { stopAnalytics(); }
+  try {
+    if (kind === 'preview' && (!traffic || !detailed() || localStorage.getItem(CHOICE + '_journey') !== 'yes' ||
+        !/^\/collection\/digital-video-invitations\/?$/.test(window.location.pathname))) return;
+    if (googleAllowed()) shopEvent(kind, productId, localStorage.getItem(CHOICE + '_google') === 'with-source',
+      detailed(), localStorage.getItem(CHOICE + '_digital_google') === 'yes');
+  } catch { stopAnalytics(); if (kind === 'preview') return; }
   if (!fullGrowth && !['visit', 'whatsapp'].includes(kind) && !detailed()) return;
   try {
     let session = currentSession();

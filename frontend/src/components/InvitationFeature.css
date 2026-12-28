@@ -70,3 +70,34 @@ a.sn-invite-option{display:flex;align-items:center;gap:clamp(10px,1.2vw,18px);ba
 .sn-film p{font-size:14px}.sn-film .sn-film-note{margin:0;font-size:13px}
 .sn-film-links{font-size:14px;gap:12px}.sn-film-links a:first-child{padding:10px 12px}
 }
+
+.sn-studio-spotlight {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:18px;
+  background:radial-gradient(ellipse at 80% 20%,#396d5a,transparent 60%),#113c32;
+  color:#fffaf0;
+  margin-top:14px;
+  padding:20px clamp(20px,6vw,92px);
+  border-radius:16px;
+}
+.sn-studio-spotlight h2 {margin:0;font:500 clamp(30px,3.3vw,48px)/1.08 var(--serif);letter-spacing:-.025em;color:inherit}
+.sn-studio-spotlight p {margin:8px 0 16px;max-width:43ch;line-height:1.5;color:#f3f1dc;text-wrap:balance}
+.sn-studio-choices {display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;font-size:15px;color:#ffdfa2}
+.sn-studio-choices a {display:inline-flex;align-items:center;min-height:46px;padding:9px 17px;border-radius:32px;background:#ffdfa2;color:#113c32;font-weight:650}
+.sn-studio-choices a:hover {background:#fff5dc}
+.sn-studio-spotlight :focus-visible {outline:3px solid #ffdfa2;outline-offset:4px}
+.sn-studio-spotlight nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,28px);flex:0 0 clamp(289px,35%,382px)}
+.sn-studio-spotlight nav a {text-align:center;color:inherit;font:500 14px/1.35 var(--sans)}
+.sn-studio-spotlight nav a:hover {text-decoration:underline;text-underline-offset:4px}
+.sn-studio-spotlight nav img {width:100%;height:auto;border-radius:10px;border:1px solid #ffdfa280;margin:0 auto 7px}
+@media(max-width:750px){
+  .sn-studio-spotlight {display:grid;grid-template-columns:minmax(0,1fr);padding:18px 14px 15px;text-align:center;gap:16px}
+  .sn-studio-spotlight h2 {font-size:clamp(24px,6.8vw,31px)}
+  .sn-studio-spotlight p {margin:7px auto 12px;font-size:14px}
+  .sn-studio-choices {justify-content:center;gap:7px 12px;font-size:14px}
+  .sn-studio-choices a {padding:10px 13px}
+  .sn-studio-spotlight nav {width:min(100%,310px);margin:auto}
+  .sn-studio-spotlight nav a {font-size:clamp(12px,3.4vw,14px)}
+}

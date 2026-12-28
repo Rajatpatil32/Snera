@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import API from '../utils/api';
 import './GiftBanner.css';
 import { SaleBanner } from '../context/CartContext';
-import InvitationFeature, { FilmShowcase } from '../components/InvitationFeature';
+import InvitationFeature, { FilmShowcase, InvitationSpotlight } from '../components/InvitationFeature';
 import HomePicks from '../components/HomePicks';
 import GiftIcon from '../components/GiftIcon';
 import SEOHead from '../components/SEOHead';
@@ -76,7 +76,7 @@ export default function HomePage() {
     <div className="ap-wrap sn-home">
       <SEOHead title={title} description={description} url="https://snera.in/" schemas={schemas}/>
       <SaleBanner />
-      <FilmShowcase/>
+      <InvitationSpotlight/>
       <section className="ap-home-hero">
         <h1 className="sn-campaign">
           <Link to="/shop">
@@ -95,6 +95,7 @@ export default function HomePage() {
         <Link to="/shop">Shop all products</Link>
       </p>}
       {shelves.length > 0 && <Rail key={shelves[0].c.slug} {...shelves[0]}/>}
+      <FilmShowcase/>
       <InvitationFeature/>
       {shelves.slice(1).map(s => <Rail key={s.c.slug} {...s}/>)}
       <ShopByInterest framesShown={shelves.some(s => s.c.slug === '3d-car-frames')}/>

@@ -136,13 +136,20 @@ function firstHome(html, home, manifest) {
     <form class="ap-search" action="/shop"><input name="q" type="search" aria-label="Search products" placeholder="Search cases, invites, STL & gifts"><button aria-label="Search">Search</button></form>
     <div class="ap-icons"><a href="/contact">Contact</a><a href="/shop" class="ap-btn">Shop all</a></div></div></div>
     <nav class="ap-nav" aria-label="Collections">${links}<a href="/custom">Custom printing</a><a class="sn-studio-link" href="/invitations/index.html">SNERA Invitations</a></nav></header>
-    <div class="ap-wrap sn-home"><nav aria-label="Video greeting samples" style="padding:14px;text-align:center;background:#142d28;color:#ffe2a8;line-height:1.8">
-    <a style="color:inherit" href="/invitation-samples/newyear">New Year wishes</a> · <a style="color:inherit" href="/invitation-samples/party">Party invitation</a> · <a style="color:inherit" href="/invitation-samples/business">Business greeting</a> · <a style="color:inherit" href="/custom-greetings">All 78 samples</a></nav><section class="ap-home-hero">
+    <div class="ap-wrap sn-home"><section class="sn-studio-spotlight" aria-label="Personalised video invitations">
+    <div><h2>Make a video invitation</h2><p>Add your names, photos and music. Preview for free.</p>
+    <div class="sn-studio-choices"><a href="/collection/digital-video-invitations">Choose a design →</a><span>HD MP4 from ₹199</span></div></div>
+    <nav aria-label="Video invitations by occasion">
+    <a href="/invitations/wedding-invitations.html"><img src="/invitations/covers/rajput-saga.webp" width="414" height="736" decoding="async" alt="">Wedding</a>
+    <a href="/invitations/birthday-invitations.html"><img src="/invitations/covers/birthday-dream.webp" width="414" height="736" decoding="async" alt="">Birthday</a>
+    <a href="/invitations/baby-shower-invitations.html"><img src="/invitations/covers/godh-bharai.webp" width="414" height="736" decoding="async" alt="">Baby shower</a>
+    </nav></section><section class="ap-home-hero">
     <div class="sn-campaign"><a href="/shop"><img src="/snera-be-you.webp" alt="SNERA — Be different. Be you. Shop now" width="2172" height="724" fetchpriority="high"></a></div>
     <nav class="sn-home-picks" aria-label="Personalised products">
     <a href="/personalised-nfc" class="sn-pick-tap"><img src="/images/nfc-studio/keychain.webp" width="124" height="124" alt="SNERA personalised NFC keychain concept"><span>Personalised NFC<small>Cards, keychains &amp; gifts</small></span></a>
     <a href="/invitations/index.html" class="sn-pick-wedding"><img src="/invitations/covers/rajput-saga.webp" width="124" height="124" alt="Rajput Saga wedding invitation cover"><span>SNERA Invitations<small>Video invites &amp; wedding websites</small></span></a>
-    </nav></section></div></div>`;
+    </nav></section><nav aria-label="Video greeting samples" style="padding:14px;text-align:center;background:#142d28;color:#ffe2a8;line-height:1.8">
+    <a style="color:inherit" href="/invitation-samples/newyear">New Year wishes</a> · <a style="color:inherit" href="/invitation-samples/party">Party invitation</a> · <a style="color:inherit" href="/invitation-samples/business">Business greeting</a> · <a style="color:inherit" href="/custom-greetings">All 78 samples</a></nav></div></div>`;
   // Only inline the small local entry sheet on the landing page. Other
   // routes still share the cacheable CSS file. Keep relative assets intact.
   return html.replace(LOADER, () => '<div id="root">' + preview)
@@ -384,12 +391,23 @@ function watchPages(base) {
   if (!films.length || new Set(films.map(f=>f.id)).size !== films.length) throw Error('Invalid invitation film catalogue');
   const link = f => '<a href="'+f.route+'">'+esc(f.heading+' · '+f.design)+'</a>';
   const templateRoute = f => '/invitations/create-'+f.id+'.html';
+  const catalogue = {
+    '@context':'https://schema.org','@type':'CollectionPage','@id':base+'/custom-greetings#gallery',
+    url:base+'/custom-greetings',name:'Custom video greetings and invitations',inLanguage:'en-IN',
+    mainEntity:{'@type':'ItemList',numberOfItems:films.length,itemListElement:films.map((f,i)=>({
+      '@type':'ListItem',position:i+1,url:f.url,name:f.heading+' · '+f.design
+    }))}
+  };
   const directory = '<section id="occasion-directory"><h2>Find a sample by occasion</h2>' +
     groups.map(([,group])=>'<details><summary>'+group+'</summary><div class="film-list">'+
       films.filter(f=>f.group===group).map(f=>'<div>'+link(f)+
         (customFilms[f.id]?'':'<a href="'+templateRoute(f)+'">Edit '+esc(f.heading.replace(/ video invitation$/i,''))+' template</a>')+
         '</div>').join('')+'</div></details>').join('')+'</section>';
-  fs.writeFileSync(hub,html.replace(/<section id="occasion-directory">[\s\S]*?<\/section>/,'').replace('</main>',directory+'</main>'));
+  const gallerySchema = '<script id="gallery-schema" type="application/ld+json">'+JSON.stringify(catalogue).replace(/</g,'\\u003c')+'</script>';
+  fs.writeFileSync(hub,html.replace(/<script id="gallery-schema"[^>]*>[\s\S]*?<\/script>/,'')
+    .replace('</head>',()=>gallerySchema+'</head>')
+    .replace(/<section id="occasion-directory">[\s\S]*?<\/section>/,'')
+    .replace('</main>',()=>directory+'</main>'));
   fs.mkdirSync(path.join(BUILD,'invitation-samples'), {recursive:true});
   return films.map(f=>{
     const {id,group,heading,design,transcript,route,url,poster,file} = f;
@@ -408,9 +426,14 @@ function watchPages(base) {
       f.occasion==='Save the Date' ? 'Share both names, the wedding date and the city. You can leave out the full address until the invitation is ready.' : briefs[i];
     const preview = f.occasion === design ? 'Watch this 25-second ' + heading + '.' :
       'Watch the 25-second “' + design + '” ' + heading + '.';
-    const description = custom || preview + ' ' + (id === 'announcement' ?
+    const filmDescription = custom || preview + ' ' + (id === 'announcement' ?
       'Request a quote with your baby’s name and a family message.' : quoteDetails[i]);
-    const video={'@context':'https://schema.org','@type':'VideoObject',name,description,thumbnailUrl:poster,
+    // Page previews may describe both routes. Keep the film itself quote-only.
+    const description = custom || preview + ' Get a custom quote or preview a separate template free. HD MP4 from ₹199.';
+    const posterAlt = esc(name + ' · film poster');
+    const video={'@context':'https://schema.org','@type':'VideoObject','@id':url+'#video',
+      isPartOf:{'@id':catalogue['@id'],url:catalogue.url,'@type':'CollectionPage'},
+      name,description:filmDescription,thumbnailUrl:poster,
       contentUrl:file,url,mainEntityOfPage:url,uploadDate:'2026-12-24T23:09:41+05:30',duration:'PT25S',
       transcript,inLanguage:'en-IN',publisher:{'@type':'Organization',name:'SNERA',url:base}};
     // Use both adjacent designs within the occasion as well as the closest same-event
@@ -426,32 +449,58 @@ function watchPages(base) {
       .filter(x=>x.id!==id).map(x=>[x.id,x])).values()].slice(0,4);
     const quote='/contact?greeting=film-'+id+'#design-request';
     const wa='https://wa.me/919009651839?text='+encodeURIComponent('Hi SNERA! I like '+name+'. Could you confirm the price and delivery time for a personalised version? '+url);
-    const studio = custom
-      ? '<p>We make this film to order. <a href="'+quote+'">Request a free quote for “'+esc(design)+'”</a> or <a href="/invitations/invitation-templates.html">browse other editable invitations from ₹199</a>. Custom films are priced separately.</p>'
-      : '<p>Prefer to edit it yourself? <a href="'+templateRoute(f)+'">Preview the separate studio template</a>. HD MP4 downloads start at ₹199 after payment and rendering.</p>';
+    // The film is a bespoke sample. Its same-occasion studio design is a separate product.
+    const studioAction = custom ? '' : `<a class="studio-action" href="${templateRoute(f)}">Personalise &amp; preview free →<span>Different design · HD MP4 from ₹199</span></a>`;
+    const wordingQuestion = id === 'announcement' ? 'How can I announce a baby girl’s arrival?' :
+      custom ? 'What does “'+design+'” say?' :
+      'What can I write in '+(/^[aeiou]/i.test(heading) ? 'an ' : 'a ')+heading+'?';
+    const studioInfo = custom
+      ? '<p>We make this film to order. <a href="'+quote+'">Request a free quote for “'+esc(design)+'”</a> or <a href="/invitations/invitation-templates.html">browse other editable invitations</a>. Custom films are priced separately.</p>'
+      : '<h2>Can I make my own invitation for WhatsApp?</h2><p>Yes. Choose the separate studio template, add your details and preview it free. An HD MP4 to share on WhatsApp starts at ₹199. Sign in to pay for your HD MP4, then download it when rendering finishes. To commission a film like this sample, ask SNERA for a separate quote.</p>';
     const doc=`<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} | SNERA</title><link rel="canonical" href="${url}">
 <meta name="description" content="${esc(description)}"><meta name="robots" content="index,follow,max-image-preview:large,max-video-preview:-1">
 <meta property="og:type" content="video.other"><meta property="og:url" content="${url}"><meta property="og:title" content="${esc(title)} | SNERA">
 <meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${poster}"><meta property="og:video" content="${file}"><meta property="og:video:type" content="video/mp4">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:locale" content="en_IN"><meta property="og:site_name" content="SNERA">
+<meta property="og:image:width" content="720"><meta property="og:image:height" content="1280"><meta property="og:image:alt" content="${posterAlt}">
+<meta property="og:video:width" content="720"><meta property="og:video:height" content="1280">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)} | SNERA">
+<meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${poster}"><meta name="twitter:image:alt" content="${posterAlt}">
 <script type="application/ld+json">${JSON.stringify(video).replace(/</g,'\\u003c')}</script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f9f5ee;color:#34241f;font:16px/1.55 system-ui}main,header{width:min(1060px,92%);margin:auto}header,nav{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}header{padding:18px 0}header a:first-child{font:22px Georgia;letter-spacing:.22em;text-decoration:none}
 a{color:inherit;text-underline-offset:4px}article{display:grid;grid-template-columns:46% 1fr;align-items:center;padding:clamp(16px,3vw,42px);gap:4%;border-radius:22px;color:#fff7ec;background:radial-gradient(circle at 20% 30%,#712642,#321021 70%)}
 video{display:block;width:min(100%,41svh);height:auto;margin:auto;border-radius:13px;background:#140811}
 h1,h2{font:normal clamp(30px,3.4vw,48px)/1.12 Georgia;margin:12px 0}h2{font-size:28px;margin-top:24px}small{color:#ffdf9d;font-size:16px}nav{justify-content:flex-start;gap:10px;margin-top:14px}nav a{display:inline-block;min-height:44px;background:#ffdfa1;color:#331125;padding:13px 18px;border-radius:30px;font-weight:650;text-decoration:none}nav a+a{background:transparent;color:white;border:1px solid #ffdfa1}
-section{max-width:760px;padding-bottom:32px}li{margin:10px 0}summary{cursor:pointer;text-decoration:underline}a:focus-visible,summary:focus-visible{outline:3px solid #da9531;outline-offset:4px}
-@media(max-width:700px){header{font-size:14px;padding:12px 0}article{display:flex;flex-direction:column;gap:12px;text-align:center}video{width:min(100%,26svh)}h1{font-size:26px;margin:6px 0}nav{justify-content:center}nav a{padding:11px 13px;font-size:14px}p{margin:10px 0}}
+.studio-action{display:block;width:min(100%,390px);margin-top:18px;padding:12px;text-align:center;border-radius:14px;background:#ffdfa1;color:#331125;font-size:18px;font-weight:700;line-height:1.35;text-decoration:none}
+.studio-action span{display:block;font-size:14px;font-weight:500;margin-top:3px}.studio-action:hover{background:#ffeac2}
+.studio-action+nav{width:min(100%,390px);gap:8px;margin-top:10px}.studio-action+nav a{flex:auto;text-align:center;border:1px solid #ffdfa1;background:transparent;color:#fff7ec;padding:11px 8px;border-radius:12px;font-size:15px}
+.studio-action+nav a:hover{background:#ffffff14}
+section{max-width:760px;padding-bottom:32px}li{margin:10px 0}.wording{display:inline-flex;align-items:center;min-height:44px;justify-content:center}a:focus-visible{outline:3px solid #da9531;outline-offset:4px}
+@media(max-width:700px){header{font-size:14px;padding:12px 0}article{display:flex;flex-direction:column;gap:12px;text-align:center}video{width:min(100%,26svh)}h1{font-size:26px;margin:6px 0}nav{justify-content:center}nav a{padding:11px 13px;font-size:14px}p{margin:10px 0}
+.studio-action{margin:12px auto 0;font-size:16px;padding:10px 6px}.studio-action span{font-size:13px}.studio-action+nav{margin:8px auto 0}.studio-action+nav a{font-size:14px;padding:10px 6px}}
+@media(max-width:359px){.studio-action+nav a{padding:10px 4px;font-size:13px}video{width:min(100%,24svh)}}
+/* Leave the consent choices, player and invitation options visible together. */
+@media(max-width:700px) and (max-height:900px) {
+ body:has(>aside[aria-label="Optional shop analytics"]) article{display:grid;grid-template-columns:minmax(0,clamp(132px,37vw,180px)) minmax(0,1fr);gap:12px;padding:12px;align-items:center}
+ body:has(>aside[aria-label="Optional shop analytics"]) article>div{display:contents}
+ body:has(>aside[aria-label="Optional shop analytics"]) video{grid-area:1/1/3/2;width:100%}
+ body:has(>aside[aria-label="Optional shop analytics"]) small{grid-area:1/2;align-self:end;font-size:13px;text-align:left}
+ body:has(>aside[aria-label="Optional shop analytics"]) h1{grid-area:2/2;align-self:start;text-align:left;font-size:clamp(19px,5.9vw,29px);overflow-wrap:anywhere;margin:0}
+ body:has(>aside[aria-label="Optional shop analytics"]) :is(.studio-action,nav,p,.wording){grid-column:1/-1;margin-top:0}
+}
 </style></head><body><header><a href="/">SNERA</a><a href="/custom-greetings#occasion-directory">Browse all samples</a></header>
 <main><article><video src="${file}" poster="${poster}" width="720" height="1280" controls muted playsinline preload="metadata" aria-label="${esc(name)}" aria-describedby="words"></video>
 <div><small>${esc(label)}</small><h1>${esc(headline)}</h1>
-<nav aria-label="Request this design"><a href="${quote}">${custom ? 'Get a free custom quote' : 'Get a free quote'}</a><a href="${esc(wa)}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></nav>
+${studioAction}
+<nav aria-label="Request this design"><a href="${quote}">${custom ? 'Get a free custom quote' : 'Get a free quote'}</a><a href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${custom ? 'Ask on WhatsApp ↗' : 'WhatsApp ↗'}</a></nav>
 <p>${esc(instruction)}</p>
 <p>Silent sample with stock footage and fictional details.</p>
-<details><summary>Read the wording</summary><p id="words">${esc(transcript)}</p></details></div></article>
-<section>${occasionTips[id]?'<h2>What details should I send?</h2><p>'+esc(occasionTips[id])+'</p>':''}<h2>When will my personalised video be ready?</h2><p>Include your preferred language and deadline. SNERA will confirm the price and delivery date before you order.</p>
-${studio}<h2>More samples</h2><ul>${related.slice(0,4).map(x=>'<li>'+link(x)+'</li>').join('')}</ul><a href="/custom-greetings">Explore the video gallery</a></section></main><script defer src="/snera-help.js?v=newyear69"></script></body></html>`;
+<a class="wording" href="#sample-wording">Read the wording ↓</a></div></article>
+<section><h2 id="sample-wording">${esc(wordingQuestion)}</h2><p id="words">“${esc(transcript)}”</p>
+${occasionTips[id]?'<h2>What details should I send?</h2><p>'+esc(occasionTips[id])+'</p>':''}<h2>When will my personalised video be ready?</h2><p>Include your preferred language and deadline. SNERA will confirm the price and delivery date before you order.</p>
+${studioInfo}<h2>More samples</h2><ul>${related.slice(0,4).map(x=>'<li>'+link(x)+'</li>').join('')}</ul><a href="/custom-greetings">Explore the video gallery</a></section></main><script defer src="/snera-help.js?v=invite28"></script></body></html>`;
     fs.writeFileSync(outFile(route),doc);
     return {path:route,indexable:true,lastmod:'2026-12-28',images:[poster],video};
   });
@@ -572,6 +621,8 @@ function updateShellImages(file) {
   for (const file of ['index.html', '_shell.html']) updateShellImages(path.join(BUILD, file));
   if (String(process.env.PRERENDER_SKIP).toLowerCase() === 'true') return STRICT ? bail('PRERENDER_SKIP conflicts with strict build') : log('skipped (PRERENDER_SKIP=true)');
   if (!fs.existsSync(path.join(BUILD, 'index.html'))) return bail('build/index.html not found — run `npm run build` first');
+  // Reuse the shop's consent-gated tag on static, public film pages.
+  fs.copyFileSync(path.join(__dirname, '../src/utils/shopAnalytics.js'), path.join(BUILD, 'digital-analytics.js'));
   const base = apiBase();
   if (!base) return bail('no API URL (set PRERENDER_API_URL or REACT_APP_API_URL)');
 

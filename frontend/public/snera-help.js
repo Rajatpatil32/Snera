@@ -1,8 +1,15 @@
 // Shared by the React shop, static wedding pages and Invitation Studio.
-// No third-party scripts or requests. Only a visitor's tap opens WhatsApp.
+// WhatsApp opens only on tap. Optional shop analytics require explicit consent.
 (() => {
   'use strict';
   if (window.self !== window.top || document.getElementById('snera-help')) return;
+
+  if (window.InviteCommerce && /^\/invitations\/[a-z0-9-]+\.html$/.test(location.pathname) &&
+      !new URLSearchParams(location.search).has('invite')) {
+    const studio = document.createElement('script');
+    studio.src = '/invitation-studio.js?v=1';
+    document.head.append(studio);
+  }
 
   // The invitation service can serve an older gallery between its own releases.
   // Supply the same gallery enhancements once, never on private invitations.
@@ -123,12 +130,30 @@
     const initial = requested === 'wedding' ? 'royal-vows' : requested === 'birthday' ? 'birthday-dream' : requested;
     const picks = document.querySelectorAll('[data-film]');
     const direct = document.getElementById('direct-film');
+    const copy = document.getElementById('copy-sample');
+    const status = document.getElementById('sample-status');
+    if (copy && status && navigator.clipboard?.writeText) {
+      copy.hidden = false;
+      copy.onclick = async () => {
+        const id = kind.value;
+        if (!options.some(opt => opt.value === id)) return;
+        // Share the public sample alone, even on a tagged campaign landing.
+        const link = 'https://snera.in/invitation-samples/' + id;
+        try {
+          await navigator.clipboard.writeText(link);
+          if (kind.value === id) status.textContent = 'Link copied';
+        } catch {
+          if (kind.value === id) status.textContent = 'Copy this link manually — ' + link;
+        }
+      };
+    }
     const update = () => {
       const option = kind.selectedOptions[0];
       if (!option || !options.includes(option)) return;
       const id = option.value;
       const name = option.textContent;
       const watch = document.getElementById('watch-page');
+      if (status) status.textContent = '';
       if (watch) watch.href = '/invitation-samples/' + id;
       if (id !== film.dataset.selected) {
         film.pause();
@@ -362,83 +387,183 @@
   // editor state, order identifiers and form contents out of analytics.
   async function measureDigital() {
     const path = location.pathname;
-    if (!/^\/(?:invitations\/[a-z0-9-]+\.html|wedding-websites\/[a-z0-9-]+|wedding-invitation-message|custom-greetings|invitation-samples\/[a-z0-9-]{1,90})$/.test(path)) return;
-    const publicPage = () => location.pathname===path && !privateRoute() && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' &&
-      (!location.search || location.search==='?view=gallery' ||
-        (path==='/custom-greetings' && /^\?occasion=[a-z0-9-]{1,90}$/.test(location.search))) && (!location.hash || location.hash === '#designs') &&
-      document.querySelector('link[rel="canonical"]')?.href === 'https://snera.in'+path;
+    if (location.origin !== 'https://snera.in' ||
+        !/^\/(?:invitations\/[a-z0-9-]{1,90}\.html|wedding-websites\/[a-z0-9-]{1,70}|wedding-invitation-message|custom-greetings|invitation-samples\/[a-z0-9-]{1,90})$/.test(path)) return;
+    const studio = path.startsWith('/invitations/') && path !== '/invitations/weddings.html';
+    const preview = /^#(?:design|wedding)\/[a-z0-9-]{1,90}$/;
+    const editor = /^#editor\/[a-z0-9-]{1,90}(?:\/media)?$/;
+    function publicPage() {
+      if (location.pathname !== path || privateRoute() || navigator.globalPrivacyControl || navigator.doNotTrack === '1' ||
+          document.querySelector('link[rel="canonical"]')?.href !== 'https://snera.in'+path) return false;
+      // The wedding order manager and editor reuse the public gallery URL.
+      if (path === '/invitations/weddings.html' && !document.querySelector('#root .choices')) return false;
+      // Only public template links and fixed public anchors. Never send a
+      // fragment, draft, campaign value, search term, guest token or click ID.
+      const hash = location.hash;
+      if (hash && hash !== '#designs' && !(path === '/custom-greetings' && ['#occasion-directory','#quote','#samples'].includes(hash)) &&
+          !(path.startsWith('/invitation-samples/') && hash === '#sample-wording') &&
+          !(studio && (preview.test(hash) || editor.test(hash) ||
+            /^#(?:home|templates|category\/(?:[a-zA-Z-]|%20|%26){1,90})$/.test(hash)))) return false;
+      for (const [name,value] of new URLSearchParams(location.search)) {
+        if (name === 'view' && value === 'gallery') continue;
+        if (name === 'occasion' && path === '/custom-greetings' && /^[a-z0-9-]{1,90}$/.test(value)) continue;
+        if (!/^(?:utm_(?:source|medium|campaign|content|term)|fbclid|gclid|msclkid|gbraid|wbraid|igsh)$/.test(name)) return false;
+      }
+      return true;
+    }
+    function channelForVisit() {
+      const params = new URLSearchParams(location.search);
+      const source = (params.get('utm_source') || '').toLowerCase();
+      const medium = (params.get('utm_medium') || '').toLowerCase();
+      const social = /^(?:facebook|fb|instagram|ig|meta|youtube|twitter|pinterest|linkedin|reddit|x)$/.test(source);
+      if (params.has('gclid') || params.has('msclkid') || /^(?:cpc|ppc|paid_search|paidsearch)$/.test(medium)) return social ? 'paid_social' : 'paid_search';
+      if (/^paid[-_]?social$/.test(medium)) return 'paid_social';
+      if (/^(?:paid|ads|display|cpm|sponsored)$/.test(medium)) return social ? 'paid_social' : 'other';
+      if (medium === 'email') return 'email';
+      if (/^(?:instagram|ig)$/.test(source)) return 'instagram';
+      if (/^(?:whatsapp|wa)$/.test(source)) return 'whatsapp';
+      if (social || medium === 'social') return 'social';
+      if (medium === 'organic' && /^(?:google|bing|duckduckgo|yahoo|ecosia)$/.test(source)) return 'organic_search';
+      let host = '';
+      try { if (document.referrer) host = new URL(document.referrer).hostname; } catch { /* No source. */ }
+      if (/(^|\.)(chatgpt\.com|chat\.openai\.com|gemini\.google\.com|perplexity\.ai|copilot\.microsoft\.com|claude\.ai)$/.test(host)) return 'ai_assistant';
+      if (source || medium) return medium === 'referral' ? 'referral' : 'other';
+      if (!host || /(^|\.)snera\.in$/.test(host)) return 'direct';
+      if (/(^|\.)(google\.(com|co\.in|co\.uk|in)|bing\.com|duckduckgo\.com|search\.yahoo\.com|ecosia\.org)$/.test(host)) return 'organic_search';
+      if (/(^|\.)instagram\.com$/.test(host)) return 'instagram';
+      if (/(^|\.)(whatsapp\.com|wa\.me)$/.test(host)) return 'whatsapp';
+      return /(^|\.)(facebook\.com|youtube\.com|linkedin\.com|reddit\.com|twitter\.com|t\.co|x\.com|pinterest\.com)$/.test(host) ? 'social' : 'referral';
+    }
     if (!publicPage()) return;
     const api = 'https://api.snera.in/api';
     const options = {credentials:'omit',referrerPolicy:'no-referrer'};
-    const config = await fetch(api+'/config',{...options,signal:AbortSignal.timeout(5000)}).then(r=>r.json());
+    const config = await fetch(api+'/config',{...options,signal:AbortSignal.timeout(5000)}).then(r=>r.ok ? r.json() : {});
     if (config.storeTraffic !== true || !publicPage()) return;
     const prefix = config.growthTracking === true ? 'snera_measurement' : 'snera_traffic';
     const key = prefix+'_v1', sessionKey = prefix+'_tab_v1';
     const id = () => crypto.randomUUID().replaceAll('-','');
+    // A previous Google choice covered the shop only. Never extend it to
+    // samples retroactively or load Google on the invitation service.
+    const canOfferGoogle = !path.startsWith('/invitations/');
+    const googleAllowed = () => canOfferGoogle && publicPage() &&
+      localStorage.getItem(key)==='allow' && localStorage.getItem(key+'_steps')==='yes' &&
+      localStorage.getItem(key+'_journey')==='yes' && localStorage.getItem(key+'_digital_google')==='yes' &&
+      localStorage.getItem(key+'_google')==='with-source';
+    if (canOfferGoogle) {
+      let analytics;
+      const stopIfNeeded = () => {
+        try { if (googleAllowed()) return; } catch { /* Storage disabled. */ }
+        analytics?.stopAnalytics();
+      };
+      window.addEventListener('storage',stopIfNeeded);
+      window.addEventListener('hashchange',stopIfNeeded);
+      window.addEventListener('pagehide',()=>analytics?.stopAnalytics());
+      window.addEventListener('snera:digital-event',e=>{
+        if (e.detail?.path!==path || !['visit','preview','customise','whatsapp'].includes(e.detail.kind)) return;
+        try {
+          if (!googleAllowed()) return;
+          const kind = e.detail.kind;
+          import('/digital-analytics.js?v=1').then(module=>{
+            if (!googleAllowed()) return;
+            analytics = module;
+            analytics.shopEvent(kind,undefined,true,true,true);
+          }).catch(()=>{ /* Optional analytics never block the gallery. */ });
+        } catch { /* No tracking if consent cannot be read. */ }
+      });
+    }
     function record(kind) {
       try {
         if (!publicPage() || localStorage.getItem(key)!=='allow' || localStorage.getItem(key+'_steps')!=='yes') return;
-        if (['preview','customise'].includes(kind) && localStorage.getItem(key+'_journey')!=='yes') return;
+        if (['preview','customise','hd_review','hd_continue'].includes(kind) && localStorage.getItem(key+'_journey')!=='yes') return;
         const now = Date.now();
         let session = JSON.parse(sessionStorage.getItem(sessionKey)||'null');
-        if (!session || !/^[a-f0-9]{32}$/.test(session.id) || !Number.isFinite(session.last) ||
+        if (!session || typeof session.id !== 'string' || !/^[a-f0-9]{32}$/.test(session.id) || !Number.isFinite(session.last) ||
+            (session.channel !== undefined && !['direct','organic_search','social','instagram','whatsapp','paid_search','paid_social','email','referral','other'].includes(session.channel)) ||
             now-session.last>=1800000 || now<session.last) {
-          const source = document.referrer && new URL(document.referrer).hostname;
-          const channel = !source || source===location.hostname ? 'direct' :
-            /(^|\.)(google\.(com|co\.in)|bing\.com|duckduckgo\.com)$/.test(source) ? 'organic_search' : 'referral';
-          const assistant = /(^|\.)(chatgpt\.com|chat\.openai\.com|gemini\.google\.com|perplexity\.ai|copilot\.microsoft\.com|claude\.ai)$/.test(source);
-          session = {id:id(),channel,assistant};
+          const channel = channelForVisit();
+          session = {id:id(),channel:channel === 'ai_assistant' ? 'referral' : channel,assistant:channel === 'ai_assistant'};
         }
         session.last = now;
         sessionStorage.setItem(sessionKey,JSON.stringify(session));
+        window.dispatchEvent(new CustomEvent('snera:digital-event',{detail:{kind,path}}));
         fetch(api+'/store-traffic/events',{...options,method:'POST',keepalive:true,
           headers:{'Content-Type':'application/json'},body:JSON.stringify({
-            consent:true,eventId:id(),session:session.id,kind,stl:false,digital:path,channel:session.assistant?'ai_assistant':session.channel||'direct'
+            consent:true,eventId:id(),session:session.id,kind,stl:false,digital:path,channel:session.assistant===true?'ai_assistant':session.channel||'direct'
           })}).catch(()=>{});
+        return true;
       } catch { /* Storage and analytics are optional. */ }
     }
-    // First-time studio visitors can opt in without going through the shop.
-    // Do not expand an older choice or enrol anyone in Google Analytics.
+    // No choice is preselected. Keep the controls in flow, away from the video.
     if (!config.growthTracking && !localStorage.getItem(key) && !localStorage.getItem('snera_measurement_v1')) {
       const bar = document.createElement('aside');
       bar.setAttribute('aria-label','Optional shop analytics');
-      bar.style.cssText='background:#eff3ec;color:#20372b;font:14px/1.5 system-ui;padding:12px 5%;display:flex;align-items:center;flex-wrap:wrap;gap:10px';
-      bar.innerHTML='<span style="flex:1 1 360px">May SNERA measure traffic sources, page views, invitation preview and customise clicks, shopping and checkout steps, enquiries and WhatsApp clicks for 90 days? No chat or form contents. <a href="/privacy-policy" style="text-decoration:underline;color:inherit">Privacy settings</a></span>';
-      for (const choice of ['allow','decline']) {
+      bar.style.cssText='background:#eff3ec;color:#20372b;font:13px/1.35 system-ui;padding:7px 3%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 16px';
+      bar.innerHTML='<span style="flex:1 1 390px;max-width:790px">Allow 90-day analytics for visits, previews, edits, shopping and enquiry clicks? ' +
+        (canOfferGoogle?'“Include Google” adds Analytics cookies. ':'') +
+        '<a href="/privacy-policy" style="text-decoration:underline;color:inherit">Privacy</a></span>';
+      const actions = document.createElement('div');
+      actions.style.cssText='display:flex;flex-wrap:wrap;gap:5px;justify-content:center';
+      for (const choice of canOfferGoogle ? ['allow','google','decline'] : ['allow','decline']) {
         const b = document.createElement('button');
         b.type='button';
-        b.style.cssText='background:white;color:#20372b;border:1px solid #456050;border-radius:8px;padding:10px 14px';
-        b.textContent=choice==='allow'?'SNERA only':'Decline';
+        b.style.cssText='background:white;color:#20372b;border:1px solid #456050;border-radius:8px;padding:6px 8px;min-height:44px;font:500 13px/1.3 system-ui;cursor:pointer';
+        b.textContent=choice==='allow'?'SNERA only':choice==='google'?'Include Google':'Decline';
         b.onclick=()=>{
           bar.remove();
           try {
-            if (!publicPage() || localStorage.getItem(key)) return;
-            localStorage.removeItem(key+'_google');
-            localStorage.removeItem(key+'_steps');
-            localStorage.removeItem(key+'_journey');
-            if (choice==='allow') {
+            if (!publicPage() || localStorage.getItem(key) || localStorage.getItem('snera_measurement_v1')) return;
+            for (const suffix of ['_google','_digital_google','_steps','_journey']) localStorage.removeItem(key+suffix);
+            if (choice!=='decline') {
               localStorage.setItem(key+'_steps','yes');
               localStorage.setItem(key+'_journey','yes');
+              if (choice==='google') {
+                localStorage.setItem(key+'_google','with-source');
+                localStorage.setItem(key+'_digital_google','yes');
+              }
             }
-            localStorage.setItem(key,choice);
-            if (choice==='allow') record('visit');
+            localStorage.setItem(key,choice==='decline'?'decline':'allow');
+            if (choice!=='decline') record('visit');
           } catch { /* No measurement without a saved choice. */ }
         };
-        bar.append(b);
+        actions.append(b);
       }
+      bar.append(actions);
       document.body.prepend(bar);
       window.addEventListener('hashchange',()=>{if(!publicPage()) bar.remove();});
     }
     record('visit');
-    document.querySelector('video')?.addEventListener('playing',()=>record('preview'),{once:true});
+    // Count intentional play once per sample, not every resume or buffering
+    // event. Nothing is recorded for a catalogue animation or editor autoplay.
+    const video = document.querySelector('video');
+    if (video) {
+      const seen = new Set();
+      video.addEventListener('playing',()=>{
+        const sample = video.dataset.selected || path;
+        if (seen.has(sample)) return;
+        if (record('preview')) seen.add(sample);
+      });
+    }
     window.addEventListener('snera:whatsapp',()=>record('whatsapp'));
     window.addEventListener('click',e=>{
       const button = e.target.closest?.('a,button');
-      if (!button) return;
-      if (button.matches('a[href^="https://wa.me/"]')) record('whatsapp');
-      else if (button.matches('a[href^="/contact?greeting=film-"]')) record('customise');
-      else if (button.matches('a[href^="index.html#design/"],a[href^="index.html#wedding/"],button[data-do="demo"]')) record('preview');
-      else if (button.matches('a[href^="index.html#editor/"],button[data-do="choose"],button[data-do="use"]')) record('customise');
+      if (!button || button.disabled || !publicPage()) return;
+      // Capture user intent before the studio opens a modal. The account
+      // callback can re-click the same button to resume a review.
+      if (studio && editor.test(location.hash) && e.isTrusted) {
+        if (button.matches('[data-invite-register],#downloadVideo')) return record('hd_review');
+        if (button.id === 'confirmRender' && button.textContent.trim() === 'Continue to payment') return record('hd_continue');
+      }
+      if (button.origin === 'https://wa.me' && button.pathname === '/919009651839') return record('whatsapp');
+      if (button.matches('button[data-do="demo"],button[data-preview],#filmPlay[aria-label="Play preview"]') ||
+          (button.id === 'playPreview' && button.textContent.includes('Play preview'))) return record('preview');
+      if (button.matches('button[data-do="choose"],button[data-do="use"]')) return record('customise');
+      // Resolve both #hash and relative or absolute public studio links. A
+      // hashchange is not another click, and quote links are not editor opens.
+      if (button.origin !== location.origin || !/^\/invitations\/[a-z0-9-]{1,90}\.html$/.test(button.pathname)) return;
+      if (button.search && !button.getAttribute('href').startsWith('#')) return;
+      if (editor.test(button.hash)) record('customise');
+      else if (preview.test(button.hash) || (!button.hash && /^\/invitations\/create-/.test(button.pathname) &&
+          (path.startsWith('/invitation-samples/') || path === '/custom-greetings'))) record('preview');
     },true);
   }
   measureDigital().catch(()=>{});
