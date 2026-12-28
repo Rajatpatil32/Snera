@@ -28,6 +28,7 @@ const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const RefundPolicyPage = lazy(() => import('./pages/RefundPolicyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const PackPage = lazy(() => import('./pages/PackPage'));
+const MultiLinkCardPage = lazy(() => import('./pages/MultiLinkCardPage'));
 const PersonalisedNfcPage = lazy(() => import('./pages/PersonalisedNfcPage'));
 const StlPage = lazy(() => import('./pages/StlPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
@@ -137,6 +138,7 @@ export default function App({ productPreview }) {
                   <Route path="/privacy-policy" element={<PrivacyPolicyPage/>}/>
                   <Route path="/refund-policy" element={<RefundPolicyPage/>}/>
                   <Route path="/terms" element={<TermsPage/>}/>
+                  <Route path="/personalised-nfc/multi-link-social-card" element={<MultiLinkCardPage/>}/>
                   <Route path="/personalised-nfc" element={<PersonalisedNfcPage/>}/>
                   <Route path="/build-your-nfc-pack" element={<PackPage key="nfc" nfc/>}/>
                   <Route path="/build-your-bag-charm-pack" element={<PackPage key="charms"/>}/>

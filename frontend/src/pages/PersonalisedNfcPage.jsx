@@ -8,6 +8,7 @@ import { trackGrowth } from '../utils/growth';
 import nfc from '../data/personalisedNfc.json';
 import '../styles/personalised-nfc.css';
 
+const multiLink = nfc.products.find(p=>p.id === 'multi-link');
 const canonical = 'https://snera.in' + nfc.path;
 const generalEnquiry = buildWhatsAppUrl('I would like help choosing a personalised NFC product. Please share the options and a quote.', nfc.path);
 const trackClick = () => trackGrowth('whatsapp');
@@ -75,11 +76,17 @@ export default function PersonalisedNfcPage() {
       <figure className="nfc-hero-photo"><img src={nfc.image} width="1200" height="800" alt="SNERA NFC design concepts: cards, keyring, review display, memory frame and phone" fetchPriority="high"/><figcaption>Illustrative market-style designs</figcaption></figure>
     </section>
 
+    <article className="nfc-feature">
+      <img src={multiLink.image} alt={multiLink.alt} width="168" height="168"/>
+      <div><p className="nfc-kicker">{multiLink.tag}</p><h2>{multiLink.name}</h2><p>{multiLink.description}</p></div>
+      <Link className="nfc-button" to={multiLink.path}>Try the card ↗</Link>
+    </article>
+
     <NfcLiveDemo onUse={useDemo}/>
 
     <section className="nfc-section" id="nfc-products" aria-labelledby="nfc-products-heading">
       <div className="nfc-heading"><div><h2 id="nfc-products-heading">Choose your NFC product</h2><p>For your shop, team or a personal gift.</p></div><p>Select a product to customise it.</p></div>
-      <div className="nfc-grid">{nfc.products.map(p=><article className="nfc-product" key={p.id}>
+      <div className="nfc-grid">{nfc.products.filter(p=>p.id !== multiLink.id).map(p=><article className="nfc-product" key={p.id}>
         <img src={p.image} alt={p.alt} width="512" height="512" loading="lazy" decoding="async"/>
         <div className="nfc-product-copy"><p className="nfc-kicker">{p.tag}</p><h3>{p.name}</h3><p>{p.description}</p><button type="button" className="nfc-button nfc-outline" aria-label={'Personalise & enquire about '+p.name} onClick={()=>choose(p.id,true)}>Personalise &amp; enquire <span aria-hidden="true">↗</span></button></div>
       </article>)}</div>
@@ -91,6 +98,7 @@ export default function PersonalisedNfcPage() {
         <p className="nfc-kicker">YOUR DESIGN DIRECTION</p>
         <img src={product.image} alt={product.alt} width="512" height="512" loading="lazy" decoding="async"/>
         <div className="nfc-preview-info"><h3>{product.name}</h3><p>{fields.finish} · {fields.quantity || '—'} {Number(fields.quantity)===1?'piece':'pieces'}</p>{fields.design.trim()&&<p className="nfc-preview-name">Print text: {fields.design}</p>}<p>Tap target: {fields.destination}</p></div>
+        {product.path && <Link className="nfc-button nfc-outline" to={product.path}>Choose buttons and preview the card ↗</Link>}
         <p className="nfc-muted">Your design brief</p>
       </div>
       <div className="nfc-config-form">
@@ -106,7 +114,7 @@ export default function PersonalisedNfcPage() {
             <label>Product<select value={productId} onChange={e=>choose(e.target.value)}>{nfc.products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
             <label>Quantity<input type="number" inputMode="numeric" min="1" max="100000" step="1" required value={fields.quantity} onChange={e=>set('quantity',e.target.value)}/></label>
             <label>Preferred colour<select value={fields.finish} onChange={e=>set('finish',e.target.value)}>{nfcFinishes.map(x=><option key={x}>{x}</option>)}</select></label>
-            <label>What should the tap open?<select value={fields.destination} onChange={e=>set('destination',e.target.value)}>{nfcDestinations.map(x=><option key={x}>{x}</option>)}</select></label>
+            <label>What should the tap open?<select disabled={product.id===multiLink.id} value={fields.destination} onChange={e=>set('destination',e.target.value)}>{nfcDestinations.map(x=><option key={x}>{x}</option>)}</select></label>
             <label className="nfc-full">Name or text to print (optional)<input type="text" maxLength="80" value={fields.design} onChange={e=>set('design',e.target.value)} placeholder="e.g. Your brand name or initials"/></label>
             <label className="nfc-full">Destination link (optional)<input type="url" maxLength="240" value={fields.link} onChange={e=>set('link',e.target.value)} placeholder="https://…"/></label>
             <label className="nfc-full">Other requirements (optional)<textarea rows="3" maxLength="240" value={fields.details} onChange={e=>set('details',e.target.value)} placeholder="Logo, preferred material, QR fallback, deadline or delivery PIN code"/></label>
