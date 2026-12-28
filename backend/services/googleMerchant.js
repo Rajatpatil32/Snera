@@ -69,6 +69,7 @@ async function getClient() {
 
 // ─── Map SNERA Product → Google Merchant product ─────────────────────────────
 function mapProduct(product) {
+  product = require('./apparelGallery')(product);
   if (!product.name?.trim())  throw new Error(`Product ${product._id}: name is required`);
   if (!product.price || product.price <= 0) throw new Error(`Product ${product._id}: valid price is required`);
   if (!product.slug?.trim())  throw new Error(`Product ${product._id}: slug is required`);
