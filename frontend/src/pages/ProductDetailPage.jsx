@@ -93,7 +93,8 @@ function ProductEnquiry({ product, selection, qty = 1 }) {
     /Phone Cases/i.test(category) ? ['Check compatibility', 'Can you confirm compatibility with my device?', 'Include the full model name, including Pro, Max or Plus if applicable.'] :
     /Digital Video Invitations/i.test(category) || product.slug === 'personalized-video-invitation' ? ['Ask about this invitation', 'Which design suits my event and can it be ready by my deadline?', 'Mention your occasion, language and event date.'] :
     ['Ask about this product', '', 'If you need this by a particular date, mention it in your enquiry.'];
-  const message = question ? 'Hi SNERA, I’m interested in ' + product.name + '. ' + question + '\n' + url :
+  const reviewedEnquiry = !tech && product.seoMeta?.preOrderAdvice && details?.label && details?.message;
+  const message = reviewedEnquiry ? details.message : question ? 'Hi SNERA, I’m interested in ' + product.name + '. ' + question + '\n' + url :
     details?.message || 'Hi SNERA, can you help me with ' + product.name + '?\n' + url;
   const text = [tech ? message.replace(/^Hi SNERA,/, 'Hi SNERA Tech Team,') : message, selection && 'Selected option: ' + selection, qty > 1 && 'Quantity: ' + qty].filter(Boolean).join('\n');
   return <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center',marginBlock:12}}>
@@ -101,7 +102,7 @@ function ProductEnquiry({ product, selection, qty = 1 }) {
     <a href={(tech ? nfcWhatsAppLink : whatsAppLink)(text)} target="_blank" rel="noopener noreferrer"
       style={{display:'inline-flex',alignItems:'center',justifyContent:'center',minHeight:46,flex:'1 1 225px',
         textAlign:'center',padding:'10px 14px',borderRadius:10,color:'#fff',background:'#146442',fontWeight:600}}
-      onClick={() => trackGrowth('whatsapp',product._id)}>{label} on WhatsApp</a>
+      onClick={() => trackGrowth('whatsapp',product._id)}>{reviewedEnquiry ? details.label : label + ' on WhatsApp'}</a>
     {tech ? <><p style={{flexBasis:'100%',fontSize:13,margin:0}}>Chat with the SNERA tech team for NFC customisation. Open WhatsApp and press Send.</p>
       <Link to={/key[ -]?(?:chain|ring)/i.test(product.name) ? "/personalised-nfc#nfc-keychain" : "/personalised-nfc"} style={{textDecoration:'underline'}}>Explore personalised NFC options</Link></> :
       <><QuickQuestion product={product} draft={text}/>
@@ -640,6 +641,7 @@ function ProductView({ product, colour, size }) {
                   <div style={{fontSize:'.78rem'}}>Before discounts, for this selection alone. Final total at checkout.</div>
                 </div>
               )}
+              {sm?.preOrderAdvice && <p style={{fontSize:'.9rem',lineHeight:1.6,padding:'.75rem',background:'var(--off)',border:'1px solid var(--sand)',margin:0}}>{sm.preOrderAdvice}</p>}
               {/* ── Qty + Add to cart ── */}
               <div data-snera-buy="" style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'.65rem' }}>
                 <div style={{ display:'flex', alignItems:'center', border:'1px solid var(--sand)' }}>

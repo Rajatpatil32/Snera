@@ -842,9 +842,9 @@ export default function CheckoutPage() {
 
                 {/* Trust */}
                 <div style={{ display: 'flex', justifyContent: 'center', gap: '1.5rem', marginTop: '1rem', flexWrap: 'wrap' }}>
-                  {['Secure Payment','Free Returns','Made in India'].map(t => (
-                    <span key={t} style={{ fontSize: '.58rem', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--stone)' }}>{t}</span>
-                  ))}
+                  <span style={{ fontSize: '.58rem', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--stone)' }}>Secure Payment</span>
+                  <Link to="/refund-policy" style={{ fontSize: '.58rem', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--stone)', textDecoration: 'underline' }}>Return policy</Link>
+                  <Link to="/contact" style={{ fontSize: '.58rem', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--stone)', textDecoration: 'underline' }}>Order support</Link>
                 </div>
               </div>
             </div>

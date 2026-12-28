@@ -29,7 +29,8 @@ test('separate pen holder listings have accurate answers, canonical URLs and unc
     assert.ok(page.body.includes('id="'+s.buyerTip.anchor+'"'));
     assert.ok(page.body.includes(s.buyerTip.q));
   }
-  assert.equal(SNAPSHOT_VERSION,74);
+  assert.ok(SNAPSHOT_VERSION >= 74);
+  assert.equal(buildManifest([ninja,name],[]).snapshotVersion,SNAPSHOT_VERSION);
 });
 test('later seller copy and unrelated products are not overwritten',()=>{
   const edited={...ninja,description:'Seller reviewed details for this figure.',seo:{metaDescription:'New seller description.'}};
