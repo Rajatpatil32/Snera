@@ -12,7 +12,7 @@ const { paymentReadiness, webhook, reconcile, verifyOffline, isUnpaidForReminder
 const { ObjectId } = deps('mongoose').Types;
 const orderId = new ObjectId();
 const order = {
-  _id: orderId, createdAt: new Date('2025-10-01T00:00:00Z'), total: 199.95,
+  _id: orderId, orderNumber:'SNR01053', createdAt: new Date('2025-10-01T00:00:00Z'), total: 199.95,
   status: 'pending', payment: { method: 'razorpay', status: 'pending', razorpayOrderId: 'order_123' },
 };
 const payment = {
@@ -42,7 +42,10 @@ function setup(t) {
     assert.ok(options.signal);
     assert.ok(options.headers.Authorization.startsWith('Basic '));
     if (state.failure) throw Error('Private API response');
-    if (state.responseStatus) return {ok:false,status:state.responseStatus,body:{cancel:async()=>{}}};
+    if (state.responseStatus) return state.responseBody === undefined
+      ? {ok:false,status:state.responseStatus,body:{cancel:async()=>{}}}
+      : new Response(typeof state.responseBody === 'string' ? state.responseBody : JSON.stringify(state.responseBody),
+        {status:state.responseStatus,headers:{'content-type':'application/json'}});
     return { ok: true, json: async () => url.endsWith('/orders/order_123') ? state.providerOrder : state.payment };
   });
   t.mock.method(Order.collection, 'findOne', async (_, opts) => {
@@ -381,4 +384,78 @@ test('recovery does not confirm cancelled, already advanced, or refunded orders'
   assert.equal(await post(event()), 204);
   assert.equal(state.order.payment.status, 'pending');
   assert.equal(state.orderUpdates, undefined);
+});
+
+
+test('operator failure details expose safe tokens and order dates without payment identifiers or customer data', async t => {
+  const state = setup(t);
+  t.mock.method(Order.collection, 'find', (_, options) => {
+    assert.equal(options.projection.customer, undefined);
+    assert.equal(options.projection.orderNumber, 1);
+    return {toArray: async () => [state.order]};
+  });
+  t.mock.method(Order.collection,'findOneAndUpdate', () => { throw Error('Unexpected order update'); });
+  t.mock.method(Order.db,'collection', () => { throw Error('Unexpected checkpoint access'); });
+  const failed = {...payment, captured:false,status:'failed',method:'upi',
+    error_code:'BAD_REQUEST_ERROR', error_reason:'payment_timed_out',
+    error_source:'customer',error_step:'payment_authentication',
+    error_description:'private-buyer@example.com +919999999999 sensitive description',
+    email:'private-buyer@example.com', contact:'+919999999999', vpa:'private@bank',
+    notes:{secret:'fixture-secret'}, card_id:'card_private', wallet:'private-wallet'};
+  state.payment = {count:5, items:Array.from({length:5},(_,i)=>({...failed,id:'pay_'+i,created_at:1761000000+i}))};
+  let result = await inspectRecentPayments();
+  assert.deepEqual(result.outcomes,{failed_attempts_only:1});
+  assert.equal(result.failedAttemptsPerOrder,3);
+  assert.equal(result.failedAttempts.length,3);
+  assert.equal(result.referenceErrors.length,0);
+  assert.deepEqual(result.failedAttempts.map(a=>a.createdAt),[4,3,2].map(i=>new Date((1761000000+i)*1000).toISOString()));
+  const row=result.failedAttempts[0];
+  assert.equal(row.orderNumber,'SNR01053');
+  assert.equal(row.orderCreatedAt,'2025-10-01T00:00:00.000Z');
+  assert.ok(row.orderAgeDays>=0);
+  assert.equal(row.code,'BAD_REQUEST_ERROR');
+  assert.equal(row.reason,'payment_timed_out');
+  assert.equal(row.source,'customer');
+  assert.equal(row.step,'payment_authentication');
+  assert.equal(row.method,'upi');
+  assert.doesNotMatch(JSON.stringify(result),/private|999999|fixture-secret|pay_|order_123|sensitive/);
+  assert.equal(state.calls.length,1);
+  assert.equal(state.receipt,undefined);assert.equal(state.orderUpdates,undefined);
+
+  state.order.orderNumber='private-buyer@example.com';
+  state.order.createdAt='invalid';
+  state.payment = {count:1,items:[{...failed,error_code:'private-buyer@example.com',error_reason:'private',
+    error_source:'private',error_step:'private',method:'private',created_at:'not-a-time'}]};
+  result=await inspectRecentPayments();
+  assert.deepEqual(result.failedAttempts[0],{orderNumber:null,orderCreatedAt:null,orderAgeDays:null,
+    code:'other',reason:'other',source:'other',step:'other',method:'other',createdAt:null});
+  assert.doesNotMatch(JSON.stringify(result),/private|999999|fixture-secret|pay_|order_123|sensitive/);
+});
+
+test('rejected reference details read a bounded provider error and never return raw descriptions or metadata', async t => {
+  const state=setup(t);
+  t.mock.method(Order.collection,'find',()=>({toArray:async()=>[state.order]}));
+  t.mock.method(Order.collection,'findOneAndUpdate',()=>{throw Error('Unexpected order update');});
+  t.mock.method(Order.db,'collection',()=>{throw Error('Unexpected checkpoint access');});
+  state.responseStatus=400;
+  state.responseBody={error:{code:'BAD_REQUEST_ERROR',reason:'input_validation_failed',source:'business',
+    step:'payment_initiation',description:'private-buyer@example.com',metadata:{order_id:'order_123',key:'fixture-secret'}}};
+  let result=await inspectRecentPayments();
+  assert.deepEqual(result.outcomes,{provider_reference_rejected:1});
+  assert.equal(result.failedAttempts.length,0);
+  assert.equal(result.referenceErrors.length,1);
+  assert.deepEqual(result.referenceErrors[0],{
+    orderNumber:'SNR01053',orderCreatedAt:'2025-10-01T00:00:00.000Z',
+    orderAgeDays:Math.floor((Date.now()-Date.parse('2025-10-01T00:00:00Z'))/86400000),
+    outcome:'provider_reference_rejected',code:'BAD_REQUEST_ERROR',reason:'input_validation_failed',
+    source:'business',step:'payment_initiation',
+  });
+  assert.doesNotMatch(JSON.stringify(result),/private|fixture-secret|pay_|order_123/);
+  assert.equal(state.calls.length,1);assert.equal(state.receipt,undefined);assert.equal(state.orderUpdates,undefined);
+  state.responseBody={error:{code:'BAD_REQUEST_ERROR',description:'x'.repeat(9000)}};
+  result=await inspectRecentPayments();
+  assert.equal(result.referenceErrors[0].code,'unknown');
+  state.responseBody='{broken';
+  result=await inspectRecentPayments();
+  assert.equal(result.referenceErrors[0].code,'unknown');
 });

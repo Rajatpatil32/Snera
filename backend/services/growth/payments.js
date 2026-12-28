@@ -83,19 +83,20 @@ async function verifyOffline(input, actor) {
 }
 
 // Live API reads only. Never forward the Authorization header through redirects.
-async function gateway(path) {
+async function gateway(path, diagnostic = false) {
   const key = process.env.RAZORPAY_KEY_ID + ':' + process.env.RAZORPAY_KEY_SECRET;
   const response = await fetch('https://api.razorpay.com/v1/' + path, {
     method: 'GET', redirect: 'error', signal: AbortSignal.timeout(3500),
     headers: { Authorization: 'Basic ' + Buffer.from(key).toString('base64'), Accept: 'application/json' },
   });
   if (!response.ok) {
-    await response.body?.cancel();
+    const details = diagnostic ? await readDiagnosticError(response) : undefined;
+    try { await response.body?.cancel(); } catch { /* already consumed or cancelled */ }
     const reason = response.status === 404 ? 'provider_reference_not_found'
       : response.status === 400 ? 'provider_reference_rejected'
       : [401,403].includes(response.status) ? 'provider_access_denied'
       : response.status === 429 ? 'provider_rate_limited' : 'provider_unavailable';
-    throw Object.assign(problem(503, 'Payment reconciliation is temporarily unavailable.'), { reason });
+    throw Object.assign(problem(503, 'Payment reconciliation is temporarily unavailable.'), { reason, ...(details ? { diagnostic: details } : {}) });
   }
   return response.json();
 }
@@ -240,19 +241,94 @@ function errorReason(err) {
     : err.status === 409 ? 'payment_or_receipt_mismatch' : 'verification_unavailable';
 }
 
+// Expose only documented enum tokens to the operator; never return provider
+// descriptions, metadata, IDs, buyer details or arbitrary string values.
+const diagnosticValues = {
+  code: new Set(['BAD_REQUEST_ERROR', 'GATEWAY_ERROR', 'SERVER_ERROR']),
+  source: new Set(['customer', 'business', 'bank', 'gateway', 'internal']),
+  step: new Set(['payment_authentication', 'payment_authorization', 'payment_capture',
+    'payment_initiation', 'payment_processing']),
+  method: new Set(['card', 'netbanking', 'wallet', 'emi', 'upi', 'bank_transfer',
+    'cardless_emi', 'paylater', 'app']),
+  reason: new Set(['payment_failed', 'payment_cancelled', 'payment_timed_out',
+    'customer_cancelled', 'customer_dropped', 'bank_technical_error', 'bank_unavailable',
+    'insufficient_funds', 'incorrect_otp', 'otp_expired', 'authentication_failed',
+    'authorization_failed', 'payment_declined', 'payment_risk_check_failed',
+    'card_declined', 'card_expired', 'card_not_enrolled', 'card_not_supported',
+    'card_limit_exceeded', 'card_network_not_supported', 'international_transaction_not_allowed',
+    'invalid_card_number', 'invalid_cvv', 'invalid_expiry_date', 'invalid_otp',
+    'invalid_vpa', 'upi_timeout', 'transaction_limit_exceeded', 'amount_limit_exceeded',
+    'bank_account_invalid', 'bank_account_validation_failed', 'payment_method_not_enabled',
+    'payment_method_not_supported', 'payment_option_not_enabled', 'order_already_paid',
+    'order_amount_mismatch', 'order_not_found', 'input_validation_failed',
+    'invalid_request', 'invalid_id', 'api_key_invalid', 'authentication_error',
+    'access_denied', 'request_timed_out', 'server_error']),
+};
+function diagnosticTokens(value = {}, prefix = '') {
+  const tokens = {};
+  for (const name of ['code', 'reason', 'source', 'step']) {
+    const token = value?.[prefix + name];
+    tokens[name] = token == null || token === '' ? 'unknown'
+      : diagnosticValues[name].has(token) ? token : 'other';
+  }
+  return tokens;
+}
+async function readDiagnosticError(response) {
+  const reader = response.body?.getReader?.();
+  if (!reader) return diagnosticTokens();
+  try {
+    const chunks = []; let length = 0;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > 8192) return diagnosticTokens();
+      chunks.push(Buffer.from(value));
+    }
+    return diagnosticTokens(JSON.parse(Buffer.concat(chunks).toString('utf8'))?.error);
+  } catch { return diagnosticTokens(); }
+  finally {
+    try { await reader.cancel(); } catch { /* provider stream closed */ }
+    reader.releaseLock();
+  }
+}
+function diagnosticOrder(order) {
+  const time = +new Date(order.createdAt);
+  const valid = Number.isFinite(time) && time > 0 && time <= Date.now();
+  return {
+    orderNumber: /^SNR[0-9]{5,20}$/.test(order.orderNumber || '') ? order.orderNumber : null,
+    orderCreatedAt: valid ? new Date(time).toISOString() : null,
+    orderAgeDays: valid ? Math.floor((Date.now() - time) / 86400000) : null,
+  };
+}
+function failedAttemptDetails(order, payments) {
+  const failed = payments.filter(p => p.status === 'failed' && p.captured === false)
+    .sort((a, b) => (Number(b.created_at) || 0) - (Number(a.created_at) || 0));
+  return failed.slice(0, 3).map(p => {
+    const valid = Number.isSafeInteger(p.created_at) && p.created_at > 0 &&
+      p.created_at * 1000 <= Date.now() + 60000;
+    return {
+      ...diagnosticOrder(order), ...diagnosticTokens(p, 'error_'),
+      method: p.method == null || p.method === '' ? 'unknown'
+        : diagnosticValues.method.has(p.method) ? p.method : 'other',
+      createdAt: valid ? new Date(p.created_at * 1000).toISOString() : null,
+    };
+  });
+}
+
 // Separate, operator-only incident check. Inspect existing provider references;
 // no receipt writes, new payments, order changes, reminders or other audit jobs.
-async function inspectOrder(order) {
+async function inspectOrder(order, failedAttempts) {
   const { razorpayOrderId, razorpayPaymentId } = order.payment || {};
   if (!isOrder(razorpayOrderId)) return 'missing_provider_order';
   let items;
   if (razorpayPaymentId) {
     if (!isPayment(razorpayPaymentId)) return 'invalid_provider_payment';
-    const p = await gateway('payments/' + razorpayPaymentId);
+    const p = await gateway('payments/' + razorpayPaymentId, true);
     if (p?.id !== razorpayPaymentId) throw problem(409, 'Payment mismatch.');
     items = [p];
   } else {
-    const list = await gateway('orders/' + razorpayOrderId + '/payments');
+    const list = await gateway('orders/' + razorpayOrderId + '/payments', true);
     if (!live(list) || !Array.isArray(list.items) || list.items.length > 100 ||
         (list.count !== undefined && list.count !== list.items.length)) {
       throw Object.assign(problem(503, 'Payment list unavailable.'), { reason:'invalid_provider_response' });
@@ -263,6 +339,7 @@ async function inspectOrder(order) {
   const matching = items.every(p => live(p) && isPayment(p.id) &&
     p.order_id === razorpayOrderId && p.currency === 'INR' && validAmount(order, p.amount));
   if (!matching || new Set(items.map(p => p.id)).size !== items.length) throw problem(409, 'Payment mismatch.');
+  failedAttempts.push(...failedAttemptDetails(order, items));
   const captures = items.filter(captured);
   if (captures.length > 1) throw problem(409, 'Multiple captured payments require review.');
   if (captures.length === 1) {
@@ -282,20 +359,32 @@ async function inspectOrder(order) {
 
 async function inspectRecentPayments() {
   const readiness = paymentReadiness();
-  const result = { ...readiness, checked: 0, outcomes: {}, limit: 12, checkedAt: new Date() };
+  const result = { ...readiness, checked: 0, outcomes: {}, failedAttempts: [], referenceErrors: [],
+    limit: 12, failedAttemptsPerOrder: 3, checkedAt: new Date() };
   if (!readiness.reconciliation) return result;
   const orders = await Order.find({
     'payment.method':'razorpay', 'payment.razorpayOrderId': /^order_[A-Za-z0-9]+$/,
-  }).sort({ _id:-1 }).select(fields).limit(result.limit).maxTimeMS(4000).lean();
-  // Bounded parallelism and provider read timeout. No raw IDs, responses, keys
-  // or buyer information leave this function.
+  }).sort({ _id:-1 }).select(fields + ' orderNumber').limit(result.limit).maxTimeMS(4000).lean();
+  // Bounded parallelism and provider read timeout. Only order numbers and
+  // allowlisted diagnostic tokens leave this function; no raw provider data.
   for (let i=0; i<orders.length; i+=3) {
     const outcomes = await Promise.all(orders.slice(i,i+3).map(async order => {
-      try { return await inspectOrder(order); } catch (err) { return errorReason(err); }
+      const failedAttempts = [];
+      try {
+        const outcome = await inspectOrder(order, failedAttempts);
+        return { outcome, failedAttempts };
+      } catch (err) {
+        const outcome = errorReason(err);
+        return { outcome, failedAttempts: [], referenceError: {
+          ...diagnosticOrder(order), outcome, ...diagnosticTokens(), ...(err.diagnostic || {}),
+        } };
+      }
     }));
-    for (const outcome of outcomes) {
+    for (const { outcome, failedAttempts, referenceError } of outcomes) {
       result.checked++;
       result.outcomes[outcome]=(result.outcomes[outcome]||0)+1;
+      result.failedAttempts.push(...failedAttempts);
+      if (referenceError) result.referenceErrors.push(referenceError);
     }
   }
   return result;
