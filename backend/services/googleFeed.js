@@ -65,7 +65,7 @@ function buildItems(product) {
   const varyingColours = new Set(base.options.priced.map(v => v.colour)).size > 1;
   const gender = product.gender === 'Men' ? 'male' : product.gender === 'Women' ? 'female' : 'unisex';
   const material = listedMaterial(product,name);
-  const original = seo.clean(base.original) || base.description;
+  const original = seo.clean(require('./apparelSearchCopy').cleanDescription(product, base.original)) || base.description;
   const imported = /^Explore .+? at SNERA\. Choose the available /i.test(original);
   const details = imported ? original.replace(/^Explore .+? at SNERA\. Choose the available [^.]+\.\s*/i,'')
     .replace(/^Available catalogue options: .*?\. Check the selected option before ordering\.\s*/i,'') : original;
@@ -130,7 +130,7 @@ function buildItems(product) {
       ${tag('condition', 'new')}
       ${tag('identifier_exists', 'no')}
       ${attributes.length ? tag('item_group_id', id) + tag('item_group_title', seo.safeSlice(listingName, 150)) + attributes.join('') : ''}
-      ${tag('color', shade)}
+      ${tag('color', seo.variantColour(product, v))}
       ${apparel ? tag('size', option) : ''}
       ${apparel ? tag('gender', gender) : ''}
       ${apparel ? tag('age_group', 'adult') : ''}

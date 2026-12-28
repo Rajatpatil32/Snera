@@ -179,8 +179,9 @@ const entries=Object.freeze({
     "oldMeta": "Ferrari LA Ferrari 3D Car Frame. Automotive wall decor for car enthusiasts. Shop online in India. See the product photos and available choices at SNERA.",
     "oldOg": "Ferrari LA Ferrari 3D Car Frame. Automotive wall decor for car enthusiasts. Shop online in India. See the product photos and available choices at SNERA.",
     "alt": "Dark LaFerrari over grey artwork with yellow lines in a black display frame",
-    "summary": "Ferrari LA Ferrari 3D Car Frame. Dark laferrari over grey artwork with yellow lines.",
-    "copy": "The Ferrari La Ferrari frame shows a dark diecast supercar from above against grey artwork, accented by yellow lines and a small emblem near the lower edge. The narrow central silhouette emphasises the roof and rear section.",
+    "title": "Ferrari LaFerrari 3D Frame with Diecast Car",
+    "summary": "Ferrari LaFerrari 3D Frame with Diecast Car. A dark model car sits over grey artwork with yellow accents in a black display frame.",
+    "copy": "The Ferrari LaFerrari frame shows a dark diecast supercar from above against grey artwork, accented by yellow lines and a small emblem near the lower edge. The narrow central silhouette emphasises the roof and rear section.",
     "q": "What is the main colour accent on this LaFerrari frame?",
     "a": "The main photo shows a dark model and yellow graphic lines below it. Compare this with the red Ferrari 488 frame if you want a red car rather than a dark model."
   },
@@ -350,6 +351,11 @@ function frameEditorial(product, seo) {
     createHash('sha256').update(String(product.description||'')).digest('hex')!==row.hash) return false;
   seo.longDescription=row.copy;
   const raw=product.seo||{};
+  if (row.title) {
+    const original = row.name + ' | SNERA';
+    if (!raw.metaTitle || raw.metaTitle === original) seo.title = row.title;
+    if (!raw.ogTitle || raw.ogTitle === original) seo.og.title = seo.title;
+  }
   if (!raw.metaDescription || raw.metaDescription===row.oldMeta) seo.description=row.summary;
   if (!raw.ogDescription || raw.ogDescription===row.oldOg) seo.og.description=seo.description;
   // The reviewed cover alone is described; other gallery photos retain their alt text.
@@ -359,7 +365,7 @@ function frameEditorial(product, seo) {
   }
   const answer={q:row.q,a:row.a};
   seo.faq.unshift(answer); if (seo.inStock) seo.buyerTip=answer;
-  seo.editorialRevision='2026-12-27T22:20:00Z';
+  seo.editorialRevision=row.title ? '2026-12-28T04:30:00Z' : '2026-12-27T22:20:00Z';
   return true;
 }
 module.exports=frameEditorial;
