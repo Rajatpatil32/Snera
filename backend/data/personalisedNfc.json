@@ -2,7 +2,7 @@
   "path": "/personalised-nfc",
   "title": "Custom NFC Cards, Google Review Stands & Keychains | SNERA",
   "h1": "Personalised NFC cards & gifts",
-  "description": "Try a live NFC demo for your profession. Customise NFC visiting cards, Google review stands or keychains in India and request a WhatsApp quote from SNERA.",
+  "description": "Try live NFC demos for your business. Choose a multi-link social card, visiting card, Google review stand or keychain and get a custom SNERA quote in India.",
   "image": "/images/nfc-studio/hero-tap.webp",
   "intro": "Share your contact details, invite Google reviews or open a favourite playlist with a tap. Choose a design, add your name or logo and get a WhatsApp quote.",
   "products": [
@@ -28,7 +28,7 @@
       "id": "social",
       "name": "Social NFC cards",
       "tag": "For creators & brands",
-      "description": "Open your Instagram profile, WhatsApp chat or a page with all your social links. Add your handle and brand colours.",
+      "description": "Send people straight to a single profile or WhatsApp chat. For a choice of buttons, explore the Multi-Link Social NFC Card.",
       "image": "/images/nfc-studio/social.webp",
       "alt": "Colourful Instagram social-sharing NFC card examples with illustrative QR and tap symbol",
       "destination": "Social profile or link page"
@@ -59,6 +59,62 @@
       "image": "/images/nfc-studio/memory.webp",
       "alt": "Black photo frame with a small NFC tag and a phone displaying an illustrative couple photo",
       "destination": "Photo album, video or playlist"
+    },
+    {
+      "id": "multi-link",
+      "name": "Multi-Link Social NFC Card",
+      "tag": "For customer counters",
+      "description": "One NFC tap or QR scan opens a page with your WhatsApp, Instagram, Google reviews and website. Customers choose where to go next.",
+      "image": "/images/nfc-studio/multi-link.webp",
+      "alt": "Blue SNERA NFC and QR card beside a phone showing four business links on a café counter",
+      "destination": "Multi-link page via NFC and QR",
+      "path": "/personalised-nfc/multi-link-social-card",
+      "title": "Multi-Link Social NFC Card with QR for Businesses | SNERA",
+      "intro": "Skip spelling out your Instagram handle or dictating a phone number at the counter.",
+      "actions": [
+        [
+          "WhatsApp",
+          "Start a conversation",
+          "A customer can open your business chat to ask about a product or a booking. They decide when to send a message."
+        ],
+        [
+          "Instagram",
+          "Find your profile",
+          "A visitor can see your work and decide whether to follow you, without typing your handle."
+        ],
+        [
+          "Google Reviews",
+          "Share honest feedback",
+          "Customers can open your Google review link and choose their own rating. Nothing is posted for them."
+        ],
+        [
+          "Website",
+          "Explore the catalogue",
+          "A shopper can browse your website, check your menu or look at other products on their phone."
+        ]
+      ],
+      "questions": [
+        [
+          "How can one NFC card open four links?",
+          "The NFC chip and printed QR code point to one web page. It has separate buttons for the links you choose. A customer selects a button to continue."
+        ],
+        [
+          "What if a phone does not support NFC?",
+          "Scan the printed QR code with a compatible camera. For NFC, enable it on a supported phone, hold the phone close to the card and open the prompt. Both options need internet access."
+        ],
+        [
+          "Do visitors need an app?",
+          "The links page opens in a browser. A destination such as WhatsApp or Google may require an app or sign-in. Nothing is sent, followed or reviewed automatically."
+        ],
+        [
+          "What should I send for a quote?",
+          "Share your business name, colours, quantity and the public links you want to include. Attach your logo in WhatsApp. SNERA will confirm the design, price, delivery estimate and link setup before you order."
+        ],
+        [
+          "Can I use my own page or edit my links later?",
+          "You can request a card for your own public links page. If you need a new page, ask the tech team about hosting, future updates and any fees before approving the design."
+        ]
+      ]
     }
   ],
   "questions": [

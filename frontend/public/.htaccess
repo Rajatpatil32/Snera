@@ -38,7 +38,7 @@ RewriteRule ^(.+)/$ /$1 [L,R=301]
 # @@PRERENDER_RULES@@
 
 # Never expose the physical .html file of a pre-rendered product/collection (duplicate URL)
-RewriteCond %{THE_REQUEST} \s/+(product|collection)/([^\s?]+)\.html[\s?]
+RewriteCond %{THE_REQUEST} \s/+(product|collection|personalised-nfc)/([^\s?]+)\.html[\s?]
 RewriteRule ^ /%1/%2 [R=301,L]
 
 # Pre-rendered page: /shop → /shop.html, /product/x → /product/x.html
@@ -59,7 +59,7 @@ RewriteRule ^ - [L]
 RewriteRule ^(product|collection|custom|blog)/ - [R=404,L]
 
 # Known SPA routes → app shell, status 200
-RewriteRule ^(shop|about|size-guide|care-guide|contact|stl-files|build-your-nfc-pack|build-your-bag-charm-pack|track-order|checkout|order-success|privacy-policy|refund-policy|terms|shipping-policy|custom|blog|admin|admin/.*)$ /_shell.html [L]
+RewriteRule ^(shop|about|size-guide|care-guide|contact|stl-files|personalised-nfc|personalised-nfc/multi-link-social-card|build-your-nfc-pack|build-your-bag-charm-pack|track-order|checkout|order-success|privacy-policy|refund-policy|terms|shipping-policy|custom|blog|admin|admin/.*)$ /_shell.html [L]
 </IfModule>
 
 # ── Compression ──────────────────────────────────────────────────────────────
