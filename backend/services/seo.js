@@ -1505,7 +1505,7 @@ const reviewedBuyerGuides = Object.freeze({
   "lito-wooden-magsafe-case": "Check the wood finish against the visible magnetic area. Confirm the exact phone option before choosing a wallet or magnetic grip. Compare grain and colour in the selected option photo. Ask for a current image if matching a particular desk accessory.",
   "iphone-17-silicone-magsafe-case": "Check the standard 17 model option and the camera opening before fitting. Confirm that your magnetic stand sits flat against the silicone.\n\nCheck the model name under Settings → General → About. Match the complete name with the selected option. If you use another protective accessory, compare its edges with the product pictures first and check for any overlap when fitting both pieces.",
   "snera-mind-nahi-karta-tee-1": "“Mind Nahi Karta” is a casual expression of reluctance. A loose layer can hide part of the sentence, so compare the text position with how you usually wear a shirt.\n\nFor fit, measure a favourite shirt across the chest and from the shoulder to the hem. Compare those measurements with the size guide, checking whether it lists body or garment measurements. If choosing between two sizes, consider how you want the sleeves to fall and how much length you need.",
-  "personalised-3d-printed-name-pen-holder": "Measure your longest pen and the clear space under the shelf. Check the opening before planning to store thick markers in the ninja holder.",
+  "personalised-3d-printed-name-pen-holder": "Measure your pen and compare it with the support shown in the chosen design. Check the available desk space and ask whether the pen is supplied before ordering.",
   "snera-struggle-ki-story-tee-1": "“Struggle Ki Story” makes a personal milestone the theme of the outfit. For a gift, write a note about a specific challenge the recipient has come through and let the printed words carry the rest.\n\nFor fit, measure a favourite shirt across the chest and from the shoulder to the hem. Compare those measurements with the size guide, checking whether it lists body or garment measurements. If choosing between two sizes, consider how you want the sleeves to fall and how much length you need.",
   "snera-meri-kaun-sunega-tee-1": "“Meri Kaun Sunega” can work as a familiar line between friends. Look at the position of the question in the preview and choose a colour that keeps the lettering easy to read.\n\nFor fit, measure a favourite shirt across the chest and from the shoulder to the hem. Compare those measurements with the size guide, checking whether it lists body or garment measurements. If choosing between two sizes, consider how you want the sleeves to fall and how much length you need.",
   "snera-papa-ko-proud-tee-1": "“Papa Ko Proud” makes sense for a graduation or a first day at work. Check whether the wording will be visible under a gown or jacket before choosing it for a celebration photo.\n\nFor fit, measure a favourite shirt across the chest and from the shoulder to the hem. Compare those measurements with the size guide, checking whether it lists body or garment measurements. If choosing between two sizes, consider how you want the sleeves to fall and how much length you need.",
@@ -1694,6 +1694,15 @@ function buildProductSeo(product, ctx = {}) {
   }
   const faq = buildFaq(product, name, customisable, noReturns, options);
   let longDescription = productCopy(original) || description;
+  // Correct the reviewed legacy Ninja record only; the other name holder is a separate design.
+  const ninjaLegacy = product.slug === 'personalised-3d-printed-name-pen-holder' &&
+    name === '3D Printed Ninja Pen Holder' &&
+    images[0]?.url === 'https://cdn.snera.in/images/snera_1796377974023_977813.webp' &&
+    images[1]?.url === 'https://cdn.snera.in/images/snera_1796377989626_660199.webp' &&
+    longDescription === 'A personalised 3D printed name pen holder that adds a creative touch to any desk. Customise it with your name and favourite colours to create a unique and practical gift.';
+  if (ninjaLegacy) {
+    longDescription = 'A black 3D printed ninja-style desk figure for displaying a pen. The gallery shows two kneeling warrior designs, with a pen resting across their hands. Ask which design is available and confirm any personalisation before placing your order.';
+  }
   if (product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain') {
     longDescription = longDescription.replace('Its detailed orange finish makes it a distinctive devotional keepsake', 'It is a devotional keepsake');
   }
@@ -1880,6 +1889,14 @@ function buildProductSeo(product, ctx = {}) {
       publicMaterial(product.fabric) !== clean(product.fabric)) &&
       !(Date.parse(seo.editorialRevision) >= Date.parse('2026-12-25T10:30:00Z'))) {
     seo.editorialRevision = '2026-12-25T10:30:00Z';
+  }
+  if (ninjaLegacy && !clean(seoFields.metaDescription)) {
+    seo.description = '3D printed ninja pen holder' + (seo.inStock && options.range ? ' · ' + options.range : '') + '. Black desk figure displaying a pen across its hands. Confirm design and pen fit with SNERA.';
+    if (!clean(seoFields.ogDescription)) seo.og.description = seo.description;
+  }
+  if (['personalised-3d-printed-name-pen-holder', 'personalised-3d-printed-name-pen-holder-1'].includes(product.slug) &&
+      !(Date.parse(seo.editorialRevision) >= Date.parse('2026-12-28T01:17:00Z'))) {
+    seo.editorialRevision = '2026-12-28T01:17:00Z';
   }
   const anchors = new Set();
   seo.faq = seo.faq.map(row => {
