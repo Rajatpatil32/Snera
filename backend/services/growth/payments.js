@@ -124,22 +124,24 @@ async function record(order, payment, source, eventHash) {
     paidAt: new Date(created * 1000), source, verifiedBy: 'razorpay-live',
   }, eventHash);
   // A customer may leave checkout after paying, before the signed browser
-  // callback arrives. A verified receipt alone does not update fulfilment.
-  // Promote only a still-pending, exact, completely unrefunded live capture.
+  // callback arrives. Confirm the exact unrefunded capture even if an operator
+  // has advanced fulfilment; preserve that state and only promote pending.
   // Save the unique receipt first: conflicting references must never confirm.
   // Check persisted cumulative refunds too, so a stale capture cannot revive a
   // previously refunded receipt. The conditional update is safe against a
   // concurrent callback or admin cancellation. Do not send historical emails.
   if (payment.status === 'captured' && refunded === 0 && receipt?.refundedPaise === 0 &&
-      receipt.netPaise === amount && order.status === 'pending' &&
+      receipt.netPaise === amount &&
+      ['pending', 'confirmed', 'processing', 'shipped', 'delivered'].includes(order.status) &&
       ['pending', 'failed'].includes(order.payment.status) &&
       created * 1000 >= Math.floor(+order.createdAt / 1000) * 1000) {
     await Order.updateOne({
-      _id: order._id, total: order.total, status: 'pending',
+      _id: order._id, total: order.total, status: order.status,
       'payment.method': 'razorpay', 'payment.status': { $in: ['pending', 'failed'] },
       'payment.razorpayOrderId': payment.order_id,
       'payment.razorpayPaymentId': { $in: [null, '', id] },
-    }, { $set: { status: 'confirmed', 'payment.status': 'paid', 'payment.razorpayPaymentId': id } });
+    }, { $set: { ...(order.status === 'pending' ? { status: 'confirmed' } : {}),
+      'payment.status': 'paid', 'payment.razorpayPaymentId': id } });
   }
   return receipt;
 }

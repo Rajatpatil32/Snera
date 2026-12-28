@@ -55,6 +55,7 @@ function setup(t) {
   t.mock.method(Order.collection, 'updateOne', async (filter, update) => {
     state.orderUpdates = (state.orderUpdates || 0) + 1;
     if (state.orderUpdateFailure) throw Error('DB update interrupted');
+    state.beforeOrderUpdate?.();
     assert.equal(String(filter._id), String(state.order._id));
     assert.equal(filter.total, state.order.total);
     if (state.order.status !== filter.status || state.order.payment.method !== filter['payment.method'] ||
@@ -63,7 +64,7 @@ function setup(t) {
         !filter['payment.razorpayPaymentId'].$in.includes(state.order.payment.razorpayPaymentId ?? null)) {
       return { matchedCount: 0, modifiedCount: 0 };
     }
-    state.order.status = update.$set.status;
+    if (Object.hasOwn(update.$set,'status')) state.order.status = update.$set.status;
     state.order.payment.status = update.$set['payment.status'];
     state.order.payment.razorpayPaymentId = update.$set['payment.razorpayPaymentId'];
     return { matchedCount: 1, modifiedCount: 1 };
@@ -366,10 +367,10 @@ test('replayed webhook repairs a receipt saved before an interrupted order updat
   assert.equal(state.orderUpdates, 2);
 });
 
-test('recovery does not confirm cancelled, already advanced, or refunded orders', async t => {
+test('recovery does not confirm cancelled or refunded orders', async t => {
   const post = await listen(t);
   const state = setup(t);
-  for (const status of ['cancelled', 'confirmed', 'processing', 'shipped', 'delivered']) {
+  for (const status of ['cancelled']) {
     state.order.status = status;
     assert.equal(await post(event()), 204);
     assert.equal(state.order.status, status);
@@ -458,4 +459,80 @@ test('rejected reference details read a bounded provider error and never return 
   state.responseBody='{broken';
   result=await inspectRecentPayments();
   assert.equal(result.referenceErrors[0].code,'unknown');
+});
+
+
+test('exact unrefunded capture confirms payment without resetting advanced fulfilment, once only', async t => {
+  const post=await listen(t);
+  const state=setup(t);
+  let writes=0;
+  for (const status of ['confirmed','processing','shipped','delivered']) {
+    for (const paymentStatus of ['pending','failed']) {
+      state.order.status=status;
+      state.order.payment.status=paymentStatus;
+      state.order.payment.razorpayPaymentId=undefined;
+      state.receipt=undefined;
+      assert.equal(await post(event()),204);
+      assert.equal(state.order.status,status);
+      assert.equal(state.order.payment.status,'paid');
+      assert.equal(state.order.payment.razorpayPaymentId,payment.id);
+      assert.equal(state.orderUpdates,++writes);
+      assert.equal(await post(event()),204);
+      assert.equal(state.orderUpdates,writes);
+      assert.equal(state.order.status,status);
+    }
+  }
+});
+
+test('concurrent fulfilment change cannot be overwritten and replay recovers only active unpaid orders', async t => {
+  const post=await listen(t);
+  const state=setup(t);
+  for (const target of ['confirmed','processing','shipped','delivered','cancelled']) {
+    state.order.status='pending';
+    state.order.payment.status='pending';
+    state.order.payment.razorpayPaymentId=undefined;
+    state.receipt=undefined;
+    state.beforeOrderUpdate=()=>{state.order.status=target;state.beforeOrderUpdate=undefined;};
+    assert.equal(await post(event()),204);
+    assert.equal(state.order.status,target);
+    assert.equal(state.order.payment.status,'pending');
+    assert.equal(await post(event()),204);
+    assert.equal(state.order.status,target);
+    assert.equal(state.order.payment.status,target==='cancelled'?'pending':'paid');
+  }
+  state.order.status='shipped';
+  state.order.payment.status='pending';
+  state.order.payment.razorpayPaymentId=undefined;
+  state.receipt=undefined;
+  state.beforeOrderUpdate=()=>{state.order.payment.status='refunded';state.beforeOrderUpdate=undefined;};
+  assert.equal(await post(event()),204);
+  assert.equal(state.order.status,'shipped');
+  assert.equal(state.order.payment.status,'refunded');
+  assert.equal(await post(event()),204);
+  assert.equal(state.order.status,'shipped');
+  assert.equal(state.order.payment.status,'refunded');
+});
+
+
+test('advanced fulfilment still rejects mismatched or refunded captures', async t => {
+  const post=await listen(t);
+  const state=setup(t);
+  state.order.status='shipped';
+  for (const patch of [{amount:1},{currency:'USD'},{order_id:'order_other'},
+    {id:'pay_other'},{captured:false},{mode:'test'}]) {
+    state.payment={...payment,...patch};
+    assert.equal(await post(event()),503);
+    assert.equal(state.order.payment.status,'pending');
+    assert.equal(state.order.status,'shipped');
+  }
+  assert.equal(state.receipt,undefined);
+  state.payment={...payment,amount_refunded:1};
+  assert.equal(await post(event('refund.processed',state.payment)),204);
+  assert.equal(state.receipt.refundedPaise,1);
+  assert.equal(state.order.payment.status,'pending');
+  state.payment={...payment};
+  assert.equal(await post(event()),204);
+  assert.equal(state.order.payment.status,'pending');
+  assert.equal(state.order.status,'shipped');
+  assert.equal(state.orderUpdates,undefined);
 });
