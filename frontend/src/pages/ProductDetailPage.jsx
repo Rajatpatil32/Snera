@@ -289,7 +289,7 @@ function ProductView({ product, colour, size }) {
   };
 
   const setSelSize = nextSize => {
-    if (product.seoMeta?.optionImages) setActiveImg(0);
+    if (product.seoMeta?.optionImages || product.seoMeta?.optionPreviewImages) setActiveImg(0);
     setChoice({ colour: activeColour, size: nextSize });
     setAdded(false);
   };
@@ -299,8 +299,13 @@ function ProductView({ product, colour, size }) {
   const activeGroup = hasGroups ? product.colorGroups[activeColour] : null;
   const showColour = activeGroup && !/^(default|new colou?r)$/i.test(activeGroup.name);
   const selectedPhoto = product.seoMeta?.optionImages?.[selSize];
-  const images = selectedPhoto ? [selectedPhoto, ...(product.images || []).slice(1)]
-    : activeGroup?.images?.length ? activeGroup.images : product.images || [];
+  // The verified comparison gallery is representative only; keep both original photos
+  // and use their own alt text, rather than naming it as the exact selected variant.
+  const samplePhoto = product.seoMeta?.optionPreviewImages?.[selSize];
+  const gallery = product.images || [];
+  const images = selectedPhoto ? [selectedPhoto, ...gallery.slice(1)]
+    : samplePhoto && gallery.includes(samplePhoto) ? [samplePhoto, ...gallery.filter(src => src !== samplePhoto)]
+    : activeGroup?.images?.length ? activeGroup.images : gallery;
   const soldSizes   = unavailableSizes(product, activeColour);
 
   const isSold = (sz) => soldSizes.includes(sz);
