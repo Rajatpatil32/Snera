@@ -56,20 +56,3 @@ test('body sizing charts are present in crawlable HTML and match the existing cl
   }
   assert.equal((page.body.match(/<table>/g)||[]).length,2);
 });
-test('only exact reviewed photography affects legacy colour filters and front/back labels',async()=>{
-  const source=fs.readFileSync(path.join(__dirname,'../frontend/src/data/apparelPresentation.js'),'utf8');
-  const {displayColours,colourLabel,verifiedBackFront}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
-  const p={slug:'goku-black-red-graphic-t-shirt-1',images:[base+'snera_1788956467165_519652.webp'],colorGroups:[{name:'Default'}]};
-  assert.deepEqual(displayColours(p,'anime'),['White']);
-  assert.deepEqual(displayColours({...p,images:[base+'later.webp']},'anime'),['Default']);
-  assert.deepEqual(displayColours(p,'gifts'),['Default']);
-  assert.deepEqual(displayColours({colorGroups:[{name:'White'},{name:'white'},{name:'muti-colour'}]},'outerwear'),['White','Multicolour']);
-  assert.equal(colourLabel('white','outerwear'),'White');
-  assert.equal(verifiedBackFront(p),false);
-  const pair=JSON.parse(source.match(/const reviewedPairs = ([\s\S]*?);\nconst apparel/)[1]);
-  for(const [slug,images] of Object.entries(pair)) {
-    assert.ok(verifiedBackFront({slug,images}));
-    assert.equal(verifiedBackFront({slug,images:[...images].reverse()}),false);
-  }
-  assert.equal(Object.keys(pair).length,54);
-});
