@@ -10,6 +10,7 @@
  * domain verification and a scheduled-fetch data source pointing at /api/feed/google.xml.
  */
 const seo = require('./seo');
+const { photo } = require('./catalogueMedia');
 
 const xmlEscape = (v) =>
   String(v == null ? '' : v)
@@ -109,8 +110,11 @@ function buildItems(product) {
         gallery.splice(gallery.indexOf(pair[1]), 1);
         gallery.unshift(pair[1]);
       }
-      const tags = gallery.length ? tag('image_link', gallery[0]) + '\n      ' +
-        gallery.slice(1, 11).map(u => tag('additional_image_link', u)).join('') : '';
+      // Do this after selecting the exact option and any reviewed original.
+      // A small secondary photo can otherwise undo the primary image fix.
+      const published = [...new Set(gallery.map(src => photo(product.slug, src)))];
+      const tags = published.length ? tag('image_link', published[0]) + '\n      ' +
+        published.slice(1, 11).map(u => tag('additional_image_link', u)).join('') : '';
       galleries.set(key, tags);
     }
     const imageTags = galleries.get(key);

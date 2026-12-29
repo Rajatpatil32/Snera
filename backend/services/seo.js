@@ -1,3 +1,4 @@
+const { photo: cataloguePhoto } = require('./catalogueMedia');
 const { frameDetails, frameOption } = require('./frameDetails');
 const { listingCard, buyerDescription } = require('./catalogueCards');
 const slugify = require('slugify');
@@ -222,7 +223,7 @@ function getVariants(product, colours = getColours(product)) {
         price: round2(basePrice + extra),
         comparePrice: onSale ? round2(baseCompare + extra) : null,
         inStock: size ? !sold.includes(size) : true,
-        image: frameOption(product, size)?.image || image,
+        image: cataloguePhoto(product.slug, frameOption(product, size)?.image || image),
       });
     }
   }
@@ -1717,7 +1718,7 @@ function buildProductSeo(product, ctx = {}) {
     facts.push(...Object.entries(frame.facts).map(([label, value]) => ({label, value})));
     for (const variant of variants) {
       const option = frameOption(product, variant.size);
-      if (option) optionImages[variant.size] = option.image;
+      if (option) optionImages[variant.size] = cataloguePhoto(product.slug, option.image);
     }
   }
   const faq = buildFaq(product, name, customisable, noReturns, options);

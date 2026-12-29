@@ -46,7 +46,12 @@ function permittedPath(kind, steps, digitalConsent) {
   const sample = digitalConsent && steps && ['visit','preview','customise','whatsapp'].includes(kind) &&
     /^\/(?:collection\/digital-video-invitations\/?|custom-greetings|wedding-invitation-message|wedding-websites\/[a-z0-9-]{1,70}|invitation-samples\/[a-z0-9-]{1,90})$/.test(pathname);
   if (['preview','customise'].includes(kind)) return sample;
-  return sample ||
+  // The public hubs and shopping guides need the expanded Google choice.
+  // Only fixed, non-sensitive destinations qualify. Keep privacy settings,
+  // the Studio, order pages and account areas out of this list.
+  const publicInfo = steps && digitalConsent &&
+    /^\/(?:about|blog|custom|care-guide|size-guide|shipping-policy|refund-policy|terms)\/?$/.test(pathname);
+  return sample || publicInfo ||
     (steps && /^\/(?:contact|checkout|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|build-your-nfc-pack|build-your-bag-charm-pack)\/?$/.test(pathname)) ||
     /^\/(?:shop|stl-files(?:\/(?:image-to-stl|replacement-parts|keychains))?|(?:product|collection|blog|custom)\/[a-z0-9_-]{1,160})?\/?$/.test(pathname);
 }

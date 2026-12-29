@@ -44,7 +44,9 @@ test('published frames have matching specs, variant links and distinct preview f
       assert.ok(row.sizes.includes(option));
       assert.equal(v.offers.price, row.price);
       assert.equal(v.image, meta.optionImages[option]);
-      const bytes = fs.readFileSync(path.join(__dirname,'../frontend/public',new URL(v.image).pathname));
+      const original = entry.options[option].image;
+      assert.equal(v.image,require('../backend/services/catalogueMedia').photo(row.slug,original));
+      const bytes = fs.readFileSync(path.join(__dirname,'../frontend/public',new URL(original).pathname));
       assert.equal(bytes.toString('ascii',8,12),'WEBP');
       photos.add(bytes.toString('base64'));
       offers++;

@@ -141,3 +141,36 @@ test('late frame loads cannot replay revoked events, run on private pages or use
   assert.equal(scripts.length,2);
   assert.deepEqual(Array.from(host.dataLayer).filter(x=>x[0]==='event').map(x=>x[1]),['page_view']);
 });
+
+test('consenting shoppers can cross public hubs and guides without detaching their active measurement document', () => {
+  const scripts = [];
+  let removed = 0;
+  const host = {document:{createElement:()=>({}),head:{appendChild:s=>scripts.push(s)}}};
+  const location = {origin:'https://snera.in',pathname:'/',search:'?phone=private',hash:'#draft'};
+  const document = measurementDocument(host, frame=>frame.onload(), ()=>removed++);
+  const ctx = vm.createContext({document,window:{location},URL,URLSearchParams});
+  vm.runInContext(fs.readFileSync('frontend/src/utils/shopAnalytics.js','utf8').replace(/^export /gm,''),ctx);
+  const visit=(pathname,steps=true,expanded=true,allowed=true)=>{
+    location.pathname=pathname;
+    ctx.shopEvent('visit',undefined,true,steps,expanded,()=>allowed);
+  };
+  const hubs=['/custom','/blog','/about','/care-guide','/size-guide','/shipping-policy','/refund-policy','/terms'];
+  for(const pathname of hubs) {
+    visit(pathname,false);
+    visit(pathname,true,false);
+    visit(pathname,true,true,false);
+  }
+  assert.equal(scripts.length,0);
+  const journey=['/stl-files','/product/example',...hubs,'/blog/','/custom/','/shop'];
+  for(const pathname of journey) visit(pathname);
+  assert.equal(scripts.length,1);
+  assert.equal(removed,0);
+  const pages = () => Array.from(host.dataLayer).filter(a=>a[0]==='event');
+  assert.deepEqual(pages().map(row=>row[2].page_location),journey.map(p=>location.origin+p));
+  assert.ok(pages().every(row=>row[1]==='page_view' && row[2].page_referrer===''));
+  assert.doesNotMatch(JSON.stringify(host.dataLayer),/phone|private|draft/);
+  for(const pathname of ['/privacy-policy','/admin','/terms/order','/customer','/track-order','/order-success','/account','/invitations/index.html']) visit(pathname);
+  assert.equal(removed,1);
+  assert.equal(scripts.length,1);
+  assert.equal(pages().length,journey.length);
+});

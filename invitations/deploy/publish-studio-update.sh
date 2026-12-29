@@ -13,7 +13,7 @@ installer=$(/usr/bin/mktemp /root/snera-deploy/publish-prices.XXXXXXXX)
 trap '/usr/bin/rm -f -- "$installer"' EXIT
 /usr/bin/git --git-dir=/root/snera-deploy/main.git --no-replace-objects -c core.hooksPath=/dev/null \
   cat-file blob "$sha:invitations/deploy/publish-template-prices.sh" > "$installer"
-printf '%s  %s\n' 'ec192156e4fec550ebab064a9c849ba19faa4a2bbd81d8823c42dcde0016b30e' "$installer" | /usr/bin/sha256sum --check -
+printf '%s  %s\n' '29d170203164ff548b594bef5a982b4b7b86f91bb33c41824db0fdc0bef9d180' "$installer" | /usr/bin/sha256sum --check -
 /bin/bash -n "$installer"
 
 /usr/bin/python3 -I - "$sha" <<'STUDIO_CONTACTS'

@@ -77,7 +77,7 @@ function mapProduct(product) {
   // Pick images: prefer default colorGroup images, fallback to flat images array
   const defaultGroup = product.colorGroups?.find(g => g.isDefault) || product.colorGroups?.[0];
   const rawImages    = defaultGroup?.images?.length ? defaultGroup.images : (product.images || []);
-  const validImages  = rawImages.filter(isValidImageUrl);
+  const validImages  = rawImages.filter(isValidImageUrl).map(src => require('./catalogueMedia').photo(product.slug, src));
 
   if (!validImages.length) throw new Error(`Product ${product._id}: no valid HTTPS image URLs`);
 

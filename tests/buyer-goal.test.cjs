@@ -69,7 +69,8 @@ test('Merchant primary photos follow every mapped frame variant',()=>{
     const sizes=Object.keys(row.options);
     const feed=buildGoogleFeed([{slug,name:'Custom Car Frame',category:'3D Car Frames',price:1999,images:[row.cover],sizes}]);
     const photos=[...feed.xml.matchAll(/<g:image_link>(.*?)<\/g:image_link>/g)].map(m=>m[1]);
-    assert.deepEqual(photos,sizes.length?sizes.map(size=>row.options[size].image):[row.cover],slug);
+    const expected=sizes.length?sizes.map(size=>row.options[size].image):[row.cover];
+    assert.deepEqual(photos,expected.map(url=>require('../backend/services/catalogueMedia').photo(slug,url)),slug);
     count+=photos.length;
   }
   assert.ok(count>0);
@@ -113,6 +114,6 @@ test('Google descriptions identify the selected option and avoid unverified mate
   }
   const slug='iphone-leather-wallet';
   const [original,photo]=require('../backend/services/studio.json')[slug];
-  assert.ok(buildGoogleFeed([{...product,slug,images:[original]}]).xml.includes('<g:image_link>'+photo+'</g:image_link>'));
+  assert.ok(buildGoogleFeed([{...product,slug,images:[original]}]).xml.includes('<g:image_link>'+require('../backend/services/catalogueMedia').photo(slug,photo)+'</g:image_link>'));
   assert.ok(!buildGoogleFeed([{...product,slug}]).xml.includes(photo));
 });

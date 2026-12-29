@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {card, listingCard, collectionCard, publicProduct} = require('../backend/services/catalogueCards');
+const { photo } = require('../backend/services/catalogueMedia');
 const covers = require('../backend/services/studio.json');
 test('studio covers are present, scoped and reversible', () => {
   for (const [slug,[source,url]] of Object.entries(covers)) {
@@ -19,13 +20,13 @@ test('studio covers are present, scoped and reversible', () => {
     } else assert.equal(url,'https://snera.in/studio/'+digest.slice(0,16)+'.webp');
     const p = {slug, images:[source,'detail'], price:199, seo:{ogImage:source}};
     for (const project of [card, listingCard, collectionCard, publicProduct]) {
-      assert.equal(project(p).images[0],url);
+      assert.equal(project(p).images[0],photo(slug,url));
       assert.equal(project(p).price,199);
       assert.equal(project({...p,images:['new']}).images[0],'new');
       assert.equal(project({...p,slug:'other'}).images[0],source);
     }
-    assert.deepEqual(publicProduct(p).images,[url,'detail']);
-    assert.equal(publicProduct(p).seo.ogImage,url);
+    assert.deepEqual(publicProduct(p).images,[photo(slug,url),'detail']);
+    assert.equal(publicProduct(p).seo.ogImage,photo(slug,url));
     assert.equal(listingCard({...p,homepageImage:'picked'}).images[0],'picked');
     assert.equal(card({...p,colorGroups:[{images:['variant']}]}).images[0],'variant');
     assert.equal(p.images[0],source);
