@@ -15,9 +15,12 @@ PINS = {  # Exact reviewed input hashes, then one approved replacement hash.
     'discovery.js': (('3db1080c4b87ba25d2f2f41da6b4e703f3de17373e3600a9bc78e5aa660fd966',),
                      'c0d3298fa44fa6a3f9847f37cba0a470d9acb32017c78b09b738174754ee225f'),
     # 447c726d, or the same renderer without the two FAQs and answer anchors
-    # from #45. Matching public HTML alone never authorizes replacement.
+    # from #45. Also accept each exact prior version with just the sales
+    # number updated. Public HTML alone never authorizes replacement.
     'landing.js': (('d4845604dd22b50e204422139602910afdd675460fedd5d293c37fc8d2a44a72',
-                    '69f44aed1e87563b05df873872c72f4c05079ea0636f0acc417dbaf03f9baf04'),
+                    '69f44aed1e87563b05df873872c72f4c05079ea0636f0acc417dbaf03f9baf04',
+                    '573a2c344371c7f160a2002e230771456c696aa0cdd587f018cdf683d8c1bc76',
+                    '10208d212e542644778ae7536c2b081b4272b33079d5bea521314af43ef353c2'),
                    '69186375c59189defe1b4acd341f1ebf5b636a976b821321ea75609953e58d72'),
 }
 LANDINGS = ('index', 'wedding-invitations', 'birthday-invitations', 'engagement-invitations',
@@ -111,8 +114,13 @@ def verify():
 
     _, listed = page('invitation-templates')
     check(sorted(listed) == sorted(prices), 'Template directory differs from active designs')
+    for guide in ('birthday-invitation-wording', 'hindi-invitation-maker',
+                  'wedding-invitation-wording', 'whatsapp-invitation-message'):
+        page(guide)
     for name in LANDINGS:
         html, displayed = page(name)
+        check('href="https://wa.me/919407104122?' in html and '919009651839' not in html,
+              'Wrong landing support link on ' + name)
         values = prices.values() if name == 'index' else [prices[key] for key in displayed]
         expected = 'From ' + money(min(values)) if enabled and values else 'Preview for free'
         check('<div class="studio-proof">' + expected + ' <b>' in html, 'Incorrect starting price on ' + name)
@@ -155,13 +163,20 @@ for name, (old, new) in PINS.items():
     originals[name] = read(name)
     metadata[name] = (SERVER / name).stat()
     targets[name] = git('cat-file', 'blob', sha + ':invitations/server/' + name)
-    check(hashlib.sha256(originals[name]).hexdigest() in old, 'Preserving unexpected installed file ' + name)
     check(hashlib.sha256(targets[name]).hexdigest() == new, 'Release hash mismatch for ' + name)
+    check(originals[name] == targets[name] or hashlib.sha256(originals[name]).hexdigest() in old,
+          'Preserving unexpected installed file ' + name)
     subprocess.run(['/opt/snera-node24/bin/node', '--check', '-'], input=targets[name], cwd='/',
                    env={'PATH':'/usr/bin:/bin'}, user='snera', group='snera', extra_groups=[], timeout=12, check=True)
 
 before = state()
 check(state(False) == before, 'Unexpected public checkout state before publication')
+todo = [name for name in PINS if originals[name] != targets[name]]
+if not todo:
+    verify()
+    check(all(read(name) == targets[name] for name in PINS), 'Renderer changed during verification')
+    print('Verified invitation release', sha, 'Already installed. No restart.', 'Checkout enabled:', before[0])
+    sys.exit(0)
 backup = Path(tempfile.mkdtemp(dir=DEPLOY, prefix='invitation-backup-' + sha[:12] + '-'))
 for name, data in originals.items():
     (backup / name).write_bytes(data)
@@ -172,7 +187,7 @@ for sig in signals:
     signal.signal(sig, interrupted)
 changed = []
 try:
-    for name in PINS:
+    for name in todo:
         changed.append(name)
         replace(name, originals[name], targets[name])
     restart()

@@ -2,7 +2,7 @@ const framePreview = require('./devotionalFrames').preview;
 const covers = require('./studio.json');
 
 // Replace only the reviewed cover. Admin edits and selected variants win.
-module.exports = function studio(product) {
+function storeCover(product) {
   product = require('./apparelGallery')(require('./photoGifts').preview(framePreview(product)));
   if (!Object.hasOwn(covers, product.slug)) return product;
   const [source, url, mode] = covers[product.slug];
@@ -27,4 +27,9 @@ module.exports = function studio(product) {
   if (result.homepageImage === source) result.homepageImage = url;
   if (result.seo?.ogImage === source) result.seo = { ...result.seo, ogImage: url };
   return result;
+}
+
+const { project } = require('./catalogueMedia');
+module.exports = function studio(product) {
+  return project(storeCover(product));
 };

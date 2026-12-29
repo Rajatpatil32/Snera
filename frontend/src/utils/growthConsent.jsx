@@ -1,11 +1,10 @@
-import { createPortal } from 'react-dom';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useGoogleAllowed, trafficOnly, startGrowth, useGrowthChoice, setGrowthChoice, useGrowthExposure } from './growth';
 
 const control = {
   border: '1px solid #456050', color: '#20372b', background: '#fff',
-  font: '500 .85rem/1.4 var(--sans)', padding: '9px 14px', borderRadius: 8, minHeight: 42,
+  font: '500 .85rem/1.4 var(--sans)', padding: '7px 6px', borderRadius: 8, minWidth: 0, minHeight: 44,
 };
 
 export default function GrowthConsent() {
@@ -23,7 +22,8 @@ export default function GrowthConsent() {
     const saved = setGrowthChoice(value, google);
     setBlocked(!saved);
   };
-  const panel = (
+  // Keep the three choices in normal page flow immediately after navigation.
+  return (
     <aside aria-label="Optional analytics" style={{ background: '#eff3ec', color: '#20372b', borderBottom: '1px solid #dce4dc' }}>
       <div className="ap-wrap" style={{ display: 'flex', gap: '10px 22px', alignItems: 'center', flexWrap: 'wrap', paddingBlock: 12 }}>
         <div style={{ flex: '1 1 460px', font: '400 .85rem/1.5 var(--sans)' }}>
@@ -35,7 +35,7 @@ export default function GrowthConsent() {
           </details>
           {blocked && <p role="status">Your browser blocked the change. Check site storage permissions.</p>}
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', gap: 6, flex: '1 1 320px', maxWidth: 420 }}>
           {choice !== 'allow' && <button type="button" style={control} onClick={() => decide('allow')}>SNERA only</button>}
           {!googleEnabled && <button type="button" style={control} onClick={() => decide('allow', true)}>Include Google</button>}
           {googleEnabled && <button type="button" style={control} onClick={() => decide('allow', false)}>Switch to SNERA only</button>}
@@ -46,6 +46,4 @@ export default function GrowthConsent() {
       </div>
     </aside>
   );
-  const slot = pathname === '/' && typeof document !== 'undefined' && document.getElementById('home-analytics-choice');
-  return slot ? createPortal(panel, slot) : panel;
 }

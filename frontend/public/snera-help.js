@@ -76,7 +76,8 @@
   const link = root.querySelector('a');
   const toggle = root.querySelector('button');
   const panel = root.querySelector('section');
-  let route, show, frame, promptScrollY, expanded = false;
+  let route, show, frame, promptScrollY, expanded = false, automaticPrompt = false;
+  const analyticsChoices = 'aside:is([aria-label="Optional analytics"],[aria-label="Optional shop analytics"])';
   const overlays = '.cart-drw.open,.snera-chat-panel,dialog[open],#modalRoot:not(:empty),#mainnav.open,#snera-phone-menu,#snera-gift-menu,.razorpay-container,[aria-modal="true"]';
   const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
   const privateRoute = () => /^\/(?:admin|api|_shell\.html)(?:\/|$)/i.test(location.pathname) ||
@@ -286,6 +287,10 @@
     host.hidden = privateRoute() || Array.from(document.querySelectorAll(overlays)).some(visible) ||
       !!document.activeElement?.matches('textarea,input,select,[contenteditable="true"]');
     if (host.hidden) return;
+    // A slow settings response can insert the consent panel after the
+    // automatic invitation opens. Always leave all choices reachable.
+    const choices = document.querySelector(analyticsChoices);
+    if (choices && automaticPrompt && !onNfcPage()) return setExpanded(false);
     // Only reserve space for a bottom dock. In-flow cards pass behind the widget.
     let lift = 0;
     const box = toggle.getBoundingClientRect();
@@ -305,13 +310,13 @@
     }
     // Keep the automatic NFC invitation clear of purchase and consent controls,
     // including when the page finishes loading after the prompt has appeared.
-    if (onNfcPage() && (!expanded || promptScrollY != null)) {
+    if ((!expanded && choices) || (onNfcPage() && promptScrollY != null)) {
       const floor = box.bottom + (parseFloat(host.style.getPropertyValue('--lift')) || 0);
       const left = expanded ? box.right - 54 - panel.offsetWidth : box.left;
       const height = expanded ? Math.max(box.height, panel.offsetHeight) : box.height;
       const controls = expanded
         ? 'main .nfc-button,main button,main input,main select,main textarea,main a[href^="https://wa.me/"],aside[aria-label="Optional analytics"] button'
-        : 'aside[aria-label="Optional analytics"] button';
+        : analyticsChoices + ' :is(button,a,summary)';
       const rects = Array.from(document.querySelectorAll(controls), el => el.getBoundingClientRect())
         .filter(r => r.width && r.height && r.right > left && r.left < box.right && r.top < floor && r.bottom > 0)
         .sort((a,b) => b.top - a.top);
@@ -366,6 +371,7 @@
       try { sessionStorage.setItem(promptKey, '1'); } catch { /* Memory only. */ }
     }
     clearTimeout(show);
+    automaticPrompt = value && automatic;
     expanded = value;
     sync();
   }
@@ -378,6 +384,7 @@
     updateLink();
     if (document.getElementById('design-request') || location.hash === '#design-request' || document.getElementById('snera-occasion-strip') || sensitive() || privateRoute() || alreadyShown()) return;
     show = setTimeout(() => {
+      if (!onNfcPage() && document.querySelector(analyticsChoices)) return;
       if (!alreadyShown() && !host.hidden && !sensitive() && !privateRoute()) setExpanded(true, true);
     }, 1400);
   }
@@ -403,6 +410,7 @@
   // A deliberate tap on the launcher still opens the full help panel.
   window.addEventListener('scroll', () => {
     if (promptScrollY != null && Math.abs(window.scrollY - promptScrollY) > 12) setExpanded(false);
+    if (!expanded && document.querySelector(analyticsChoices)) schedule();
   }, { passive: true });
   new MutationObserver(records => {
     if (records.some(r => r.attributeName !== 'style' || r.target.matches('.razorpay-container'))) schedule();

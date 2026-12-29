@@ -229,3 +229,25 @@ test('source classification discards raw URLs, ad IDs, search terms, phone numbe
   expect(landingSource('?utm_campaign=contact%40example.org', 'https://snera.in/')).toEqual({ channel: 'direct', campaign: '' });
   expect(landingSource('', 'https://www.google.com.example.org/').channel).toBe('referral');
 });
+
+test('home offers three equal in-flow choices before shoppers reach the catalogue', async () => {
+  window.history.replaceState(null, '', '/');
+  render(
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <header>Shop navigation</header>
+      <GrowthConsent/>
+      <main><div id="home-analytics-choice"/></main>
+    </BrowserRouter>
+  );
+  const panel = await screen.findByRole('complementary', { name: 'Optional analytics' });
+  expect(panel.previousElementSibling).toBe(screen.getByRole('banner'));
+  expect(panel.nextElementSibling).toBe(screen.getByRole('main'));
+  const actions = screen.getAllByRole('button');
+  expect(actions.map(button => button.textContent)).toEqual(['SNERA only','Include Google','Decline']);
+  expect(new Set(actions.map(button => button.style.cssText)).size).toBe(1);
+  expect(events()).toHaveLength(0);
+  expect(shopEvent).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Decline'));
+  expect(events()).toHaveLength(0);
+  expect(shopEvent).not.toHaveBeenCalled();
+});

@@ -60,7 +60,7 @@ function showLinkedOffer({ path, article, tags }, search) {
     const cover = article.querySelector('img');
     let selected;
     if (cover && typeof image === 'string' && image !== cover.src &&
-        /^https:\/\/(?:snera\.in\/studio|cdn\.snera\.in\/images)\/[\w.-]+\.webp$/.test(image)) {
+        /^https:\/\/(?:snera\.in\/(?:studio|catalogue)|cdn\.snera\.in\/images)\/[\w.-]+\.webp$/.test(image)) {
       selected = cover.cloneNode();
       selected.src = image;
       selected.alt = name;
