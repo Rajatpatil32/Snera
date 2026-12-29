@@ -30,7 +30,7 @@ const growth = { trackGrowth() {}, useGrowthExposure() {}, growthOrderFields: ()
 const enquiry = component('utils/enquiry.js', {
   './api': { __esModule:true, default:{ getUri: ({url}) => 'https://api.example.invalid/api'+url } },
 });
-const cart = component('context/CartContext.jsx', { '../utils/growth': growth });
+const cart = component('context/CartContext.jsx', { '../utils/growth': growth, '../utils/api': { fmt: String } });
 test.afterEach(() => { cleanup(); localStorage.clear(); });
 test.after(() => dom.window.close());
 
@@ -56,7 +56,7 @@ test('checkout waits for the actual SDK, retries on error and passes the server 
     get: async () => ({ data: {} }),
     post: async url => {
       posts.push(url);
-      return url === '/orders' ? { data: { order: { _id: 'abc', orderNumber: 'SNR01001' } } }
+      return url === '/orders' ? { data: { success: true, order: { _id: 'abc', orderNumber: 'SNR01001', payment: { method: 'razorpay', status: 'pending' } } } }
         : { data: { id: 'mock_order', amount: 100000, currency: 'INR' } };
     },
   };
@@ -68,7 +68,7 @@ test('checkout waits for the actual SDK, retries on error and passes the server 
     '../utils/enquiry': enquiry,
     '../utils/checkoutActivity': { useCheckoutActivity() {}, rememberCheckoutActivity() {}, clearCheckoutActivity() {}, cancelCheckoutReminder() {} },
     '../utils/giftItems': { isGiftItem: () => false },
-    '../context/CartContext': { useCart: () => ({ items: [item], total: 1000, toast: () => {} }) },
+    '../context/CartContext': { CouponPanel: () => null, useCart: () => ({ items: [item], total: 1000, toast: () => {} }) },
     '../components/ApprovedCatalogue': { useCollections: () => [] },
     '../components/SEOHead': () => null,
   }).default;
@@ -81,7 +81,6 @@ test('checkout waits for the actual SDK, retries on error and passes the server 
   }
   function pay() {
     fireEvent.submit(form);
-    fireEvent.click(view.getByText(/No, continue to pay/));
     assert.equal(document.querySelectorAll('#rzp-script').length, 1);
     return document.querySelector('#rzp-script');
   }
@@ -143,7 +142,7 @@ async function checkoutFixture(post, {fill = true} = {}) {
     '../utils/enquiry': enquiry,
     '../utils/checkoutActivity': { useCheckoutActivity() {}, rememberCheckoutActivity() {}, clearCheckoutActivity() {}, cancelCheckoutReminder() {} },
     '../utils/giftItems': { isGiftItem: () => false, instructionLine: () => '' },
-    '../context/CartContext': { useCart: () => ({ items: [item], total: 1000, toast: () => {}, dispatch: action => actions.push(action) }) },
+    '../context/CartContext': { CouponPanel: () => null, useCart: () => ({ items: [item], total: 1000, toast: () => {}, dispatch: action => actions.push(action) }) },
     '../components/ApprovedCatalogue': { useCollections: () => [] },
     '../components/SEOHead': () => null,
   }).default;
@@ -191,12 +190,11 @@ test('Razorpay success requires a paid verification response for the same order'
   const order = { _id:'abc', orderNumber:'SNR01001', status:'pending', payment:{method:'razorpay',status:'pending'} };
   let verified;
   const flow = await checkoutFixture(async url => {
-    if (url === '/orders') return {data:{order}};
+    if (url === '/orders') return {data:{success:true, order}};
     if (url === '/orders/payment/create') return {data:{id:'rzp-order', amount:100000, currency:'INR'}};
     return {data:{success:true, order:verified}};
   });
   await flow.submit('razorpay');
-  await act(async () => { fireEvent.click(flow.view.getByText(/No, continue to pay/)); });
   const paid = {...order, status:'confirmed', payment:{method:'razorpay',status:'paid'}};
   for (verified of [undefined, order, {...paid, orderNumber:'SNR01002'}]) {
     await act(async () => { await sdk.handler({}); });
@@ -263,7 +261,7 @@ test('a failed enquiry never falls through to payment and needs no delivery addr
   assert.deepEqual(flow.events, ['whatsapp']);
 });
 
-test('discount chat does not start payment, create an order or clear the bag', async t => {
+test('WhatsApp enquiry with reminder disabled does not start payment, create an order or clear the bag', async t => {
   const flow = await checkoutFixture(async () => {});
   t.mock.method(window, 'open', url => { flow.links.push(url); return null; });
   const sent = [];
@@ -272,8 +270,8 @@ test('discount chat does not start payment, create an order or clear the bag', a
     return {ok:true, json:async () => ({ok:true})};
   });
   fireEvent.click(flow.view.getByLabelText('Checkout email reminder'));
-  await flow.submit('razorpay');
-  await act(async () => { fireEvent.click(flow.view.getByText(/Yes, chat on WhatsApp/)); });
+  await flow.submit('whatsapp');
+  await act(async () => { fireEvent.click(flow.view.getByText(/Open WhatsApp/)); });
   assert.equal(sent.length, 1);
   assert.equal(sent[0].url, 'https://api.example.invalid/api/enquiries');
   assert.equal(sent[0].options.body.get('checkoutReminder'), 'false');
@@ -283,4 +281,31 @@ test('discount chat does not start payment, create an order or clear the bag', a
   assert.deepEqual(flow.calls, []);
   assert.deepEqual(flow.navigations, []);
   assert.deepEqual(flow.events, ['whatsapp','enquiry']);
+});
+
+test('the standard Hanuman Chalisa keychain can be ordered as pictured without a WhatsApp promise', () => {
+  const { CustomisationRow } = component('pages/CheckoutPage.jsx', {
+    'react-router-dom': { useNavigate: () => () => {}, Link: 'a' },
+    '../utils/api': { __esModule: true, default: {}, fmt: String },
+    '../utils/growth': growth,
+    '../utils/whatsapp': {},
+    '../utils/enquiry': enquiry,
+    '../utils/checkoutActivity': {},
+    '../utils/giftItems': {},
+    '../context/CartContext': {},
+    '../components/ApprovedCatalogue': {},
+    '../components/SEOHead': () => null,
+  });
+  const standard = {...item, id: '6b0fc9cdebf4a4c2e1d5d1a1', category: 'Gifts', customisationLater: true};
+  const calls = [];
+  const onChange = (...args) => calls.push(args);
+  const view = render(h(CustomisationRow, {item:standard, onChange}));
+  const choice = view.getByRole('button', {name: 'Order as shown — no customisation'});
+  assert.equal(choice.type, 'button');
+  fireEvent.click(choice);
+  assert.deepEqual(calls, [[standard.key, 'Order as shown — no customisation.', false]]);
+  view.rerender(h(CustomisationRow, {item: {...standard, customisation: calls[0][1], customisationLater:false}, onChange}));
+  assert.equal(view.getByRole('button', {name: 'Order as shown — no customisation'}).getAttribute('aria-pressed'), 'true');
+  view.rerender(h(CustomisationRow, {item: {...standard, id: 'other-personalised-gift'}, onChange}));
+  assert.equal(view.queryByRole('button', {name: 'Order as shown — no customisation'}), null);
 });
