@@ -47,6 +47,7 @@ test('unknown slugs and temporary failures never show alternatives', async () =>
 });
 
 test('service failures keep the retry action even on a retired path', async () => {
+  API.get.mockRejectedValueOnce({response:{status:503}});
   display(xmart, 503);
   expect(await screen.findByRole('button', {name:'Try again'})).toBeVisible();
   expect(screen.queryByRole('navigation', {name:'Product alternatives'})).toBeNull();

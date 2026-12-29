@@ -42,6 +42,18 @@ function variantOption(name, value) {
 // Respect Merchant policy without unpublishing the store's product pages.
 const restricted = new Set(['miniature-cigarette-keychain','cigarette-storage-tube-keychain']);
 const covers = require('./studio.json');
+// Reviewed larger originals from these two single-option galleries. Only
+// change the feed order while both the cover and the exact photo still match.
+const galleryPhotos = new Map([
+  ['barbie-cartoon-charger-cover-20w-18w-iphone-adapter-case-with-cable-protector', [
+    'https://cdn.snera.in/images/snera_import_71068d170fb0995492420137b58f51f6.webp',
+    'https://cdn.snera.in/images/snera_import_097ee8978d11e0fe905c6b72e32a8945.webp',
+  ]],
+  ['3d-hammer-proof-iphone-screen-protector', [
+    'https://cdn.snera.in/images/snera_import_d08a989a40726d19c51d9f0666da4a5d.webp',
+    'https://cdn.snera.in/images/snera_import_d14bb78735ccf19d574f7b42c5b9e66d.webp',
+  ]],
+]);
 
 function listedMaterial(product, name) {
   const material = seo.clean(product.fabric);
@@ -91,6 +103,12 @@ function buildItems(product) {
       const colour = v.colourIndex != null ? colours[v.colourIndex] : null;
       const own = colour ? colour.images.map(seo.absMedia).filter(isHttps) : [];
       const gallery = [...new Set([primary, ...own, ...images].filter(u => u && isHttps(u)))];
+      const pair = galleryPhotos.get(product.slug);
+      if (pair && variants.length === 1 && !colours.length && gallery[0] === pair[0] &&
+          product.images?.[0] === pair[0] && gallery.includes(pair[1])) {
+        gallery.splice(gallery.indexOf(pair[1]), 1);
+        gallery.unshift(pair[1]);
+      }
       const tags = gallery.length ? tag('image_link', gallery[0]) + '\n      ' +
         gallery.slice(1, 11).map(u => tag('additional_image_link', u)).join('') : '';
       galleries.set(key, tags);

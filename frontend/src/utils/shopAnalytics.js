@@ -2,13 +2,16 @@
 // Only manual events enter this empty document. No tag before explicit opt-in.
 const stream = 'G-BCW8R0LR9Y';
 const events = { preview: 'invitation_preview', customise: 'invitation_customise', visit: 'page_view', product: 'view_item', cart: 'add_to_cart', whatsapp: 'whatsapp_click', checkout:'begin_checkout', enquiry:'generate_lead', payment_attempt:'payment_open', payment_verified:'payment_verified' };
-let frame;
-let tag;
+let active;
 
 export function stopAnalytics() {
-  tag = undefined;
-  frame?.remove();
-  frame = undefined;
+  if (!active) return;
+  const { frame, pending } = active;
+  active = undefined;
+  pending.length = 0;
+  frame.onload = frame.onerror = null;
+  try { frame.contentWindow['ga-disable-' + stream] = true; } catch { /* Detached frame. */ }
+  frame.remove();
 }
 
 // Only fixed labels leave the browser. Never pass through arbitrary campaign values.
@@ -35,46 +38,78 @@ function publicSource() {
   return {};
 }
 
-export function shopEvent(kind, productId, includeSource = false, steps = false, digitalConsent = false) {
-  if (!steps && ['checkout','enquiry','payment_attempt','payment_verified'].includes(kind)) return;
+function permittedPath(kind, steps, digitalConsent) {
   const { origin, pathname } = window.location;
-  // The separately hosted invitation editor and account screens must never
-  // load this tag. Only the public shop samples have a digital Google option.
+  if (origin !== 'https://snera.in') return false;
+  // Only public invitation samples have a Google option. The separately hosted
+  // editor, accounts, order details and all other private routes stay excluded.
   const sample = digitalConsent && steps && ['visit','preview','customise','whatsapp'].includes(kind) &&
     /^\/(?:collection\/digital-video-invitations\/?|custom-greetings|wedding-invitation-message|wedding-websites\/[a-z0-9-]{1,70}|invitation-samples\/[a-z0-9-]{1,90})$/.test(pathname);
-  if (['preview','customise'].includes(kind) && !sample) return;
-  if (origin !== 'https://snera.in' || (!sample && !(steps && /^\/(?:contact|checkout|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|build-your-nfc-pack|build-your-bag-charm-pack)\/?$/.test(pathname)) && !/^\/(?:shop|stl-files(?:\/(?:image-to-stl|replacement-parts|keychains))?|(?:product|collection|blog|custom)\/[a-z0-9_-]{1,160})?\/?$/.test(pathname))) {
-    stopAnalytics();
-    return;
-  }
+  if (['preview','customise'].includes(kind)) return sample;
+  return sample ||
+    (steps && /^\/(?:contact|checkout|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|build-your-nfc-pack|build-your-bag-charm-pack)\/?$/.test(pathname)) ||
+    /^\/(?:shop|stl-files(?:\/(?:image-to-stl|replacement-parts|keychains))?|(?:product|collection|blog|custom)\/[a-z0-9_-]{1,160})?\/?$/.test(pathname);
+}
+
+// The Google tag loads but cannot deliver events from about:blank. Wait for
+// our script-free HTTPS document before creating any Google resources.
+function startFrame(config, allowed) {
+  const frame = document.createElement('iframe');
+  const state = { frame, pending: [] };
+  active = state;
+  // A display:none frame is 0px high and can produce false 90% scrolls.
+  frame.tabIndex = -1;
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;border:0;visibility:hidden;pointer-events:none';
+  frame.title = 'Optional store analytics';
+  frame.referrerPolicy = 'no-referrer';
+  frame.src = '/store-measurement.html';
+  const cancel = () => { if (active === state) stopAnalytics(); };
+  frame.onerror = cancel;
+  frame.onload = () => {
+    if (active !== state) return;
+    try {
+      const host = frame.contentWindow;
+      const doc = host.document;
+      // Reject redirects, fallback storefront shells and revoked permissions.
+      if (state.tag || doc.URL !== frame.src || doc.documentElement.id !== 'snera-measurement' ||
+          doc.referrer || !allowed()) return cancel();
+      host.dataLayer = [];
+      const tag = host.gtag = function () { host.dataLayer.push(arguments); };
+      tag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied',
+        ad_user_data: 'denied', ad_personalization: 'denied' });
+      tag('js', new Date());
+      tag('config', stream, { ...config, cookie_domain: 'snera.in', send_page_view: false,
+        allow_google_signals: false, allow_ad_personalization_signals: false,
+        cookie_expires: 7776000, cookie_update: false });
+      state.tag = tag;
+      for (const args of state.pending) tag(...args);
+      state.pending.length = 0;
+      const script = doc.createElement('script');
+      script.async = true;
+      script.referrerPolicy = 'no-referrer';
+      script.onerror = cancel;
+      script.src = 'https://www.googletagmanager.com/gtag/js?id=' + stream;
+      doc.head.appendChild(script);
+    } catch { cancel(); }
+  };
+  document.body.appendChild(frame);
+}
+
+export function shopEvent(kind, productId, includeSource = false, steps = false, digitalConsent = false, stillAllowed) {
   if (!Object.prototype.hasOwnProperty.call(events, kind)) return;
+  if (!steps && ['checkout','enquiry','payment_attempt','payment_verified'].includes(kind)) return;
+  const allowed = () => permittedPath(kind, steps, digitalConsent) && stillAllowed?.();
+  if (!allowed()) return stopAnalytics();
+  const { origin, pathname } = window.location;
   const fields = { page_location: origin + pathname, page_referrer: '', page_title: 'SNERA ' + (pathname.split('/')[1] || 'home') };
+  const event = { ...fields, send_to: stream };
   if (kind === 'product' || kind === 'cart') {
-    if (!/^[a-f0-9]{24}$/i.test(productId)) return;
-    fields.items = [{ item_id: productId }];
+    if (typeof productId !== 'string' || !/^[a-f0-9]{24}$/i.test(productId)) return;
+    event.items = [{ item_id: productId }];
   }
-  if (!frame) {
-    frame = document.createElement('iframe');
-    frame.hidden = true;
-    frame.title = 'Optional store analytics';
-    frame.referrerPolicy = 'no-referrer';
-    document.body.appendChild(frame);
-    const host = frame.contentWindow;
-    const doc = host.document;
-    host.dataLayer = [];
-    tag = host.gtag = function () { host.dataLayer.push(arguments); };
-    tag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied',
-      ad_user_data: 'denied', ad_personalization: 'denied' });
-    tag('js', new Date());
-    tag('config', stream, { ...(includeSource ? publicSource() : {}),
-      cookie_domain: 'snera.in', send_page_view: false, allow_google_signals: false,
-      allow_ad_personalization_signals: false, cookie_expires: 7776000, cookie_update: false,
-      page_location: fields.page_location, page_referrer: '', page_title: fields.page_title });
-    const script = doc.createElement('script');
-    script.async = true;
-    script.referrerPolicy = 'no-referrer';
-    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + stream;
-    doc.head.appendChild(script);
-  }
-  tag('event', events[kind], { ...fields, send_to: stream });
+  if (!active) startFrame({ ...fields, ...(includeSource ? publicSource() : {}) }, allowed);
+  const args = ['event', events[kind], event];
+  if (active?.tag) active.tag(...args);
+  else if (active && active.pending.length < 100) active.pending.push(args);
 }

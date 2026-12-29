@@ -220,8 +220,15 @@ export function trackGrowth(kind, productId, productSlug, digitalSource) {
   try {
     if (kind === 'preview' && (!traffic || !detailed() || localStorage.getItem(CHOICE + '_journey') !== 'yes' ||
         !/^\/collection\/digital-video-invitations\/?$/.test(window.location.pathname))) return;
-    if (googleAllowed()) shopEvent(kind, productId, localStorage.getItem(CHOICE + '_google') === 'with-source',
-      detailed(), localStorage.getItem(CHOICE + '_digital_google') === 'yes');
+    if (googleAllowed()) {
+      const source = localStorage.getItem(CHOICE + '_google') === 'with-source';
+      const steps = detailed();
+      const digital = localStorage.getItem(CHOICE + '_digital_google') === 'yes';
+      // Consent can change in another tab while the measurement document loads.
+      shopEvent(kind, productId, source, steps, digital, () =>
+        googleAllowed() && (!source || localStorage.getItem(CHOICE + '_google') === 'with-source') &&
+        (!steps || detailed()) && (!digital || localStorage.getItem(CHOICE + '_digital_google') === 'yes'));
+    }
   } catch { stopAnalytics(); if (kind === 'preview') return; }
   if (!fullGrowth && !['visit', 'whatsapp'].includes(kind) && !detailed()) return;
   try {

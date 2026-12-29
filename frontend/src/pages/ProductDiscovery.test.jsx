@@ -52,6 +52,9 @@ function display(query, overrides = {}) {
 test('a deep-linked sold-out offer keeps its price and image until another variant is chosen', async () => {
   display('?colour=0&size=XL');
   const add = await screen.findByRole('button', { name: 'Add to Cart' });
+  expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute('href', product.seoMeta.canonical);
+  expect(document.querySelector('meta[property="product:price:amount"]')).toHaveAttribute('content','599');
+  expect(document.querySelector('meta[property="product:availability"]')).toHaveAttribute('content','out of stock');
   expect(add).toBeDisabled();
   expect(screen.getByText('XL is out of stock')).toBeInTheDocument();
   expect(screen.getByText('₹599')).toBeInTheDocument();
@@ -59,6 +62,7 @@ test('a deep-linked sold-out offer keeps its price and image until another varia
   fireEvent.click(add);
   expect(mockDispatch).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'White' }));
+  expect(document.querySelector('meta[property="product:availability"]')).toHaveAttribute('content','in stock');
   expect(add).toBeEnabled();
   fireEvent.click(add);
   expect(mockDispatch.mock.calls[0][0].payload).toMatchObject({ size: 'XL', colour: { name: 'White' }, price: 599 });
