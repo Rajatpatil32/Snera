@@ -17,17 +17,17 @@ import { UnitOffer } from '../context/CartContext';
 import { whatsAppLink, nfcWhatsAppLink, isNfcProduct } from '../utils/whatsapp';
 import { useNfcProductRoute } from '../utils/nfcRoute';
 
-function BuyerReviews({id}) {
+function BuyerReviews({id,onCount}) {
   const [rows,setRows]=useState([]);
   useEffect(()=>{
     if (!id) return;
     const controller=new AbortController();
     API.get('/orders/reviews/product/'+id,{signal:controller.signal}).then(({data})=>{
-      if (!controller.signal.aborted && Array.isArray(data)) setRows(data);
+      if (!controller.signal.aborted && Array.isArray(data)) { setRows(data); onCount({id,count:data.length}); }
     }).catch(()=>{});
     return ()=>controller.abort();
-  },[id]);
-  return <section className="ap-section" style={{lineHeight:1.7,overflowWrap:'anywhere'}}>
+  },[id,onCount]);
+  return <section id="buyer-reviews" className="ap-section" style={{scrollMarginTop:100,lineHeight:1.7,overflowWrap:'anywhere'}}>
     {rows.length > 0 && <h2>Verified buyer reviews</h2>}
     {rows.map(({stars,text},i)=><article key={i} style={{marginBlock:16}}>
       <strong>Verified buyer · {stars}/5</strong><p>{text}</p>
@@ -107,7 +107,7 @@ function ProductEnquiry({ product, selection, qty = 1, link }) {
       onClick={() => trackGrowth('whatsapp',product._id)}>{reviewedEnquiry ? details.label : label + ' on WhatsApp'}</a>
     {tech ? <><p style={{flexBasis:'100%',fontSize:13,margin:0}}>Chat with the SNERA tech team for NFC customisation. Open WhatsApp and press Send.</p>
       <Link to={/key[ -]?(?:chain|ring)/i.test(product.name) ? "/personalised-nfc#nfc-keychain" : "/personalised-nfc"} style={{textDecoration:'underline'}}>Explore personalised NFC options</Link></> :
-      <><QuickQuestion product={product} draft={text}/>
+      <><small style={{flexBasis:'100%'}}>Press Send in WhatsApp to share your question.</small><QuickQuestion product={product} draft={text}/>
       <Link to="/contact" state={{productDraft:text, productSlug:product.slug}}
         style={{display:'inline-flex',alignItems:'center',minHeight:44,textDecoration:'underline'}}>Edit message in full form</Link></>}
   </div>;
@@ -337,6 +337,7 @@ function ProductView({ product, colour, size }) {
   const { colour: activeColour, size: selSize } = choice;
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
+  const [reviews, setReviews] = useState(null);
   const [added, setAdded] = useState(false);
 
   useEffect(() => {
@@ -753,6 +754,13 @@ function ProductView({ product, colour, size }) {
               {product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain' && <p style={{marginBlock:14,lineHeight:1.6}}>
                 Printing the mini book yourself? <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request the digital STL separately</Link>. This order is for the printed keychain.
               </p>}
+              {reviews?.id === product._id && reviews?.count > 0 &&
+                <a href="#buyer-reviews" style={{display:'inline-block',paddingBlock:12,textDecoration:'underline'}}>Read verified buyer reviews ({reviews.count})</a>}
+              {product.category === '3D Car Frames' && <details style={{marginBlock:12}}>
+                <summary style={{cursor:'pointer',paddingBlock:10}}>Compare frame designs · 20 sec</summary>
+                <video controls playsInline preload="none" poster="/car-frames.jpg" style={{width:'100%',maxHeight:420,background:'#111'}} aria-label="Ten SNERA frame designs, including BMW and illuminated borders" src="/car-frames.mp4"/>
+                <p style={{fontSize:14,lineHeight:1.5}}>Collection examples. See the product photos above for this design.</p>
+              </details>}
               <ProductEnquiry product={product} link={link} qty={qty} selection={[colourLabel(product.colorGroups?.[activeColour]?.name), selSize].filter(v => v && !/^(standard|one size|default(?: title)?|new colou?r)$/i.test(v)).join(' / ')}/>
               <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
                 {(product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
@@ -785,7 +793,7 @@ function ProductView({ product, colour, size }) {
           {faq.length > 0 && <ProductAnswers product={product} rows={faq} link={link}/>}
 
           {sm?.topicSlugs?.length > 0 && <ShopByInterest matches={sm.topicSlugs}/>}
-          <BuyerReviews key={product._id} id={product._id}/>
+          <BuyerReviews key={product._id} id={product._id} onCount={setReviews}/>
           {related.length > 0 && (
             <section className="ap-section" aria-labelledby="related-products">
               <div className="ap-sh"><h2 id="related-products">More from SNERA</h2></div>

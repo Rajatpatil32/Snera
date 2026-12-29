@@ -64,6 +64,11 @@ test('payment help survives dismissal and gives way to signed-payment recheck wi
   expect(help).toHaveTextContent('another linked bank account or another available payment method');
   expect(help).toHaveTextContent('If money was debited, do not pay again');
   expect(help).not.toHaveTextContent('private provider detail');
+  const draft = new URL(screen.getByRole('link',{name:'Get payment help on WhatsApp'}).href);
+  expect(draft.pathname).toBe('/919407104122');
+  expect(draft.searchParams.get('text')).toContain('SNR-FIXTURE');
+  expect(draft.href).not.toMatch(/9876543210|fixture%40|address|private/i);
+  expect(screen.getByRole('button',{name:/Try again · Pay/})).toBeEnabled();
   expect(screen.getByRole('link', { name: 'contact SNERA' })).toHaveAttribute('href', '/contact');
   expect(screen.getByRole('button', { name: /Pay ₹1999/ })).not.toBeDisabled();
   await act(async () => { fireEvent.submit(form); });

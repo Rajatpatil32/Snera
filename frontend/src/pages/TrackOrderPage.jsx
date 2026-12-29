@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import API from '../utils/api';
+import { whatsAppLink } from '../utils/whatsapp';
 import SEOHead from '../components/SEOHead';
 
 function ReviewForm({orderNumber,contact,index,name}) {
@@ -153,7 +154,9 @@ export default function TrackOrderPage() {
                   {order.onlinePaymentStatus === 'paid' ? <p>Payment received. No further payment is needed.</p>
                     : order.onlinePaymentStatus === 'refunded' ? <p>Refund recorded.</p>
                     : <p>{order.onlinePaymentStatus === 'failed' ? 'Payment attempt unsuccessful.' : 'Payment confirmation pending.'}
-                      {' '}If money was debited, do not pay again. <Link to="/contact" style={{textDecoration:'underline'}}>Contact SNERA</Link> with your order number.</p>}
+                      {' '}If money was debited, do not pay again. <Link to="/contact" style={{textDecoration:'underline'}}>Contact SNERA</Link> with your order number.
+                      <a style={{display:'block',paddingBlock:12,textDecoration:'underline'}} target="_blank" rel="noopener noreferrer"
+                        href={whatsAppLink('Hi SNERA, please check the payment status of order ' + order.orderNumber + ' before I try again.')}>Ask about this payment on WhatsApp</a></p>}
                 </div>
               )}
               {/* Status timeline */}

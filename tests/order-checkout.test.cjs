@@ -229,6 +229,7 @@ test('already-paid response blocks another submission and offers tracking withou
 test('tracking separates online payment from shipment status and offers no new payment action',async()=>{
   const data={orderNumber:'SNR01001',status:'confirmed',customer:{name:'Test'},items:[],createdAt:'2026-01-01'};
   const Track=component('pages/TrackOrderPage.jsx',{
+    '../utils/whatsapp': component('utils/whatsapp.js'),
     'react-router-dom': {Link:'a',useSearchParams:()=>[new URLSearchParams('order=SNR01001')]},
     '../components/SEOHead':()=>null,
     '../utils/api': {__esModule:true,default:{post:async(url,body)=>{
@@ -246,6 +247,9 @@ test('tracking separates online payment from shipment status and offers no new p
     if(message) assert.match(view.getByRole('status').textContent,message);
     else assert.equal(view.queryByText('Online payment'),null);
     assert.equal(view.queryByRole('button',{name:/pay/i}),null);
+    const help=view.queryByText('Ask about this payment on WhatsApp');
+    assert.equal(Boolean(help),['pending','failed'].includes(status));
+    if(help) assert.ok(!help.href.includes(encodeURIComponent(mockFields.email)));
   }
 });
 
