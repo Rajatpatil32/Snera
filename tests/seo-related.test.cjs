@@ -53,8 +53,10 @@ test('product details expose six ranked peers matching the static product links,
   const links = body.split('<h2>More from SNERA</h2>')[1];
   assert.deepEqual(data.relatedProducts.map(p => p.slug), [...links.matchAll(/href="\/product\/([^"]+)"/g)].map(m => m[1]));
   assert.equal(data.relatedProducts.length, 6);
-  assert.deepEqual(data.relatedProducts[0], { name: 'Blue rain rain', slug: 'z', price: 499, images: ['one.webp'] });
-  assert.deepEqual(data.relatedProducts.slice(1, 4).map(p => p.images), [['mockup.webp'], ['group.webp'], []]);
+  // The three two-word matches tie. Repeating a word no longer increases its score.
+  assert.deepEqual(data.relatedProducts.map(p => p.slug), ['x','y','z','a','b','c']);
+  assert.deepEqual(data.relatedProducts[2], { name: 'Blue rain rain', slug: 'z', price: 499, images: ['one.webp'] });
+  assert.deepEqual(data.relatedProducts.map(p => p.images), [['mockup.webp'], ['group.webp'], ['one.webp'], [], [], []]);
   assert.equal(data.description, current.description);
 });
 

@@ -43,7 +43,7 @@ export function shopEvent(kind, productId, includeSource = false, steps = false,
   const sample = digitalConsent && steps && ['visit','preview','customise','whatsapp'].includes(kind) &&
     /^\/(?:collection\/digital-video-invitations\/?|custom-greetings|wedding-invitation-message|wedding-websites\/[a-z0-9-]{1,70}|invitation-samples\/[a-z0-9-]{1,90})$/.test(pathname);
   if (['preview','customise'].includes(kind) && !sample) return;
-  if (origin !== 'https://snera.in' || (!sample && !(steps && /^\/(?:contact|checkout|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|build-your-nfc-pack|build-your-bag-charm-pack)\/?$/.test(pathname)) && !/^\/(?:shop|stl-files|(?:product|collection|blog|custom)\/[a-z0-9_-]{1,160})?\/?$/.test(pathname))) {
+  if (origin !== 'https://snera.in' || (!sample && !(steps && /^\/(?:contact|checkout|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|build-your-nfc-pack|build-your-bag-charm-pack)\/?$/.test(pathname)) && !/^\/(?:shop|stl-files(?:\/(?:image-to-stl|replacement-parts|keychains))?|(?:product|collection|blog|custom)\/[a-z0-9_-]{1,160})?\/?$/.test(pathname))) {
     stopAnalytics();
     return;
   }

@@ -1,0 +1,197 @@
+#!/bin/bash
+# Run after the Store has published this exact main commit. Only the two
+# invitation HTML renderers change. No worker, database or payment writes.
+set -euo pipefail
+exec /usr/bin/python3 -I - "$@" <<'PY'
+import fcntl, hashlib, json, os, re, signal, stat, subprocess, sys, tempfile
+from pathlib import Path
+from urllib.parse import unquote
+
+DEPLOY = Path('/root/snera-deploy')
+GIT = DEPLOY / 'main.git'
+SERVER = Path('/var/www/snera/invitations/server')
+SITE = 'https://snera.in/invitations/'
+PINS = {  # Installed bytes at 447c726d, then approved replacement bytes.
+    'discovery.js': ('3db1080c4b87ba25d2f2f41da6b4e703f3de17373e3600a9bc78e5aa660fd966',
+                     '7f4c32d4bf87e9b117e5b188da34f562cca83a1f38a28190f2610d85cfc10bc8'),
+    'landing.js': ('d4845604dd22b50e204422139602910afdd675460fedd5d293c37fc8d2a44a72',
+                   'c79f179f9ed1bfd4062f0d6fbd163a89d355dbe9e7a667673a38ae31f2b27491'),
+}
+LANDINGS = ('index', 'wedding-invitations', 'birthday-invitations', 'engagement-invitations',
+            'baby-shower-invitations', 'save-the-date', 'haldi-mehndi-invitations')
+
+def check(ok, message):
+    if not ok:
+        raise SystemExit(message)
+
+def git(*args):
+    return subprocess.check_output([
+        '/usr/bin/git', '--git-dir=' + str(GIT), '--no-replace-objects',
+        '-c', 'core.hooksPath=/dev/null', *args
+    ], cwd='/', timeout=20, env={'PATH':'/usr/bin:/bin', 'GIT_CONFIG_NOSYSTEM':'1'})
+
+def fetch(path, local=False):
+    url = ('http://127.0.0.1:5201/' if local else SITE) + path + '?check=' + os.urandom(8).hex()
+    result = subprocess.check_output([
+        '/usr/bin/curl', '-q', '-fsS', '--proto', '=http' if local else '=https',
+        '--connect-timeout', '4', '--max-time', '6' if local else '15', '--max-filesize', '4000000',
+        '--retry', '10' if local else '2', '--retry-delay', '1', '--retry-connrefused',
+        '-H', 'Cache-Control: no-cache', '-w', '%{http_code}', url
+    ], timeout=90)
+    check(result[-3:] == b'200', 'Unexpected HTTP status at ' + path)
+    return result[:-3].decode('utf-8')
+
+def state(local=True):
+    health = json.loads(fetch('api/health', local))
+    config = json.loads(fetch('api/config', local))
+    check(health.get('status') == 'ok' and type(health.get('checkoutEnabled')) is bool
+          and config.get('checkoutEnabled') is health['checkoutEnabled'], 'Invitations API unhealthy')
+    return config['checkoutEnabled'], config['singlePricePaise'], config['plans']
+
+def restart():
+    subprocess.run(['/usr/bin/systemctl', 'restart', 'snera-invitations-api'], check=True, timeout=90)
+
+def read(name):
+    path = SERVER / name
+    check(path.resolve() == path and path.is_file() and path.stat().st_nlink == 1, 'Unexpected path ' + name)
+    return path.read_bytes()
+
+def replace(name, expected, data):
+    meta = metadata[name]
+    fd, tmp = tempfile.mkstemp(dir=SERVER, prefix='.snera-invitations-')
+    try:
+        with os.fdopen(fd, 'wb') as out:
+            out.write(data)
+            out.flush()
+            os.fchown(fd, meta.st_uid, meta.st_gid)
+            os.fchmod(fd, stat.S_IMODE(meta.st_mode))
+            os.fsync(fd)
+        check(read(name) == expected, 'Concurrent edit to ' + name)
+        os.replace(tmp, SERVER / name)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+def money(paise):
+    rupees, fraction = divmod(paise, 100)
+    value = str(rupees)
+    groups = [value[-3:]]
+    value = value[:-3]
+    while value:
+        groups.insert(0, value[-2:])
+        value = value[:-2]
+    return '₹' + ','.join(groups) + (('.%02d' % fraction).rstrip('0') if fraction else '')
+
+def verify():
+    enabled, default, _ = before
+    templates = json.loads(fetch('api/templates'))['templates']
+    prices = {}
+    for t in templates:
+        key = t['id']
+        price = default if t.get('pricePaise') is None else t['pricePaise']
+        check(re.fullmatch('[a-z0-9-]{1,90}', key) and key not in prices and t.get('active') is not False
+              and type(price) is int and price > 0, 'Unexpected template record')
+        prices[key] = price
+    check(prices, 'Empty template catalogue')
+
+    def page(name):
+        html = fetch(name + '.html')
+        url = SITE + name + '.html'
+        check(re.findall(r'<link rel="canonical" href="([^"]+)"', html) == [url]
+              and html.count('<h1>') == 1, 'Invalid public page ' + name)
+        cards = re.findall(r'<a class="sample"[^>]+href="create-([a-z0-9-]+)\.html">(.*?)</a>', html, re.S)
+        check(len(cards) == html.count('<a class="sample"'), 'Invalid card on ' + name)
+        for key, body in cards:
+            check(key in prices, 'Unexpected design on ' + name)
+            label = 'HD MP4 ' + money(prices[key]) if enabled else 'Preview only'
+            check('<small>' + label + '</small>' in body, 'Incorrect card price on ' + name + ' for ' + key)
+        return html, [key for key, _ in cards]
+
+    _, listed = page('invitation-templates')
+    check(sorted(listed) == sorted(prices), 'Template directory differs from active designs')
+    for name in LANDINGS:
+        html, displayed = page(name)
+        values = prices.values() if name == 'index' else [prices[key] for key in displayed]
+        expected = 'From ' + money(min(values)) if enabled and values else 'Preview for free'
+        check('<div class="studio-proof">' + expected + ' <b>' in html, 'Incorrect starting price on ' + name)
+    for key, price in prices.items():
+        name = 'create-' + key
+        html, _ = page(name)
+        schema = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+        product = json.loads(schema[1])['@graph'][1]
+        url = SITE + name + '.html'
+        messages = re.findall(r'href="https://wa\.me/919009651839\?text=([^"]+)"', html)
+        check(product.get('sku') == 'invite-' + key and product.get('url') == url and
+              'href="index.html#editor/' + key + '"' in html and
+              any(unquote(message).endswith(url) for message in messages), 'Incomplete design ' + key)
+        if enabled:
+            offer = product['offers']
+            check(offer['priceCurrency'] == 'INR' and offer['price'] == price / 100 and
+                  'HD MP4 for ' + money(price) + ' <b>' in html, 'Incorrect offer on ' + key)
+        else:
+            check('offers' not in product and 'Checkout unavailable' in html, 'Checkout mismatch on ' + key)
+    check(state() == state(False) == before, 'Checkout configuration changed')
+    print('Verified', len(prices), 'active designs, the directory and', len(LANDINGS), 'landing pages.')
+
+def interrupted(*_):
+    raise InterruptedError('Invitation publication interrupted')
+
+check(os.geteuid() == 0 and len(sys.argv) == 2 and re.fullmatch('[a-f0-9]{40}', sys.argv[1]),
+      'Usage: sudo bash publish-template-prices.sh <full active main commit SHA>')
+sha = sys.argv[1]
+for directory in (GIT, SERVER):
+    check(directory.is_dir() and directory.resolve() == directory, 'Unexpected path ' + str(directory))
+locks = []
+for lock in (DEPLOY / 'lock', Path('/run/snera-invitations-release.lock'),
+             Path('/run/snera-wedding-release.lock'), Path('/run/snera-discovery.lock')):
+    locks.append(lock.open('a'))
+    fcntl.flock(locks[-1], fcntl.LOCK_EX | fcntl.LOCK_NB)
+check(git('rev-parse', '--verify', 'refs/heads/main^{commit}').decode().strip() == sha and
+      json.loads((DEPLOY / 'active.json').read_text())['sha'] == sha, 'Wait for the exact main release')
+originals, targets, metadata = {}, {}, {}
+for name, (old, new) in PINS.items():
+    originals[name] = read(name)
+    metadata[name] = (SERVER / name).stat()
+    targets[name] = git('cat-file', 'blob', sha + ':invitations/server/' + name)
+    check(hashlib.sha256(originals[name]).hexdigest() == old, 'Preserving unexpected installed file ' + name)
+    check(hashlib.sha256(targets[name]).hexdigest() == new, 'Release hash mismatch for ' + name)
+    subprocess.run(['/opt/snera-node24/bin/node', '--check', '-'], input=targets[name], cwd='/',
+                   env={'PATH':'/usr/bin:/bin'}, user='snera', group='snera', extra_groups=[], timeout=12, check=True)
+
+before = state()
+check(state(False) == before, 'Unexpected public checkout state before publication')
+backup = Path(tempfile.mkdtemp(dir=DEPLOY, prefix='invitation-backup-' + sha[:12] + '-'))
+for name, data in originals.items():
+    (backup / name).write_bytes(data)
+    check((backup / name).read_bytes() == data, 'Backup failed for ' + name)
+print('Previous renderer files saved in', backup, flush=True)
+signals = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
+for sig in signals:
+    signal.signal(sig, interrupted)
+changed = []
+try:
+    for name in PINS:
+        changed.append(name)
+        replace(name, originals[name], targets[name])
+    restart()
+    check(state() == before, 'Checkout configuration changed')
+    verify()
+    check(all(read(name) == targets[name] for name in PINS), 'Renderer changed during verification')
+except BaseException:
+    for sig in signals:
+        signal.signal(sig, signal.SIG_IGN)
+    conflicts = []
+    for name in reversed(changed):
+        try:
+            if read(name) == targets[name]:
+                replace(name, targets[name], originals[name])
+            check(read(name) == originals[name], 'Concurrent edit')
+        except (OSError, SystemExit):
+            conflicts.append(name)
+    if changed:
+        restart()
+        check(state() == before, 'Check Invitations API after rollback')
+    check(not conflicts, 'Review concurrent edits during rollback: ' + ', '.join(conflicts))
+    print('Restored previous invitation files and API health.', file=sys.stderr)
+    raise
+print('Verified invitation release', sha, 'Checkout enabled:', before[0])
+PY

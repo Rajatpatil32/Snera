@@ -228,7 +228,7 @@ async function refreshCatalogue(base, manifest, renderer) {
   const { collections } = await json('/collections');
   if (!Array.isArray(collections)) throw Error('Incomplete collections response');
   const fresh = renderer.buildManifest(products, collections);
-  const catalogue = p => ['/', '/shop', '/about', '/contact', '/stl-files', '/personalised-nfc','/personalised-nfc/multi-link-social-card','/personalised-nfc/business-card','/personalised-nfc/google-review-stand', '/build-your-nfc-pack', '/build-your-bag-charm-pack', '/care-guide', '/privacy-policy', '/refund-policy', '/shipping-policy', '/size-guide', '/terms'].includes(p.path) || /^\/(?:product|collection)\//.test(p.path);
+  const catalogue = p => ['/', '/shop', '/about', '/contact', '/stl-files', '/personalised-nfc','/personalised-nfc/multi-link-social-card','/personalised-nfc/business-card','/personalised-nfc/google-review-stand', '/build-your-nfc-pack', '/build-your-bag-charm-pack', '/care-guide', '/privacy-policy', '/refund-policy', '/shipping-policy', '/size-guide', '/terms'].includes(p.path) || /^\/(?:product|collection|stl-files)\//.test(p.path);
   const compare = list => list.filter(p => p.path.startsWith('/product/')).map(p => p.path).sort();
   const refreshed = new Set(fresh.pages.map(p => p.path));
   if (fresh.siteUrl !== manifest.siteUrl ||
@@ -724,7 +724,9 @@ function updateShellImages(file) {
     .map(d=>({name:d.name, style:d.label, question:d.q, url:manifest.siteUrl.replace(/\/$/,'')+'/wedding-websites/'+d.slug})) : [];
   const stlPage = manifest.pages.find(p=>p.indexable && p.path==='/stl-files');
   const stlDesign = stlPage ? {url:manifest.siteUrl.replace(/\/$/,'')+stlPage.path,
-    questions:require('../src/data/stl.json').questions.map(([question])=>question)} : null;
+    questions:stlPage.stlQuestions || require('../src/data/stl.json').questions.map(([question])=>question),
+    guides:manifest.pages.filter(p=>p.indexable && p.path.startsWith('/stl-files/') && p.stlQuestions)
+      .map(p=>({url:manifest.siteUrl.replace(/\/$/,'')+p.path,questions:p.stlQuestions}))} : null;
   fs.writeFileSync(path.join(BUILD, 'product-sources.json'), JSON.stringify({
     store:'SNERA', language:'en-IN', currency:'INR', products:sources, videoDesigns, weddingDesigns, stlDesign
   }));

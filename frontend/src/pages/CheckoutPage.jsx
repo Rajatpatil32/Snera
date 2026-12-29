@@ -73,7 +73,7 @@ function MeasurementGuide() {
 
       {open && (
         <div style={{ marginTop: '.85rem', border: '1px solid var(--sand)', background: 'var(--off)', padding: '1.25rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: '1.5rem', alignItems: 'start' }}>
+          <div className="checkout-measure-guide" style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: '1.5rem', alignItems: 'start' }}>
 
             {/* SVG body measurement diagram */}
             <svg viewBox="0 0 200 340" style={{ width: '100%', fontFamily: 'var(--sans)' }}>
@@ -217,6 +217,18 @@ function MeasurementRow({ item, onChange }) {
   );
 }
 
+const autofill = {
+  name: 'name', email: 'email', phone: 'tel', line1: 'shipping address-line1',
+  line2: 'shipping address-line2', city: 'shipping address-level2',
+  state: 'shipping address-level1', pincode: 'shipping postal-code',
+};
+
+// Indian phone autofill can include the country code and separators. Never
+// silently truncate a different international number to the last ten digits.
+function nationalPhone(input) {
+  return input.replace(/[()\s-]/g, '').replace(/^(?:\+91|0091|91|0)(?=\d{10}$)/, '');
+}
+
 // ─── Field ────────────────────────────────────────────────────────────────────
 function Field({ label, name, value, onChange, type = 'text', required, placeholder, error }) {
   return (
@@ -224,12 +236,14 @@ function Field({ label, name, value, onChange, type = 'text', required, placehol
       <label className="form-label" htmlFor={name}>{label}{required && ' *'}</label>
       <input
         id={name} name={name} type={type} value={value}
+        autoComplete={autofill[name]} inputMode={name === 'pincode' ? 'numeric' : undefined}
+        aria-invalid={!!error} aria-describedby={error ? name+'-error' : undefined}
         onChange={e => onChange(name, e.target.value)}
         required={required} placeholder={placeholder}
         className="form-input"
         style={error ? { borderColor: 'var(--error)' } : {}}
       />
-      {error && <p className="form-error">{error}</p>}
+      {error && <p role="alert" id={name+'-error'} className="form-error">{error}</p>}
     </div>
   );
 }
@@ -272,6 +286,8 @@ export function CustomisationRow({ item, error, onChange }) {
       </label>
       <textarea
         id={`cust-${item.key}`}
+        aria-invalid={!!error}
+        aria-describedby={error ? `cust-${item.key}-error` : undefined}
         rows={3}
         maxLength={1000}
         value={text}
@@ -283,7 +299,7 @@ export function CustomisationRow({ item, error, onChange }) {
         <input type="checkbox" checked={later} onChange={e => onChange(item.key, text, e.target.checked)} style={{ marginTop: 2 }}/>
         I’ll send my design or photo on WhatsApp after placing the order
       </label>
-      {error && <p role="alert" style={{ color: '#b3261e', fontSize: '.72rem', margin: '.5rem 0 0' }}>{error}</p>}
+      {error && <p id={`cust-${item.key}-error`} role="alert" style={{ color: '#b3261e', fontSize: '.72rem', margin: '.5rem 0 0' }}>{error}</p>}
     </div>
   );
 }
@@ -352,26 +368,30 @@ export default function CheckoutPage() {
     dispatch({ type: 'SET_MEASUREMENTS', payload: { key, measurements } });
   };
 
-  const validate = () => {
+  const phone = nationalPhone(form.phone);
+  const pincode = form.pincode.replace(/\s/g, '');
+  const validate = formElement => {
     const e = {};
     if (!form.name.trim())  e.name  = 'Full name is required';
     if (!form.email.trim()) e.email = 'Email is required';
-    if (!/^\d{10}$/.test(form.phone.trim())) e.phone = 'Enter a valid 10-digit phone number';
+    if (!/^\d{10}$/.test(phone)) e.phone = 'Enter a valid 10-digit phone number';
     if (!form.line1.trim()) e.line1   = 'Address line 1 is required';
     if (!form.city.trim())  e.city    = 'City is required';
     if (!form.state.trim()) e.state   = 'State is required';
-    if (!/^\d{6}$/.test(form.pincode.trim())) e.pincode = 'Enter a valid 6-digit pincode';
+    if (!/^\d{6}$/.test(pincode)) e.pincode = 'Enter a valid 6-digit pincode';
     // Customised gifts need instructions (or the customer's promise to send them on WhatsApp)
     giftItems.forEach(i => { if (!hasInstructions(i)) e[`custom_${i.key}`] = 'Please tell us what to put on it — or tick the WhatsApp option below.'; });
     setErrors(e);
-    return Object.keys(e).length === 0;
+    const first = Object.keys(e)[0];
+    if (first) formElement.elements.namedItem(first.replace(/^custom_/, 'cust-'))?.focus();
+    return !first;
   };
 
   const buildOrderPayload = (method) => ({
     ...growthOrderFields(),
     checkoutReminder: method === 'razorpay' && reminder,
-    customer: { name: form.name, email: form.email, phone: form.phone },
-    address:  { line1: form.line1, line2: form.line2, city: form.city, state: form.state, pincode: form.pincode },
+    customer: { name: form.name.trim(), email: form.email.trim(), phone },
+    address:  { line1: form.line1.trim(), line2: form.line2.trim(), city: form.city.trim(), state: form.state.trim(), pincode },
     items:    items.map(i => ({
       pack: i.pack,
       productId:    i.id,                       // the server prices the order from this (browser prices are ignored)
@@ -448,7 +468,17 @@ export default function CheckoutPage() {
         if (orderRes.data.priceAdjusted) toast(`Prices were updated — your total is ${fmt(createdOrder.total)}.`);
       }
       // The amount charged is the total stored on the order; the browser never sends it.
-      const rzpRes    = await API.post('/orders/payment/create', { orderId: createdOrder._id, receipt: createdOrder.orderNumber });
+      const rzpRes = await API.post('/orders/payment/create',
+        { orderId: createdOrder._id, receipt: createdOrder.orderNumber }, { timeout: 20000 });
+      if (!rzpRes.data?.id || rzpRes.data.currency !== 'INR' ||
+          !Number.isSafeInteger(rzpRes.data.amount) || rzpRes.data.amount <= 0 ||
+          rzpRes.data.amount !== Math.round((createdOrder.total ?? total) * 100)) {
+        throw Error('Unable to validate payment amount');
+      }
+      const activeAttempt = checkoutAttempt.current;
+      const modal = {};
+      activeAttempt.modal = modal;
+      const currentModal = () => checkoutAttempt.current === activeAttempt && activeAttempt.modal === modal;
 
       const options = {
         key:         rzpRes.data.key,
@@ -457,7 +487,7 @@ export default function CheckoutPage() {
         name:        'SNERA',
         description: `Order ${createdOrder.orderNumber}`,
         order_id:    rzpRes.data.id,
-        prefill:     { name: form.name, email: form.email, contact: form.phone },
+        prefill:     { name: customer.name, email: customer.email, contact: customer.phone },
         theme:       { color: '#1C1B18' },
         method: {
           upi: true,
@@ -468,7 +498,7 @@ export default function CheckoutPage() {
 
         // Let Razorpay select supported UPI Intent / QR methods for the device.
         handler: async function verifyResponse(response) {
-          if (checkingPayment.current) return;
+          if (checkingPayment.current || checkoutAttempt.current !== activeAttempt) return;
           checkingPayment.current = true;
           setPaymentFailure(null);
           recheckPayment.current = () => verifyResponse(response);
@@ -488,7 +518,8 @@ export default function CheckoutPage() {
                 break;
               } catch (err) {
                 const code = err.response?.data?.code;
-                const retryable = !err.response || ['PAYMENT_CAPTURE_PENDING','PAYMENT_CHECK_UNAVAILABLE'].includes(code);
+                const retryable = !err.response || [502, 503, 504].includes(err.response.status) ||
+                  ['PAYMENT_CAPTURE_PENDING','PAYMENT_CHECK_UNAVAILABLE'].includes(code);
                 if (!retryable || attempt === 2) throw err;
                 await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
               }
@@ -509,7 +540,7 @@ export default function CheckoutPage() {
         },
         modal: { ondismiss: () => {
           // Never unlock a signed confirmation or label it cancelled.
-          if (checkingPayment.current || recheckPayment.current) return;
+          if (!currentModal() || checkingPayment.current || recheckPayment.current) return;
           openingPayment.current = false;
           setSubmitting(false);
           setPaymentFailure(previous => previous || {
@@ -523,7 +554,7 @@ export default function CheckoutPage() {
       // Razorpay may offer another payment method inside the same modal.
       // Keep the page locked until it closes or supplies a signed callback.
       rzp.on('payment.failed', response => {
-        if (checkingPayment.current || recheckPayment.current) return;
+        if (!currentModal() || checkingPayment.current || recheckPayment.current) return;
         const reason = response?.error?.reason;
         const advice = reason === 'bank_account_invalid'
           ? 'The selected bank account could not be used. If no money was debited, try another linked bank account or another available payment method.'
@@ -537,7 +568,16 @@ export default function CheckoutPage() {
       modalOpened = true;
       trackGrowth('payment_attempt');
     } catch (err) {
-      toast(err.response?.data?.error || 'Payment gateway error. Please try again.');
+      if (createdOrder && err.response?.data?.code === 'PAYMENT_ALREADY_PAID') {
+        // A webhook can arrive after the bank app closes and before a retry.
+        // Don't open a second payment or clear the cart on an error response.
+        setPaymentReview(createdOrder.orderNumber);
+      } else if (createdOrder?.orderNumber) {
+        setPaymentFailure({ orderNumber: createdOrder.orderNumber,
+          advice: 'We couldn’t open the payment window. Check the order status before retrying.' });
+      } else {
+        toast(err.response?.data?.error || 'Payment gateway error. Please try again.');
+      }
     } finally {
       if (!modalOpened) { openingPayment.current = false; setSubmitting(false); }
     }
@@ -566,7 +606,7 @@ export default function CheckoutPage() {
       return;
     }
     const details = {
-      name: form.name.trim(), phone: form.phone.trim(), page: '/checkout',
+      name: form.name.trim(), phone, page: '/checkout',
       source:'checkout', email:form.email.trim(), checkoutReminder:reminder,
       ...(reminder ? { cartItems: reminderCart(items) } : {}),
       interest: 'WhatsApp cart enquiry', message,
@@ -598,7 +638,7 @@ export default function CheckoutPage() {
       if ((reminder || form.email.trim()) && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(form.email.trim())) {
         errors.email = 'Enter your email for the reminder or switch it off below.';
       }
-      if (!/^[6-9]\d{9}$/.test(form.phone.trim())) errors.phone = 'Enter a valid mobile number';
+      if (!/^[6-9]\d{9}$/.test(phone)) errors.phone = 'Enter a valid mobile number';
       setErrors(errors);
       if (Object.keys(errors).length) {
         e.currentTarget.elements.namedItem(Object.keys(errors)[0])?.focus();
@@ -607,7 +647,7 @@ export default function CheckoutPage() {
       setShowWaConfirm(true);
       return;
     }
-    if (!validate()) return;
+    if (!validate(e.currentTarget)) return;
     if (payMethod === 'razorpay') {
       return handleRazorpay();
     }
@@ -651,13 +691,13 @@ export default function CheckoutPage() {
                     <div style={{ gridColumn: '1 / -1' }}>
                       <Field label="Full Name" name="name" value={form.name} onChange={setField} required placeholder="Aarav Shah" error={errors.name}/>
                     </div>
-                    <Field label="Email"  name="email" type="email" value={form.email} onChange={setField} required placeholder="you@email.com" error={errors.email}/>
+                    <Field label={payMethod === 'whatsapp' && !reminder ? 'Email (optional)' : 'Email'} name="email" type="email" value={form.email} onChange={setField} required={payMethod !== 'whatsapp' || reminder} placeholder="you@email.com" error={errors.email}/>
                     <Field label="Phone"  name="phone" type="tel"   value={form.phone} onChange={setField} required placeholder="9876543210"    error={errors.phone}/>
                   </div>
                 </div>
 
                 {/* Shipping address */}
-                <div>
+                {payMethod !== 'whatsapp' && <div>
                   <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: '1.4rem', marginBottom: '1.25rem', paddingBottom: '.75rem', borderBottom: '1px solid var(--sand)' }}>Shipping Address</h2>
                   <div className="checkout-fields" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div style={{ gridColumn: '1 / -1' }}>
@@ -670,7 +710,7 @@ export default function CheckoutPage() {
                     <Field label="State"   name="state"   value={form.state}   onChange={setField} required placeholder="Maharashtra" error={errors.state}/>
                     <Field label="Pincode" name="pincode" value={form.pincode} onChange={setField} required placeholder="400001"      error={errors.pincode}/>
                   </div>
-                </div>
+                </div>}
 
                 </>}
                 {/* ── Customised gifts: instructions ── */}
@@ -690,26 +730,18 @@ export default function CheckoutPage() {
                 )}
 
                 {/* ── Measurements (clothing only) ── */}
-                {apparelItems.length > 0 && (
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '.75rem', borderBottom: '1px solid var(--sand)', marginBottom: '1.1rem' }}>
-                    <div>
-                      <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: '1.4rem' }}>Measurements</h2>
-                      <p style={{ fontSize: '.7rem', color: 'var(--stone2)', marginTop: '.25rem' }}>
-                        Optional — helps us personalise your experience and handle returns faster.
-                      </p>
-                    </div>
-                    <span style={{ fontSize: '.58rem', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--stone)', background: 'var(--off)', border: '1px solid var(--sand)', padding: '.2rem .55rem' }}>
-                      Optional
-                    </span>
-                  </div>
+                {payMethod !== 'whatsapp' && apparelItems.length > 0 && (
+                <details>
+                  <summary style={{cursor:'pointer',paddingBlock:12,borderBottom:'1px solid var(--sand)',marginBottom:12}}>
+                    Add clothing measurements (optional)
+                  </summary>
 
                   <MeasurementGuide/>
 
                   {apparelItems.map(item => (
                     <MeasurementRow key={item.key} item={item} onChange={setMeasurements}/>
                   ))}
-                </div>
+                </details>
                 )}
 
                 {/* Payment */}
@@ -719,7 +751,7 @@ export default function CheckoutPage() {
                     {[
                       {
                         val: 'razorpay', title: 'Pay Online', badge: 'Recommended',
-                        desc: 'UPI, Credit / Debit Card, Net Banking, Wallets via Razorpay. 256-bit SSL encrypted.',
+                        desc: 'Choose your payment method in the secure Razorpay window.',
                         sub: ['UPI','Visa','Mastercard','RuPay','Wallets'],
                       },
                       {
@@ -745,10 +777,10 @@ export default function CheckoutPage() {
                         border: `1px solid ${payMethod===val ? (val==='whatsapp'?'#25D366':'var(--ink)') : 'var(--sand)'}`,
                         cursor: 'pointer', background: payMethod===val ? (val==='whatsapp'?'#f0fdf4':'var(--off)') : 'var(--white)', transition: 'all var(--t)',
                       }}>
-                        <input type="radio" name="payMethod" value={val} checked={payMethod===val} onChange={() => { setPayMethod(val); setErrors({}); setEnquiryNote(''); }} style={{ marginTop: 3, accentColor: val==='whatsapp'?'#25D366':'var(--ink)', flexShrink: 0 }}/>
+                        <input type="radio" name="payMethod" value={val} disabled={submitting || !!paymentReview} checked={payMethod===val} onChange={() => { setPayMethod(val); setErrors({}); setEnquiryNote(''); }} style={{ marginTop: 3, accentColor: val==='whatsapp'?'#25D366':'var(--ink)', flexShrink: 0 }}/>
                         {icon || null}
                         <div style={{ flex: 1 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', marginBottom: '.3rem' }}>
+                          <div style={{ display: 'flex', flexWrap:'wrap', alignItems: 'center', gap: '.75rem', marginBottom: '.3rem' }}>
                             <span style={{ fontSize: '.82rem', fontWeight: 500 }}>{title}</span>
                             {badge && <span style={{ fontSize: '.55rem', letterSpacing: '.14em', textTransform: 'uppercase', background: val==='whatsapp'?'#25D366':'var(--ink)', color: 'var(--white)', padding: '.15rem .45rem' }}>{badge}</span>}
                           </div>
@@ -804,7 +836,7 @@ export default function CheckoutPage() {
                     ))}
                   </div>
 
-                  <div style={{padding:'0 1.5rem'}}><CouponPanel disabled={submitting}/></div>
+                  <div style={{padding:'0 1.5rem'}}><CouponPanel disabled={submitting || !!paymentReview}/></div>
                   {/* Totals */}
                   <div style={{ padding: '1rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '.6rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.8rem', color: 'var(--stone2)' }}>
@@ -819,6 +851,12 @@ export default function CheckoutPage() {
                       <span>Shipping</span>
                       <span>{shipping === 0 ? <span style={{ color: 'var(--success)' }}>Free</span> : fmt(shipping)}</span>
                     </div>
+                    {payMethod !== 'whatsapp' && (
+                      <p style={{fontSize:'.8rem',lineHeight:1.55,margin:0,color:'var(--stone2)'}}>
+                        Standard delivery in India typically takes 5–7 business days after dispatch.
+                        {' '}<Link to="/shipping-policy" style={{textDecoration:'underline'}}>Shipping details</Link>
+                      </p>
+                    )}
                     {shipping > 0 && (
                       <p style={{ fontSize: '.65rem', color: 'var(--stone)', borderTop: '1px dashed var(--sand)', paddingTop: '.5rem', margin: 0 }}>
                         Add {fmt(FREE_THRESHOLD - total)} more for free shipping
@@ -841,13 +879,18 @@ export default function CheckoutPage() {
                       <p><strong>Payment help · Order {paymentFailure.orderNumber}</strong></p>
                       <p>{paymentFailure.advice}</p>
                       <p>If money was debited, do not pay again; <Link to="/contact">contact SNERA</Link> with this order number.</p>
+                      <Link to={`/track-order?order=${encodeURIComponent(paymentFailure.orderNumber)}`} style={{textDecoration:'underline'}}>Check order status</Link>
                     </div>
                   )}
                   {paymentReview && (
-                    <p role="alert" style={{ padding:'0 1.5rem 1rem', lineHeight:1.6 }}>
-                      We could not confirm payment for order <strong>{paymentReview}</strong> yet. Do not pay again. If your money was debited, recheck this same payment or contact SNERA with this order number.{' '}
-                      <button type="button" className="btn btn-ghost" disabled={submitting} onClick={() => recheckPayment.current?.()}>Recheck payment</button>
-                    </p>
+                    <div role="alert" style={{ padding:'0 1.5rem 1rem', lineHeight:1.6 }}>
+                      {recheckPayment.current
+                        ? <>We could not confirm payment for order <strong>{paymentReview}</strong> yet. Do not pay again. You can safely recheck this payment.
+                          <button type="button" className="btn btn-ghost" disabled={submitting} onClick={() => recheckPayment.current?.()}>Recheck payment</button></>
+                        : <>Payment is already recorded for order <strong>{paymentReview}</strong>. Do not pay again.</>}
+                      <p><Link to={`/track-order?order=${encodeURIComponent(paymentReview)}`} style={{textDecoration:'underline'}}>Check order status</Link>
+                        {' or '}<Link to="/contact" style={{textDecoration:'underline'}}>contact SNERA</Link> with your order number.</p>
+                    </div>
                   )}
                   {enquiryNote && (
                     <p role="status" style={{ marginBottom: '1rem', fontSize: '.85rem', lineHeight: 1.5 }}>{enquiryNote}</p>
@@ -868,7 +911,7 @@ export default function CheckoutPage() {
                         : `Pay ${fmt(grandTotal)} →`}
                     </button>
                     <p style={{ fontSize: '.62rem', color: 'var(--stone)', textAlign: 'center', marginTop: '.75rem' }}>
-                      {payMethod === 'razorpay'  && '🔒 Secured by Razorpay · SSL encrypted'}
+                      {payMethod === 'razorpay'  && 'Secure payment via Razorpay'}
                       {payMethod === 'cod'       && '📦 Pay on delivery · No advance required'}
                       {payMethod === 'whatsapp'  && 'Your bag stays saved. No order will be placed.'}
                     </p>
@@ -889,11 +932,16 @@ export default function CheckoutPage() {
       </div>
 
       <style>{`
+        .checkout-columns>div { min-width:0; overflow-wrap:anywhere }
+        .checkout-columns input,.checkout-columns textarea { scroll-margin-top:calc(var(--nav-h) + 16px) }
         @media(max-width:900px){
           .checkout-columns{grid-template-columns:minmax(0,1fr)!important}
           .checkout-columns>div:last-child{position:relative!important;top:0!important}
+          .checkout-columns .form-input,.checkout-columns textarea { font-size:16px!important; min-width:0 }
         }
         @media(max-width:480px){
+          .checkout-fields,.checkout-measure-guide { grid-template-columns:minmax(0,1fr)!important }
+          .checkout-measure-guide svg { max-width:200px; margin:auto }
           .meas-grid{grid-template-columns:repeat(2,1fr)!important}
         }
       `}</style>

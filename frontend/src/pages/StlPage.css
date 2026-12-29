@@ -30,3 +30,14 @@
 
 @media(min-width:760px){.stl-examples>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stl .stl-wa{box-sizing:border-box;max-width:100%}
+
+.stl-links{display:flex;flex-wrap:wrap;gap:8px 12px;margin-block:14px}
+.stl-links a,.stl-link{color:#126447;text-decoration:underline;text-underline-offset:.2em}
+.stl-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+.stl .stl-use{margin:0 0 6px;background:#e7f2ed;color:#124638;border-radius:10px}
+.stl .stl-use:disabled{cursor:wait;opacity:.65}
+.stl .stl-quote{border-radius:10px}
+.stl :is(button,a,summary):focus-visible{outline:3px solid #784820;outline-offset:3px}
+.stl textarea{scroll-margin-top:170px}
+.stl [role="alert"]{color:#942011}
+.stl h1,.stl h2,.stl h3,.stl a{overflow-wrap:anywhere}

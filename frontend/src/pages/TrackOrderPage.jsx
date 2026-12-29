@@ -51,10 +51,10 @@ export default function TrackOrderPage() {
     if (!orderNum.trim() || !contact.trim()) return;
     setLoading(true); setError(''); setOrder(null);
     try {
-      const r = await API.post('/orders/track', { orderNumber: orderNum.trim(), contact: contact.trim() });
+      const r = await API.post('/orders/track', { orderNumber: orderNum.trim(), contact: contact.trim() }, { timeout: 10000 });
       setOrder({...r.data,reviewContact:contact.trim()});
     } catch (err) {
-      setError(err.response?.data?.error || 'Order not found. Check the order number and try again.');
+      setError(err.response?.data?.error || 'Unable to check the order right now. Try again shortly. If money was debited, do not pay again.');
     } finally {
       setLoading(false);
     }
@@ -93,6 +93,8 @@ export default function TrackOrderPage() {
           <form onSubmit={track} style={{display:'flex',flexDirection:'column',gap:'.75rem',marginBottom:'3rem'}}>
             <input
               type="text"
+              aria-label="Order number"
+              required
               value={orderNum}
               onChange={e => setOrderNum(e.target.value)}
               placeholder="Order number, e.g. SNR01001"
@@ -100,6 +102,8 @@ export default function TrackOrderPage() {
             />
             <input
               type="text"
+              aria-label="Email or phone used at checkout"
+              required
               value={contact}
               onChange={e => setContact(e.target.value)}
               placeholder="Email or phone used at checkout"
@@ -111,7 +115,7 @@ export default function TrackOrderPage() {
           </form>
 
           {error && (
-            <div style={{
+            <div role="alert" style={{
               background:'#FEF2F2',border:'1px solid #FECACA',
               padding:'1rem 1.25rem',marginBottom:'2rem',
               fontSize:'.82rem',color:'#991B1B'
@@ -143,6 +147,15 @@ export default function TrackOrderPage() {
                 </div>
               </div>
 
+              {order.onlinePaymentStatus && (
+                <div role="status" style={{padding:'1rem 1.5rem',background:'var(--off)',lineHeight:1.6}}>
+                  <strong>Online payment</strong>
+                  {order.onlinePaymentStatus === 'paid' ? <p>Payment received. No further payment is needed.</p>
+                    : order.onlinePaymentStatus === 'refunded' ? <p>Refund recorded.</p>
+                    : <p>{order.onlinePaymentStatus === 'failed' ? 'Payment attempt unsuccessful.' : 'Payment confirmation pending.'}
+                      {' '}If money was debited, do not pay again. <Link to="/contact" style={{textDecoration:'underline'}}>Contact SNERA</Link> with your order number.</p>}
+                </div>
+              )}
               {/* Status timeline */}
               {order.status !== 'cancelled' && (
                 <div style={{border:'1px solid var(--sand)',background:'var(--white)',padding:'1.75rem 1.5rem'}}>

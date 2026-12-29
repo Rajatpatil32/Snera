@@ -15,7 +15,12 @@ function shoppingGuide(value, topics = [], spotlight = []) {
   if (nfc && /\b(?:key ?chains?|key ?rings?|packs?)\b/.test(q)) {
     return ['/build-your-nfc-pack','Choose a personalised NFC keychain pack'];
   }
-  if (/\b(?:stl|s t l)\b/.test(q)) return ['/stl-files', 'Request a custom STL file for 3D printing'];
+  if (/\b(?:stl|s t l)\b|एसटीएल/.test(q)) {
+    if (/\b(?:replacement|spare|knob|spacer)\b|पुर्जा/.test(q)) return ['/stl-files/replacement-parts', 'Measure a replacement part for an STL quote'];
+    if (/\b(?:key ?chains?|key ?rings?)\b|कीचेन/.test(q)) return ['/stl-files/keychains', 'Plan a printable keychain and request an STL file'];
+    if (/\b(?:png|jpe?g|images?|photos?|logo|sketch)\b|फोटो|तस्वीर/.test(q)) return ['/stl-files/image-to-stl', 'Turn a photo, sketch or logo into a custom STL'];
+    return ['/stl-files', 'Request a custom STL file for 3D printing'];
+  }
   // Only fixed product IDs go into links, even if a search includes personal details.
   const multiLink = /\b(?:multi ?links?|multiple links?|all (?:my |our )?links?|all in one|link in bio)\b/.test(q);
   if ((multiLink && (nfc || /\b(?:social|qr|cards?|stands?)\b/.test(q))) ||

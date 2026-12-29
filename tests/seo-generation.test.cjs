@@ -25,7 +25,8 @@ test('related products preserve relevance, repeated terms, slug ties, visibility
   ];
   const { pages, redirects, gone } = buildManifest(products, []);
   const related = pages[0].body.split('<h2>More from SNERA</h2>')[1];
-  assert.deepEqual([...related.matchAll(/href="\/product\/([^"]+)"/g)].map(m => m[1]), ['z','y','a','b','c','d']);
+  // Repetitions do not inflate a score. Equal scores rotate from the slug after current.
+  assert.deepEqual([...related.matchAll(/href="\/product\/([^"]+)"/g)].map(m => m[1]), ['y','z','d','e','f','g']);
   assert.equal(pages.find(p => p.path === '/product/alternate').indexable, false);
   assert.deepEqual(redirects, [{ from: '/product/before', to: '/product/current' }]);
   assert.deepEqual(gone, ['/product/archived']);
@@ -48,7 +49,8 @@ test('feed and JSON-LD agree on sizes, sale pricing and stock, with colour-first
   assert.equal(variants.length, 4);
   for (let i = 0; i < items.length; i++) {
     const xml = items[i];
-    assert.match(xml, /<description>Blue &amp; red<\/description>/);
+    assert.ok(xml.includes('<description>Colour: ' + variants[i].color + '. Size: ' +
+      variants[i].size + '. Blue &amp; red</description>'));
     assert.ok(xml.includes('<g:image_link>https://example.org/' + (i < 2 ? 'blue' : 'red') + '.webp</g:image_link>'));
     assert.equal(xml.match(/<g:additional_image_link>/g).length, 1);
     assert.ok(xml.includes('<g:id>' + variants[i].sku + '</g:id>'));

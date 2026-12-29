@@ -87,16 +87,18 @@ const guideLinks = current => `<nav class="reading" aria-label="Invitation guide
   <h2>Need help with the wording?</h2><div>${Object.entries(guides)
     .filter(([k]) => k !== current).map(([k,g]) =>
       `<a href="${k}.html" lang="${g.lang}">${escape(g.label)} <span aria-hidden="true">↗</span></a>`).join('')}</div></nav>`;
-function item(t) {
+function item(t,amount,enabled) {
+  const price = priceFor(t,amount);
+  const cost = enabled && Number.isSafeInteger(price) ? 'HD MP4 '+money(price) : 'Preview only';
   return `<a class="sample" data-lang="${escape(t.language)}" data-style="${escape(t.style)}" href="${design(t)}.html"><div><img width="414" height="736" loading="lazy"
     src="${image(t)}" alt="${escape(t.name)} • ${escape(t.category)} video invitation"><span>${duration(t)}s</span></div>
-    <strong>${escape(t.name)}</strong><small>${escape(t.category)} · ${escape(t.language)}</small></a>`;
+    <strong>${escape(t.name)}</strong><small>${escape(t.category)} · ${escape(t.language)}</small><small>${cost}</small></a>`;
 }
-function grid(rows,heading) {
+function grid(rows,heading,amount,enabled) {
   if (!rows.length) return '';
   return `<section class="studio-gallery" lang="en-IN"><div class="studio-heading"><h2>${heading}</h2>
     <a href="invitation-templates.html">View all →</a></div>
-    <div class="studio-samples">${rows.map(item).join('')}</div></section>`;
+    <div class="studio-samples">${rows.map(t=>item(t,amount,enabled)).join('')}</div></section>`;
 }
 function listSchema(rows) {
   return {'@type':'ItemList', numberOfItems:rows.length, itemListElement:rows.map((t,i) => ({
@@ -144,7 +146,7 @@ const groups = [
   ['Festivals & prayer gatherings', () => true]
 ];
 const groupFor = t => groups.findIndex(([,matches])=>matches(t));
-function directoryPage(rows) {
+function directoryPage(rows,amount,enabled) {
   const byGroup = groups.map(([name],i)=>[name, rows.filter(t=>groupFor(t)===i)]).filter(([,list])=>list.length);
   const desc = 'Compare Indian video invitation templates for WhatsApp by occasion, language and length. Open a design to see its schedule, preview it and add your own details.';
   return html({
@@ -154,7 +156,7 @@ function directoryPage(rows) {
     crumbs:[['Invitation templates',base+directory+'.html']],
     body:`<div class="studio-inner lookup"><div class="way">${studio} / Templates</div>
       <h1>Video invitation templates</h1>
-      <p>Find a design for your occasion. Each card shows the sample length and starting language. You can change the labels in the editor.</p>
+      <p>Compare the sample length and starting language. Personalise and preview any design free. ${enabled?'Each price is for one finished HD MP4.':'Checkout is currently unavailable.'}</p>
       <nav class="studio-occasions" aria-label="Start with an occasion">
         <a href="wedding-invitations.html">Wedding</a><a href="engagement-invitations.html">Engagement</a>
         <a href="save-the-date.html">Save the date</a><a href="haldi-mehndi-invitations.html">Haldi &amp; mehndi</a>
@@ -166,12 +168,12 @@ function directoryPage(rows) {
       <label>Find a design<input type="search" id="find-invite" placeholder="Try shaadi, roka or birthday"></label>
       <label>Starting language<select id="find-language"><option value="">All languages</option>${[...new Set(rows.map(t=>t.language))].sort().map(l=>`<option>${escape(l)}</option>`).join('')}</select></label>
       <span aria-live="polite" id="design-count">${rows.length} designs</span></div>
-      ${byGroup.map(([name,list])=>`<section class="lookup-group"><h2>${name}</h2><div class="studio-samples">${list.map(item).join('')}</div></section>`).join('')}
+      ${byGroup.map(([name,list])=>`<section class="lookup-group"><h2>${name}</h2><div class="studio-samples">${list.map(t=>item(t,amount,enabled)).join('')}</div></section>`).join('')}
       ${guideLinks()}</div>`
   });
 }
 
-function guide(key, rows) {
+function guide(key, rows, amount, enabled) {
   const g = guides[key], hi = g.lang==='hi-IN';
   const designs = g.templates.map(id=>rows.find(t=>t.id===id)).filter(Boolean);
   const photo = designs.length ? image(designs[0]) : 'assets/product-cover.webp';
@@ -189,7 +191,7 @@ function guide(key, rows) {
     <article class="invite-guide"><h1>${escape(g.heading)}</h1><p><time datetime="2026-12-17">${hi?"प्रकाशित 17 दिसंबर 2026":"Published 17 December 2026"}</time></p><p>${escape(g.intro)}</p>${next}
     ${g.sections.map(s=>`<section><h2>${escape(s.title)}</h2><p>${escape(s.body)}</p>
        ${s.example?`<div class="wording"><blockquote>${escape(s.example)}</blockquote><button type="button" class="copy-example" hidden>${hi?'संदेश कॉपी करें':'Copy message'}</button></div>`:''}</section>`).join('')}</article>
-    ${grid(designs,'Try a design')}${guideLinks(key)}</div>`
+    ${grid(designs,'Try a design',amount,enabled)}${guideLinks(key)}</div>`
   });
 }
 
@@ -306,16 +308,16 @@ function detail(t,rows,amount,enabled) {
       <section class="invite-guide"><h2>Before you order</h2>
         ${answers.map(([q,a])=>'<h3>'+escape(q)+'</h3><p>'+escape(a)+'</p>').join('')}
         <a href="index.html#editor/${t.id}">Personalise ${escape(t.name)} and preview free →</a>
-        <p>Need help with this design? <a href="mailto:contact@snera.in?subject=${encodeURIComponent('Invitation enquiry: '+t.name)}">Email SNERA</a></p>
+        <p>Need help with this design? <a href="https://wa.me/919009651839?text=${encodeURIComponent('Hi SNERA! Can you help me personalise '+t.name+' for my event? '+canonical)}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a> or <a href="mailto:contact@snera.in?subject=${encodeURIComponent('Invitation enquiry: '+t.name)}">email SNERA</a>.</p>
       </section>
-      ${grid(related,'More designs')}${guideLinks()}</div>`
+      ${grid(related,'More designs',amount,enabled)}${guideLinks()}</div>`
   });
 }
 
 function discover(key,templates,amount,enabled) {
   const rows = curated(templates);
-  if (key === directory) return directoryPage(rows);
-  if (Object.hasOwn(guides,key)) return guide(key,rows);
+  if (key === directory) return directoryPage(rows,amount,enabled);
+  if (Object.hasOwn(guides,key)) return guide(key,rows,amount,enabled);
   const t = rows.find(t=>design(t)===key);
   return t ? detail(t,rows,amount,enabled) : null;
 }

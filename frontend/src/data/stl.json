@@ -82,5 +82,145 @@
     ]
   ],
   "heading": "From image to STL file: what to send",
-  "guide": "For a flat logo, send a clear PNG or JPG and tell us which details should be raised or cut out. For a physical object, include front and side photos with a ruler in the same plane as the part. A single image won’t show the depth or back. Pick the closest example to start a WhatsApp request."
+  "guide": "For a flat logo, send a clear PNG or JPG and tell us which details should be raised or cut out. For a physical object, include front and side photos with a ruler in the same plane as the part. A single image won’t show the depth or back. Pick the closest example to start a WhatsApp request.",
+  "guides": [
+    {
+      "path": "/stl-files/image-to-stl",
+      "label": "Image to STL",
+      "h1": "Turn an image into an STL file",
+      "title": "Image to STL from a PNG, JPG or Sketch | SNERA India",
+      "description": "Request a 3D model from a logo, sketch or photo. Compare raised and recessed details, check the size and get a quote for a custom digital STL file.",
+      "intro": "A logo can become raised lettering on a tag. A photo of an object needs a little more context. Tell us what should stand out, what should be cut away and how wide the print should be.",
+      "message": "Hi SNERA! Can you quote a digital STL file from my image and confirm the delivery time?",
+      "heading": "Which views should I send?",
+      "guide": "For flat artwork, use the original PNG or JPG so the edges are clear. For an object, photograph the front and side with a ruler beside it. Mark a known length on each photo and identify any surfaces the camera cannot see.",
+      "examples": [
+        [
+          "Raised logo",
+          "For a 46 mm logo centred on a 54 mm plate, 4 mm remains on each side. Mark where the letters should rise above the base and where openings should stay clear.",
+          "I need a raised logo. The base is … mm wide and the logo is … mm wide. The lettering should rise … mm."
+        ],
+        [
+          "Recessed artwork",
+          "Mark the lines you want engraved and the areas you want cut all the way through. If the back must stay flat, include the thickness of the base.",
+          "I need recessed artwork on a … mm thick base. The engraved areas are … and the through-cuts are … ."
+        ],
+        [
+          "A photo of a solid object",
+          "Send one photo straight on and one from the side. If the back has a slot, add a close-up showing its width, depth and distance from an edge.",
+          "I want to model the object in my photos. Width … mm, height … mm, depth … mm. The back needs … ."
+        ]
+      ],
+      "questions": [
+        [
+          "Can I convert a JPG to STL with just one photo?",
+          "A single photo may be enough for a flat outline. To model a three-dimensional object, include its depth and any hidden features. We check what can be reproduced before quoting."
+        ],
+        [
+          "Does a transparent PNG tell you how high to make the design?",
+          "Transparency helps identify the outline. Tell us the height of the raised artwork or the depth of the recess in millimetres."
+        ],
+        [
+          "How do I send a photo for an STL quote?",
+          "Describe the design in the enquiry and attach the image in WhatsApp before sending. For an email quote, start with dimensions and a public reference link. Use artwork you have permission to share."
+        ],
+        [
+          "Is this an instant image converter?",
+          "SNERA reviews each design and quotes the cost and timing before work begins. You receive a digital STL for your slicer. A physical print is a separate request."
+        ]
+      ]
+    },
+    {
+      "path": "/stl-files/replacement-parts",
+      "label": "Replacement parts",
+      "h1": "Custom STL files for replacement parts",
+      "title": "Replacement Part STL Design from Measurements | SNERA",
+      "description": "Need an STL file for a missing knob, spacer or cover? Measure the surfaces that need to fit, add a reference and request a digital design quote in India.",
+      "intro": "A replacement knob can look right and still slip on its shaft. Start with the surface it needs to fit, then add the outside dimensions. We’ll review your measurements and quote for the digital file.",
+      "message": "Hi SNERA! I need a digital STL for a replacement part. Can you check the fit requirements and quote the cost and timing?",
+      "heading": "How to measure the fit",
+      "guide": "Use millimetres and measure the intact object whenever possible. Mark each dimension on a sketch. If the part is missing, show the opening it fits into and the space it can occupy. Label estimates so we know which dimensions need confirmation.",
+      "examples": [
+        [
+          "Drawer knob",
+          "Show the underside and the screw or shaft it fits. If the shaft has a flat side, measure both the full diameter and the distance from that flat to the opposite edge.",
+          "I need a drawer knob. Outside diameter … mm, height … mm. The screw or shaft measures … and the opening is … mm deep."
+        ],
+        [
+          "Spacer with a centre hole",
+          "Measure the outer diameter, hole diameter and thickness separately. A 20 mm outer diameter with an 8 mm centred hole leaves 6 mm of material on each side.",
+          "I need a spacer with outer diameter … mm, hole diameter … mm and thickness … mm. It sits between … ."
+        ],
+        [
+          "Cover with two screw holes",
+          "Measure the distance from the centre of one hole to the centre of the other. Mark the nearest edge and include a side view if a lip sits inside the opening.",
+          "I need a cover … mm long by … mm wide. Screw holes are … mm apart, centre to centre. The lip depth is … mm."
+        ]
+      ],
+      "questions": [
+        [
+          "Can I request an STL when the original part is broken?",
+          "Yes. Photograph the pieces beside a ruler and show where the part fits. Include an intact matching part if you have one. We’ll confirm whether the remaining dimensions are enough to model it."
+        ],
+        [
+          "Should I add clearance to my measurements?",
+          "Give the measured dimensions first. Describe whether the part should slide, turn or stay fixed. Tell us your printer and material if known so clearance can be discussed separately."
+        ],
+        [
+          "Why did resizing my print change the hole size?",
+          "Uniform scaling changes every dimension. At 150% scale an 8 mm hole becomes 12 mm in the model. If that hole must stay at 8 mm, mark it as a fixed dimension."
+        ],
+        [
+          "Will SNERA send the replacement part?",
+          "This request is for a digital STL to print yourself. Confirm the cost and timing before ordering. Check the fit of a trial print before use. Choose a manufacturer-approved replacement for safety-critical parts."
+        ]
+      ]
+    },
+    {
+      "path": "/stl-files/keychains",
+      "label": "Keychains",
+      "h1": "Custom keychain STL design",
+      "title": "Custom Keychain STL Files for 3D Printing | SNERA India",
+      "description": "Design a printable keychain with a name, logo or moving parts. Check ring placement, size and lettering before requesting a quote for your digital STL file.",
+      "intro": "Start with the total width including the loop. Tell us the name or artwork, which side the ring goes on and whether the back should lie flat. We’ll confirm the scope, price and timing for a digital STL.",
+      "message": "Hi SNERA! Can you quote a custom keychain STL file for me to print and confirm delivery time?",
+      "heading": "Choose a starting design",
+      "guide": "Draw the outline at actual size on paper and place the ring over it. Check whether the ring can turn without covering the first letter or catching on a moving piece. Include the hole diameter separately from the outside width of the loop.",
+      "examples": [
+        [
+          "Name tag",
+          "Copy the exact spelling and capitalisation. For a connected script, indicate whether the dot of an i or a separate accent should sit on a backing plate.",
+          "The name is … . Total width including loop … mm. The ring hole is … mm on the … side. I prefer … lettering."
+        ],
+        [
+          "Logo keychain",
+          "Circle fine lines that must stay visible. A separate border can hold the ring away from the artwork. Include the nozzle diameter if known.",
+          "My logo keychain should be … mm wide. I want a … mm hole, a … border and raised or recessed details as marked."
+        ],
+        [
+          "Mini book with sliding plates",
+          "For a Hanuman Chalisa mini book STL request, show the closed size, where the ring attaches and which plates should slide. Include a sketch of the stop position.",
+          "I am enquiring about a mini book STL. Closed size … mm. I need … sliding plates, with … mm travel. My printer nozzle is … ."
+        ]
+      ],
+      "questions": [
+        [
+          "Can I order the STL for a keychain I found on SNERA?",
+          "Paste the product link into your brief and tell us what you want to print. We’ll check whether the design can be supplied as a file and quote separately from the finished keychain."
+        ],
+        [
+          "What size should I give for a keychain ring?",
+          "Measure the wire thickness and the diameter of the opening you want in the printed part. Include the distance between the hole and the outer edge so the ring has room to move."
+        ],
+        [
+          "Can I request several names in the same design?",
+          "List the number of names and give the shortest and longest examples. Specify whether all tags should have the same overall width or the same letter height. Ask for the cost of the variations together."
+        ],
+        [
+          "Can I sell printed keychains made from this STL?",
+          "Mention the intended use and the source of any artwork. Confirm the permitted use of the design with SNERA before placing the order."
+        ]
+      ]
+    }
+  ]
 }

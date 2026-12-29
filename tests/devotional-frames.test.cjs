@@ -36,7 +36,7 @@ test('keep car links and render the new department and five preview pages',()=>{
   const {pages}=buildManifest([...rows,{_id:'car',slug:'car-frame',category:'3D Car Frames',name:'Car frame',price:1999}],
     [{slug:'3d-car-frames',name:'3D Car Frames'}]);
   const collection=pages.find(p=>p.path==='/collection/3d-car-frames');
-  assert.match(collection.body,/<h1>3D Frame<\/h1>/);
+  assert.match(collection.body,/<h1>3D Frames<\/h1>/);
   assert.match(collection.head,/Devotional/);
   assert.match(collection.body,/href="\/product\/car-frame"/);
   for (const row of rows) {

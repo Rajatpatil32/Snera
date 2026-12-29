@@ -30,9 +30,10 @@ function fixture() {
       }
       if(route==='/orders/payment/create'){
         if(state.createFailure)throw Error('fixture failure');
-        return {data:{id:'order_fixture_'+input.orderId,key:'rzp_test_fixture', amount:34900,currency:'INR'}};
+        return {data:{id:'order_fixture_'+input.orderId,key:'rzp_test_fixture', amount:34900,currency:'INR',...state.providerOrder}};
       }
       if(route==='/orders/payment/verify'){
+        if(state.outage){state.outage--;throw {response:{status:502}};}
         if(state.status==='pending')throw {response:{data:{code:'PAYMENT_CAPTURE_PENDING'}}};
         return {data:{success:true,order:{orderNumber:'FIXTURE'+state.next,status:'confirmed',payment:{method:'razorpay',status:'paid'}}}};
       }
@@ -158,4 +159,39 @@ test('closing without a provider failure leaves persistent order guidance and un
   state.callbacks[1]['payment.failed']({error:{reason:'unrecognised',description:'private raw detail'}});
   assert.match(state.failure.advice,/choose another payment method/);
   assert.doesNotMatch(JSON.stringify([state.failure,state.toast]),/private raw detail|unrecognised/);
+});
+
+test('a stale gateway dismissal cannot unlock a newer retry, and repeat success callbacks are ignored',async()=>{
+  const {state,run}=fixture();
+  await run();
+  state.options[0].modal.ondismiss();
+  await run();
+  state.options[0].modal.ondismiss();
+  state.callbacks[0]['payment.failed']({error:{reason:'bank_account_invalid'}});
+  assert.equal(state.submitting,true);
+  assert.equal(state.failure,null);
+  const proof={razorpay_order_id:state.options[1].order_id,razorpay_payment_id:'pay_fixture',razorpay_signature:'fixture'};
+  state.outage=1;
+  await state.options[1].handler(proof);
+  assert.equal(state.navigated,true);
+  await state.options[1].handler(proof);
+  state.options[1].modal.ondismiss();
+  assert.equal(state.failure,null);
+  assert.equal(state.calls.filter(([r])=>r==='/orders/payment/verify').length,2);
+  assert.equal(state.next,1);
+});
+
+test('a mismatched amount or currency cannot open checkout, correct retry reuses the same order',async()=>{
+  const {state,run}=fixture();
+  for(const response of [{amount:349},{currency:'USD'},{amount:0},{id:''}]){
+    state.providerOrder=response;
+    await run();
+    assert.equal(state.options.length,0);
+    assert.equal(state.submitting,false);
+    assert.equal(state.failure.orderNumber,'FIXTURE1');
+  }
+  state.providerOrder={};
+  await run();
+  assert.equal(state.options.length,1);
+  assert.equal(state.next,1);
 });

@@ -68,7 +68,7 @@ test('direct send posts once with a subject label and waits for acceptance', asy
   finish({ data: { ok: true } });
   await screen.findByText(/SNERA received your enquiry/);
   expect(screen.getByLabelText('Message')).toHaveValue('');
-  expect(trackGrowth.mock.calls).toEqual([['enquiry']]);
+  expect(trackGrowth.mock.calls).toEqual([['enquiry', undefined, undefined, undefined]]);
 });
 
 test.each(['rejected', 'offline'])('direct send preserves a draft when %s', async reason => {

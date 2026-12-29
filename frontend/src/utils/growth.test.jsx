@@ -5,9 +5,11 @@ import { CartProvider, useCart } from '../context/CartContext';
 import PrivacyPolicyPage from '../pages/PrivacyPolicyPage';
 import API from './api';
 import GrowthConsent from './growthConsent';
+import { shopEvent } from './shopAnalytics';
 import { landingSource, growthOrderFields, setGrowthChoice, trackGrowth, useGrowthExposure } from './growth';
 
-jest.mock('./api', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
+jest.mock('./api', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), getUri: ({url}) => url } }));
+jest.mock('./shopAnalytics', () => ({ shopEvent: jest.fn(), stopAnalytics: jest.fn() }));
 jest.mock('../components/SEOHead', () => () => null);
 const originalFlag = process.env.REACT_APP_GROWTH_ENABLED;
 const product = { _id: '3'.repeat(24), name: 'Test', price: 120 };
@@ -49,7 +51,7 @@ function shop() {
 
 test('opt-in starts measurement once and enables cart handoff without shopper details', async () => {
   shop();
-  const allow = await screen.findByText('Allow analytics');
+  const allow = await screen.findByText('SNERA only');
   expect(API.get).toHaveBeenCalledTimes(1);
   expect(API.post).not.toHaveBeenCalled();
   expect(sessionStorage.length).toBe(0);
@@ -92,7 +94,7 @@ test('decline, browser opt-out, disabled feature and admin pages never track', a
 
 test('after 30 minutes of inactivity a new session is issued, failed reporting never blocks shopping', async () => {
   shop();
-  const allow = await screen.findByText('Allow analytics');
+  const allow = await screen.findByText('SNERA only');
   jest.spyOn(Date, 'now').mockReturnValue(1000);
   fireEvent.click(allow);
   Date.now.mockReturnValue(1801000);
@@ -115,7 +117,7 @@ test('a slow config response records an already loaded product once with prior c
   shop();
   expect(API.get).toHaveBeenCalledWith('/config', expect.any(Object));
   expect(API.post).not.toHaveBeenCalled();
-  expect(screen.queryByText('Allow analytics')).toBeNull();
+  expect(screen.queryByText('SNERA only')).toBeNull();
   await act(async () => { resolve({ data: { growthTracking: true } }); });
   expect(events().map(row => row.kind)).toEqual(['visit', 'product']);
   expect(events()[1]).toMatchObject({ channel: 'instagram', productId: product._id });
@@ -129,7 +131,7 @@ test('server rejection, missing config and an offline API keep measurement off e
     else API.get.mockRejectedValueOnce(new Error('offline'));
     const view = shop();
     await act(async () => {});
-    expect(screen.queryByText('Allow analytics')).toBeNull();
+    expect(screen.queryByText('SNERA only')).toBeNull();
     fireEvent.click(screen.getByText('Add to cart'));
     expect(growthOrderFields()).toEqual({});
     view.unmount();
@@ -153,10 +155,70 @@ test('privacy page exposes the current choice and explains order attribution ret
   </BrowserRouter>);
   expect(await screen.findByText(/analytics are off/)).toBeVisible();
   expect(screen.getByText(/tab ID with an order for 90 days/)).toBeVisible();
-  fireEvent.click(screen.getByText('Allow analytics'));
+  fireEvent.click(screen.getByText('SNERA only'));
   expect(screen.getByText(/analytics are on/)).toBeVisible();
   fireEvent.click(screen.getByText('Turn off analytics'));
   expect(screen.getByText(/analytics are off/)).toBeVisible();
+});
+
+test('Google opt-in changes independently of the existing SNERA session and responds to withdrawal in another tab', async () => {
+  shop();
+  fireEvent.click(await screen.findByText('SNERA only'));
+  fireEvent.click(screen.getByText('Settings'));
+  const existing = growthOrderFields();
+  const views = events().filter(row => row.kind === 'visit').length;
+  expect(existing.growthConsent).toBe(true);
+  expect(shopEvent).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Include Google'));
+  expect(screen.getByText(/Optional shop analytics · SNERA and Google/)).toBeVisible();
+  expect(growthOrderFields()).toEqual(existing);
+  fireEvent.click(screen.getByText('Switch to SNERA only'));
+  expect(screen.getByText(/Optional shop analytics · SNERA only/)).toBeVisible();
+  expect(growthOrderFields()).toEqual(existing);
+  fireEvent.click(screen.getByText('Include Google'));
+  const key = 'snera_measurement_v1_google';
+  localStorage.removeItem(key);
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key })); });
+  expect(screen.getByText('Include Google')).toBeVisible();
+  expect(events().filter(row => row.kind === 'visit')).toHaveLength(views);
+  expect(growthOrderFields()).toEqual(existing);
+  fireEvent.click(screen.getByText('Turn off analytics'));
+  expect(growthOrderFields()).toEqual({});
+  expect(sessionStorage.getItem('snera_measurement_tab_v1')).toBeNull();
+});
+
+test('traffic-only consent sends a single visit, product, cart and WhatsApp event without order attribution', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn().mockResolvedValue({ok:true});
+  try {
+    API.get.mockResolvedValue({data:{storeTraffic:true,growthTracking:false}});
+    shop();
+    const allow = await screen.findByText('Include Google');
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(shopEvent).not.toHaveBeenCalled();
+    fireEvent.click(allow);
+    fireEvent.click(screen.getByText('Add to cart'));
+    trackGrowth('whatsapp');
+    const rows = global.fetch.mock.calls.map(([url,opts]) => {
+      expect(url).toBe('/store-traffic/events');
+      expect(opts).toMatchObject({credentials:'omit',referrerPolicy:'no-referrer'});
+      return JSON.parse(opts.body);
+    });
+    const kinds = ['visit','product','cart','whatsapp'];
+    expect(rows.map(row => row.kind)).toEqual(kinds);
+    expect(shopEvent.mock.calls.map(([kind]) => kind)).toEqual(kinds);
+    expect(new Set(rows.map(row => row.session)).size).toBe(1);
+    expect(JSON.stringify(rows)).not.toMatch(/private|utm_|gift-reel/);
+    expect(API.post).not.toHaveBeenCalled();
+    expect(growthOrderFields()).toEqual({});
+    act(() => { setGrowthChoice('decline'); });
+    trackGrowth('whatsapp');
+    expect(global.fetch).toHaveBeenCalledTimes(4);
+    expect(shopEvent).toHaveBeenCalledTimes(4);
+  } finally {
+    if (originalFetch === undefined) delete global.fetch;
+    else global.fetch = originalFetch;
+  }
 });
 
 test('source classification discards raw URLs, ad IDs, search terms, phone numbers and email addresses', () => {

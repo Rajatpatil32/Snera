@@ -55,7 +55,7 @@ test('article tag buttons preserve punctuation without adding duplicate crawlabl
   fireEvent.click(screen.getByRole('link', { name: 'View all posts' }));
   expect(await screen.findByRole('heading', { name: 'Latest post' })).toBeVisible();
   await waitFor(() => expect(robots()).toMatch(/^index, follow/));
-  expect(document.title).toBe('Fashion & Style Blog | SNERA');
+  expect(document.title).toBe('Fashion, Gifts & Style Blog | SNERA');
 });
 
 test.each(['anime fashion', 'otaku fashion', 'Graphic Tee', 'Rakhi'])('legacy %s tag is applied and preserved with category when paging', async tag => {

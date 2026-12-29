@@ -118,7 +118,7 @@ export default function HomePage() {
         {!!phonePicks.length && <p style={{marginBottom:'1rem'}}>Compare phone accessories: {phonePicks.map((p,i)=><React.Fragment key={p.slug}>{i>0 && ' · '}<Link to={'/product/'+p.slug}>{p.name}</Link></React.Fragment>)}. Check your model or surface before ordering.</p>}
         <p style={{marginBottom:'1rem'}}>For a personal gift, explore <Link to="/custom/personalised-gifts-for-men">gifts for him</Link>, <Link to="/custom/personalised-gifts-for-women">gifts for her</Link> or <Link to="/custom/customised-clothing-online-india">custom clothing</Link>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p></section>
       <nav className="sn-services" aria-label="Shopping information">
-        <Link to="/shipping-policy"><GiftIcon name="truck"/>Free shipping above ₹999</Link>
+        <Link to="/shipping-policy"><GiftIcon name="truck"/>Free standard shipping from ₹999</Link>
         <Link to="/about"><GiftIcon name="pen"/>Made to order at SNERA</Link>
         <Link to="/contact"><GiftIcon name="chat"/>Get in touch</Link>
       </nav>

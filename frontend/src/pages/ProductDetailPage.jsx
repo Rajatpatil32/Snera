@@ -1,9 +1,10 @@
 import { collectionLabel } from '../utils/collectionLabel';
+import { CopyChoice, offerLink, OptionFinder } from '../components/ProductChoice';
 import ProductAnswers from '../components/ProductAnswers';
 import SneraLoader from '../components/SneraLoader';
 import { ProductPreview } from '../components/ProductPreview';
 import React, { useEffect, useState } from 'react';
-import { useParams, Link, Navigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useParams, Link, Navigate, useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
 import SEOHead from '../components/SEOHead';
 import { InvitationIdeas, StudioAnswers, WeddingMessageLink } from '../components/InvitationFeature';
@@ -79,7 +80,7 @@ function QuickQuestion({ product, draft }) {
   </details>;
 }
 
-function ProductEnquiry({ product, selection, qty = 1 }) {
+function ProductEnquiry({ product, selection, qty = 1, link }) {
   const tech = isNfcProduct(product);
   const details = product.seoMeta?.enquiry;
   const url = 'https://snera.in/product/' + product.slug;
@@ -96,7 +97,8 @@ function ProductEnquiry({ product, selection, qty = 1 }) {
   const reviewedEnquiry = !tech && product.seoMeta?.preOrderAdvice && details?.label && details?.message;
   const message = reviewedEnquiry ? details.message : question ? 'Hi SNERA, I’m interested in ' + product.name + '. ' + question + '\n' + url :
     details?.message || 'Hi SNERA, can you help me with ' + product.name + '?\n' + url;
-  const text = [tech ? message.replace(/^Hi SNERA,/, 'Hi SNERA Tech Team,') : message, selection && 'Selected option: ' + selection, qty > 1 && 'Quantity: ' + qty].filter(Boolean).join('\n');
+  const linked = !link ? message : message.includes(url) ? message.replace(url, () => link) : message + '\n' + link;
+  const text = [tech ? linked.replace(/^Hi SNERA,/, 'Hi SNERA Tech Team,') : linked, selection && 'Selected option: ' + selection, qty > 1 && 'Quantity: ' + qty].filter(Boolean).join('\n');
   return <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center',marginBlock:12}}>
     <p style={{flexBasis:"100%",fontSize:"0.92rem",lineHeight:1.5,margin:0}}>{hint}</p>
     <a href={(tech ? nfcWhatsAppLink : whatsAppLink)(text)} target="_blank" rel="noopener noreferrer"
@@ -259,13 +261,14 @@ function InvitationProduct({ product }) {
         <div>
           <p style={{color:'var(--accent)',fontSize:'.8rem',fontWeight:600,letterSpacing:'.12em',textTransform:'uppercase'}}>Digital product · No shipping</p>
           <h1 style={{fontFamily:'var(--serif)',fontSize:'clamp(2rem, 5vw, 3.5rem)',fontWeight:400,margin:'1rem 0'}}>{product.name}</h1>
-          <p style={{fontSize:'1.15rem',fontWeight:600,marginBottom:'1rem'}}>Free preview · HD MP4 from {fmt(product.price)}</p>
+          <p style={{fontSize:'1.15rem',fontWeight:600,marginBottom:'1rem'}}>Free preview · Standard HD MP4 price {fmt(product.price)}. Check your chosen design for its exact price.</p>
           <a className="btn btn-dark" href="/invitations/invitation-templates.html" style={{display:'inline-flex',maxWidth:'100%',whiteSpace:'normal',padding:'1rem 1.5rem',marginBottom:16}}>Choose a design and preview free</a>
           <StudioAnswers answers={sm?.studioAnswers}/>
           <p style={{lineHeight:1.75,marginBottom:'1rem'}}>{sm?.longDescription || product.description}</p>
           <ul style={{paddingLeft:'1.2rem',lineHeight:1.9,marginBottom:'1.4rem'}}><li>Regional and occasion-based invitation designs</li><li>Personalize names, dates, venue, photos and soundtrack</li><li>Preview free. Download the HD MP4 after payment and rendering.</li></ul>
           <p style={{marginBlock:16}}>Want a custom film? <a href="/custom-greetings" style={{textDecoration:"underline"}}>Watch 78 video samples and request a separate quote</a>.</p>
           <ProductEnquiry product={product}/>
+          <CopyChoice url={offerLink(product)}/>
           <p style={{marginTop:'1rem'}}><a href="/invitations/index.html" style={{textDecoration:'underline'}}>Explore the online invitation maker</a> · <a href="/invitations/invitation-templates.html" style={{textDecoration:'underline'}}>Browse invitation templates</a> · <a href="/invitations/wedding-invitations.html" style={{textDecoration:'underline'}}>Wedding invitations</a> · <a href="/invitations/birthday-invitations.html" style={{textDecoration:'underline'}}>Birthday invitations</a> · <a href="/invitations/whatsapp-invitation-message.html" style={{textDecoration:'underline'}}>Invitation messages</a></p>
           <p style={{marginTop:'1rem',fontSize:'.85rem',color:'var(--stone)'}}>Pay securely with Razorpay in the invitation studio. This digital product is not added to the shipping cart.</p>
           <nav aria-label="Wedding invitation tools" style={{display:'flex', flexWrap:'wrap', gap:'8px 18px', marginTop:'1rem'}}>
@@ -314,6 +317,7 @@ function linkedChoice(product, colour, size) {
 
 function ProductView({ product, colour, size }) {
   const { dispatch, toast } = useCart();
+  const navigate = useNavigate();
   const [choice, setChoice] = useState(() => linkedChoice(product, colour, size));
   const { colour: activeColour, size: selSize } = choice;
   const [activeImg, setActiveImg] = useState(0);
@@ -376,7 +380,8 @@ function ProductView({ product, colour, size }) {
   const finalCompare = Number(product.comparePrice) > Number(product.price) ? adjusted(product.comparePrice) : null;
 
   // ── Add to cart ────────────────────────────────────────────────────────────
-  const addToCart = () => {
+  const link = offerLink(product, activeColour, selSize);
+  const addToCart = (checkout = false) => {
     if (unavailable) return;
     dispatch({
       type: 'ADD',
@@ -392,6 +397,11 @@ function ProductView({ product, colour, size }) {
         colour: activeGroup ? { name: activeGroup.name, hex: activeGroup.hex, image: images[0] } : undefined,
       },
     });
+    if (checkout) {
+      dispatch({ type: 'CLOSE' });
+      navigate('/checkout');
+      return;
+    }
     dispatch({ type: 'OPEN' });
     toast(`${product.name}${showColour ? ` (${colourLabel(activeGroup.name)})` : ''} added`);
     setAdded(true);
@@ -453,7 +463,7 @@ function ProductView({ product, colour, size }) {
         noindex={sm?.indexable === false}
         image={ogImg}
         product={headProduct}
-        schemas={(sm?.devotional || sm?.photoGift || sm?.phoneGuide) && sm.jsonLd?.faq ? [...schemas, sm.jsonLd.faq] : schemas}
+        schemas={(sm?.devotional || sm?.photoGift || sm?.phoneGuide || /^(Anime|Just Mind Things)$/.test(product.category)) && sm.jsonLd?.faq ? [...schemas, sm.jsonLd.faq] : schemas}
       />
 
       <div style={{ paddingTop:'var(--nav-h)' }}>
@@ -616,7 +626,7 @@ function ProductView({ product, colour, size }) {
                 <div style={{ fontSize:'.6rem', letterSpacing:'.18em', textTransform:'uppercase', color:'var(--stone)', marginBottom:'.6rem' }}>{optionLabel}
                   {clothing && <Link to="/size-guide" style={{marginLeft:12,fontSize:'.85rem',letterSpacing:0,textTransform:'none',textDecoration:'underline'}}>Check size guide</Link>}
                 </div>
-                {product.sizes.length > 12 ? (
+                {product.sizes.length > 12 ? (<>
                   <select aria-label={optionLabel} value={selSize} onChange={e => setSelSize(e.target.value)}
                     style={{ width:'100%', fontSize:16, minHeight:46, padding:'.75rem', border:'1px solid var(--sand)', background:'var(--card)', color:'var(--ink)' }}>
                     {!selSize && <option disabled value="">Out of stock</option>}
@@ -626,7 +636,9 @@ function ProductView({ product, colour, size }) {
                       </option>
                     ))}
                   </select>
-                ) : (
+                  <OptionFinder key={activeColour} sizes={displaySizes} selected={selSize} sold={isSold}
+                    price={sz => Number(product.price) + sizeExtra(sz)} onChoose={setSelSize}/>
+                </>) : (
                 <div style={{ display:'flex', gap:'.45rem', flexWrap:'wrap' }}>
                   {(displaySizes || []).map(sz => {
                     const extra = sizeExtra(sz);
@@ -696,7 +708,7 @@ function ProductView({ product, colour, size }) {
 
                 <button
                   type="button"
-                  onClick={addToCart}
+                  onClick={() => addToCart()}
                   disabled={unavailable}
                   style={{
                     flex:'1 1 145px', minHeight:48, padding:'.95rem',
@@ -713,10 +725,20 @@ function ProductView({ product, colour, size }) {
                 </button>
               </div>
 
+              <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:'6px 18px'}}>
+                {!unavailable && (added ?
+                  <Link to="/checkout" style={{fontWeight:600,textDecoration:'underline'}}>Go to checkout</Link> :
+                  <button type="button" onClick={()=>addToCart(true)}
+                    style={{flex:'1 1 170px',minHeight:46,padding:'10px 14px',border:'1px solid var(--ink)',fontWeight:600}}>
+                    Add &amp; check out
+                  </button>)}
+                <CopyChoice key={link} url={link}/>
+              </div>
+
               {product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain' && <p style={{marginBlock:14,lineHeight:1.6}}>
                 Printing the mini book yourself? <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request the digital STL separately</Link>. This order is for the printed keychain.
               </p>}
-              <ProductEnquiry product={product} qty={qty} selection={[colourLabel(product.colorGroups?.[activeColour]?.name), selSize].filter(v => v && !/^(standard|one size|default(?: title)?|new colou?r)$/i.test(v)).join(' / ')}/>
+              <ProductEnquiry product={product} link={link} qty={qty} selection={[colourLabel(product.colorGroups?.[activeColour]?.name), selSize].filter(v => v && !/^(standard|one size|default(?: title)?|new colou?r)$/i.test(v)).join(' / ')}/>
               <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
                 {(product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
                   <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request an STL file</Link>}
@@ -745,7 +767,7 @@ function ProductView({ product, colour, size }) {
             </section>
           )}
 
-          {faq.length > 0 && <ProductAnswers product={product} rows={faq}/>}
+          {faq.length > 0 && <ProductAnswers product={product} rows={faq} link={link}/>}
 
           {sm?.topicSlugs?.length > 0 && <ShopByInterest matches={sm.topicSlugs}/>}
           <BuyerReviews key={product._id} id={product._id}/>
