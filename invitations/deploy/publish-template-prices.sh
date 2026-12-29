@@ -13,12 +13,12 @@ SERVER = Path('/var/www/snera/invitations/server')
 SITE = 'https://snera.in/invitations/'
 PINS = {  # Exact reviewed input hashes, then one approved replacement hash.
     'discovery.js': (('3db1080c4b87ba25d2f2f41da6b4e703f3de17373e3600a9bc78e5aa660fd966',),
-                     '7f4c32d4bf87e9b117e5b188da34f562cca83a1f38a28190f2610d85cfc10bc8'),
+                     'c0d3298fa44fa6a3f9847f37cba0a470d9acb32017c78b09b738174754ee225f'),
     # 447c726d, or the same renderer without the two FAQs and answer anchors
     # from #45. Matching public HTML alone never authorizes replacement.
     'landing.js': (('d4845604dd22b50e204422139602910afdd675460fedd5d293c37fc8d2a44a72',
                     '69f44aed1e87563b05df873872c72f4c05079ea0636f0acc417dbaf03f9baf04'),
-                   'c79f179f9ed1bfd4062f0d6fbd163a89d355dbe9e7a667673a38ae31f2b27491'),
+                   '69186375c59189defe1b4acd341f1ebf5b636a976b821321ea75609953e58d72'),
 }
 LANDINGS = ('index', 'wedding-invitations', 'birthday-invitations', 'engagement-invitations',
             'baby-shower-invitations', 'save-the-date', 'haldi-mehndi-invitations')
