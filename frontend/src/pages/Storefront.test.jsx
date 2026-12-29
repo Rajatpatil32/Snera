@@ -15,6 +15,8 @@ jest.mock('../utils/api', () => ({
   __esModule: true, default: { get: jest.fn() }, getImageUrl: value => value, fmt: n => String(n),
 }));
 jest.mock('../context/CartContext', () => ({
+  SaleBanner: () => null,
+  UnitOffer: () => null,
   useCart: () => ({ count: 0, dispatch: mockDispatch, toast: () => {} }),
 }));
 jest.mock('../hooks/useReveal', () => ({ useReveal: () => {} }));
@@ -131,6 +133,8 @@ test('product variant links reuse full details and never preselect sold-out size
   fireEvent.click(screen.getByText('Open blue variant'));
   fireEvent.click(await screen.findByText('Add to Cart'));
   expect(mockDispatch.mock.calls[2][0].payload).toMatchObject({ colour: { name: 'Blue' }, size: 'M' });
-  expect(API.get).toHaveBeenCalledTimes(1);
-  expect(API.get.mock.calls[0][0]).toBe('/products/cover');
+  // The reviews panel remounts independently when the selected variant changes.
+  expect(API.get.mock.calls.map(([url]) => url).filter(url => url.startsWith('/products/'))).toEqual([
+    '/products/cover?related=false', '/products/cover/related',
+  ]);
 });

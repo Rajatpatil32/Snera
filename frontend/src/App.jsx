@@ -145,6 +145,9 @@ export default function App({ productPreview }) {
                   <Route path="/build-your-nfc-pack" element={<PackPage key="nfc" nfc/>}/>
                   <Route path="/build-your-bag-charm-pack" element={<PackPage key="charms"/>}/>
                   <Route path="/stl-files" element={<StlPage/>}/>
+                  <Route path="/stl-files/image-to-stl" element={<StlPage/>}/>
+                  <Route path="/stl-files/replacement-parts" element={<StlPage/>}/>
+                  <Route path="/stl-files/keychains" element={<StlPage/>}/>
                   <Route path="/contact" element={<ContactPage/>}/>
                   <Route path="/about" element={<AboutPage/>}/>
                   <Route path="/size-guide" element={<SizeGuidePage/>}/>

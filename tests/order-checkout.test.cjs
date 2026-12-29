@@ -180,6 +180,75 @@ test('COD needs an actual confirmed order response before clearing the cart', as
   checkSuccess(flow);
 });
 
+test('checkout accepts Indian phone and postal autofill, focuses invalid input and preserves typed shipping when switching methods',async()=>{
+  const flow=await checkoutFixture(async()=>({data:{}}));
+  const form=flow.view.container.querySelector('form');
+  const field=name=>form.elements.namedItem(name);
+  const change=(name,value)=>fireEvent.change(field(name),{target:{value}});
+  assert.equal(field('phone').getAttribute('autocomplete'),'tel');
+  assert.equal(field('pincode').getAttribute('autocomplete'),'shipping postal-code');
+  change('phone','+44 98765 43210');
+  await flow.submit('cod');
+  assert.equal(flow.calls.length,0);
+  assert.equal(document.activeElement,field('phone'));
+  assert.equal(field('phone').getAttribute('aria-invalid'),'true');
+  change('phone','+91 98765-43210');
+  change('pincode','452 001');
+  fireEvent.click(form.querySelector('input[value="whatsapp"]'));
+  assert.equal(field('line1'),null);
+  assert.equal(field('pincode'),null);
+  await act(async()=>{fireEvent.click(flow.view.getByLabelText('Checkout email reminder'));});
+  assert.equal(field('email').required,false);
+  await flow.submit('cod');
+  assert.equal(field('email').required,true);
+  assert.equal(field('line1').value,mockFields.line1);
+  assert.equal(flow.calls.length,1);
+  assert.equal(flow.calls[0].body.customer.phone,mockFields.phone);
+  assert.equal(flow.calls[0].body.address.pincode,mockFields.pincode);
+});
+
+test('already-paid response blocks another submission and offers tracking without claiming new success or clearing the bag',async()=>{
+  let opened=0;
+  window.Razorpay=class { on(){} open(){opened++;} };
+  const order={_id:'abc',orderNumber:'SNR01001',status:'pending',payment:{method:'razorpay',status:'pending'}};
+  const flow=await checkoutFixture(async url=>{
+    if(url==='/orders')return {data:{success:true,order}};
+    throw {response:{status:409,data:{code:'PAYMENT_ALREADY_PAID'}}};
+  });
+  await flow.submit('razorpay');
+  assert.match(flow.view.getByRole('alert').textContent,/already recorded.+SNR01001.+Do not pay again/);
+  assert.equal(flow.view.getByText('Check order status').getAttribute('to'),'/track-order?order=SNR01001');
+  assert.equal(flow.view.queryByText('Recheck payment'),null);
+  await flow.submit('razorpay');
+  assert.equal(opened,0);
+  assert.deepEqual(flow.calls.map(c=>c.url),['/orders','/orders/payment/create']);
+  assert.deepEqual(flow.navigations,[]);
+  assert.deepEqual(flow.actions,[]);
+});
+
+test('tracking separates online payment from shipment status and offers no new payment action',async()=>{
+  const data={orderNumber:'SNR01001',status:'confirmed',customer:{name:'Test'},items:[],createdAt:'2026-01-01'};
+  const Track=component('pages/TrackOrderPage.jsx',{
+    'react-router-dom': {Link:'a',useSearchParams:()=>[new URLSearchParams('order=SNR01001')]},
+    '../components/SEOHead':()=>null,
+    '../utils/api': {__esModule:true,default:{post:async(url,body)=>{
+      assert.equal(url,'/orders/track');
+      assert.deepEqual(body,{orderNumber:'SNR01001',contact:mockFields.email});
+      return {data};
+    }}},
+  }).default;
+  const view=render(h(Track));
+  fireEvent.change(view.getByPlaceholderText('Email or phone used at checkout'),{target:{value:mockFields.email}});
+  for(const [status,message] of [['pending',/confirmation pending.+do not pay again/],['paid',/Payment received/],
+    ['refunded',/Refund recorded/],['failed',/unsuccessful.+do not pay again/],[undefined,null]]){
+    data.onlinePaymentStatus=status;
+    await act(async()=>{fireEvent.submit(view.container.querySelector('form'));});
+    if(message) assert.match(view.getByRole('status').textContent,message);
+    else assert.equal(view.queryByText('Online payment'),null);
+    assert.equal(view.queryByRole('button',{name:/pay/i}),null);
+  }
+});
+
 test('Razorpay success requires a paid verification response for the same order', async () => {
   let sdk;
   window.Razorpay = class {

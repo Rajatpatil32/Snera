@@ -1,6 +1,8 @@
 import designs from '../data/weddingSites.json';
 import React from 'react';
 import './InvitationFeature.css';
+import {trackGrowth} from '../utils/growth';
+import {whatsAppLink} from '../utils/whatsapp';
 
 const link = {color:'inherit', textDecoration:'underline', textUnderlineOffset:4};
 const row = {display:'flex', alignItems:'center', justifyContent:'center', gap:'10px 20px',
@@ -84,11 +86,18 @@ export function InvitationGallery({initialTerm=''}) {
       }).catch(() => {}); // The permanent directory link works without this request.
     return () => ctrl.abort();
   }, []);
-  const matches = templates.map(t=>({...t,cost:pricing?.checkoutEnabled===true
-    ? (t.pricePaise ?? pricing.singlePricePaise) : null})).filter(matchInvitation(term));
+  const priced = templates.map(t=>{
+    const cost = t.pricePaise ?? pricing?.singlePricePaise;
+    return {...t,cost:pricing?.checkoutEnabled===true && Number.isSafeInteger(cost) && cost>0 ? cost : null};
+  });
+  const matches = priced.filter(matchInvitation(term));
+  const minimum = priced.length && priced.every(t=>t.cost!==null) ? Math.min(...priced.map(t=>t.cost)) : null;
+  const priceNote = pricing?.checkoutEnabled===false ? 'Checkout is currently unavailable.' :
+    minimum ? 'HD MP4 downloads start at ₹'+(minimum/100).toLocaleString('en-IN')+'. Pay after previewing, then download when rendering finishes.' :
+    'Open a design to check its HD MP4 price and availability.';
   return <section aria-label="Video designs" style={{marginBottom:28}}>
     <h2 style={{fontFamily:'var(--serif)'}}>Choose your video invitation</h2>
-    <p style={{marginBlock:12}}>Preview with your photos and music for free. HD MP4 downloads start at ₹199. Pay after previewing, then download when rendering finishes.</p>
+    <p style={{marginBlock:12}}>Preview with your photos and music for free. {priceNote}</p>
     <details style={{marginBlock:14,lineHeight:1.6}}>
       <summary style={{cursor:'pointer'}}>Can I make a Hindi wedding invitation for WhatsApp?</summary>
       <p>Yes. Search for “Hindi wedding”, open a design and add your names, dates and venue in Hindi. Play the free preview to check spelling and timing. The paid download is an HD MP4.</p>
@@ -103,13 +112,19 @@ export function InvitationGallery({initialTerm=''}) {
       <p role="status">{matches.length ? matches.length+' available' : 'No confirmed matches. Try another language or remove the price limit.'}</p>
       {term && <button type="button" onClick={()=>{setTerm('');setAll(false);}} style={{padding:12,textDecoration:'underline'}}>Clear search</button>}
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(138px,100%),1fr))',gap:16,marginBlock:16}}>
-        {matches.slice(0,all?matches.length:6).map(t=><a key={t.id} onClick={()=>trackGrowth('preview')} href={'/invitations/create-'+t.id+'.html'} style={{color:'inherit'}}>
+        {matches.slice(0,all?matches.length:6).map(t=><article key={t.id} style={{minWidth:0,overflowWrap:'anywhere'}}>
+          <a onClick={()=>trackGrowth('preview')} href={'/invitations/create-'+t.id+'.html'} style={{color:'inherit'}}>
           <img src={'/invitations/covers/'+t.id+'.webp'} width="414" height="736" loading="lazy" alt=""
             style={{display:'block',width:'100%',height:'auto',borderRadius:12,marginBottom:8}}/>
-          <strong>{t.name}</strong><br/><small>{t.category} · {t.language}</small>
+          <strong>{t.name}</strong><br/><small>{t.category} · {t.language}{Number.isSafeInteger(t.duration) && t.duration>0 ? ' · '+t.duration+'s' : ''}</small>
           {Number.isSafeInteger(t.cost) && t.cost>0 && <div style={{marginTop:4}}>₹{(t.cost/100).toLocaleString('en-IN')} · HD MP4</div>}
           <span style={{...link,display:'block',paddingBlock:8}}>Preview free →</span>
-        </a>)}
+          </a>
+          <a href={whatsAppLink('Hi SNERA! Can you help me personalise '+t.name+' for my event? https://snera.in/invitations/create-'+t.id+'.html')}
+            style={{...link,display:'inline-flex',alignItems:'center',paddingBlock:8,minHeight:44,color:'#126447'}}
+            target="_blank" rel="noopener noreferrer" aria-label={'Ask on WhatsApp about '+t.name}
+            onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Ask on WhatsApp ↗</a>
+        </article>)}
       </div>
       {matches.length>6 && <button className="ap-btn" type="button" aria-expanded={all} onClick={()=>setAll(!all)}>{all?'Show fewer':'Show all '+matches.length+' designs'}</button>}
     </>}
@@ -255,6 +270,6 @@ export function FilmShowcase() {
       <div className="sn-film-links"><a href={'/contact?greeting=film-'+id+'#design-request'}>Get a free quote →</a>
       <a href="/custom-greetings">All 78 films</a></div>
     </div>
-    <a className="sn-film-diy" href="/invitations/invitation-templates.html">Prefer to edit a template? Preview free · HD MP4 from ₹199 →</a>
+    <a className="sn-film-diy" href="/invitations/invitation-templates.html">Prefer to edit a template? Preview free and check HD MP4 prices →</a>
   </section>;
 }

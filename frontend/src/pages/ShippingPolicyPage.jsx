@@ -9,7 +9,7 @@ export default function ShippingPolicyPage() {
     type: 'webpage',
     pageUrl: '/shipping-policy',
     pageName: 'Shipping Policy & Delivery Times in India | SNERA',
-    pageDescription: 'SNERA offers standard and express delivery across India. Free shipping above ₹999.',
+    pageDescription: 'SNERA offers standard and express delivery across India. Free standard shipping from ₹999.',
     datePublished: '2025-05-01',
     breadcrumbs: [
       { name: 'Home', url: '/' },
@@ -21,7 +21,7 @@ export default function ShippingPolicyPage() {
     <>
       <SEOHead
         title="Shipping Policy | SNERA"
-        description="SNERA offers standard and express delivery across India. Free shipping above ₹999."
+        description="SNERA offers standard and express delivery across India. Free standard shipping from ₹999."
         url="https://snera.in/shipping-policy"
         schemas={schemas}
       />
@@ -67,8 +67,8 @@ export default function ShippingPolicyPage() {
         <PolicySection title="2. Shipping Methods & Delivery Times">
           <p>We offer the following shipping options for domestic orders within India:</p>
           <ul>
-            <li><strong>Standard Shipping:</strong> 5–7 business days — ₹99 (Free on orders above ₹999)</li>
-            <li><strong>Express Shipping:</strong> 2–3 business days — ₹199</li>
+            <li><strong>Standard Shipping:</strong> 5–7 business days — ₹99 (Free on orders of ₹999 or more)</li>
+            <li><strong>Express Shipping:</strong> 2–3 business days — ₹199. Confirm availability with us before ordering.</li>
           </ul>
           <p>Delivery times are estimates and may vary depending on your location, courier partner availability, and other unforeseen circumstances such as weather disruptions or public holidays.</p>
         </PolicySection>
@@ -84,7 +84,7 @@ export default function ShippingPolicyPage() {
         </PolicySection>
 
         <PolicySection title="5. Free Shipping">
-          <p>We offer free standard shipping on all orders with a cart value of <strong>₹999 or above</strong> within India. The free shipping threshold is calculated on the order subtotal after any applicable discounts, and before taxes.</p>
+          <p>We offer free standard shipping on all orders with a cart value of <strong>₹999 or above</strong> within India. We check the merchandise subtotal before applying a coupon. You can review your shipping charge and final total at checkout.</p>
         </PolicySection>
 
         <PolicySection title="6. Failed Deliveries">

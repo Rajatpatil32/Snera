@@ -1,0 +1,59 @@
+import React from 'react';
+import {fireEvent,render,screen} from '@testing-library/react';
+import {HelmetProvider} from 'react-helmet-async';
+import {MemoryRouter,Routes,Route} from 'react-router-dom';
+import StlPage from './StlPage';
+import stl from '../data/stl.json';
+import API from '../utils/api';
+import {trackGrowth} from '../utils/growth';
+
+jest.mock('../utils/api',()=>({post:jest.fn()}));
+jest.mock('../utils/growth',()=>({trackGrowth:jest.fn()}));
+const pages=[stl,...stl.guides];
+function setup(path,state){
+  render(<HelmetProvider><MemoryRouter initialEntries={[{pathname:path,state}]} future={{v7_startTransition:true,v7_relativeSplatPath:true}}>
+    <Routes>{pages.map(page=><Route key={page.path} path={page.path} element={<StlPage/>}/>)}</Routes>
+  </MemoryRouter></HelmetProvider>);
+}
+const brief=()=>screen.getByLabelText(/Describe your idea/);
+test.each(pages)('$path keeps the editable draft and only prepares a WhatsApp link',page=>{
+  setup(page.path,{product:'example-item'});
+  const draft=page.examples[0][2];
+  expect(screen.getByRole('heading',{level:1})).toHaveTextContent(page.h1);
+  const use=screen.getAllByRole('button',{name:/Use this example/})[0];
+  fireEvent.click(use);
+  fireEvent.click(use);
+  const combined='https://snera.in/product/example-item\n'+draft;
+  expect(brief()).toHaveValue(combined);
+  expect(brief()).toHaveFocus();
+  const url=new URL(screen.getByRole('link',{name:/Open this brief/}).href);
+  expect(url.pathname).toBe('/919009651839');
+  expect(url.searchParams.get('text')).toBe(page.message+'\n'+combined);
+  expect(API.post).not.toHaveBeenCalled();
+  expect(trackGrowth).not.toHaveBeenCalled();
+});
+test('switching guides preserves the edited draft without copying it into the URL or truncating it',async()=>{
+  setup(stl.path);
+  const value='A'.repeat(790);
+  fireEvent.change(brief(),{target:{value}});
+  const next=screen.getByRole('link',{name:stl.guides[0].label});
+  expect(next.getAttribute('href')).toBe(stl.guides[0].path);
+  fireEvent.click(next);
+  await screen.findByText(stl.guides[0].h1);
+  fireEvent.click(screen.getAllByRole('button',{name:/Use this example/})[0]);
+  expect(screen.getByRole('alert')).toHaveTextContent('800 characters');
+  expect(brief()).toHaveValue(value);
+});
+test('the email alternative keeps the guide and draft available after a failed delivery',async()=>{
+  setup(stl.guides[1].path);
+  API.post.mockRejectedValueOnce(new Error('unavailable'));
+  fireEvent.change(brief(),{target:{value:'Two 4 mm holes'}});
+  fireEvent.change(screen.getByLabelText('Your name'),{target:{value:'Example'}});
+  fireEvent.change(screen.getByLabelText('Reply email'),{target:{value:'sample@example.test'}});
+  fireEvent.submit(screen.getByRole('button',{name:'Send STL enquiry'}).form);
+  await screen.findByText(/couldn’t confirm delivery/);
+  expect(brief()).toHaveValue('Two 4 mm holes');
+  expect(API.post.mock.calls[0][1]).toMatchObject({page:stl.path,source:'contact',
+    interest:'STL file request · '+stl.guides[1].label,message:stl.guides[1].message+'\nTwo 4 mm holes'});
+  expect(trackGrowth).not.toHaveBeenCalled();
+});

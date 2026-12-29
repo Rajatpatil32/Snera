@@ -98,8 +98,9 @@ test('converter design, exact in-stock models, price and finishes agree across s
   const meta = { focusKeyword: focus, keywords: [focus, focus + ' India', 'accessories'], imageAlt: bumper.name,
     metaTitle: oldTitle, ogTitle: oldTitle, metaDescription: oldDescription, ogDescription: oldDescription };
   const seo = buildProductSeo({ ...bumper, seo: meta });
-  assert.match(seo.title, /iPhone 18 Pro Style Converter Kit with Side Bumper/);
-  assert.match(seo.description, /₹1,699.*3 models.*iPhone 13 Pro and iPhone 13 Pro Max/);
+  assert.match(seo.title, /iPhone 13 Pro to 18 Pro Style Converter Kit with Side Bumper/);
+  assert.match(seo.description, /iPhone 13 Pro option ₹1,699.*Standard iPhone 13 not listed/);
+  assert.match(seo.longDescription, /iPhone 13 Pro, iPhone 13 Pro Max, iPhone 17/);
   assert.ok(seo.description.length <= 160);
   assert.equal(seo.og.title, seo.title);
   assert.equal(seo.og.description, seo.description);

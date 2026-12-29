@@ -40,6 +40,8 @@ function landing(key,templates,amount,enabled){
   for(const t of templates)if(t.category.includes('Wedding')&&!selected.includes(t))selected.push(t);
  }
  const title=home?'Online Invitation Maker for WhatsApp Videos | SNERA India':key==='save-the-date'?'Save the Date Video Maker for Weddings | SNERA':key==='haldi-mehndi-invitations'?'Haldi & Mehndi Invitation Video Maker for WhatsApp | SNERA':label+' Invitation Video Maker for WhatsApp | SNERA';
+ // A lower price on one design only changes the starting price in the heading.
+ const defaultPrice=amount;
  const choices=home?templates:selected;
  if(choices.length)amount=Math.min(...choices.map(t=>priceFor(t,amount)));
  enabled=enabled&&choices.length>0;
@@ -71,7 +73,7 @@ function landing(key,templates,amount,enabled){
  <div class="studio-deck" aria-label="Invitation samples">${selected.slice(0,3).map((t,i)=>`<a href="${preview(t)}" class="poster p${i}" aria-label="Preview ${escape(t.name)}"><img width="414" height="736" src="covers/${t.id}.webp" alt="${escape(t.name)}" ${i?'':'fetchpriority="high"'}></a>`).join('')}</div></section>
  <div class="studio-inner"><nav class="studio-occasions" aria-label="Browse by occasion">${nav}<a href="weddings.html">Wedding websites</a><a href="invitation-templates.html">All occasions ↗</a></nav>
  ${home||key==='wedding-invitations'?'<a href="weddings.html" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:22px 5%;gap:12px;background:#592032;color:#fff4de;border-radius:18px;text-decoration:none"><span><strong style="font:26px Georgia">Wedding websites</strong><br>Five animated designs with music, maps and RSVP</span><span>Preview all five →</span></a>':''}
- <section class="studio-gallery"><div class="studio-heading"><h2>${home?'Find your invitation':label+' designs'}</h2><a href="invitation-templates.html">View all →</a></div><div class="studio-samples">${selected.map(item).join('')}</div></section>
+ <section class="studio-gallery"><div class="studio-heading"><h2>${home?'Find your invitation':label+' designs'}</h2><a href="invitation-templates.html">View all →</a></div><div class="studio-samples">${selected.map(t=>item(t,defaultPrice,enabled)).join('')}</div></section>
  ${wedding?weddingPlanning(templates):`<section class="studio-steps"><h2>How to make a video invitation online</h2><ol><li><strong>Choose a design</strong>Play a sample and pick an invitation for your occasion.</li><li><strong>Add your story</strong>Change the characters, upload photos, choose music and preview each scene for free.</li><li><strong>Download and share</strong>${enabled?'Sign in, pay securely and get the finished MP4 in <a href="index.html#orders">My video orders</a>.':'Checkout is currently unavailable.'}</li></ol></section>`}
  ${weddingRelated?`<div class="invite-guide"><h2>What should I write on WhatsApp?</h2><p>Include your names, the date and a map link guests can open. Use the ${messageMaker} for English, Hindi, Hinglish or Marathi wording.${wedding?'':' <a href="wedding-invitations.html">See wedding video designs for the full schedule</a>.'}</p></div>`:''}
  ${guideLinks(key)}

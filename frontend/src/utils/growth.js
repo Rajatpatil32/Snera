@@ -84,7 +84,10 @@ function reset() {
 
 export function setGrowthChoice(choice, google = false) {
   if (!configured || !eligible()) return false;
-  reset();
+  // Google is an independent choice. Changing only that option must not
+  // cancel authorised store events or start a second session in this tab.
+  if (choice === 'allow' && growthChoice() === 'allow') stopAnalytics();
+  else reset();
   // Even if storage fills up, a withdrawal takes effect in this tab now.
   stopThisTab = choice !== 'allow';
   try {
@@ -104,6 +107,7 @@ export function setGrowthChoice(choice, google = false) {
     return true;
   } catch {
     stopThisTab = true;
+    reset();
     try { localStorage.removeItem(CHOICE); } catch { /* storage unavailable */ }
     window.dispatchEvent(new Event(CHANGE));
     return false;
@@ -127,6 +131,10 @@ function onGrowthChoice(listener) {
 
 export function useGrowthChoice() {
   return useSyncExternalStore(onGrowthChoice, growthChoice, () => 'off');
+}
+
+export function useGoogleAllowed() {
+  return useSyncExternalStore(onGrowthChoice, googleAllowed, () => false);
 }
 
 // Only a channel bucket and a campaign label can leave this browser.

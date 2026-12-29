@@ -954,6 +954,7 @@ function buildFaq(product, name, customisable, noReturns, options) {
       a: `The preview is free. The one-time price of ${options.range} covers one personalised HD MP4 without the preview watermark.`,
     });
     faq.push(
+      { q: 'How do I check the price of my video design?', a: 'Choose your design in Invitation Studio. Preview it for free, then check the HD MP4 price for that template before payment. A custom film has a separate quote.' },
       { q: 'Where do I create my video invitation?', a: 'Open SNERA Invitation Studio, choose a template and check your event details in the preview before paying.' },
       { q: 'What should I check in my wedding video preview?', a: 'Watch the full preview on a phone. Check the spelling of both names, event date, venue and photo crops before paying for the finished MP4.' },
       { q: 'How do I share my invitation on WhatsApp?', a: 'SNERA renders your video after payment verification. When it is ready, download the MP4 from My video orders and attach it to a WhatsApp chat.' },
@@ -963,7 +964,7 @@ function buildFaq(product, name, customisable, noReturns, options) {
   if (options.current) {
     const { current, range, min, max, stock } = options;
     const label = [displayColour(current.colour), optionLabel(current.size)].filter(Boolean).join(' / ');
-    const answer = !stock.length ? `${name} is currently out of stock.`
+    const answer = !stock.length ? `${name} is currently out of stock. Ask us to check availability before planning your order.`
       : min !== max && label ? `In-stock options range from ${inr(min)} to ${inr(max)}. The ${label} option costs ${inr(current.price)}.`
       : `${name} costs ${range} before shipping.`;
     faq.push({ q: stock.length ? `How much does ${name} cost?` : `Is ${name} in stock?`, a: answer });
@@ -971,9 +972,22 @@ function buildFaq(product, name, customisable, noReturns, options) {
       const totals = stock.map(({price}) => round2(price + (price >= POLICY.freeShippingThreshold ? 0 : POLICY.standardShippingFee)));
       const low = Math.min(...totals), high = Math.max(...totals);
       const estimate = low === high ? inr(low) : inr(low) + ' to ' + inr(high) + ', depending on the option';
+      // Compare delivered totals, not sticker prices. A higher priced option
+      // can cost less delivered when it crosses the free shipping threshold.
+      const breakdown = (i) => {
+        const v = stock[i];
+        const option = [displayColour(v.colour), optionLabel(v.size)].filter(Boolean).join(' / ');
+        const cost = v.price >= POLICY.freeShippingThreshold
+          ? inr(v.price) + ' with free standard shipping'
+          : inr(v.price) + ' + ' + inr(POLICY.standardShippingFee) + ' shipping = ' + inr(totals[i]);
+        return (option && low !== high ? option + ' · ' : '') + cost;
+      };
+      const examples = low !== high
+        ? [breakdown(totals.indexOf(low)), breakdown(totals.indexOf(high))].join('. ')
+        : breakdown(0);
       faq.push({
         q: 'How much is one item with standard shipping in India?',
-        a: `For one ${name}, the estimated total is ${estimate}. This includes standard shipping before any discounts. Check the final amount at checkout.`,
+        a: `For one ${name}, the estimated total is ${estimate}. ${examples}. These prices are before discounts. Check the final amount at checkout.`,
       });
     }
   }
@@ -2110,7 +2124,7 @@ function buildCollectionSeo(collection, products = []) {
     : invitations
     ? `Compare wedding, engagement, birthday and baby shower video invitations for WhatsApp. Preview designs free and download a personalised HD MP4${videoPrice ? ' from ' + videoPrice : ''}.`
     : count
-    ? `Shop the ${BRAND} ${name} collection — ${count} ${count === 1 ? 'piece' : 'pieces'} including ${sample.join(', ')}. Free shipping above ${inr(POLICY.freeShippingThreshold)}.`
+    ? `Shop the ${BRAND} ${name} collection — ${count} ${count === 1 ? 'piece' : 'pieces'} including ${sample.join(', ')}. Free standard shipping from ${inr(POLICY.freeShippingThreshold)}.`
     : `The ${BRAND} ${name} collection.`;
   const supplied = clean(collection.description);
   const oldGiftIntro = oldGiftsCopy && supplied === 'Personalised gifts crafted and printed just for you — from custom photo mugs and keychains to LED lamps, showpieces, and curated gift sets. The perfect way to make any occasion memorable.';

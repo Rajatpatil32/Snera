@@ -7,12 +7,20 @@ import ShopPage from './ShopPage';
 import HomePage from './HomePage';
 import CollectionDetailPage from './Collectiondetailpage';
 import { ShopByInterest } from '../components/ApprovedCatalogue';
+import { CartProvider } from '../context/CartContext';
 import API from '../utils/api';
 
 jest.mock('../utils/api', () => ({
   __esModule: true, default: { get: jest.fn() }, getImageUrl: value => value, fmt: n => String(n),
 }));
 jest.mock('../hooks/useReveal', () => ({ useReveal: () => {} }));
+
+// Invitation previews read two public resources independently of the store API.
+const previousFetch = global.fetch;
+beforeEach(() => {
+  global.fetch = jest.fn().mockResolvedValue({ ok: false });
+});
+afterEach(() => { global.fetch = previousFetch; });
 
 const products = Array.from({ length: 25 }, (_, i) => ({
   _id: String(i), slug: `case-${i}`, name: `Case ${i}`, price: 200 + i, images: ['/case.webp'],
@@ -35,7 +43,7 @@ function browse(path) {
     <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <LocationProbe/>
       <Routes>
-        <Route path="/" element={<HomePage/>}/>
+        <Route path="/" element={<CartProvider><HomePage/></CartProvider>}/>
         <Route path="/shop" element={<ShopPage/>}/>
         <Route path="/collection/:slug" element={<CollectionDetailPage/>}/>
       </Routes>
@@ -246,7 +254,7 @@ test('the devotional section filters live frame products and keeps the old colle
   expect(screen.getByText('Design preview · Made to order')).toBeInTheDocument();
   expect(screen.queryByText('BMW miniature')).toBeNull();
   fireEvent.click(screen.getByText('All frames (2)'));
-  expect(await screen.findByRole('heading',{level:1,name:'3D Frame'})).toBeInTheDocument();
+  expect(await screen.findByRole('heading',{level:1,name:'3D Frames'})).toBeInTheDocument();
   expect(screen.getByText('BMW miniature')).toBeInTheDocument();
 });
 

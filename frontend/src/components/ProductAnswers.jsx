@@ -4,7 +4,7 @@ import {matchingAnswers} from '../data/answerSearch';
 import {whatsAppLink,nfcWhatsAppLink,isNfcProduct} from '../utils/whatsapp';
 import {trackGrowth} from '../utils/growth';
 
-export default function ProductAnswers({product, rows}) {
+export default function ProductAnswers({product, rows, link}) {
   const {hash} = useLocation();
   const [query,setQuery] = useState('');
   const active = !!query.trim();
@@ -25,7 +25,7 @@ export default function ProductAnswers({product, rows}) {
     return ()=>cancelAnimationFrame(frame);
   },[hash]);
   const tech = isNfcProduct(product);
-  const ask = (tech ? nfcWhatsAppLink : whatsAppLink)((tech ? 'Hi SNERA Tech Team, ' : 'Hi SNERA, ')+'I have a question about '+product.name+'\nhttps://snera.in/product/'+product.slug);
+  const ask = (tech ? nfcWhatsAppLink : whatsAppLink)((tech ? 'Hi SNERA Tech Team, ' : 'Hi SNERA, ')+'I have a question about '+product.name+'\n'+(link || 'https://snera.in/product/'+product.slug));
   return <section className="snera-product-info" aria-labelledby="product-faq"
     style={{maxWidth:800,margin:'2rem auto',lineHeight:1.6,overflowWrap:'anywhere'}}>
     <h2 id="product-faq" style={{scrollMarginTop:200}}>Frequently asked questions</h2>

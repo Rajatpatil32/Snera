@@ -27,7 +27,7 @@ function show(props = {}) {
   API.get.mockImplementation(() => new Promise(() => {}));
   return render(
     <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <HelmetProvider><HomePage/></HelmetProvider>
+      <HelmetProvider><CartProvider><HomePage/></CartProvider></HelmetProvider>
     </MemoryRouter>
   );
 }
@@ -42,17 +42,19 @@ test('shows the published catalogue, NFC and one invitation shortcut during refr
   show({ shelves: [frames, archived] });
   const picks = screen.getByRole('navigation', { name: 'Personalised products' });
   const links = within(picks).getAllByRole('link');
-  expect(links.map(a => a.getAttribute('href'))).toEqual(['/build-your-nfc-pack', '/invitations/index.html']);
+  expect(links.map(a => a.getAttribute('href'))).toEqual(['/personalised-nfc', '/invitations/index.html']);
   expect(links[1].textContent).toMatch(/Video invites & wedding websites/);
-  expect(screen.getByRole('link', { name: 'View & order Sample frame' }).getAttribute('href')).toBe('/product/sample-frame');
+  expect(screen.getByRole('link', { name: 'View & order · Sample frame' }).getAttribute('href')).toBe('/product/sample-frame');
   expect(screen.queryByText('Phone cases')).toBeNull();
   expect(within(screen.getByRole('heading', { level: 1 })).getAllByRole('img')).toHaveLength(1);
 });
 
-test('respects a custom banner and keeps a product orderable after an image error', () => {
+test('respects a custom banner and keeps a product orderable after an image error', async () => {
   show({ banner: '/campaign.webp', bannerAlt: 'Seasonal collection' });
   expect(screen.getByAltText('Seasonal collection').getAttribute('src')).toBe('/campaign.webp');
   fireEvent.error(screen.getByAltText('Sample frame'));
+  expect(screen.getByText('Loading image…').closest('a')).toHaveAttribute('href', '/product/sample-frame');
+  fireEvent.error(await screen.findByAltText('Sample frame', {}, {timeout: 3200}));
   expect(screen.getByText('Image unavailable').closest('a').getAttribute('href')).toBe('/product/sample-frame');
 });
 
@@ -60,7 +62,7 @@ test('gift shortcuts reach the existing sections and store routes', () => {
   show({ shelves: [{ ...frames, c: { name: 'Gifts', slug: 'gifts' } }] });
   const links = within(screen.getByRole('navigation', { name: 'Gift shortcuts' })).getAllByRole('link');
   expect(links.map(a => a.getAttribute('href'))).toEqual([
-    '/collection/gifts?section=keychains', '/collection/gifts?section=nfc',
+    '/collection/gifts?section=keychains', '/personalised-nfc', '/collection/gifts?section=nfc',
     '/build-your-bag-charm-pack', '/stl-files',
   ]);
 });

@@ -50,7 +50,7 @@ function Announcement({path}) {
     const timer = setInterval(()=>setSeason(celebration(Date.now())),60000);
     return ()=>clearInterval(timer);
   },[]);
-  if (!season || /^\/(checkout|order-success|track-order|contact|admin)(\/|$)/.test(path)) return <div className="ap-bar">Free shipping above ₹999 <span> · Made to order · Delivery options at checkout</span></div>;
+  if (!season || /^\/(checkout|order-success|track-order|contact|admin)(\/|$)/.test(path)) return <div className="ap-bar">Free standard shipping from ₹999 <span> · Standard shipping ₹99 below ₹999</span></div>;
   return <div className="ap-bar" style={{background:'#123e34',color:'#fff8e7',letterSpacing:0,textTransform:'none',fontSize:'clamp(11px,2.8vw,14px)'}}>
     <a style={{color:'inherit',display:'block',textDecoration:'none'}} href="/custom-greetings">✦ {season} video greetings · Watch & enquire →</a>
   </div>;

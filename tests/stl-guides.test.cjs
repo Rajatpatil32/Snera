@@ -1,0 +1,55 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const {buildManifest,esc}=require('../backend/services/seoRender');
+const stl=require('../backend/data/stl.json');
+const {shoppingGuide}=require('../frontend/src/data/shoppingGuide');
+const entries=[stl,...stl.guides];
+test('every STL guide has distinct copy, a working route, visible FAQs, matching schema and a draft for every example',()=>{
+  const {pages,siteUrl}=buildManifest([],[]);
+  const routes=fs.readFileSync(require.resolve('../frontend/src/App.jsx'),'utf8');
+  for(const key of ['path','title','h1','description','message']){
+    assert.equal(new Set(entries.map(entry=>entry[key])).size,entries.length);
+  }
+  for(const entry of entries){
+    const matches=pages.filter(p=>p.path===entry.path);
+    assert.equal(matches.length,1);
+    const [page]=matches;
+    assert.ok(page.indexable && routes.includes('path="'+entry.path+'"'));
+    assert.ok(page.head.includes('rel="canonical" href="'+siteUrl+entry.path+'"'));
+    assert.ok(page.head.includes(siteUrl+entry.path+'#service'));
+    assert.equal(page.body.match(/<h1>/g)?.length,1);
+    for(const [q,a] of entry.questions){
+      assert.ok(page.body.includes(esc(q))&&page.body.includes(esc(a)));
+      assert.ok(page.head.includes(q)&&page.head.includes(a));
+    }
+    for(const alt of entries.filter(t=>t!==entry))assert.ok(page.body.includes('href="'+alt.path+'"'));
+    for(const [name,tip,draft] of entry.examples){
+      assert.ok(page.body.includes(esc(name))&&page.body.includes(esc(tip)));
+      assert.ok(page.body.includes('https://wa.me/919009651839?text='+encodeURIComponent(entry.message+'\n'+draft)));
+    }
+  }
+});
+test('specific STL searches find the relevant guide, while a generic or scale search stays on the parent',()=>{
+  const destinations={
+    'png to stl':'image-to-stl','jpg to stl':'image-to-stl','photo to stl':'image-to-stl',
+    'replacement part stl files':'replacement-parts','custom keychain stl':'keychains',
+    'फोटो से एसटीएल':'image-to-stl'
+  };
+  for(const [query,slug] of Object.entries(destinations)) assert.equal(shoppingGuide(query)[0],stl.path+'/'+slug);
+  assert.equal(shoppingGuide('stl files')[0],stl.path);
+  assert.equal(shoppingGuide('scale photo stl')[0],stl.path+'#scale');
+});
+test('incoming renderer adds guides when the staged API only knows the parent',async()=>{
+  const src=fs.readFileSync(require.resolve('../frontend/scripts/prerender.js'),'utf8');
+  const product={_id:'123456789012345678901234',slug:'shirt',name:'T-shirt',isActive:true,price:700,images:['/tee.webp']};
+  const old=buildManifest([product],[]);
+  old.pages=old.pages.filter(p=>!p.path.startsWith(stl.path+'/'));
+  const refresh=vm.runInNewContext(src.slice(src.indexOf('async function refreshCatalogue('),src.indexOf('// Supply the same topic links'))+'\nrefreshCatalogue',{
+    AbortSignal,log:()=>{},fetch:async path=>({ok:true,json:()=>path.includes('/products?') ? {products:[product],page:1,total:1} : {collections:[]}})
+  });
+  const result=await refresh('',old,{buildManifest});
+  for(const entry of entries) assert.equal(result.pages.filter(p=>p.path===entry.path&&p.indexable).length,1);
+});

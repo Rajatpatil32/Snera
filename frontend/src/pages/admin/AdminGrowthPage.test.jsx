@@ -25,8 +25,14 @@ const data = {
   enabled: true, canApprove: true, canRun: true, report, tasks: [task], readiness: { instagram: true, reconciliation: true },
 };
 
+const growthRequest = jest.fn();
 function visit(options = {}) {
-  API.get.mockResolvedValue({ data: { ...data, ...options } });
+  growthRequest.mockResolvedValue({ data: { ...data, ...options } });
+  API.get.mockImplementation((url, config) => {
+    if (url === '/admin/store-traffic') return Promise.resolve({data: {enabled:true, store:[], stl:[]}});
+    if (url === '/admin/growth') return growthRequest(config);
+    throw Error('Unexpected report URL ' + url);
+  });
   render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AdminGrowthPage/></MemoryRouter>);
 }
 const click = name => fireEvent.click(screen.getByRole('button', { name }));
@@ -38,6 +44,7 @@ async function open() {
 
 beforeEach(() => {
   API.get.mockReset();
+  growthRequest.mockReset();
   API.post.mockReset().mockResolvedValue({ data: {} });
 });
 
@@ -93,13 +100,16 @@ test('an unavailable destination blocks approval and stale reviews must be reope
   expect(await screen.findByText(/This item changed/)).toBeVisible();
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(API.post).toHaveBeenCalledTimes(1);
-  await waitFor(() => expect(API.get).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(growthRequest).toHaveBeenCalledTimes(2));
+  expect(API.get.mock.calls.filter(([url]) => url === '/admin/store-traffic')).toHaveLength(1);
 });
 
 test('failed setup and first audit never show invented KPI numbers', async () => {
-  API.get.mockRejectedValueOnce({ response: { status: 503 } });
+  growthRequest.mockRejectedValueOnce({ response: { status: 503 } });
   visit({ report: null, tasks: [] });
   expect(await screen.findByRole('alert')).toHaveTextContent('Growth is unavailable');
+  expect(screen.getByText('Store visits & WhatsApp clicks')).toBeVisible();
+  expect(screen.queryByText(/Traffic report unavailable/)).toBeNull();
   click('Retry');
   expect(await screen.findByText('Waiting for the first report')).toBeVisible();
   expect(screen.queryByRole('progressbar')).toBeNull();

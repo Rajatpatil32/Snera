@@ -35,7 +35,7 @@ test('starts the anonymous website request before the WhatsApp handoff and waits
   let finish;
   global.fetch.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
   const box = type('  Need 2 mugs & a tee  ');
-  const send = screen.getByRole('button', { name: /Send on WhatsApp/ });
+  const send = screen.getByRole('button', { name: /Connect on WhatsApp/ });
   fireEvent.click(send);
   expect(global.fetch.mock.invocationCallOrder[0]).toBeLessThan(window.open.mock.invocationCallOrder[0]);
   const [url, options] = global.fetch.mock.calls[0];
@@ -72,7 +72,7 @@ test.each(['network', 'http', 'rejected'])('preserves a draft after %s failure a
 
 test('a single non-space character cannot submit by button or Enter', () => {
   const box = type(' x ');
-  expect(screen.getByRole('button', { name: /Send on WhatsApp/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Connect on WhatsApp/ })).toBeDisabled();
   fireEvent.keyDown(box, { key: 'Enter' });
   expect(global.fetch).not.toHaveBeenCalled();
   expect(window.open).not.toHaveBeenCalled();

@@ -142,8 +142,9 @@ test.each([
     visit('/shop?q='+encodeURIComponent(term));
     const designs = within(await screen.findByRole('region',{name:'Video designs'}));
     expect(await designs.findByText(count+' available')).toBeInTheDocument();
-    expect(designs.getByRole('link',{name:/Shubh Vivah/})).toHaveAttribute('href','/invitations/create-hindi-royal.html');
+    expect(designs.getByRole('link',{name:/Shubh Vivah.*Preview free/})).toHaveAttribute('href','/invitations/create-hindi-royal.html');
     expect(designs.getAllByRole('link',{name:/Preview free/})).toHaveLength(count);
+    expect(designs.getAllByRole('link',{name:/Ask on WhatsApp/})).toHaveLength(count);
     expect(document.querySelector('a[href="/collection/digital-video-invitations"]')).toBeInTheDocument();
     expect(screen.queryByText('0 products')).toBeNull();
   } finally {

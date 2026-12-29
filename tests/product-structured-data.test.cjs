@@ -32,7 +32,9 @@ test('every selectable offer has the same link, SKU, price and stock in the feed
   assert.equal(group.hasVariant.length, 4);
   assert.equal(xml.length, 4);
   assert.match(seo.faq[0].a, /Red \/ XL.*₹999/);
-  assert.match(seo.faq[1].a, /Cotton/);
+  assert.match(seo.faq.find(row=>row.q.includes('standard shipping in India')).a,
+    /Blue \/ S · ₹899 \+ ₹99 shipping = ₹998.*Red \/ XL · ₹999 with free standard shipping/);
+  assert.ok(seo.faq.some(row=>/Cotton/.test(row.a)));
   for (const [i, v] of group.hasVariant.entries()) {
     const link = group.url + '?colour=' + Math.floor(i / 2) + '&size=' + p.sizes[i % 2];
     const offer = v.offers;

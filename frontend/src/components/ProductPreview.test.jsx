@@ -10,6 +10,7 @@ jest.mock('../utils/api', () => ({
   __esModule: true, default: { get: jest.fn() }, getImageUrl: src => src, fmt: n => '₹' + n,
 }));
 jest.mock('../context/CartContext', () => ({
+  UnitOffer: () => null,
   useCart: () => ({ dispatch: () => {}, toast: () => {} }),
 }));
 
@@ -84,7 +85,8 @@ test('the lazy chunk fallback retains the article and clears it on navigation, e
 test('slow and failed API retain the read-only product, then retry replaces it and reconciles head tags', async () => {
   let reject;
   API.get.mockImplementationOnce(() => new Promise((_, fail) => { reject = fail; }))
-    .mockResolvedValueOnce({data: live});
+    .mockResolvedValueOnce({data: live})
+    .mockResolvedValue({data: { relatedProducts: [], reviews: [] }});
   show();
   expect(screen.getByText('₹700')).toBeInTheDocument();
   expect(head('link[rel="canonical"]')).toHaveAttribute('href',canonical);

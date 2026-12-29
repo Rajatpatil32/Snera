@@ -4,17 +4,25 @@ import {Link, useLocation} from 'react-router-dom';
 import API from '../utils/api';
 import {whatsAppLink, WA_LABEL} from '../utils/whatsapp';
 import SEOHead from '../components/SEOHead';
-import page from '../data/stl.json';
+import stl from '../data/stl.json';
 import './StlPage.css';
 
-const url = 'https://snera.in' + page.path;
-const schemas = [
-  {'@context':'https://schema.org','@type':'Service',name:page.h1,url,description:page.description,
-    '@id':url+'#service',serviceType:'Custom STL file design for 3D printing',areaServed:'India',provider:{'@type':'Organization',name:'SNERA','@id':'https://snera.in/#organization'}},
-  {'@context':'https://schema.org','@type':'FAQPage',mainEntity:page.questions.map(([name,text])=>({
-    '@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}
-  }))}
-];
+const pages = [stl, ...stl.guides];
+
+function PageHead({page}) {
+  const url = 'https://snera.in' + page.path;
+  const schemas = [
+    {'@context':'https://schema.org','@type':'Service',name:page.h1,url,description:page.description,
+      '@id':url+'#service',serviceType:'Custom STL file design for 3D printing',areaServed:'India',provider:{'@type':'Organization',name:'SNERA','@id':'https://snera.in/#organization'}},
+    {'@context':'https://schema.org','@type':'FAQPage',mainEntity:page.questions.map(([name,text])=>({
+      '@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}
+    }))},
+    {'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[
+      ['Home','/'], ...(page===stl ? [] : [[stl.h1,stl.path]]), [page.h1,page.path]
+    ].map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:'https://snera.in'+path}))}
+  ];
+  return <SEOHead title={page.title} description={page.description} url={url} canonical={url} schemas={schemas}/>;
+}
 
 function ScaleCalculator({onUse,disabled}) {
   const [current,setCurrent] = useState('');
@@ -36,10 +44,11 @@ function ScaleCalculator({onUse,disabled}) {
 }
 
 export default function StlPage(){
-  const {state,hash} = useLocation();
+  const {state,hash,pathname} = useLocation();
+  const page = pages.find(g=>g.path===pathname.toLowerCase().replace(/\/$/,'')) || stl;
   React.useEffect(()=>{
     if(hash==='#scale') document.getElementById('scale')?.scrollIntoView();
-  },[hash]);
+  },[hash,page]);
   const slug = state?.product;
   const reference = typeof slug === 'string' && /^[a-z0-9_-]{1,180}$/i.test(slug) ? 'https://snera.in/product/'+slug : '';
   const [details,setDetails] = useState(reference);
@@ -47,6 +56,23 @@ export default function StlPage(){
   const lock = useRef(false);
   const busy = status === 'sending';
   const message = [page.message, details.trim()].filter(Boolean).join('\n');
+  const addToBrief = line => {
+    if (busy) return;
+    const field = document.getElementById('stl-design');
+    const draft = details.includes(line) ? details : [details.trim(),line].filter(Boolean).join('\n');
+    if (draft.length > 800) {
+      setStatus('tooLong');
+      field?.focus();
+      return;
+    }
+    setDetails(draft);
+    setStatus('');
+    field?.focus();
+    window.requestAnimationFrame(()=>{
+      const start = draft.indexOf('…',draft.indexOf(line));
+      if (field?.isConnected && field.value===draft && start>=0) field.setSelectionRange(start,start+1);
+    });
+  };
   async function submit(e){
     e.preventDefault();
     if(lock.current) return;
@@ -60,7 +86,7 @@ export default function StlPage(){
     lock.current=true;
     setStatus('sending');
     try {
-      const result = await API.post('/enquiries',{...data,source:'contact',page:page.path,interest:'STL file request',message},{timeout:20000});
+      const result = await API.post('/enquiries',{...data,source:'contact',page:stl.path,interest:page.label?'STL file request · '+page.label:'STL file request',message},{timeout:20000});
       if(!result.data?.ok) throw Error();
       trackGrowth('enquiry');
       form.reset(); setDetails(''); setStatus('sent');
@@ -68,12 +94,15 @@ export default function StlPage(){
     finally { lock.current=false; }
   }
   return <div className="ap-wrap stl">
-    <SEOHead title={page.title} description={page.description} url={url} canonical={url} schemas={schemas}/>
+    <PageHead page={page}/>
     <div className="stl-grid">
       <section>
         <strong className="stl-kicker">SNERA / 3D DESIGN</strong>
         <h1>{page.h1}</h1>
         <p>{page.intro}</p>
+        <nav className="stl-links" aria-label="STL design guides">
+          {pages.filter(g=>g!==page).map(g=><Link key={g.path} to={g.path} state={reference ? {product:slug} : undefined}>{g.label||'All STL requests'}</Link>)}
+        </nav>
         <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
           onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Get an STL quote on WhatsApp ↗</a>
         <small>{WA_LABEL} · Attach photos in WhatsApp and press Send.</small>
@@ -83,7 +112,10 @@ export default function StlPage(){
         <label htmlFor="stl-design">Describe your idea or paste a product link</label>
         <textarea id="stl-design" maxLength={800} rows={3} readOnly={busy} value={details}
           onChange={e=>{setDetails(e.target.value);setStatus('');}}
-          placeholder="A name keychain, 60 mm wide, with a 5 mm hole for the ring…"/>
+          placeholder={page===stl ? "A name keychain, 60 mm wide, with a 5 mm hole for the ring…" : page.examples[0][2]}/>
+        {status==='tooLong' && <small role="alert">Shorten your brief to fit this example within 800 characters. Your original text is still here.</small>}
+        {details.trim() && <a className="stl-wa stl-quote" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
+          onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Open this brief in WhatsApp ↗</a>}
         <small>Required for email enquiries. For WhatsApp, you can add details and photos in the chat.</small>
         <details open><summary style={{cursor:'pointer',paddingBlock:12}}>Request a quote by email</summary>
         <form onSubmit={submit} onChange={()=>{if(!busy)setStatus('');}}>
@@ -95,17 +127,15 @@ export default function StlPage(){
         </form></details>
       </section>
     </div>
-    <ScaleCalculator disabled={busy || details.length>680} onUse={line=>{
-      setDetails(old=>old.includes(line)?old:[old.trim(),line].filter(Boolean).join('\n'));
-      setStatus('');
-      document.getElementById('stl-design')?.focus();
-    }}/>
+    {page===stl ? <ScaleCalculator disabled={busy || details.length>680} onUse={addToBrief}/> :
+      <p><Link className="stl-link" to="/stl-files#scale">Calculate the scale for a 3D print</Link></p>}
     <section className="stl-examples">
       <h2>{page.heading}</h2>
       <p>{page.guide}</p>
       <div>{page.examples.map(([name,tip,draft])=><article key={name}>
         <h3>{name}</h3><p>{tip}</p>
-        <a className="stl-wa" href={whatsAppLink([page.message,details.trim(),draft].filter(Boolean).join('\n'))}
+        <button type="button" className="stl-use" disabled={busy} onClick={()=>addToBrief(draft)} aria-label={'Use this example: '+name}>Use this example</button>
+        <a className="stl-wa" href={whatsAppLink([page.message,details.trim(),details.includes(draft)?'':draft].filter(Boolean).join('\n'))}
            target="_blank" rel="noopener noreferrer" aria-label={'Request on WhatsApp: '+name}
            onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Request on WhatsApp ↗</a>
       </article>)}</div>
