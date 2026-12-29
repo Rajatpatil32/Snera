@@ -39,6 +39,6 @@ test('empty NFC search offers a fixed WhatsApp draft addressed to the tech team'
   const draft = source.match(/products\.length === 0 && nfcSearch \? \([\s\S]*?href=\{nfcWhatsAppLink\('([^']+)'\)\}/);
   assert.ok(draft, 'use a fixed draft rather than a customer search term');
   const url = new URL(nfcWhatsAppLink(draft[1]));
-  assert.equal(url.origin + url.pathname, 'https://wa.me/918602086006');
+  assert.equal(url.origin + url.pathname, 'https://wa.me/919826992021');
   assert.match(url.searchParams.get('text'), /NFC/);
 });

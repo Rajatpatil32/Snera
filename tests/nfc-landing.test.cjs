@@ -33,7 +33,7 @@ for (const [id,slug] of [['business','business-card'],['review','google-review-s
     const contacts = [...page.body.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)].map(m=>new URL(m[1]));
     assert.ok(contacts.length);
     for (const link of contacts) {
-      assert.equal(link.pathname,'/918602086006');
+      assert.equal(link.pathname,'/919826992021');
       assert.ok(link.searchParams.get('text').includes(path));
     }
     assert.doesNotMatch(page.body,/919407104122/);

@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 84; // Update the disclosure in the static privacy page.
+const SNAPSHOT_VERSION = 85; // Update the disclosure in the static privacy page.
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -26,7 +26,7 @@ const isStudioProduct = pg => studioPages.some(p=>p.path===pg.path);
 const nfcProfessions = require('../data/nfcProfessions.json');
 const isNfcProduct = p => /(?:^|[-_])nfc(?:[-_]|$)/i.test(p.slug || '') || /\bnfc\b/i.test(p.name || '') ||
   (Array.isArray(p.tags) && p.tags.some(tag => /^nfc$/i.test(String(tag).trim())));
-const nfcTechUrl = message => 'https://wa.me/918602086006?text=' + encodeURIComponent(message);
+const nfcTechUrl = message => 'https://wa.me/919826992021?text=' + encodeURIComponent(message);
 const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
 const stlPages = [stl, ...stl.guides];
@@ -347,7 +347,7 @@ function buildBlogPage(blog) {
 // ─── Static pages ───────────────────────────────────────────────────────────
 // Titles/descriptions mirror the <SEOHead> of each page component. Without these, crawlers that
 // don't run JavaScript would see the generic homepage title on every static page.
-const nfcQuote = 'https://wa.me/918602086006?text=' + encodeURIComponent('Hi SNERA Tech Team! I would like a quote for a personalised NFC product. (Sent from snera.in/personalised-nfc)');
+const nfcQuote = 'https://wa.me/919826992021?text=' + encodeURIComponent('Hi SNERA Tech Team! I would like a quote for a personalised NFC product. (Sent from snera.in/personalised-nfc)');
 const multiQuote = nfcTechUrl('Hi SNERA Tech Team! I would like a quote for the Multi-Link Social NFC Card with QR. '+seo.absUrl(multiLink.path));
 function studioQuote(pg) {
   if (pg.path === multiLink.path) return multiQuote;
@@ -369,7 +369,7 @@ function renderStudioProduct(item) {
     ...item,
     details: '<img width="'+size+'" height="'+size+'" src="'+esc(item.image)+'" alt="'+esc(item.alt)+'"/>'+
       '<p>Design example</p><p>'+esc(item.intro)+'</p>'+
-      '<p><a href="'+esc(studioQuote(item))+'">Get a quote on WhatsApp</a> · +91 86020 86006</p>'+
+      '<p><a href="'+esc(studioQuote(item))+'">Get a quote on WhatsApp</a> · +91 98269 92021</p>'+
       '<h2 id="nfc-live">What will your customers see?</h2><p>'+esc(item.demoIntro)+' Interactive previews require JavaScript.</p><ul>'+
       roles.map(r=>'<li id="nfc-for-'+esc(r.id)+'"><strong>'+esc(r.role)+'</strong> · '+esc(r.goal)+'</li>').join('')+'</ul>'+
       '<h2>'+esc(item.guide)+'</h2>'+
@@ -385,20 +385,20 @@ const STATIC_PAGES = [
     ...multiLink, h1:multiLink.name,
     details:'<img width="1024" height="1024" src="'+esc(multiLink.image)+'" alt="'+esc(multiLink.alt)+'"/>'+
       '<p>Design example · Sample QR</p><p>'+esc(multiLink.intro)+'</p>'+
-      '<p><a href="'+esc(multiQuote)+'">Get a quote on WhatsApp</a> · +91 86020 86006</p>'+
+      '<p><a href="'+esc(multiQuote)+'">Get a quote on WhatsApp</a> · +91 98269 92021</p>'+
       '<h2>What customers see</h2><p>Choose your buttons in the interactive demo with JavaScript enabled.</p>'+
       multiLink.actions.map(([label,title,text])=>'<h3>'+esc(label)+' · '+esc(title)+'</h3><p>'+esc(text)+'</p>').join('')+
       '<h2>Before you order</h2>'+multiLink.questions.map(([q,a])=>'<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('')+
       '<p>'+nfcAlternatives(multiLink.path)+' · <a href="'+nfc.path+'">Explore the NFC studio</a></p>'
   },
-  {...nfc, details: '<img src="'+esc(nfc.image)+'" width="1200" height="800" alt="SNERA NFC product design concepts"/><p>'+esc(nfc.intro)+'</p><p><a href="'+nfcQuote+'">Ask the SNERA tech team for a quote</a> · +91 86020 86006</p><p><a href="'+multiLink.path+'">Try the Multi-Link Social NFC Card demo</a></p><h2 id="nfc-live">Live NFC demo by profession</h2><p>Choose your profession and preview a sample tap on a phone. Interactive previews require JavaScript. One NFC link opens one destination. For multiple buttons, ask about a linked page.</p><ul>'+nfcProfessions.map(r=>'<li id="nfc-for-'+esc(r.id)+'"><strong>'+esc(r.role)+'</strong> · '+esc(r.goal)+'</li>').join('')+'</ul><h2>Explore personalised NFC products</h2>'+nfc.products.map(p=>'<h3>'+(p.path ? '<a href="'+esc(p.path)+'">'+esc(p.name)+'</a>' : esc(p.name))+'</h3><img src="'+esc(p.image)+'" width="512" height="512" alt="'+esc(p.alt)+'" loading="lazy"/><p>'+esc(p.description)+'</p>').join('')+'<p>Product images are realistic design examples, not stock photographs. Sample QR codes are illustrative. Choose a product, quantity, name, colour and tap destination. Confirm materials, availability, compatibility, price and turnaround with the tech team. Attach artwork in WhatsApp and press Send to enquire.</p><h2>Questions about personalised NFC</h2>'+nfc.questions.map(([q,a])=>'<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('')+'<p><a href="'+nfcQuote+'">Get an NFC quote on WhatsApp</a> · <a href="/collection/browse-nfc-keychains">Compare NFC keychain designs</a> · <a href="/build-your-nfc-pack">Build an NFC keychain pack</a></p>'},
+  {...nfc, details: '<img src="'+esc(nfc.image)+'" width="1200" height="800" alt="SNERA NFC product design concepts"/><p>'+esc(nfc.intro)+'</p><p><a href="'+nfcQuote+'">Ask the SNERA tech team for a quote</a> · +91 98269 92021</p><p><a href="'+multiLink.path+'">Try the Multi-Link Social NFC Card demo</a></p><h2 id="nfc-live">Live NFC demo by profession</h2><p>Choose your profession and preview a sample tap on a phone. Interactive previews require JavaScript. One NFC link opens one destination. For multiple buttons, ask about a linked page.</p><ul>'+nfcProfessions.map(r=>'<li id="nfc-for-'+esc(r.id)+'"><strong>'+esc(r.role)+'</strong> · '+esc(r.goal)+'</li>').join('')+'</ul><h2>Explore personalised NFC products</h2>'+nfc.products.map(p=>'<h3>'+(p.path ? '<a href="'+esc(p.path)+'">'+esc(p.name)+'</a>' : esc(p.name))+'</h3><img src="'+esc(p.image)+'" width="512" height="512" alt="'+esc(p.alt)+'" loading="lazy"/><p>'+esc(p.description)+'</p>').join('')+'<p>Product images are realistic design examples, not stock photographs. Sample QR codes are illustrative. Choose a product, quantity, name, colour and tap destination. Confirm materials, availability, compatibility, price and turnaround with the tech team. Attach artwork in WhatsApp and press Send to enquire.</p><h2>Questions about personalised NFC</h2>'+nfc.questions.map(([q,a])=>'<h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>').join('')+'<p><a href="'+nfcQuote+'">Get an NFC quote on WhatsApp</a> · <a href="/collection/browse-nfc-keychains">Compare NFC keychain designs</a> · <a href="/build-your-nfc-pack">Build an NFC keychain pack</a></p>'},
   ...packs.map(p => ({...p,details:
     '<img width="480" height="480" alt="'+esc(p.h1)+'" src="'+p.image+'"/>'+
     '<p>Pick 1, 3, 5, 10 or 20. Choose your own designs or request a surprise mix. Add your pack to the cart and check out with SNERA.</p><p>'+Object.entries(p.prices).map(([n,price])=>n+' for ₹'+price).join(' · ')+'</p>'+
     '<p>Standard shipping in India costs '+seo.inr(seo.POLICY.standardShippingFee)+' and is free on orders of '+seo.inr(seo.POLICY.freeShippingThreshold)+' or more. Customised packs are excluded from standard returns; see our <a href="/refund-policy">refund policy</a> for damaged or incorrect items.</p>'+
     '<h2>Design previews</h2><p>'+p.designs.map(esc).join(', ')+'</p>'+
     p.faq.map(([q,a])=>'<h2>'+esc(q)+'</h2><p>'+esc(a)+'</p>').join('')+
-    '<p><a href="https://wa.me/'+(p.path === '/build-your-nfc-pack' ? '918602086006' : '919407104122')+'">Ask about this pack</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
+    '<p><a href="https://wa.me/'+(p.path === '/build-your-nfc-pack' ? '919826992021' : '919407104122')+'">Ask about this pack</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
   ...stlPages.map(entry => ({ ...entry, details: '<p>'+esc(entry.intro)+'</p><a href="https://wa.me/919407104122?text='+encodeURIComponent(entry.message)+'">Get an STL quote on WhatsApp</a>' +
     '<p>Attach photos in WhatsApp and press Send. Prefer an email reply? <a href="mailto:contact@snera.in">Email SNERA</a>.</p>' +
     '<nav aria-label="STL design guides">' + stlPages.filter(g=>g!==entry).map(g=>

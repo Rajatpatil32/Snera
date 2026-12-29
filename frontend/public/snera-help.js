@@ -272,7 +272,7 @@
       stl ? 'Hi SNERA! I need a custom STL file for 3D printing. Can I share my design for a quote?' :
       invitation ? 'Hi SNERA! Can you help me choose or customise an invitation?' :
       'Hi SNERA! I have an idea in mind. Can you help me make it?';
-    link.href = 'https://wa.me/' + (nfc ? '918602086006' : '919407104122') + '?text=' + encodeURIComponent(message +
+    link.href = 'https://wa.me/' + (nfc ? '919826992021' : '919407104122') + '?text=' + encodeURIComponent(message +
       (publicPage && !privateRoute() ? '\nhttps://snera.in' + path + (nfc && /^\/collection\/gifts\/?$/i.test(path) ? '?section=nfc' : '') : ''));
     root.querySelector('b').textContent = nfc ? 'Customise your NFC product' : 'Can’t find what you’re looking for?';
     root.querySelector('p').textContent = nfc ? 'Need a custom design, NFC setup or pricing? Chat with the SNERA Tech Team.' : stl

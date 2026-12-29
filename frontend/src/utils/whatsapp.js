@@ -1,8 +1,8 @@
 // Shared by chat, custom orders, checkout, contact and footer links.
 export const WA_LABEL = '+91 94071 04122';
 export const WA_NUMBER = WA_LABEL.replace(/\D/g, '');
-export const NFC_TECH_LABEL = '+91 86020 86006';
-export const NFC_TECH_NUMBER = '918602086006';
+export const NFC_TECH_LABEL = '+91 98269 92021';
+export const NFC_TECH_NUMBER = '919826992021';
 
 export const isNfcStudioPath = path => /^\/personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?\/?$/i.test(path || '');
 const nfcSlug = slug => /(?:^|[-_])nfc(?:[-_]|$)/i.test(slug || '');

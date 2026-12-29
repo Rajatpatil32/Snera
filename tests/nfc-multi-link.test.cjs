@@ -27,7 +27,7 @@ test('the quoted multi-link card has one crawlable page, a visible FAQ and no in
   assert.deepEqual(data.find(s=>s['@type']==='FAQPage').mainEntity.map(q=>[q.name,q.acceptedAnswer.text]),card.questions);
   for(const [q,a] of card.questions) assert.ok(page.body.includes(q)&&page.body.includes(a));
   const phones=[...page.body.matchAll(/wa\.me\/(\d+)/g)].map(match=>match[1]);
-  assert.deepEqual([...new Set(phones)],['918602086006']);
+  assert.deepEqual([...new Set(phones)],['919826992021']);
   const sitemap = require('../backend/routes/sitemap');
   const pagesRoute = sitemap.stack.find(layer=>layer.route?.path==='/pages.xml').route;
   let xml;
@@ -53,7 +53,7 @@ test('card quote routes to SNERA Tech and preserves selected links and the publi
   const {nfcEnquiryUrl}=await import(moduleUrl(source('nfcEnquiry').replace("'./whatsapp'",JSON.stringify(moduleUrl(source('whatsapp'))))));
   const details='Buttons: WhatsApp, Website\nLinks / notes: https://example.test/a?a=x&b=y';
   const url=new URL(nfcEnquiryUrl(card,{quantity:'4',design:'Café & Co',destination:card.destination,finish:'Cobalt blue',link:'',details}));
-  assert.equal(url.origin+url.pathname,'https://wa.me/918602086006');
+  assert.equal(url.origin+url.pathname,'https://wa.me/919826992021');
   const m=url.searchParams.get('text');
   for(const part of [card.name,card.path,card.destination,'Café & Co','Cobalt blue',details,'Quantity: 4'])assert.ok(m.includes(part));
   assert.doesNotMatch(m,/Instagram|Google Reviews/);

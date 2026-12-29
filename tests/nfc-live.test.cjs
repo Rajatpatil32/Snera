@@ -42,7 +42,7 @@ test('preview quote keeps intended role, colour, print text and source even for 
  for(const r of roles){
   const product=nfc.products.find(p=>p.id===r.product);
   const u=new URL(nfcEnquiryUrl(product,{quantity:'25',finish:'Custom colours',destination:product.destination,design:'आर्या & Co',link:'https://example.test/'+ 'x'.repeat(220),details:'d'.repeat(240),demo:{role:r.role,look:'Rose',goal:r.goal}}));
-  assert.equal(u.origin+u.pathname,'https://wa.me/918602086006');
+  assert.equal(u.origin+u.pathname,'https://wa.me/919826992021');
   const m=u.searchParams.get('text');
   for(const part of [r.role,r.goal,'Rose','आर्या & Co','Quantity: 25','price and turnaround','personalised-nfc'])assert.ok(m.includes(part));
   assert.ok(!m.includes(r.sample));
