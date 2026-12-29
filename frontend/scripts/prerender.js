@@ -453,7 +453,7 @@ function watchPages(base) {
     const related=[...new Map([...adjacent,...sameEvent,...peers]
       .filter(x=>x.id!==id).map(x=>[x.id,x])).values()].slice(0,4);
     const quote='/contact?greeting=film-'+id+'#design-request';
-    const wa='https://wa.me/919009651839?text='+encodeURIComponent('Hi SNERA! I like '+name+'. Could you confirm the price and delivery time for a personalised version? '+url);
+    const wa='https://wa.me/919407104122?text='+encodeURIComponent('Hi SNERA! I like '+name+'. Could you confirm the price and delivery time for a personalised version? '+url);
     // The film is a bespoke sample. Its same-occasion studio design is a separate product.
     const studioAction = custom ? '' : `<a class="studio-action" href="${templateRoute(f)}">Personalise &amp; preview free →<span>Different design · HD MP4 from ₹199</span></a>`;
     const wordingQuestion = id === 'announcement' ? 'How can I announce a baby girl’s arrival?' :

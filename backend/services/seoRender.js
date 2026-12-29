@@ -149,7 +149,7 @@ function renderProductBody(p, s, related = [], topics = []) {
   parts.push('<p>' + (digital ? '' : '<a href="/shipping-policy">Shipping policy</a> · ') + '<a href="/refund-policy">Refund policy</a>' +
     (seo.isApparel(p) ? ' · <a href="/size-guide">Size guide</a>' : '') + '</p>');
   if (tech) parts.push(`<p><a href="${esc(nfcTechUrl("Hi SNERA Tech Team! I would like to ask about "+p.name+". "+seo.absUrl(seo.productPath(p.slug))))}" target="_blank" rel="noopener noreferrer">Ask the NFC tech team on WhatsApp</a> · <a href="/personalised-nfc${/key[ -]?(?:chain|ring)/i.test(p.name) ? '#nfc-keychain' : ''}">Personalised NFC studio</a></p>`);
-  else if (s.enquiry) parts.push(`<p><a href="https://wa.me/919009651839?text=${esc(encodeURIComponent(s.enquiry.message))}" target="_blank" rel="noopener noreferrer">${esc(s.enquiry.label)}</a></p>`);
+  else if (s.enquiry) parts.push(`<p><a href="https://wa.me/919407104122?text=${esc(encodeURIComponent(s.enquiry.message))}" target="_blank" rel="noopener noreferrer">${esc(s.enquiry.label)}</a></p>`);
   parts.push(collectionLinks('Related collections', topics));
   if (related.length) parts.push(`<h2>More from SNERA</h2><ul>${related.map((r) => `<li>${productLink(r)}</li>`).join('')}</ul>`);
   parts.push('</article></main>');
@@ -243,7 +243,7 @@ const steps = [
 function customPageActions(page, allowed) {
   const { customActions, giftIdeas } = require('../../frontend/src/data/customActions');
   const { message, serviceType, links } = customActions(page);
-  const chat = `<a href="https://wa.me/919009651839?text=${esc(encodeURIComponent(message))}" target="_blank" rel="noopener noreferrer">Start your design on WhatsApp</a>`;
+  const chat = `<a href="https://wa.me/919407104122?text=${esc(encodeURIComponent(message))}" target="_blank" rel="noopener noreferrer">Start your design on WhatsApp</a>`;
   const browse = links.map(([path, label]) => `<a href="${esc(path)}">${esc(label)}</a>`);
   const picks = giftIdeas(page, allowed);
   const guide = picks.length ? '<h2>Gift ideas to compare</h2><ul>' + picks.map(([slug, label, tip]) =>
@@ -398,15 +398,15 @@ const STATIC_PAGES = [
     '<p>Standard shipping in India costs '+seo.inr(seo.POLICY.standardShippingFee)+' and is free on orders of '+seo.inr(seo.POLICY.freeShippingThreshold)+' or more. Customised packs are excluded from standard returns; see our <a href="/refund-policy">refund policy</a> for damaged or incorrect items.</p>'+
     '<h2>Design previews</h2><p>'+p.designs.map(esc).join(', ')+'</p>'+
     p.faq.map(([q,a])=>'<h2>'+esc(q)+'</h2><p>'+esc(a)+'</p>').join('')+
-    '<p><a href="https://wa.me/'+(p.path === '/build-your-nfc-pack' ? '918602086006' : '919009651839')+'">Ask about this pack</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
-  ...stlPages.map(entry => ({ ...entry, details: '<p>'+esc(entry.intro)+'</p><a href="https://wa.me/919009651839?text='+encodeURIComponent(entry.message)+'">Get an STL quote on WhatsApp</a>' +
+    '<p><a href="https://wa.me/'+(p.path === '/build-your-nfc-pack' ? '918602086006' : '919407104122')+'">Ask about this pack</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
+  ...stlPages.map(entry => ({ ...entry, details: '<p>'+esc(entry.intro)+'</p><a href="https://wa.me/919407104122?text='+encodeURIComponent(entry.message)+'">Get an STL quote on WhatsApp</a>' +
     '<p>Attach photos in WhatsApp and press Send. Prefer an email reply? <a href="mailto:contact@snera.in">Email SNERA</a>.</p>' +
     '<nav aria-label="STL design guides">' + stlPages.filter(g=>g!==entry).map(g=>
       '<a href="'+esc(g.path)+'">'+esc(g.label||'All STL requests')+'</a>').join(' · ') + '</nav>' +
     (entry===stl ? '<h2 id="scale">STL scale calculator</h2><p>Divide the desired length by the current length and multiply by 100. For example, going from 40 mm to 60 mm takes 150% scale. Uniform scaling also changes holes and wall thickness. If a screw or connector needs to fit, tell us which dimensions must stay fixed.</p>' :
       '<p><a href="/stl-files#scale">Calculate the scale for a 3D print</a></p>') +
     '<h2>'+esc(entry.heading)+'</h2><p>'+esc(entry.guide)+'</p>' + entry.examples.map(([name,tip,draft]) =>
-      '<h3>'+esc(name)+'</h3><p>'+esc(tip)+'</p><a href="https://wa.me/919009651839?text='+encodeURIComponent(entry.message+'\n'+draft)+'">Request on WhatsApp</a>').join('') +
+      '<h3>'+esc(name)+'</h3><p>'+esc(tip)+'</p><a href="https://wa.me/919407104122?text='+encodeURIComponent(entry.message+'\n'+draft)+'">Request on WhatsApp</a>').join('') +
     '<h2>Before you request a file</h2>' + entry.questions.map(([q,a]) => '<div'+(/[\u0900-\u097f]/.test(q)?' lang="hi"':'')+'><h3>'+esc(q)+'</h3><p>'+esc(a)+'</p></div>').join('') +
     '<p><a href="/collection/gifts">Gifts and keychains</a></p>' })),
   {
@@ -419,7 +419,7 @@ const STATIC_PAGES = [
   { path: '/size-guide', h1: 'SNERA Size Guide', title: 'SNERA Size Guide | Clothing Size Chart — Men & Women', description: 'Official SNERA size chart. Find your correct size for SNERA tops, bottoms, and outerwear. Chest, waist, hip measurements in inches and centimetres.' },
   { path: '/care-guide', h1: 'SNERA Care Guide', title: 'SNERA Care Guide | How to Wash & Care for SNERA Clothes', description: 'Official SNERA care guide. How to wash, dry, iron and store SNERA garments by fabric type. Keep your SNERA clothes looking new.' },
   { path: '/contact', h1: 'Contact Us', title: 'Contact SNERA for Orders & Product Support', description: "Get in touch with SNERA's team. We respond within 24–48 hours, Monday–Saturday.", details: '<p>Email <a href="mailto:contact@snera.in">contact@snera.in</a>.</p>' +
-      '<p>WhatsApp <a href="https://wa.me/919009651839">+91 90096 51839</a>.</p>' },
+      '<p>WhatsApp <a href="https://wa.me/919407104122">+91 94071 04122</a>.</p>' },
   { path: '/shipping-policy', h1: 'Shipping Policy', title: 'Shipping Policy & Delivery Times in India | SNERA', description: 'SNERA offers standard and express delivery across India. Free standard shipping from ₹999.' },
   { path: '/refund-policy', h1: 'Refund & Return Policy', title: 'Refund & Return Policy | SNERA', description: 'SNERA accepts returns within 7 days of delivery. Read our full refund and exchange policy.' },
   { path: '/privacy-policy', h1: 'Privacy Policy', title: 'Privacy Policy & Data Choices | SNERA', description: "Read SNERA's Privacy Policy — how we collect, use, and protect your personal information." },

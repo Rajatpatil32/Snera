@@ -36,7 +36,7 @@ for (const [id,slug] of [['business','business-card'],['review','google-review-s
       assert.equal(link.pathname,'/918602086006');
       assert.ok(link.searchParams.get('text').includes(path));
     }
-    assert.doesNotMatch(page.body,/919009651839/);
+    assert.doesNotMatch(page.body,/919407104122/);
   });
   test(slug+' is cross-linked and shows only the relevant demo profiles',()=>{
     const body = path=>pages.find(p=>p.path===path).body;

@@ -28,7 +28,7 @@ test('tech recipient is scoped to all NFC routes and leaves other store pages un
  for (const [p,search,tech] of routes) {
   assert.equal(isNfcEnquiryPage(p,search),tech,p+search);
   const url=new URL(buildWhatsAppUrl('A & B',p,{search}));
-  assert.equal(url.pathname,tech?'/918602086006':'/919009651839',p+search);
+  assert.equal(url.pathname,tech?'/918602086006':'/919407104122',p+search);
   assert.match(url.searchParams.get('text'),/A & B/);
   if(tech)assert.match(url.searchParams.get('text'),/Hi SNERA Tech Team!/);
  }
@@ -81,11 +81,11 @@ test('shared public WhatsApp widget matches the client routes and tagged product
  for(const [route,search,tech] of routes){
   ctx.location.pathname=route; ctx.location.search=search;
   vm.runInContext('updateLink()',ctx);
-  assert.equal(new URL(link.href).pathname,tech?'/918602086006':'/919009651839',route+search);
+  assert.equal(new URL(link.href).pathname,tech?'/918602086006':'/919407104122',route+search);
  }
  ctx.location.pathname='/product/custom-tag';document.documentElement.dataset.sneraNfcPath='/product/custom-tag';
  vm.runInContext('updateLink()',ctx);assert.equal(new URL(link.href).pathname,'/918602086006');
- ctx.location.pathname='/product/ordinary-gift';vm.runInContext('updateLink()',ctx);assert.equal(new URL(link.href).pathname,'/919009651839');
+ ctx.location.pathname='/product/ordinary-gift';vm.runInContext('updateLink()',ctx);assert.equal(new URL(link.href).pathname,'/919407104122');
 });
 test('NFC checkout routes include a pack or mixed cart without changing other bags',async()=>{
  const {isNfcCart}=await wa;
@@ -113,6 +113,6 @@ test('NFC search and checkout widget follow the current route only and never cop
    assert.ok(!decodeURIComponent(link.href).includes('confidential'));
    delete document.documentElement.dataset.sneraNfcPath;
    vm.runInContext('updateLink()',ctx);
-   assert.equal(new URL(link.href).pathname,'/919009651839');
+   assert.equal(new URL(link.href).pathname,'/919407104122');
  }
 });

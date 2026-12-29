@@ -122,7 +122,7 @@ def verify():
         schema = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
         product = json.loads(schema[1])['@graph'][1]
         url = SITE + name + '.html'
-        messages = re.findall(r'href="https://wa\.me/919009651839\?text=([^"]+)"', html)
+        messages = re.findall(r'href="https://wa\.me/919407104122\?text=([^"]+)"', html)
         check(product.get('sku') == 'invite-' + key and product.get('url') == url and
               'href="index.html#editor/' + key + '"' in html and
               any(unquote(message).endswith(url) for message in messages), 'Incomplete design ' + key)

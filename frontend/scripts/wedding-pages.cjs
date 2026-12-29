@@ -83,7 +83,7 @@ function render(build,site){
 <p>Share the ${escape(d.name)} website link when guests need directions, a schedule or a way to RSVP. A <a href="/product/personalized-video-invitation">personalised invitation video</a> is a separate MP4 that guests can replay in their chat.</p>
 <h2>What’s included with ${escape(d.name)}?</h2>
 <p>Personalise your wedding website with family details, up to six photos and the included music or your own licensed MP3. Guests can check the countdown, open directions and reply online. Review your one-time total before paying. After payment, share your link from My websites and track replies there.</p>
-<a class="chat" rel="noopener noreferrer" target="_blank" href="https://wa.me/919009651839?text=${encodeURIComponent('Hi SNERA! I have an idea for the '+d.name+' wedding website.')}">Discuss your ideas on WhatsApp</a>
+<a class="chat" rel="noopener noreferrer" target="_blank" href="https://wa.me/919407104122?text=${encodeURIComponent('Hi SNERA! I have an idea for the '+d.name+' wedding website.')}">Discuss your ideas on WhatsApp</a>
 <p>Prefer email? <a href="mailto:contact@snera.in?subject=${encodeURIComponent(d.name+' wedding website enquiry')}">Ask about ${escape(d.name)}</a></p>
 <section class="wed-wording"><h2>What can I write on WhatsApp with this link?</h2>
 <p>Replace the details in brackets and add the link from My websites.</p>

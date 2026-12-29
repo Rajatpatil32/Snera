@@ -26,7 +26,7 @@ test('only active designs set the minimum and prepare the right WhatsApp link be
     const path='/invitations/create-'+t.id+'.html';
     expect(card.getByRole('link',{name:/Preview free/})).toHaveAttribute('href',path);
     const draft=new URL(card.getByRole('link',{name:/Ask on WhatsApp/}).href);
-    expect(draft.pathname).toBe('/919009651839');
+    expect(draft.pathname).toBe('/919407104122');
     expect(draft.searchParams.get('text')).toContain(t.name);
     expect(draft.searchParams.get('text')).toContain('https://snera.in'+path);
   }

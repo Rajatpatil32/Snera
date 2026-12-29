@@ -79,7 +79,7 @@ function openEditor(id,project=false,serverProject=null){let p=serverProject||(p
 function customEnquiry(t,p){
  const cast=p?.characterImages?.length?null:templates.find(item=>item.id===p?.characterId);
  const message='Hi SNERA, I would like a custom '+t.category+' video based on '+t.name+(p?.characterImages?.length?' with my own character images':cast?' with the '+cast.name+' artwork':'')+'. Please share a quote, delivery time and available music options.';
- return `<a class="btn outline small custom-order" style="margin-top:12px;width:100%;color:#13724c;border-color:#419673" href="https://wa.me/919009651839?text=${encodeURIComponent(message)}" target="_blank" rel="noopener noreferrer">Custom video on WhatsApp ↗</a>`;
+ return `<a class="btn outline small custom-order" style="margin-top:12px;width:100%;color:#13724c;border-color:#419673" href="https://wa.me/919407104122?text=${encodeURIComponent(message)}" target="_blank" rel="noopener noreferrer">Custom video on WhatsApp ↗</a>`;
 }
 function characterPicker(t){
  if(!grand(t))return '';

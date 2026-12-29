@@ -23,6 +23,6 @@ test('the wedding collection offers direct customisation and a WhatsApp enquiry 
  assert.match(html,/<p class="website-price"><b>₹1,599<\/b> per website · One-time payment/);
  assert.match(html,/Preview any design for free/);
  assert.ok(html.includes('/wedding-websites/preview.js'));
- assert.match(html,/wa\.me\/919009651839/);
+ assert.match(html,/wa\.me\/919407104122/);
  for(const key of ['royal',...Object.keys(themes)])assert.ok(html.includes('data-do=choose data-id="'+key+'"'));
 });

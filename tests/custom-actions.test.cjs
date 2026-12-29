@@ -19,7 +19,7 @@ test('the custom hub and every linked guide offer a design enquiry and shopping 
     const { body, head, path } = page ? buildLandingPage(page, pages) : hub;
     const { message, links, serviceType } = customActions(page);
     assert.doesNotMatch(body, /#concept|We print on 220 GSM cotton and dispatch/, path);
-    const chat = body.match(/href="https:\/\/wa\.me\/919009651839\?text=([^"]+)"/);
+    const chat = body.match(/href="https:\/\/wa\.me\/919407104122\?text=([^"]+)"/);
     assert.ok(chat, path);
     assert.equal(decodeURIComponent(chat[1]), message, path);
     assert.ok(links.length, path);

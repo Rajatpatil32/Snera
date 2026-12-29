@@ -27,7 +27,7 @@ test.each(pages)('$path keeps the editable draft and only prepares a WhatsApp li
   expect(brief()).toHaveValue(combined);
   expect(brief()).toHaveFocus();
   const url=new URL(screen.getByRole('link',{name:/Open this brief/}).href);
-  expect(url.pathname).toBe('/919009651839');
+  expect(url.pathname).toBe('/919407104122');
   expect(url.searchParams.get('text')).toBe(page.message+'\n'+combined);
   expect(API.post).not.toHaveBeenCalled();
   expect(trackGrowth).not.toHaveBeenCalled();
