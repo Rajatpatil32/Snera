@@ -83,6 +83,32 @@
     (location.pathname.startsWith('/invitations/') && (new URLSearchParams(location.search).has('invite') ||
       /^#\/?(?:admin|orders?|projects?|account|reset|login|register|payment)(?:[/?]|$)/i.test(location.hash) ||
       /\/(?:guest|celebrate)\.html$/i.test(location.pathname)));
+  // The independently published Studio can still render the previous support
+  // number. Change only the destination of these first-party public controls.
+  if (location.origin === 'https://snera.in' &&
+      /^\/invitations\/(?:(?:index|weddings|wedding-invitations|birthday-invitations|engagement-invitations|baby-shower-invitations|save-the-date|haldi-mehndi-invitations|create-[a-z0-9-]+)\.html)?$/.test(location.pathname)) {
+    const wedding = location.pathname === '/invitations/weddings.html';
+    const area = document.getElementById(wedding ? 'root' : 'app');
+    const controls = wedding ? '.bespoke > a.chat' :
+      '.studio-landing .studio-faq > div > a, .studio-landing .invite-guide > p > a, .showcase .sc-links > a.custom-order';
+    function refreshSupport() {
+      if (privateRoute() || window.InviteCommerce?.user?.role === 'admin' ||
+          !/^(?:#(?:home|designs|templates|(?:design|wedding)\/[a-z0-9-]+))?$/.test(location.hash) ||
+          [...new URLSearchParams(location.search).keys()].some(k => !/^(?:utm_[a-z]+|gclid|fbclid|msclkid)$/.test(k))) return;
+      if (wedding && !area.querySelector('.choices')) return;
+      for (const anchor of area.querySelectorAll(controls)) {
+        const href = anchor.getAttribute('href');
+        if (href && /^https:\/\/wa\.me\/919009651839(?:\?|#|$)/.test(href)) {
+          anchor.setAttribute('href', href.replace('https://wa.me/919009651839', 'https://wa.me/919407104122'));
+        }
+      }
+    }
+    if (area) {
+      refreshSupport();
+      new MutationObserver(refreshSupport).observe(area, {childList:true});
+      window.addEventListener('hashchange', refreshSupport);
+    }
+  }
   // Static invitation pages share this script with the store. Do not read
   // invitation names, private query values or editor state into a draft.
   function campaign() {
