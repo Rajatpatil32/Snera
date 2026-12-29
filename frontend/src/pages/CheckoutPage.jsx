@@ -353,6 +353,11 @@ export default function CheckoutPage() {
       .catch(() => setCodEnabled(false));
   }, []);
 
+  const canAskCod = items.length > 0 && !nfcBag && !paymentReview && !paymentFailure && !submitting && !checkoutAttempt.current && !needsReview &&
+    items.every(i => !i.pack && !i.measurements && !i.customisationLater &&
+      (!i.customisation || i.customisation === 'Order as shown — no customisation.') &&
+      (!isGiftItem(i, collections) || i.customisation === 'Order as shown — no customisation.') &&
+      !/digital|personal[iy][sz]ed|custom|photo upload|name plate|engraved/i.test([i.name,i.category,i.productType].join(' ')));
   const giftItems    = items.filter(i => isGiftItem(i, collections));
   const apparelItems = items.filter(i => !isGiftItem(i, collections) && !["Phone Cases & Accessories", "3D Car Frames"].includes(i.category));
   const setCustomisation = (key, customisation, customisationLater) =>
@@ -875,6 +880,16 @@ export default function CheckoutPage() {
                     </div>
                   </div>
 
+                  {canAskCod && payMethod === 'razorpay' && (
+                    <details style={{margin:'0 1.5rem 1rem',lineHeight:1.55,fontSize:14}}>
+                      <summary style={{cursor:'pointer',paddingBlock:10,fontWeight:600}}>Prefer partial COD? Check eligibility</summary>
+                      <p>Standard physical items only. Pay 50% in advance and the balance on delivery. A ₹50 COD fee applies in addition to the online total. Confirm eligibility and the final amount with SNERA before paying.</p>
+                      <a style={{display:'inline-block',paddingBlock:12,color:'#146442',textDecoration:'underline'}} target="_blank" rel="noopener noreferrer"
+                        href={whatsAppLink('Hi SNERA, can you confirm partial COD for these standard items (50% advance, balance on delivery, ₹50 extra)?\n' + items.map(i => [i.name, i.size, i.colour, '×'+i.qty].filter(Boolean).join(' · ')).join('\n').slice(0,850))}
+                        onClick={()=>trackGrowth('whatsapp')}>Ask about partial COD on WhatsApp</a>
+                      <p>This opens a draft. Press Send and wait for confirmation. The Pay button below is for full online payment.</p>
+                    </details>
+                  )}
                   {payMethod !== 'cod' && !(nfcBag && payMethod === 'whatsapp') && (
                     <label style={{display:'flex',alignItems:'flex-start',gap:'.55rem',padding:'0 1.5rem 1rem',fontSize:'.78rem',lineHeight:1.55}}>
                       <input type="checkbox" aria-label="Checkout email reminder" checked={reminder}

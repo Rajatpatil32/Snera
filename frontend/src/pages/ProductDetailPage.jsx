@@ -754,6 +754,13 @@ function ProductView({ product, colour, size }) {
               {product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain' && <p style={{marginBlock:14,lineHeight:1.6}}>
                 Printing the mini book yourself? <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request the digital STL separately</Link>. This order is for the printed keychain.
               </p>}
+              {!unavailable && !isNfcProduct(product) && !sm?.customisable && !/digital|personali[sz]ed|custom|photo upload|name plate|engraved/i.test(product.name) &&
+                <details style={{fontSize:14,lineHeight:1.6,marginBlock:8}}>
+                  <summary style={{cursor:'pointer',paddingBlock:8}}>Partial COD for standard orders</summary>
+                  <p>Subject to confirmation. 50% advance, balance on delivery, ₹50 extra. Custom orders are excluded.</p>
+                  <a href={whatsAppLink('Hi SNERA, is partial COD available for this standard item? Please confirm the total including the ₹50 fee. '+link)}
+                    onClick={()=>trackGrowth('whatsapp',product._id)} target="_blank" rel="noopener noreferrer" style={{display:'inline-block',paddingBlock:10,textDecoration:'underline'}}>Check eligibility on WhatsApp</a>
+                </details>}
               {reviews?.id === product._id && reviews?.count > 0 &&
                 <a href="#buyer-reviews" style={{display:'inline-block',paddingBlock:12,textDecoration:'underline'}}>Read verified buyer reviews ({reviews.count})</a>}
               {product.category === '3D Car Frames' && <details style={{marginBlock:12}}>
