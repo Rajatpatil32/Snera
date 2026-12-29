@@ -240,6 +240,8 @@ export function trackGrowth(kind, productId, productSlug, digitalSource) {
         (!steps || detailed()) && (!digital || localStorage.getItem(CHOICE + '_digital_google') === 'yes'), tagStatus);
     }
   } catch { stopAnalytics(); if (kind === 'preview') return; }
+  // Diagnostic counts go only to the optional Google stream, never to the order API.
+  if (['payment_failed','payment_closed','gateway_unavailable','payment_retry'].includes(kind)) return;
   if (!fullGrowth && !['visit', 'whatsapp'].includes(kind) && !detailed()) return;
   try {
     let session = currentSession();

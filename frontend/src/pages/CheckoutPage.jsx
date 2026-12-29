@@ -445,6 +445,9 @@ export default function CheckoutPage() {
       // unpaid order when the download failed or a browser blocked it.
       const ready = await loadRazorpay();
       if (!ready) {
+        trackGrowth('gateway_unavailable');
+        setPaymentFailure({ orderNumber: checkoutAttempt.current?.order?.orderNumber,
+          advice: 'Razorpay could not load. Check your connection or open SNERA in your regular browser. Your bag is saved.' });
         toast('Could not load the payment gateway. Please try again.');
         setSubmitting(false);
         return;
@@ -456,6 +459,7 @@ export default function CheckoutPage() {
       const fingerprint = JSON.stringify([customer, address, items, couponCode, subtotal, shippingFee, total]);
       if (checkoutAttempt.current?.fingerprint === fingerprint) {
         createdOrder = checkoutAttempt.current.order;
+        trackGrowth('payment_retry');
       } else {
         const orderRes = await API.post('/orders', payload);
         createdOrder = orderRes.data?.order;
@@ -543,6 +547,7 @@ export default function CheckoutPage() {
           if (!currentModal() || checkingPayment.current || recheckPayment.current) return;
           openingPayment.current = false;
           setSubmitting(false);
+          if (!modal.failed) trackGrowth('payment_closed');
           setPaymentFailure(previous => previous || {
             orderNumber: createdOrder.orderNumber,
             advice: 'The payment window was closed before confirmation. Check your payment app before retrying this order.',
@@ -555,6 +560,8 @@ export default function CheckoutPage() {
       // Keep the page locked until it closes or supplies a signed callback.
       rzp.on('payment.failed', response => {
         if (!currentModal() || checkingPayment.current || recheckPayment.current) return;
+        modal.failed = true;
+        trackGrowth('payment_failed');
         const reason = response?.error?.reason;
         const advice = reason === 'bank_account_invalid'
           ? 'The selected bank account could not be used. If no money was debited, try another linked bank account or another available payment method.'
@@ -573,6 +580,7 @@ export default function CheckoutPage() {
         // Don't open a second payment or clear the cart on an error response.
         setPaymentReview(createdOrder.orderNumber);
       } else if (createdOrder?.orderNumber) {
+        trackGrowth('gateway_unavailable');
         setPaymentFailure({ orderNumber: createdOrder.orderNumber,
           advice: 'We couldn’t open the payment window. Check the order status before retrying.' });
       } else {
@@ -876,10 +884,13 @@ export default function CheckoutPage() {
                   )}
                   {paymentFailure && !paymentReview && (
                     <div role="alert" style={{ padding:'0 1.5rem 1rem', fontSize:'.85rem', lineHeight:1.6 }}>
-                      <p><strong>Payment help · Order {paymentFailure.orderNumber}</strong></p>
+                      <p><strong>Payment help{paymentFailure.orderNumber && ' · Order ' + paymentFailure.orderNumber}</strong></p>
                       <p>{paymentFailure.advice}</p>
-                      <p>If money was debited, do not pay again; <Link to="/contact">contact SNERA</Link> with this order number.</p>
-                      <Link to={`/track-order?order=${encodeURIComponent(paymentFailure.orderNumber)}`} style={{textDecoration:'underline'}}>Check order status</Link>
+                      <p>If money was debited, do not pay again; <Link to="/contact">contact SNERA</Link> {paymentFailure.orderNumber ? 'with this order number' : 'for help'}.</p>
+                      {paymentFailure.orderNumber && <Link to={`/track-order?order=${encodeURIComponent(paymentFailure.orderNumber)}`} style={{textDecoration:'underline'}}>Check order status</Link>}
+                      <a style={{display:'block',paddingBlock:10,fontWeight:600,textDecoration:'underline'}}
+                        href={(nfcBag ? nfcWhatsAppLink : whatsAppLink)('Hi SNERA, please help me check payment' + (paymentFailure.orderNumber ? ' for order ' + paymentFailure.orderNumber : ' at checkout') + ' before I try again.')}
+                        target="_blank" rel="noopener noreferrer" onClick={()=>trackGrowth('whatsapp')}>Get payment help on WhatsApp</a>
                     </div>
                   )}
                   {paymentReview && (
@@ -908,10 +919,10 @@ export default function CheckoutPage() {
                       {submitting ? 'Processing...'
                         : payMethod === 'cod'       ? `Place Order · ${fmt(grandTotal)}`
                         : payMethod === 'whatsapp'  ? `Continue on WhatsApp →`
-                        : `Pay ${fmt(grandTotal)} →`}
+                        : paymentFailure ? `Try again · Pay ${fmt(grandTotal)} →` : `Pay ${fmt(grandTotal)} →`}
                     </button>
                     <p style={{ fontSize: '.62rem', color: 'var(--stone)', textAlign: 'center', marginTop: '.75rem' }}>
-                      {payMethod === 'razorpay'  && 'Secure payment via Razorpay'}
+                      {payMethod === 'razorpay' && 'Secure payment via Razorpay. For UPI, keep your bank app ready and return here after approving.'}
                       {payMethod === 'cod'       && '📦 Pay on delivery · No advance required'}
                       {payMethod === 'whatsapp'  && 'Your bag stays saved. No order will be placed.'}
                     </p>

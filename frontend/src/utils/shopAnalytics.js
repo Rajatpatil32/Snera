@@ -1,7 +1,8 @@
 // Keep enhanced measurement away from forms, navigation history and chat links.
 // Only manual events enter this empty document. No tag before explicit opt-in.
 const stream = 'G-BCW8R0LR9Y';
-const events = { preview: 'invitation_preview', customise: 'invitation_customise', visit: 'page_view', product: 'view_item', cart: 'add_to_cart', whatsapp: 'whatsapp_click', checkout:'begin_checkout', enquiry:'generate_lead', payment_attempt:'payment_open', payment_verified:'payment_verified' };
+const recoveryEvents = { payment_failed:'payment_failed', payment_closed:'payment_closed', gateway_unavailable:'gateway_unavailable', payment_retry:'payment_retry' };
+const events = { ...recoveryEvents, preview: 'invitation_preview', customise: 'invitation_customise', visit: 'page_view', product: 'view_item', cart: 'add_to_cart', whatsapp: 'whatsapp_click', checkout:'begin_checkout', enquiry:'generate_lead', payment_attempt:'payment_open', payment_verified:'payment_verified' };
 let active;
 
 export function stopAnalytics() {
@@ -147,6 +148,7 @@ function startFrame(config, allowed, onStatus, pending = [], retried = false) {
 
 export function shopEvent(kind, productId, includeSource = false, steps = false, digitalConsent = false, stillAllowed, onStatus) {
   if (!Object.prototype.hasOwnProperty.call(events, kind)) return;
+  if (Object.prototype.hasOwnProperty.call(recoveryEvents,kind) && (!steps || !/^\/checkout\/?$/.test(window.location.pathname))) return;
   if (!steps && ['checkout','enquiry','payment_attempt','payment_verified'].includes(kind)) return;
   const allowed = () => permittedPath(kind, steps, digitalConsent) && stillAllowed?.();
   if (!allowed()) return stopAnalytics();
