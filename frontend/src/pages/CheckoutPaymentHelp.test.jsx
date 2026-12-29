@@ -50,6 +50,11 @@ test('payment help survives dismissal and gives way to signed-payment recheck wi
     throw new Error('Unexpected request');
   });
   const view = render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><CheckoutPage/></MemoryRouter>);
+  const cod = new URL(screen.getByText('Ask about partial COD on WhatsApp').href);
+  expect(cod.pathname).toBe('/919407104122');
+  expect(cod.searchParams.get('text')).toContain('Sample frame');
+  expect(cod.searchParams.get('text')).toContain('₹50');
+  expect(API.post).not.toHaveBeenCalled();
   const form = view.container.querySelector('form');
   for (const [key,value] of Object.entries({ name:'Fixture',email:'fixture@example.invalid',phone:'9876543210',
     line1:'Sample address',city:'Indore',state:'MP',pincode:'452001' })) {
@@ -59,6 +64,7 @@ test('payment help survives dismissal and gives way to signed-payment recheck wi
   expect(options).toHaveLength(1);
   await act(async () => { callbacks[0]['payment.failed']({ error: { reason:'bank_account_invalid', description:'private provider detail' } }); });
   await act(async () => { options[0].modal.ondismiss(); });
+  expect(screen.queryByText('Ask about partial COD on WhatsApp')).toBeNull();
   const help = screen.getByRole('alert');
   expect(help).toHaveTextContent('SNR-FIXTURE');
   expect(help).toHaveTextContent('another linked bank account or another available payment method');
