@@ -4,10 +4,10 @@
   'use strict';
   if (window.self !== window.top || document.getElementById('snera-help')) return;
 
-  if (window.InviteCommerce && /^\/invitations\/[a-z0-9-]+\.html$/.test(location.pathname) &&
+  if (window.InviteCommerce && /^\/invitations\/(?:[a-z0-9-]+\.html)?$/.test(location.pathname) &&
       !new URLSearchParams(location.search).has('invite')) {
     const studio = document.createElement('script');
-    studio.src = '/invitation-studio.js?v=1';
+    studio.src = '/invitation-studio.js?v=2';
     document.head.append(studio);
   }
 
@@ -463,10 +463,10 @@
         try {
           if (!googleAllowed()) return;
           const kind = e.detail.kind;
-          import('/digital-analytics.js?v=1').then(module=>{
+          import('/digital-analytics.js?v=2').then(module=>{
             if (!googleAllowed()) return;
             analytics = module;
-            analytics.shopEvent(kind,undefined,true,true,true);
+            analytics.shopEvent(kind,undefined,true,true,true,googleAllowed);
           }).catch(()=>{ /* Optional analytics never block the gallery. */ });
         } catch { /* No tracking if consent cannot be read. */ }
       });

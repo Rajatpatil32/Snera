@@ -56,17 +56,18 @@ test('NFC Studio uses one search destination, product images and visible answers
 
 const fs = require('node:fs');
 const vm = require('node:vm');
+const measurementDocument = require('./measurement-document.cjs');
 
 test('Studio GA4 events require detailed consent and omit customer text and query parameters',()=>{
  const host={document:{createElement:()=>({}),head:{appendChild:()=>{}}}};
  const location={origin:'https://snera.in',pathname:'/personalised-nfc',search:'?name=private',hash:'#nfc-review'};
- const document={createElement:()=>({contentWindow:host,remove:()=>{}}),body:{appendChild:()=>{}}};
+ const document=measurementDocument(host);
  const ctx=vm.createContext({document,window:{location},URL,URLSearchParams});
  vm.runInContext(fs.readFileSync('frontend/src/utils/shopAnalytics.js','utf8').replace(/^export /gm,''),ctx);
- ctx.shopEvent('visit',null,false,false);
+ ctx.shopEvent('visit',null,false,false,false,()=>true);
  assert.equal(host.dataLayer,undefined);
- ctx.shopEvent('visit',null,false,true);
- ctx.shopEvent('whatsapp','private',false,true);
+ ctx.shopEvent('visit',null,false,true,false,()=>true);
+ ctx.shopEvent('whatsapp','private',false,true,false,()=>true);
  const events=Array.from(host.dataLayer).filter(a=>a[0]==='event');
  assert.deepEqual(events.map(a=>a[1]),['page_view','whatsapp_click']);
  for(const event of events) assert.equal(event[2].page_location,'https://snera.in/personalised-nfc');
@@ -78,7 +79,7 @@ test('studio click and visit honour Google opt-in and withdrawal independently o
  const host = {document:{createElement:()=>({}),head:{appendChild:()=>{}}}};
  const window = {location:{origin:'https://snera.in',pathname:'/personalised-nfc',search:'?message=private'},dispatchEvent:()=>{}};
  const context=vm.createContext({window,navigator:{},process:{env:{}},Event:class {},URL,URLSearchParams,
-   document:{createElement:()=>({contentWindow:host,remove:()=>{}}),body:{appendChild:()=>{}}},
+   document:measurementDocument(host),
    localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
    API:{get:async()=>({data:{storeTraffic:true}})}});
  for(const name of ['shopAnalytics','growth']) vm.runInContext(fs.readFileSync('frontend/src/utils/'+name+'.js','utf8')

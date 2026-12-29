@@ -25,7 +25,8 @@ export default function SEOHead({
   const noIndex         = product?.seo?.noIndex         || noindex;
 
   return (
-    <Helmet>
+    // Commit the canonical and option metadata alongside the product controls.
+    <Helmet defer={!product}>
       <title>{metaTitle}</title>
       <meta name="description" content={metaDescription} />
       <link rel="canonical" href={canonical} />

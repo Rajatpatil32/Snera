@@ -11,10 +11,13 @@ DEPLOY = Path('/root/snera-deploy')
 GIT = DEPLOY / 'main.git'
 SERVER = Path('/var/www/snera/invitations/server')
 SITE = 'https://snera.in/invitations/'
-PINS = {  # Installed bytes at 447c726d, then approved replacement bytes.
-    'discovery.js': ('3db1080c4b87ba25d2f2f41da6b4e703f3de17373e3600a9bc78e5aa660fd966',
+PINS = {  # Exact reviewed input hashes, then one approved replacement hash.
+    'discovery.js': (('3db1080c4b87ba25d2f2f41da6b4e703f3de17373e3600a9bc78e5aa660fd966',),
                      '7f4c32d4bf87e9b117e5b188da34f562cca83a1f38a28190f2610d85cfc10bc8'),
-    'landing.js': ('d4845604dd22b50e204422139602910afdd675460fedd5d293c37fc8d2a44a72',
+    # 447c726d, or the same renderer without the two FAQs and answer anchors
+    # from #45. Matching public HTML alone never authorizes replacement.
+    'landing.js': (('d4845604dd22b50e204422139602910afdd675460fedd5d293c37fc8d2a44a72',
+                    '69f44aed1e87563b05df873872c72f4c05079ea0636f0acc417dbaf03f9baf04'),
                    'c79f179f9ed1bfd4062f0d6fbd163a89d355dbe9e7a667673a38ae31f2b27491'),
 }
 LANDINGS = ('index', 'wedding-invitations', 'birthday-invitations', 'engagement-invitations',
@@ -152,7 +155,7 @@ for name, (old, new) in PINS.items():
     originals[name] = read(name)
     metadata[name] = (SERVER / name).stat()
     targets[name] = git('cat-file', 'blob', sha + ':invitations/server/' + name)
-    check(hashlib.sha256(originals[name]).hexdigest() == old, 'Preserving unexpected installed file ' + name)
+    check(hashlib.sha256(originals[name]).hexdigest() in old, 'Preserving unexpected installed file ' + name)
     check(hashlib.sha256(targets[name]).hexdigest() == new, 'Release hash mismatch for ' + name)
     subprocess.run(['/opt/snera-node24/bin/node', '--check', '-'], input=targets[name], cwd='/',
                    env={'PATH':'/usr/bin:/bin'}, user='snera', group='snera', extra_groups=[], timeout=12, check=True)

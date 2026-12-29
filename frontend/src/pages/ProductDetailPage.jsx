@@ -173,7 +173,8 @@ function ProductRoute({ slug }) {
     const controller = new AbortController();
     const { signal } = controller;
     window.scrollTo(0, 0);
-    API.get(`/products/${encodeURIComponent(slug)}?related=false`, { signal, timeout: 15000 })
+    let retryTimer;
+    const load = canRetry => API.get(`/products/${encodeURIComponent(slug)}?related=false`, { signal, timeout: canRetry ? 15000 : 5000 })
       .then(({ data }) => {
         if (signal.aborted) return;
         if (!data?.slug || !data.name || !Number.isFinite(data.price)) throw new Error('Incomplete product response');
@@ -202,9 +203,23 @@ function ProductRoute({ slug }) {
           }).catch(() => {});
       })
       .catch(error => {
-        if (!signal.aborted) setStatus([404, 410].includes(error.response?.status) ? 'missing' : 'error');
+        if (signal.aborted) return;
+        const { status, headers } = error.response || {};
+        // Retry this public read only. Respect throttling, Retry-After and
+        // permanent failures, and never double a shopper's timeout.
+        const transient = [502, 503, 504].includes(status) ||
+          (!error.response && error.code === 'ERR_NETWORK' && navigator.onLine !== false);
+        if (canRetry && transient && headers?.['retry-after'] == null) {
+          retryTimer = setTimeout(() => load(false), 750);
+          return;
+        }
+        setStatus([404, 410].includes(status) ? 'missing' : 'error');
       });
-    return () => controller.abort();
+    load(true);
+    return () => {
+      clearTimeout(retryTimer);
+      controller.abort();
+    };
   }, [slug, attempt]);
 
   const retry = () => { setStatus('loading'); setAttempt(a => a + 1); };
@@ -437,8 +452,8 @@ function ProductView({ product, colour, size }) {
 
   // SEOHead only receives the values the server already validated (never the raw canonical override).
   const headProduct = sm
-    ? { price: finalPrice, inStock:sm.inStock, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og?.title, ogDescription: sm.og?.description } }
-    : { ...product, price: finalPrice };
+    ? { price: finalPrice, inStock: !unavailable, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og?.title, ogDescription: sm.og?.description } }
+    : { ...product, price: finalPrice, inStock: !unavailable };
 
   // Keep product JSON-LD in sync with the server-generated metadata.
   const schemas = useSEO({
