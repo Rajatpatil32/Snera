@@ -235,12 +235,16 @@ function Field({ label, name, value, onChange, type = 'text', required, placehol
 }
 
 // ─── Customised gifts: instructions per item ──────────────────────────────────
-function CustomisationRow({ item, error, onChange }) {
+export function CustomisationRow({ item, error, onChange }) {
   if (item.pack) return <div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',padding:12}}>
     <strong>{item.name} · {item.size} · {item.pack.finish}</strong><p>{item.customisation}</p>
   </div>;
   const text = item.customisation || '';
   const later = !!item.customisationLater;
+  // This standard keychain can be ordered as pictured; do not assume that
+  // every gift (especially a personalised photo or NFC design) can be.
+  const canOrderAsShown = item.id === '6b0fc9cdebf4a4c2e1d5d1a1';
+  const asShown = 'Order as shown — no customisation.';
   return (
     <div style={{ padding: '1rem', background: 'var(--off)', border: `1px solid ${error ? '#b3261e' : 'var(--sand)'}`, marginBottom: '.85rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', marginBottom: '.85rem' }}>
@@ -256,6 +260,13 @@ function CustomisationRow({ item, error, onChange }) {
         <div style={{ fontSize: '.82rem', fontWeight: 600, flexShrink: 0 }}>{fmt(item.price * item.qty)}</div>
       </div>
 
+      {canOrderAsShown && (
+        <button type="button" aria-pressed={text === asShown && !later}
+          onClick={() => onChange(item.key, asShown, false)}
+          style={{ marginBottom: '.65rem', padding: '.55rem .75rem', border: '1px solid var(--sand)', background: 'var(--white)', color: 'var(--ink)', cursor: 'pointer', fontFamily: 'var(--sans)', fontSize: '.78rem' }}>
+          Order as shown — no customisation
+        </button>
+      )}
       <label htmlFor={`cust-${item.key}`} style={{ fontSize: '.6rem', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--stone)', display: 'block', marginBottom: '.3rem' }}>
         How should we customise this? *
       </label>
