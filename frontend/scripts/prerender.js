@@ -414,10 +414,15 @@ function watchPages(base) {
     const i=groups.findIndex(g=>g[1]===group);
     const custom = customFilms[id];
     const name = f.occasion === design ? heading + ' sample' : heading + ' – ' + design;
-    // Keep dates and full design names in the film itself, with concise search titles.
+    // Distinguish watching a sample from editing a Studio template for the
+    // same occasion. Keep the full design in the video and the visible text.
+    const sample = heading + ' sample';
+    const sampleName = f.occasion === design ? sample : sample + ' – ' + design;
+    const conciseSample = sampleName.replace('video invitation sample', 'invite sample');
     const title = id === 'newyear' ? 'New Year 2027 greeting video – ' + design :
       id === 'party' ? 'New Year 2027 party invite – ' + design :
-      name.length > 52 ? name.replace('video invitation', 'video invite') : name;
+      custom ? name : sampleName.length <= 52 ? sampleName :
+      conciseSample.length <= 52 ? conciseSample : sample;
     const instruction=id==='newyear' ? 'Choose a family photo, tell us whose names to sign and send your New Year wish in your preferred language.' :
       id==='business' ? 'Send your logo, brand colours and a short thank-you for clients or employees.' :
       id==='party' ? 'Send your party date, time, venue, dress code and RSVP deadline.' :
@@ -443,8 +448,8 @@ function watchPages(base) {
     const at=peers.findIndex(x=>x.id===id);
     const adjacent=[peers[(at+peers.length-1)%peers.length],peers[(at+1)%peers.length]];
     const sameEvent=peers.filter(x=>x.id!==id&&x.heading===heading);
-    const headline = sameEvent.length ? name : heading;
-    const label = sameEvent.length ? '25-second sample' : design + ' · 25 seconds';
+    const headline = custom ? heading : sameEvent.length ? sampleName : sample;
+    const label = sameEvent.length ? '25 seconds' : design + ' · 25 seconds';
     const related=[...new Map([...adjacent,...sameEvent,...peers]
       .filter(x=>x.id!==id).map(x=>[x.id,x])).values()].slice(0,4);
     const quote='/contact?greeting=film-'+id+'#design-request';
@@ -502,7 +507,7 @@ ${studioAction}
 ${occasionTips[id]?'<h2>What details should I send?</h2><p>'+esc(occasionTips[id])+'</p>':''}<h2>When will my personalised video be ready?</h2><p>Include your preferred language and deadline. SNERA will confirm the price and delivery date before you order.</p>
 ${studioInfo}<h2>More samples</h2><ul>${related.slice(0,4).map(x=>'<li>'+link(x)+'</li>').join('')}</ul><a href="/custom-greetings">Explore the video gallery</a></section></main><script defer src="/snera-help.js?v=invite28"></script></body></html>`;
     fs.writeFileSync(outFile(route),doc);
-    return {path:route,indexable:true,lastmod:'2026-12-28',images:[poster],video};
+    return {path:route,indexable:true,lastmod:custom?'2026-12-28':'2026-12-29',images:[poster],video};
   });
 }
 

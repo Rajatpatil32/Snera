@@ -42,6 +42,16 @@ function display(url) {
 
 const robots = () => document.head.querySelector('meta[name="robots"]')?.content;
 
+test('the article and share panel stack by default without a fixed sidebar overriding small screens', async () => {
+  display('/blog/choosing-a-tee');
+  const article = await screen.findByRole('article');
+  const grid = article.parentElement;
+  expect(grid).toContainElement(screen.getByRole('complementary'));
+  expect(grid.style.gridTemplateColumns).toBe('');
+  expect(getComputedStyle(grid).gridTemplateColumns).toBe('minmax(0,1fr)');
+  expect(getComputedStyle(article).overflowWrap).toBe('anywhere');
+});
+
 test('article tag buttons preserve punctuation without adding duplicate crawlable URLs', async () => {
   display('/blog/choosing-a-tee');
   const filter = await screen.findByRole('button', { name: 'Filter posts by Art & Gifts' });
