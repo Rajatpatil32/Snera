@@ -471,11 +471,30 @@
     if (!publicPage()) return;
     const api = 'https://api.snera.in/api';
     const options = {credentials:'omit',referrerPolicy:'no-referrer'};
-    const config = await fetch(api+'/config',{...options,signal:AbortSignal.timeout(5000)}).then(r=>r.ok ? r.json() : {});
-    if (config.storeTraffic !== true || !publicPage()) return;
+    // A transient config error must not permanently hide the privacy controls
+    // on a public sample. A missing, off or denied config never enables tracking.
+    async function readConfig() {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      try {
+        const response = await fetch(api+'/config',{...options,signal:controller.signal});
+        if (response.status >= 500) throw new Error('Unavailable configuration');
+        return response.ok ? await response.json() : {};
+      } finally { clearTimeout(timer); }
+    }
+    let config;
+    try { config = await readConfig(); }
+    catch {
+      if (!publicPage()) return;
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      if (!publicPage()) return;
+      config = await readConfig();
+    }
+    if (config?.storeTraffic !== true || !publicPage()) return;
     const prefix = config.growthTracking === true ? 'snera_measurement' : 'snera_traffic';
     const key = prefix+'_v1', sessionKey = prefix+'_tab_v1';
-    const id = () => crypto.randomUUID().replaceAll('-','');
+    const id = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      n => n.toString(16).padStart(2,'0')).join('');
     // A previous Google choice covered the shop only. Never extend it to
     // samples retroactively or load Google on the invitation service.
     const canOfferGoogle = !path.startsWith('/invitations/');
@@ -485,6 +504,11 @@
       localStorage.getItem(key+'_google')==='with-source';
     if (canOfferGoogle) {
       let analytics;
+      const tagStatus = status => {
+        if (!googleAllowed() || !['loaded','failed'].includes(status)) return;
+        fetch(api+'/store-traffic/tag-status',{...options,method:'POST',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:true,status})}).catch(()=>{});
+      };
       const stopIfNeeded = () => {
         try { if (googleAllowed()) return; } catch { /* Storage disabled. */ }
         analytics?.stopAnalytics();
@@ -500,7 +524,7 @@
           import('/digital-analytics.js?v=2').then(module=>{
             if (!googleAllowed()) return;
             analytics = module;
-            analytics.shopEvent(kind,undefined,true,true,true,googleAllowed);
+            analytics.shopEvent(kind,undefined,true,true,true,googleAllowed,tagStatus);
           }).catch(()=>{ /* Optional analytics never block the gallery. */ });
         } catch { /* No tracking if consent cannot be read. */ }
       });
@@ -510,7 +534,9 @@
         if (!publicPage() || localStorage.getItem(key)!=='allow' || localStorage.getItem(key+'_steps')!=='yes') return;
         if (['preview','customise','hd_review','hd_continue'].includes(kind) && localStorage.getItem(key+'_journey')!=='yes') return;
         const now = Date.now();
-        let session = JSON.parse(sessionStorage.getItem(sessionKey)||'null');
+        const savedSession = sessionStorage.getItem(sessionKey);
+        let session;
+        try { session = JSON.parse(savedSession); } catch { /* Replace malformed tab data. */ }
         if (!session || typeof session.id !== 'string' || !/^[a-f0-9]{32}$/.test(session.id) || !Number.isFinite(session.last) ||
             (session.channel !== undefined && !['direct','organic_search','social','instagram','whatsapp','paid_search','paid_social','email','referral','other'].includes(session.channel)) ||
             now-session.last>=1800000 || now<session.last) {

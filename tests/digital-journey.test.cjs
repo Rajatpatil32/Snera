@@ -27,7 +27,9 @@ async function page(ctx, route, opts = {}) {
   doc.querySelector('link').href = origin+(opts.canonical || address.pathname);
   Object.assign(w.navigator,opts.signals);
   w.crypto.randomUUID = randomUUID;
-  w.AbortSignal.timeout = AbortSignal.timeout;
+  w.AbortSignal.timeout = opts.legacy ? undefined : AbortSignal.timeout;
+  if (opts.legacy) w.crypto.randomUUID = undefined;
+  if (opts.damaged) w.sessionStorage.setItem('snera_traffic_tab_v1','malformed');
   for (const [key,value] of Object.entries(opts.consent || consent)) w.localStorage.setItem(key,value);
   if (opts.session) w.sessionStorage.setItem('snera_traffic_tab_v1',JSON.stringify(opts.session));
   const calls = [], events = [], signals = [];
@@ -39,6 +41,9 @@ async function page(ctx, route, opts = {}) {
   };
   w.fetch = async (url,options) => {
     calls.push({url,options});
+    if (url.endsWith('/config') && opts.unavailable && calls.length <= opts.unavailable) {
+      return {ok:false,status:503};
+    }
     if (url.endsWith('/config')) return {ok:opts.ok!==false,json:()=>({storeTraffic:opts.enabled!==false,growthTracking:false})};
     if (url.endsWith('/store-traffic/events')) events.push(JSON.parse(options.body));
     return {ok:true};
@@ -199,4 +204,35 @@ test('fresh and existing visitors can refuse journey tracking, including mid-pag
   prior.click('<a href="/invitations/create-godh.html">Preview</a>');
   assert.deepEqual(prior.kinds(),['visit']);
   assert.deepEqual(prior.signals,[{kind:'visit',path:sample}]);
+});
+
+
+test('public samples keep the consent gate on older browsers and recover malformed session data',async ctx=>{
+  for (const options of [{legacy:true},{damaged:true}]) {
+    const visitor = await page(ctx,sample,{...options,consent:{}});
+    assert.equal(visitor.calls.length,1);
+    assert.deepEqual(visitor.events,[]);
+    const decisions=[...visitor.doc.querySelectorAll('aside button')];
+    assert.deepEqual(decisions.map(b=>b.textContent),['SNERA only','Include Google','Decline']);
+    decisions[1].click();
+    assert.deepEqual(visitor.kinds(),['visit']);
+    assert.match(visitor.events[0].session,/^[0-9a-f]{32}$/);
+    assert.deepEqual(visitor.signals,[{kind:'visit',path:sample}]);
+  }
+});
+
+test('public sample config retries a transient failure once and respects later privacy changes',async ctx=>{
+  const visitors=await Promise.all([
+    page(ctx,sample,{unavailable:1}),
+    page(ctx,sample,{unavailable:2}),
+    page(ctx,sample,{unavailable:1,enabled:false}),
+    page(ctx,sample,{unavailable:1}),
+    page(ctx,sample,{unavailable:1,consent:{[choice]:'decline'}}),
+  ]);
+  for(const visitor of visitors)assert.deepEqual(visitor.kinds(),[]);
+  visitors[3].w.history.replaceState(null,'',sample+'?order=private');
+  await new Promise(resolve=>setTimeout(resolve,1700));
+  assert.deepEqual(visitors[0].kinds(),['visit']);
+  for (const visitor of visitors.slice(1))assert.deepEqual(visitor.kinds(),[]);
+  assert.deepEqual(visitors.map(v=>v.calls.filter(c=>c.url.endsWith('/config')).length),[2,2,2,1,2]);
 });

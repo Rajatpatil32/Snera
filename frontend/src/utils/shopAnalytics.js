@@ -6,8 +6,9 @@ let active;
 
 export function stopAnalytics() {
   if (!active) return;
-  const { frame, pending } = active;
+  const { frame, pending, retry } = active;
   active = undefined;
+  if (retry !== undefined) clearTimeout(retry);
   pending.length = 0;
   frame.onload = frame.onerror = null;
   try { frame.contentWindow['ga-disable-' + stream] = true; } catch { /* Detached frame. */ }
@@ -58,9 +59,9 @@ function permittedPath(kind, steps, digitalConsent) {
 
 // The Google tag loads but cannot deliver events from about:blank. Wait for
 // our script-free HTTPS document before creating any Google resources.
-function startFrame(config, allowed) {
+function startFrame(config, allowed, onStatus, pending = [], retried = false) {
   const frame = document.createElement('iframe');
-  const state = { frame, pending: [] };
+  const state = { frame, pending };
   active = state;
   // A display:none frame is 0px high and can produce false 90% scrolls.
   frame.tabIndex = -1;
@@ -69,16 +70,45 @@ function startFrame(config, allowed) {
   frame.title = 'Optional store analytics';
   frame.referrerPolicy = 'no-referrer';
   frame.src = '/store-measurement.html';
-  const cancel = () => { if (active === state) stopAnalytics(); };
+  // A script load is a local diagnostic only. It cannot confirm receipt by Google.
+  const report = status => {
+    if (active !== state || state.reported) return;
+    state.reported = true;
+    try { if (allowed()) onStatus?.(status); } catch { /* Optional diagnostics. */ }
+  };
+  const cancel = () => {
+    report('failed');
+    if (active === state) stopAnalytics();
+  };
+  // Retry only a confirmed transient HTTP failure before the tag executes.
+  // Never retry an opaque failure, a privacy block, a redirect or a collect hit.
+  const retryLoad = timing => {
+    if (active !== state || state.loaded || state.retry !== undefined) return;
+    if (retried || ![500,502,503,504].includes(timing?.responseStatus) ||
+        timing.redirectCount || timing.redirectStart || !allowed()) return cancel();
+    frame.onload = frame.onerror = null;
+    state.tag = undefined;
+    frame.remove();
+    state.retry = setTimeout(() => {
+      if (active !== state) return;
+      try {
+        if (!allowed()) return cancel();
+        startFrame(config, allowed, onStatus, pending, true);
+      } catch { stopAnalytics(); }
+    }, 1000);
+  };
   frame.onerror = cancel;
   frame.onload = () => {
-    if (active !== state) return;
+    if (active !== state || state.retry !== undefined) return;
     try {
       const host = frame.contentWindow;
       const doc = host.document;
       // Reject redirects, fallback storefront shells and revoked permissions.
-      if (state.tag || doc.URL !== frame.src || doc.documentElement.id !== 'snera-measurement' ||
-          doc.referrer || !allowed()) return cancel();
+      if (state.tag || doc.URL !== frame.src || doc.referrer || !allowed()) return cancel();
+      const nav = host.performance?.getEntriesByType?.('navigation')?.[0];
+      if (nav?.redirectCount) return cancel();
+      if (nav?.responseStatus >= 400) return retryLoad(nav);
+      if (doc.documentElement.id !== 'snera-measurement') return cancel();
       host.dataLayer = [];
       const tag = host.gtag = function () { host.dataLayer.push(arguments); };
       tag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied',
@@ -89,11 +119,25 @@ function startFrame(config, allowed) {
         cookie_expires: 7776000, cookie_update: false });
       state.tag = tag;
       for (const args of state.pending) tag(...args);
-      state.pending.length = 0;
       const script = doc.createElement('script');
       script.async = true;
       script.referrerPolicy = 'no-referrer';
-      script.onerror = cancel;
+      // Prefer a privacy-preserving CORS response with an observable HTTP status.
+      script.crossOrigin = 'anonymous';
+      script.onload = () => {
+        if (active !== state || state.loaded || state.retry !== undefined) return;
+        try { if (!allowed()) return cancel(); } catch { return cancel(); }
+        state.loaded = true;
+        pending.length = 0;
+        report('loaded');
+      };
+      script.onerror = () => {
+        if (active !== state || state.loaded || state.retry !== undefined) return;
+        try {
+          const entry = host.performance?.getEntriesByName?.(script.src, 'resource')?.[0];
+          retryLoad(entry);
+        } catch { cancel(); }
+      };
       script.src = 'https://www.googletagmanager.com/gtag/js?id=' + stream;
       doc.head.appendChild(script);
     } catch { cancel(); }
@@ -101,7 +145,7 @@ function startFrame(config, allowed) {
   document.body.appendChild(frame);
 }
 
-export function shopEvent(kind, productId, includeSource = false, steps = false, digitalConsent = false, stillAllowed) {
+export function shopEvent(kind, productId, includeSource = false, steps = false, digitalConsent = false, stillAllowed, onStatus) {
   if (!Object.prototype.hasOwnProperty.call(events, kind)) return;
   if (!steps && ['checkout','enquiry','payment_attempt','payment_verified'].includes(kind)) return;
   const allowed = () => permittedPath(kind, steps, digitalConsent) && stillAllowed?.();
@@ -113,8 +157,9 @@ export function shopEvent(kind, productId, includeSource = false, steps = false,
     if (typeof productId !== 'string' || !/^[a-f0-9]{24}$/i.test(productId)) return;
     event.items = [{ item_id: productId }];
   }
-  if (!active) startFrame({ ...fields, ...(includeSource ? publicSource() : {}) }, allowed);
+  if (!active) startFrame({ ...fields, ...(includeSource ? publicSource() : {}) }, allowed, onStatus);
   const args = ['event', events[kind], event];
+  // Retain a bounded copy only until the script loads, for one safe retry.
+  if (active && !active.loaded && active.pending.length < 100) active.pending.push(args);
   if (active?.tag) active.tag(...args);
-  else if (active && active.pending.length < 100) active.pending.push(args);
 }

@@ -26,10 +26,10 @@ const data = {
 };
 
 const growthRequest = jest.fn();
-function visit(options = {}) {
+function visit(options = {}, tagLoads) {
   growthRequest.mockResolvedValue({ data: { ...data, ...options } });
   API.get.mockImplementation((url, config) => {
-    if (url === '/admin/store-traffic') return Promise.resolve({data: {enabled:true, store:[], stl:[]}});
+    if (url === '/admin/store-traffic') return Promise.resolve({data: {enabled:true, store:[], stl:[], tagLoads}});
     if (url === '/admin/growth') return growthRequest(config);
     throw Error('Unexpected report URL ' + url);
   });
@@ -165,4 +165,22 @@ test('manual completion records the confirmed action separately from its approva
   fireEvent.click(complete);
   expect(await screen.findByText('Completion recorded.')).toBeVisible();
   expect(API.post).toHaveBeenCalledWith('/admin/growth/tasks/t1/complete', { version: time }, expect.any(Object));
+});
+
+test('tag results distinguish missing diagnostics, absence of recorded opt-ins and recorded loads', async () => {
+  visit({},[{day:'2026-12-29',loaded:12,failed:3}]);
+  const d = await screen.findByText('2026-12-29');
+  const row = within(d.closest('tr'));
+  expect(row.getByText('12')).toBeVisible();
+  expect(row.getByText('3')).toBeVisible();
+  expect(screen.getByText(/Only GA4 reports can confirm/)).toBeVisible();
+});
+test('an empty diagnostics result does not imply Google received no data', async () => {
+  visit({},[]);
+  expect(await screen.findByText(/No Google tag results reported/)).toBeVisible();
+});
+test('an old API response shows unavailable and preserves the traffic tables', async () => {
+  visit();
+  expect(await screen.findByText('Google tag diagnostics unavailable.')).toBeVisible();
+  expect(screen.getByText('Store including STL')).toBeVisible();
 });

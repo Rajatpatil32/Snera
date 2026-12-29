@@ -198,6 +198,13 @@ function StoreTraffic() {
     <p className="gr-note">IST · Today is partial. Only consenting sessions appear. A click opens WhatsApp and does not confirm a message.</p>
     {failed ? <p role="alert">Traffic report unavailable. Reload to retry.</p> : !data ? <p>Loading traffic…</p> : <>
       {!data.enabled && <p>Collection is off.</p>}
+      <h3>Google Analytics tag loads</h3>
+      <p className="gr-note">Daily totals after “Include Google” consent. Reporting began partway through 29 Dec 2026 IST. A single tag load can cover multiple page views. Only GA4 reports can confirm receipt of events.</p>
+      {data.tagLoads == null ? <p>Google tag diagnostics unavailable.</p> : data.tagLoads.length ?
+        <table style={{textAlign:'left',width:'100%',maxWidth:550,lineHeight:2}}>
+          <thead><tr><th>Day (IST)</th><th>Loaded</th><th>Failed to load</th></tr></thead>
+          <tbody>{data.tagLoads.map(r=><tr key={r.day}><td>{r.day}</td><td>{r.loaded}</td><td>{r.failed}</td></tr>)}</tbody>
+        </table> : <p>No Google tag results reported for this period. This can happen without a Google opt-in or when reporting is blocked.</p>}
       <h3>Digital products by day</h3>
       <p className="gr-note">Consenting sessions with a page view, counted once per day across all digital pages. Repeat views count separately. Preview includes playing a sample or opening an editable design. Customise, HD review and Continue to payment each count sessions that clicked the corresponding control. HD review includes account entry. These clicks cannot confirm a payment. Check Digital Invitations → Orders for sales. HD click tracking began partway through 28 Dec 2026 IST. AI counts recognised assistant referrals, which may omit visits with hidden sources. WhatsApp counts clicks only. Web enquiries count successful forms.</p>
       {data.digitalTotals?.length ? [data.digitalTotals,data.digital].map((rows,i)=>{
