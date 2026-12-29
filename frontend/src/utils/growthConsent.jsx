@@ -31,7 +31,7 @@ export default function GrowthConsent() {
           <p>{trafficOnly() ? 'May SNERA measure visits and shopping activity for 90 days using a temporary tab ID?' : 'May SNERA link your visit and shopping activity to an order for 90 days using a temporary tab ID?'} “Include Google” also enables Google Analytics cookies. No ads or chat contents.</p>
           <details style={{marginTop:4}}>
             <summary style={{cursor:'pointer',textDecoration:'underline',paddingBlock:5}}>What we measure and how to change it</summary>
-            <p>We measure where visits come from, page and product views, invitation previews and customisation clicks, cart additions, checkout, payment attempts and confirmations, website enquiries and WhatsApp clicks. We don’t record form contents in analytics. With Google enabled, we also share these store events, public sample activity and recognised search or AI referral names with Google Analytics. Change your choice under <Link to="/privacy-policy" style={{ textDecoration: 'underline' }}>Privacy</Link>.</p>
+            <p>We measure where visits come from, page and product views, invitation previews and customisation clicks, cart additions, checkout, payment attempts and confirmations, website enquiries and WhatsApp clicks. We don’t record form contents in analytics. With Google enabled, we also share these store events, public sample activity and recognised search or AI referral names with Google Analytics. We count Google tag load successes and failures by day. Change your choice under <Link to="/privacy-policy" style={{ textDecoration: 'underline' }}>Privacy</Link>.</p>
           </details>
           {blocked && <p role="status">Your browser blocked the change. Check site storage permissions.</p>}
         </div>

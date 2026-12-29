@@ -251,3 +251,28 @@ test('home offers three equal in-flow choices before shoppers reach the catalogu
   expect(events()).toHaveLength(0);
   expect(shopEvent).not.toHaveBeenCalled();
 });
+
+test('Google tag status contains no session or path and never creates a page view', async () => {
+  const prior = global.fetch;
+  global.fetch = jest.fn().mockResolvedValue({ok:true});
+  try {
+    API.get.mockResolvedValue({data:{storeTraffic:true,growthTracking:false}});
+    shop();
+    fireEvent.click(await screen.findByText('Include Google'));
+    const report = shopEvent.mock.calls[0][6];
+    const events = global.fetch.mock.calls.length;
+    report('not-allowed');
+    expect(global.fetch).toHaveBeenCalledTimes(events);
+    report('loaded');
+    expect(global.fetch).toHaveBeenCalledTimes(events+1);
+    expect(global.fetch.mock.calls[events]).toEqual(['/store-traffic/tag-status',
+      expect.objectContaining({method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+        body:JSON.stringify({consent:true,status:'loaded'})})]);
+    act(() => {setGrowthChoice('allow',false);});
+    report('failed');
+    expect(global.fetch).toHaveBeenCalledTimes(events+1);
+  } finally {
+    if (prior === undefined) delete global.fetch;
+    else global.fetch=prior;
+  }
+});

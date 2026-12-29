@@ -215,6 +215,16 @@ function emit(session, kind, productId, productSlug, digitalSource) {
     .catch(() => {}).finally(() => requests.delete(controller));
 }
 
+// Only one result per helper lifecycle after opt-in. Never report which
+// page, visitor, device, order or measurement session triggered the load.
+function tagStatus(status) {
+  if (!traffic || !googleAllowed() || !['loaded','failed'].includes(status)) return;
+  fetch(API.getUri({url:'/store-traffic/tag-status'}), {
+    method:'POST', credentials:'omit', referrerPolicy:'no-referrer',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:true,status})
+  }).catch(()=>{});
+}
+
 export function trackGrowth(kind, productId, productSlug, digitalSource) {
   if (growthChoice() !== 'allow') return;
   try {
@@ -227,7 +237,7 @@ export function trackGrowth(kind, productId, productSlug, digitalSource) {
       // Consent can change in another tab while the measurement document loads.
       shopEvent(kind, productId, source, steps, digital, () =>
         googleAllowed() && (!source || localStorage.getItem(CHOICE + '_google') === 'with-source') &&
-        (!steps || detailed()) && (!digital || localStorage.getItem(CHOICE + '_digital_google') === 'yes'));
+        (!steps || detailed()) && (!digital || localStorage.getItem(CHOICE + '_digital_google') === 'yes'), tagStatus);
     }
   } catch { stopAnalytics(); if (kind === 'preview') return; }
   if (!fullGrowth && !['visit', 'whatsapp'].includes(kind) && !detailed()) return;

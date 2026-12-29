@@ -21,6 +21,47 @@ function prepare() {
   return ready;
 }
 
+// Independent daily counters only. No session, event, URL or visitor data.
+// This must never create a StoreTraffic hit or affect sales attribution.
+const dailySchema = new mongoose.Schema({
+  _id: String, loaded: Number, failed: Number,
+  expiresAt: { type: Date, expires: 0 }
+}, {versionKey:false});
+const TagDay = mongoose.model('AnalyticsTagDay', dailySchema);
+const dayMs = 86400000;
+const istStart = ms => Math.floor((ms+19800000)/dayMs)*dayMs-19800000;
+const istKey = start => new Date(start+19800000).toISOString().slice(0,10);
+let tagReady;
+
+router.post('/store-traffic/tag-status',limit({limit:60}),express.json({limit:'256b',inflate:false}),async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  if (!enabled() || req.get('Origin')!=='https://snera.in' || req.get('Authorization') ||
+      req.get('DNT')==='1' || req.get('Sec-GPC')==='1' ||
+      /bot\b|spider|crawler|facebookexternalhit|lighthouse|pagespeed/i.test(req.get('User-Agent') || '')) return res.sendStatus(204);
+  const {consent,status}=req.body||{};
+  if (consent!==true || !['loaded','failed'].includes(status) ||
+      Object.keys(req.body).length!==2) return res.sendStatus(400);
+  try {
+    if (!tagReady) tagReady=TagDay.createCollection().then(()=>TagDay.createIndexes())
+      .catch(err=>{tagReady=null; throw err;});
+    await tagReady;
+    const start=istStart(Date.now());
+    await TagDay.updateOne({_id:istKey(start)},{
+      $inc:{[status]:1},$setOnInsert:{expiresAt:new Date(start+90*dayMs)}
+    },{upsert:true});
+    res.sendStatus(204);
+  } catch { res.sendStatus(503); }
+});
+
+async function tagSummary(today) {
+  // Keep optional diagnostics independent of the traffic report.
+  try {
+    const rows=await TagDay.find({_id:{$gte:istKey(today-7*dayMs),$lte:istKey(today)}})
+      .select('_id loaded failed').sort({_id:-1}).limit(8).maxTimeMS(1500).lean();
+    return rows.map(row=>({day:row._id,loaded:row.loaded||0,failed:row.failed||0}));
+  } catch { return null; }
+}
+
 router.post('/store-traffic/events', limit({ limit: 120 }), express.json({limit:'1kb', inflate:false}), async (req,res) => {
   res.set('Cache-Control','no-store');
   const origins = ['https://snera.in','https://www.snera.in',process.env.FRONTEND_URL].filter(Boolean);
@@ -100,7 +141,7 @@ router.get('/admin/store-traffic',auth,limit({limit:60}),async (req,res) => {
       {$facet:{digital: digitalPages(true),digitalTotals:digitalPages(false),days:stages('day'),products:stages('product'),channels:stages('channel'),store:summary(false,false),stl:summary(true,false),
         storeWeek:summary(false,true),stlWeek:summary(true,true)}}
     ]).option({maxTimeMS:8000});
-    res.json({enabled:enabled(),...rows});
+    res.json({enabled:enabled(),...rows,tagLoads:await tagSummary(today)});
   } catch { res.sendStatus(503); }
 });
 module.exports = {router,enabled};
