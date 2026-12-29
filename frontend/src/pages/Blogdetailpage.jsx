@@ -122,7 +122,7 @@ export default function BlogDetailPage() {
         </div>
 
         {/* Content */}
-        <div style={{ maxWidth: 1100, margin: '0 auto', padding: 'clamp(1.5rem,4vw,3rem)', display: 'grid', gridTemplateColumns: '1fr 260px', gap: '3rem' }} className="blog-detail-grid">
+        <div className="blog-detail-grid">
           {/* Article */}
           <article>
             <div
@@ -204,7 +204,7 @@ export default function BlogDetailPage() {
           <section style={{ borderTop: '1px solid var(--sand,#e8e3db)', padding: 'clamp(2rem,5vw,4rem) clamp(1.25rem,4vw,3rem)', background: 'var(--off,#faf9f7)' }}>
             <div style={{ maxWidth: 1280, margin: '0 auto' }}>
               <p style={{ fontSize: '.6rem', letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--stone2,#999)', marginBottom: '2rem', textAlign: 'center' }}>More from {blog.category}</p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', gap: '2rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(260px,100%),1fr))', gap: '2rem' }}>
                 {related.map(post => (
                   <Link key={post._id} to={`/blog/${post.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
                     <img loading="lazy" decoding="async" src={post.featuredImage} alt={post.title} style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', marginBottom: '.75rem' }} />
@@ -219,8 +219,14 @@ export default function BlogDetailPage() {
       </div>
 
       <style>{`
-        .blog-detail-grid { grid-template-columns: 1fr 260px; }
-        @media(max-width:768px){ .blog-detail-grid { grid-template-columns: 1fr; } }
+        .blog-detail-grid {
+          max-width: 1100px; margin: 0 auto; padding: clamp(1.5rem,4vw,3rem);
+          display: grid; grid-template-columns: minmax(0,1fr); gap: 3rem;
+        }
+        .blog-detail-grid > * { min-width: 0; overflow-wrap: anywhere; }
+        @media (min-width: 769px) {
+          .blog-detail-grid { grid-template-columns: minmax(0,1fr) 260px; }
+        }
         .blog-detail-grid article img { max-width: 100%; height: auto; }
         .blog-detail-grid article h2,.blog-detail-grid article h3 { font-family: var(--serif); font-weight: 400; }
         .blog-detail-grid article blockquote { border-left: 2px solid var(--ink); padding-left: 1rem; font-style: italic; color: var(--stone2,#999); }

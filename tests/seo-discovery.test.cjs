@@ -171,6 +171,8 @@ test('first release refreshes old snapshots, preserves redirects and fails close
         assert.match(film, /Custom films are priced separately/);
       } else {
         assert.equal(studio?.[1], id, 'Matching editor for '+id);
+        assert.match(title, /\bsample\b/i, id + ' distinguishes the watch page from the editor in search');
+        assert.match(heading, /\bsample\b/i, id + ' identifies the film as a sample');
         const firstAction = film.match(/<article>[\s\S]*?<a (.*?)<\/a>/)?.[1];
         assert.ok(firstAction?.includes('href="/invitations/create-'+id+'.html"'), id + ' offers the matching studio design first');
         assert.match(firstAction, /Personalise &amp; preview free.*Different design · HD MP4 from ₹199/);
