@@ -120,7 +120,7 @@ prefix = 'invitations/public/'
 git('diff', '--quiet', sha, 'refs/heads/main', '--', 'frontend/public/snera-help.js',
     *[prefix + name for name in PINS])
 widget = git('cat-file', 'blob', sha + ':frontend/public/snera-help.js')
-require(b'wa.me' in widget and b'919009651839' in widget and fetch('snera-help.js') == widget,
+require(b'wa.me' in widget and b'919407104122' in widget and fetch('snera-help.js') == widget,
         'Wait for this release of the Store WhatsApp script to go live')
 
 old, new, metadata = {}, {}, {}

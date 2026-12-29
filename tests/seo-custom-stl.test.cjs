@@ -18,7 +18,7 @@ test('STL requests link to the SNERA chat with distinct editable drafts',()=>{
   const links=Array.from(page.body.matchAll(/href="(https:\/\/wa.me\/[^"]+)"/g),m=>new URL(m[1]));
   assert.equal(links.length,data.examples.length+1);
   for(const [i,u] of links.entries()){
-    assert.equal(u.pathname,'/919009651839');
+    assert.equal(u.pathname,'/919407104122');
     assert.equal(u.searchParams.get('text'),i ? data.message+'\n'+data.examples[i-1][2] : data.message);
   }
 });

@@ -16,7 +16,7 @@ test('each public invitation has a correctly priced card, preview, editor and de
     const html=discover(design(t),rows,19900,true);
     assert.ok(html.includes('href="'+preview(t)+'"'),t.id);
     assert.ok(html.includes('href="index.html#editor/'+t.id+'"'),t.id);
-    const url=new URL(html.match(/href="(https:\/\/wa.me\/919009651839\?text=[^"]+)"/)[1]);
+    const url=new URL(html.match(/href="(https:\/\/wa.me\/919407104122\?text=[^"]+)"/)[1]);
     const draft=url.searchParams.get('text');
     assert.ok(draft.includes(t.name) && draft.endsWith('/invitations/'+design(t)+'.html'),t.id);
   }

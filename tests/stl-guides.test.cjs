@@ -28,7 +28,7 @@ test('every STL guide has distinct copy, a working route, visible FAQs, matching
     for(const alt of entries.filter(t=>t!==entry))assert.ok(page.body.includes('href="'+alt.path+'"'));
     for(const [name,tip,draft] of entry.examples){
       assert.ok(page.body.includes(esc(name))&&page.body.includes(esc(tip)));
-      assert.ok(page.body.includes('https://wa.me/919009651839?text='+encodeURIComponent(entry.message+'\n'+draft)));
+      assert.ok(page.body.includes('https://wa.me/919407104122?text='+encodeURIComponent(entry.message+'\n'+draft)));
     }
   }
 });

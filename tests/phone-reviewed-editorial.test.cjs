@@ -186,7 +186,7 @@ test('reviewed photo case tells buyers to confirm model and photos before paymen
   assert.ok(page.body.includes('product-preorder-advice'));
   assert.ok(page.body.includes(s.preOrderAdvice));
   assert.ok(page.body.includes('Confirm model and photos on WhatsApp'));
-  assert.ok(page.body.includes('https://wa.me/919009651839?text='));
+  assert.ok(page.body.includes('https://wa.me/919407104122?text='));
   assert.equal(page.indexable,true);
   assert.equal(buildProductSeo({...photoCase,description:'New seller copy'}).preOrderAdvice,undefined);
   assert.equal(buildProductSeo({...photoCase,sizes:['iPhone 15']}).preOrderAdvice,undefined);

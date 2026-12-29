@@ -61,7 +61,7 @@ async function showChart(el,t){
   if(!songs.length)throw Error();
   area.innerHTML=`<small>India Top 50 · ${new Date(updated).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</small><ol>${songs.map(song=>{
    const request='Hi SNERA, can you check licensing and quote a custom '+t.name+' invitation with '+song.title+' by '+song.artist+'?';
-   return `<li><b>#${song.rank} · ${esc(song.title)}</b><small>${esc(song.artist)}</small><a href="${esc(song.url)}" target="_blank" rel="noopener noreferrer">Listen on Apple Music ↗</a><a href="https://wa.me/919009651839?text=${encodeURIComponent(request)}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></li>`
+   return `<li><b>#${song.rank} · ${esc(song.title)}</b><small>${esc(song.artist)}</small><a href="${esc(song.url)}" target="_blank" rel="noopener noreferrer">Listen on Apple Music ↗</a><a href="https://wa.me/919407104122?text=${encodeURIComponent(request)}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></li>`
   }).join('')}</ol>`;
  }catch{area.innerHTML=`<a href="${chart}" target="_blank" rel="noopener noreferrer">Open India Top 100 on Apple Music ↗</a>`}
 }

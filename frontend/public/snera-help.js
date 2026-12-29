@@ -185,7 +185,7 @@
       document.getElementById('transcript').textContent = option.dataset.caption;
       document.getElementById('counter').textContent = (kind.selectedIndex + 1) + ' / ' + options.length;
       const message = 'Hi SNERA! I like the ' + name + ' sample. Could you share pricing and timing for my own version? https://snera.in/invitation-samples/' + id;
-      document.getElementById('greeting-wa').href = 'https://wa.me/919009651839?text=' + encodeURIComponent(message);
+      document.getElementById('greeting-wa').href = 'https://wa.me/919407104122?text=' + encodeURIComponent(message);
       document.getElementById('greeting-request').href = '/contact?greeting=film-' + id + '#design-request';
     };
     film.addEventListener('error',()=>{ direct.hidden = false; });
@@ -245,7 +245,7 @@
       stl ? 'Hi SNERA! I need a custom STL file for 3D printing. Can I share my design for a quote?' :
       invitation ? 'Hi SNERA! Can you help me choose or customise an invitation?' :
       'Hi SNERA! I have an idea in mind. Can you help me make it?';
-    link.href = 'https://wa.me/' + (nfc ? '918602086006' : '919009651839') + '?text=' + encodeURIComponent(message +
+    link.href = 'https://wa.me/' + (nfc ? '918602086006' : '919407104122') + '?text=' + encodeURIComponent(message +
       (publicPage && !privateRoute() ? '\nhttps://snera.in' + path + (nfc && /^\/collection\/gifts\/?$/i.test(path) ? '?section=nfc' : '') : ''));
     root.querySelector('b').textContent = nfc ? 'Customise your NFC product' : 'Can’t find what you’re looking for?';
     root.querySelector('p').textContent = nfc ? 'Need a custom design, NFC setup or pricing? Chat with the SNERA Tech Team.' : stl
@@ -553,7 +553,7 @@
         if (button.matches('[data-invite-register],#downloadVideo')) return record('hd_review');
         if (button.id === 'confirmRender' && button.textContent.trim() === 'Continue to payment') return record('hd_continue');
       }
-      if (button.origin === 'https://wa.me' && button.pathname === '/919009651839') return record('whatsapp');
+      if (button.origin === 'https://wa.me' && button.pathname === '/919407104122') return record('whatsapp');
       if (button.matches('button[data-do="demo"],button[data-preview],#filmPlay[aria-label="Play preview"]') ||
           (button.id === 'playPreview' && button.textContent.includes('Play preview'))) return record('preview');
       if (button.matches('button[data-do="choose"],button[data-do="use"]')) return record('customise');

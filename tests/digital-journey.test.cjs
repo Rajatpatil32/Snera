@@ -68,7 +68,7 @@ test('tagged previews use a stable first-party session and fixed channel, with n
   });
   r.click('<a class="studio-action" href="/invitations/create-godh.html"><span>Preview</span></a>');
   r.click('<a href="/contact?greeting=film-godh#design-request">Get a quote</a>');
-  r.click('<a href="https://wa.me/919009651839?text=sensitive">WhatsApp</a>');
+  r.click('<a href="https://wa.me/919407104122?text=sensitive">WhatsApp</a>');
   assert.deepEqual(r.kinds(),['visit','preview','whatsapp']);
   assert.equal(new Set(r.events.map(x=>x.session)).size,1);
   assert.equal(new Set(r.events.map(x=>x.eventId)).size,3);
@@ -155,7 +155,7 @@ test('wedding previews count public actions only and ignore the same-path privat
   r.click('<button data-do="demo">Preview</button>');
   r.click('<button data-do="use">Use this design</button>');
   r.doc.querySelector('.choices').remove();
-  r.click('<a href="https://wa.me/919009651839?text=private">Contact</a>');
+  r.click('<a href="https://wa.me/919407104122?text=private">Contact</a>');
   r.w.dispatchEvent(new r.w.Event('snera:whatsapp'));
   assert.deepEqual(r.kinds(),['visit','preview','customise']);
 });

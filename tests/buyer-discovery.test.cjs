@@ -64,7 +64,7 @@ test('enquiry drafts identify the item and include its clean URL without any tra
   for (const row of rows) {
     const {enquiry, url} = buildProductSeo(row);
     const page = pages.find(p => p.path === '/product/' + row.slug);
-    const draft = page.body.match(/href="https:\/\/wa.me\/919009651839\?text=([^"]+)"/);
+    const draft = page.body.match(/href="https:\/\/wa.me\/919407104122\?text=([^"]+)"/);
     assert.equal(decodeURIComponent(draft[1]), enquiry.message);
     assert.ok(enquiry.message.includes(row.name));
     assert.ok(enquiry.message.endsWith(url));

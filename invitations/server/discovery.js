@@ -308,7 +308,7 @@ function detail(t,rows,amount,enabled) {
       <section class="invite-guide"><h2>Before you order</h2>
         ${answers.map(([q,a])=>'<h3>'+escape(q)+'</h3><p>'+escape(a)+'</p>').join('')}
         <a href="index.html#editor/${t.id}">Personalise ${escape(t.name)} and preview free →</a>
-        <p>Need help with this design? <a href="https://wa.me/919009651839?text=${encodeURIComponent('Hi SNERA! Can you help me personalise '+t.name+' for my event? '+canonical)}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a> or <a href="mailto:contact@snera.in?subject=${encodeURIComponent('Invitation enquiry: '+t.name)}">email SNERA</a>.</p>
+        <p>Need help with this design? <a href="https://wa.me/919407104122?text=${encodeURIComponent('Hi SNERA! Can you help me personalise '+t.name+' for my event? '+canonical)}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a> or <a href="mailto:contact@snera.in?subject=${encodeURIComponent('Invitation enquiry: '+t.name)}">email SNERA</a>.</p>
       </section>
       ${grid(related,'More designs',amount,enabled)}${guideLinks()}</div>`
   });

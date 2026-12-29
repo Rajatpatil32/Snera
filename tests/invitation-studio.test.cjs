@@ -60,7 +60,7 @@ function publicPage(t, key, {enabled=true, before=true, query='', rows=designs}=
   const render = key==='index' ? landing : discover;
   let html = render(key,designs,attrs.singlePricePaise,enabled);
   if (before) html = html.replace(/<small>(?:HD MP4 ₹[0-9.,]+|Preview only)<\/small>/g,'')
-    .replace(/<a href="https:\/\/wa.me\/919009651839\?text=[^"]+"[^>]*>Ask on WhatsApp<\/a> or /g,'');
+    .replace(/<a href="https:\/\/wa.me\/919407104122\?text=[^"]+"[^>]*>Ask on WhatsApp<\/a> or /g,'');
   const {window:w} = new JSDOM(html,{url:'https://snera.in/invitations/'+key+'.html'+query,runScripts:'outside-only'});
   t.after(()=>w.close());
   w.InviteCommerce = {config:attrs};
@@ -92,7 +92,7 @@ test('help uses only the public design and canonical URL, even with a query, fra
   const links=w.document.querySelectorAll('.invite-guide a[href^="https://wa.me/"]');
   assert.equal(links.length,1);
   const url=new URL(links[0].href);
-  assert.equal(url.pathname,'/919009651839');
+  assert.equal(url.pathname,'/919407104122');
   assert.equal(url.searchParams.get('text'),'Hi SNERA! Can you help me personalise '+name+' for my event? https://snera.in/invitations/create-royal-vows.html');
   assert.equal(links[0].rel,'noopener noreferrer');
   assert.ok(w.document.querySelector('.invite-guide a[href^="mailto:"]'));

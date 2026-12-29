@@ -14,11 +14,11 @@ test('crawlable NFC snapshots point only to the tech team; ordinary product and 
  const body=path=>pages.find(p=>p.path===path).body;
  for(const path of ['/personalised-nfc','/build-your-nfc-pack','/product/instagram-profile-nfc-keychain','/product/custom-tag']){
   assert.match(body(path),/wa\.me\/918602086006/);
-  assert.doesNotMatch(body(path),/wa\.me\/919009651839/);
+  assert.doesNotMatch(body(path),/wa\.me\/919407104122/);
   if(path.startsWith('/product/')) assert.ok(body(path).includes('data-snera-nfc-product="'+path+'"'));
  }
  for(const path of ['/build-your-bag-charm-pack','/product/plain-keychain','/stl-files','/contact']){
-  assert.match(body(path),/wa\.me\/919009651839/);
+  assert.match(body(path),/wa\.me\/919407104122/);
   assert.doesNotMatch(body(path),/wa\.me\/918602086006/);
   assert.doesNotMatch(body(path),/data-snera-nfc-product=/);
  }
@@ -44,7 +44,7 @@ test('NFC Studio uses one search destination, product images and visible answers
  assert.ok(collection?.indexable);
  assert.match(collection.body,/href="\/personalised-nfc#nfc-keychain"/);
  assert.match(collection.body,/wa\.me\/918602086006/);
- assert.doesNotMatch(collection.body,/wa\.me\/919009651839/);
+ assert.doesNotMatch(collection.body,/wa\.me\/919407104122/);
  const schemas=[...hub.head.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map(m=>JSON.parse(m[1]));
  const faq=schemas.find(s=>s['@type']==='FAQPage');
  assert.equal(faq.mainEntity.length,nfc.questions.length);

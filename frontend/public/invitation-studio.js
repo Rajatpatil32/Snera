@@ -74,7 +74,7 @@
     link.textContent = 'Ask on WhatsApp';
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.href = 'https://wa.me/919009651839?text=' + encodeURIComponent(
+    link.href = 'https://wa.me/919407104122?text=' + encodeURIComponent(
       'Hi SNERA! Can you help me personalise ' + name + ' for my event? https://snera.in/invitations/create-' + id + '.html');
     email.before(link, ' or ');
   }

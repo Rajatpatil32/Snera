@@ -1,5 +1,5 @@
 // Shared by chat, custom orders, checkout, contact and footer links.
-export const WA_LABEL = '+91 90096 51839';
+export const WA_LABEL = '+91 94071 04122';
 export const WA_NUMBER = WA_LABEL.replace(/\D/g, '');
 export const NFC_TECH_LABEL = '+91 86020 86006';
 export const NFC_TECH_NUMBER = '918602086006';

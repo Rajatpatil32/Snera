@@ -154,7 +154,7 @@ test('first release refreshes old snapshots, preserves redirects and fails close
       headings.add(heading);
       titles.add(title);
       descriptions.add(video.description);
-      assert.match(film, /href="https:\/\/wa\.me\/919009651839\?text=/);
+      assert.match(film, /href="https:\/\/wa\.me\/919407104122\?text=/);
       const peers = [...film.matchAll(/href="\/invitation-samples\/([a-z0-9-]+)"/g)].map(m => m[1]);
       assert.equal(new Set(peers).size, peers.length, id + ' related links are unique');
       assert.ok(!peers.includes(id), id + ' does not link to itself');
@@ -205,7 +205,7 @@ test('first release refreshes old snapshots, preserves redirects and fails close
 
 test('contact details are available in HTML before the storefront loads', () => {
   const { body } = renderer.buildManifest([], []).pages.find(page => page.path === '/contact');
-  assert.ok(body.includes('href="https://wa.me/919009651839">+91 90096 51839</a>'));
+  assert.ok(body.includes('href="https://wa.me/919407104122">+91 94071 04122</a>'));
   assert.ok(body.includes('href="mailto:contact@snera.in">contact@snera.in</a>'));
 });
 
