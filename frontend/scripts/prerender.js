@@ -135,7 +135,7 @@ function firstHome(html, home, manifest) {
     <a class="ap-logo" href="/">SNERA</a>
     <form class="ap-search" action="/shop"><input name="q" type="search" aria-label="Search products" placeholder="Search cases, invites, STL & gifts"><button aria-label="Search">Search</button></form>
     <div class="ap-icons"><a href="/contact">Contact</a><a href="/shop" class="ap-btn">Shop all</a></div></div></div>
-    <nav class="ap-nav" aria-label="Collections">${links}<a href="/custom">Custom printing</a><a class="sn-studio-link" href="/invitations/index.html">SNERA Invitations</a></nav></header>
+    <nav class="ap-nav" aria-label="Collections">${links}<a href="/custom">Custom printing</a><a class="sn-studio-link" href="/invitations/index.html">SNERA Invitations</a><a href="/digital/stl-kit?market=WORLD">International digital shop</a></nav></header>
     <div class="ap-wrap sn-home"><section class="sn-studio-spotlight" aria-label="Personalised video invitations">
     <div><h2>Make a video invitation</h2><p>Add your names, photos and music. Preview for free.</p>
     <div class="sn-studio-choices"><a href="/collection/digital-video-invitations">Choose a design →</a><span>HD MP4 from ₹199</span></div></div>
@@ -767,7 +767,9 @@ function updateShellImages(file) {
     const heading = '\n## Watch invitation and greeting samples\n';
     fs.writeFileSync(guide, fs.readFileSync(guide,'utf8').split(heading)[0] + heading + '\n' + filmLinks.join('\n') + '\n');
   }
-  writeSitemap(manifest.siteUrl, [...manifest.pages,...weddingPages]);
+  const overseas = fs.existsSync(path.join(__dirname,'digital-market.cjs'))
+    ? require('./digital-market.cjs').render(BUILD,manifest.siteUrl) : [];
+  writeSitemap(manifest.siteUrl, [...manifest.pages,...weddingPages,...overseas]);
   log(`✓ wrote ${n} pre-rendered pages (${manifest.pages.filter((p) => p.path.startsWith('/product/')).length} products)`);
 })().catch((err) => bail(err.stack || err.message));
 

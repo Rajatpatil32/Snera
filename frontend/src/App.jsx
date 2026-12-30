@@ -2,7 +2,7 @@ import SneraLoader from './components/SneraLoader';
 import { ProductPreview, ProductPreviewProvider } from './components/ProductPreview';
 import './styles/approved-store.css';
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { CartProvider } from './context/CartContext';
 // Layout
@@ -100,7 +100,19 @@ function InvitationStudioEntry() {
 }
 
 function StoreLayout() {
+  const {pathname,search} = useLocation();
+  React.useLayoutEffect(() => {
+    window.SneraMarket?.check();
+  }, [pathname,search]);
   useCheckoutActivity();
+  // Keep existing order access available without the domestic catalogue navigation.
+  if (window.SneraMarket?.isInternational() && /^\/(track-order|order-success)\/?$/.test(pathname)) {
+    return <NfcRouteProvider><div className="approved-store">
+      <header className="ap-wrap" style={{padding:'1rem'}}><a href="/digital/stl-kit">SNERA · Digital shop</a></header>
+      <main><Suspense fallback={<SneraLoader label="Loading order…"/>}><Outlet /></Suspense></main>
+      <Toast />
+    </div></NfcRouteProvider>;
+  }
   return (
     <NfcRouteProvider><div className="approved-store">
       <Navbar />

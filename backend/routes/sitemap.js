@@ -133,6 +133,8 @@ function staticSitemap() {
     ...require('../data/personalisedNfc.json').products.filter(item => item.path)
       .map(item => ({loc:item.path, priority:'0.8', changefreq:'monthly'})),
     { loc: '/personalised-nfc', priority: '0.8', changefreq: 'monthly' },
+    ...['stl-kit','custom-stl','invitations','greetings','wedding-websites'].map(slug =>
+      ({loc:'/digital/'+slug, priority:'0.8', changefreq:'monthly'})),
     { loc: '/stl-files',      priority: '0.8', changefreq: 'monthly' },
     { loc: require('../data/chalisaKit.json').path, priority: '0.8', changefreq: 'monthly' },
     ...require('../data/stl.json').guides.map(g => ({loc:g.path, priority:'0.7', changefreq:'monthly'})),

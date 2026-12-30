@@ -44,15 +44,25 @@ function celebration(now) {
   if (now < Date.parse('2026-12-24T00:00:00+05:30') || now >= Date.parse('2027-01-08T00:00:00+05:30')) return '';
   return 'New Year 2027';
 }
+function ShoppingCountry() {
+  return <select aria-label="Shopping country" value="IN"
+    style={{font:'inherit',background:'transparent',color:'inherit',border:0,padding:'3px 0',cursor:'pointer',maxWidth:'5.6em'}}
+    onChange={event => window.SneraMarket?.setMarket(event.target.value)}>
+    {Object.entries({IN:'India',US:'USA',CA:'Canada',WORLD:'Worldwide'}).map(([key,name]) =>
+      <option key={key} value={key} style={{background:'white',color:'#163d30'}}>{name}</option>)}
+  </select>;
+}
+const regionBar = {display:'flex',alignItems:'center',justifyContent:'center',gap:'min(3vw,20px)'};
 function Announcement({path}) {
   const [season,setSeason] = useState(()=>celebration(Date.now()));
   useEffect(()=>{
     const timer = setInterval(()=>setSeason(celebration(Date.now())),60000);
     return ()=>clearInterval(timer);
   },[]);
-  if (!season || /^\/(checkout|order-success|track-order|contact|admin)(\/|$)/.test(path)) return <div className="ap-bar">Free standard shipping from ₹999 <span> · Standard shipping ₹99 below ₹999</span></div>;
-  return <div className="ap-bar" style={{background:'#123e34',color:'#fff8e7',letterSpacing:0,textTransform:'none',fontSize:'clamp(11px,2.8vw,14px)'}}>
+  if (!season || /^\/(checkout|order-success|track-order|contact|admin)(\/|$)/.test(path)) return <div className="ap-bar" style={regionBar}><div>Free standard shipping from ₹999 <span> · Standard shipping ₹99 below ₹999</span></div><ShoppingCountry/></div>;
+  return <div className="ap-bar" style={{...regionBar,background:'#123e34',color:'#fff8e7',letterSpacing:0,textTransform:'none',fontSize:'clamp(11px,2.8vw,14px)'}}>
     <a style={{color:'inherit',display:'block',textDecoration:'none'}} href="/custom-greetings">✦ {season} video greetings · Watch & enquire →</a>
+    <ShoppingCountry/>
   </div>;
 }
 
