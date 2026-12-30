@@ -264,6 +264,9 @@ export default function StlKit({onAvailability} = {}) {
         handler:proof => {
           if (attempt.current !== marker) return;
           attempt.current = null;
+          // Dismissal may have released the lock before this late UPI callback.
+          // Block a concurrent recheck until this delivery finishes.
+          lock.current = true;
           const signed = {...current, signed:true};
           remember(signed);
           return deliver(signed, proof);
@@ -306,6 +309,8 @@ export default function StlKit({onAvailability} = {}) {
       {' · '}{TERMS[licence]} You may not share or resell the digital files.</p>}
     {canPay && <>
       <small>Pay through Razorpay and download the ZIP here after confirmation. Save your reference and keep this tab open. You can recover the download in this tab for up to 7 days from order creation.</small>
+      <small>Digital delivery costs ₹0. No change-of-mind returns after delivery.
+        {' '}<a href="/refund-policy#digital-kit" target="_blank" rel="noopener noreferrer">File help and refunds</a></small>
       <small className="stl-kit-phone">Using Instagram or Facebook? Open this page in your regular browser before paying. Return to the same tab after UPI approval.</small>
       <label><input type="checkbox" checked={accepted} disabled={!!busy} onChange={e=>setAccepted(e.target.checked)}/>
         <span>I agree to the licence and understand I’m buying digital files only.</span></label>
@@ -327,5 +332,65 @@ export default function StlKit({onAvailability} = {}) {
     {saveUrl && !expired && <small>Download didn’t start? Tap Save ZIP within 90 seconds to save the copy already on this device.</small>}
     {session && !session.delivered && !expired && <small>Already paid? Recheck above. Do not pay again. For help, share only your order reference with SNERA.</small>}
     <div role="status" aria-live="polite">{message || busy}</div>
+    {session?.delivered && !expired && <KitReview token={session.token}/>}
   </div>;
+}
+
+function KitReview({token}) {
+  const [note,setNote] = useState('');
+  const [submitted,setSubmitted] = useState(false);
+  const sending = useRef(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (sending.current || submitted) return;
+    const fields = new FormData(event.currentTarget);
+    sending.current = true;
+    setNote('Sending review…');
+    try {
+      const {data} = await API.post('/stl-kit/reviews', {
+        token, author:fields.get('author'), stars:Number(fields.get('stars')),
+        text:fields.get('text'), consent:fields.has('consent')
+      }, {timeout:15000});
+      if (data?.submitted !== true) throw Error('Review not confirmed');
+      setSubmitted(true);
+      setNote('Thank you. Your review is awaiting moderation.');
+    } catch (error) {
+      const code = error.response?.data?.code;
+      if (code === 'ALREADY_REVIEWED') {
+        setSubmitted(true);
+        setNote('We already received a review for this purchase.');
+      } else if (code === 'INVALID' || error.response?.status === 413) {
+        setNote('Check the name and rating. Use 10–200 characters for your review and leave out links, order references and contact details.');
+      } else if (code === 'EXPIRED') {
+        setNote('The review window for this purchase has closed.');
+      } else {
+        setNote('We couldn’t confirm your review. Please try again later. No further payment is needed.');
+      }
+    } finally { sending.current = false; }
+  }
+  if (submitted) return <p role="status">{note}</p>;
+  return <details className="stl-kit-review">
+    <summary>Review the digital kit</summary>
+    <form onSubmit={submit}>
+      <label>Public name
+        <input name="author" required minLength={2} maxLength={40} autoComplete="off" placeholder="First name or nickname"/>
+      </label>
+      <label>Rating
+        <select required name="stars" defaultValue="">
+          <option value="">Choose a rating</option>
+          {[1,2,3,4,5].map(n=><option key={n} value={n}>{n} out of 5</option>)}
+        </select>
+      </label>
+      <label>How was the download or print?
+        <textarea name="text" required rows={4} minLength={10} maxLength={200}
+          placeholder="10–200 characters. Leave out contact details, order references and links."/>
+      </label>
+      <label><input type="checkbox" name="consent" required/>
+        <span>SNERA may publish my public name, rating and review after moderation.</span>
+      </label>
+      <button className="stl-kit-secondary" type="submit" disabled={note==='Sending review…'}>Submit review</button>
+      <div role="status">{note}</div>
+    </form>
+  </details>;
 }

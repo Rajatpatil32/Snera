@@ -36,7 +36,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p style={{ fontSize: '.82rem', color: 'var(--stone2)', marginTop: '1rem' }}>
-            Last updated: 23 December 2026
+            Last updated 30 December 2026
           </p>
         </div>
       </div>
@@ -45,6 +45,7 @@ export default function PrivacyPolicyPage() {
       <div className="container" style={{ padding: 'clamp(2.5rem,5vw,4rem) clamp(1.25rem,4vw,3rem)', maxWidth: '800px' }}>
         <PolicySection title="1. Information We Collect">
           <p>If you open online payment for a store order, this tab remembers the order number and time for up to seven days. This helps you check a payment after a refresh. To reopen an eligible order, enter the email or phone used at checkout. We check the payment status with Razorpay before offering a retry.</p>
+          <p>If you choose to review the digital kit, we verify the purchase and save your public name, rating, feedback and permission to publish. Only approved reviews appear on the product page. Your order reference and payment information stay private.</p>
           <p>For digital kit orders, a private recovery code in your browser tab lets you recheck payment and download your files for seven days. We keep the order reference, licence, payment status and gateway identifiers to verify purchases and provide support. Our private admin inbox keeps website enquiries, including the message, supplied contact details, page and submission time, for 30 days to help us reply. Opening a WhatsApp link alone does not submit an enquiry. We collect information you provide directly to us when you place an order or contact us. This includes your name, email address, shipping address, phone number, and payment information.</p>
           <p>We also collect certain information automatically when you use our website, such as your IP address, browser type, pages viewed, and referring URLs.</p>
         </PolicySection>

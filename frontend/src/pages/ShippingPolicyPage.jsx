@@ -1,9 +1,13 @@
 import React, { useEffect } from 'react';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
+import kit from '../data/chalisaKit.json';
 
 export default function ShippingPolicyPage() {
-  useEffect(() => { window.scrollTo(0, 0); }, []);
+  useEffect(() => {
+    if (window.location.hash === '#digital-kit') document.getElementById('digital-kit')?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, []);
 
   const schemas = useSEO({
     type: 'webpage',
@@ -34,13 +38,19 @@ export default function ShippingPolicyPage() {
             Shipping Policy
           </h1>
           <p style={{ fontSize: '.82rem', color: 'var(--stone2)', marginTop: '1rem' }}>
-            Last updated: May 2025
+            Last updated 30 December 2026
           </p>
         </div>
       </div>
 
       {/* Quick info cards */}
       <div className="container" style={{ padding: 'clamp(2rem,4vw,3rem) clamp(1.25rem,4vw,3rem) 0' }}>
+        <section id="digital-kit" style={{scrollMarginTop:160,marginBottom:32,lineHeight:1.65}}>
+          <h2>Hanuman Chalisa digital kit</h2>
+          <p>{kit.delivery}</p>
+          <a href={kit.path}>Go to the ₹150 kit</a>
+        </section>
+        <h2>Physical deliveries</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '1px', background: 'var(--sand)', border: '1px solid var(--sand)', marginBottom: '2.5rem' }}>
           {[
             { label: 'Standard Delivery', value: '5–7 Business Days' },
@@ -60,7 +70,7 @@ export default function ShippingPolicyPage() {
       <div className="container" style={{ padding: '0 clamp(1.25rem,4vw,3rem) clamp(2.5rem,5vw,4rem)', maxWidth: '800px' }}>
 
         <PolicySection title="1. Processing Time">
-          <p>All orders are processed within <strong>1–2 business days</strong> of receiving payment confirmation. Orders placed on weekends or public holidays will be processed on the next business day.</p>
+          <p>Physical orders are processed within <strong>1–2 business days</strong> of receiving payment confirmation. Orders placed on weekends or public holidays will be processed on the next business day.</p>
           <p>You will receive an email with your order confirmation and tracking details once your order has been dispatched.</p>
         </PolicySection>
 

@@ -16,3 +16,9 @@
 .stl .stl-kit .stl-kit-phone{display:none}
 @media(max-width:900px),(pointer:coarse){.stl .stl-kit .stl-kit-phone{display:block}}
 @media(max-width:480px){.stl .stl-kit .stl-kit-save{width:100%}}
+.stl .stl-kit small a{display:inline-flex;align-items:center;min-height:44px;color:#145941;text-decoration:underline}
+.stl .stl-kit-review{margin-top:16px;min-width:0}
+.stl .stl-kit-review summary{padding:10px 0;min-height:44px;box-sizing:border-box;color:#145941}
+.stl .stl-kit-review label:not(:last-of-type){display:block}
+.stl .stl-kit-review select{display:block;width:100%;min-height:46px;background:white;border:1px solid #899f91;border-radius:8px;font:inherit;font-size:16px;color:#20241f;margin-top:6px;padding:8px}
+.stl .stl-kit-review form{max-width:32rem}

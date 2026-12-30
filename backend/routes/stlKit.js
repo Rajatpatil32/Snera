@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 const mongoose = require('mongoose');
 const limit = require('../middleware/requestLimit');
+const Review = require('../models/StoreReview');
+const stlReviews = require('../services/stlReviews');
 const { createRazorpayOrder, verifyPaymentSignature, capturedPaymentState } = require('../services/payment');
 
 const router = express.Router();
@@ -21,6 +23,7 @@ const configured = () => /^rzp_live_[A-Za-z0-9]+$/.test(process.env.RAZORPAY_KEY
 const orders = () => mongoose.connection.collection('stlorders');
 const errors = {
   INVALID:[400,'Please check your download or checkout details.'],
+  ALREADY_REVIEWED:[409,'This purchase already has a review.'],
   LICENCE_CHANGED:[409,'The licence has changed. Review the current terms before paying.'],
   BUSY:[409,'Your order is being prepared. Check again shortly.'],
   NOT_FOUND:[404,'No STL order found for this browser key.'],
@@ -163,6 +166,34 @@ function guard(req,res,next){
   return next();
 }
 const parseBody=express.json({limit:'1kb',inflate:false,strict:true});
+router.get('/reviews',limit({limit:90}),protect(async(_req,res)=>{
+  if(mongoose.connection.readyState!==1)stop('UNAVAILABLE');
+  return res.json(await stlReviews.approved(Review));
+}));
+router.post('/reviews',limit({limit:12}),guard,parseBody,protect(async(req,res)=>{
+  const _id=parse(req,['author','stars','text','consent']);
+  const review=stlReviews.submission(req.body);
+  if(!review)stop('INVALID');
+  if(!configured())stop('UNAVAILABLE');
+  const row=await orders().findOne({_id});
+  inspect(row);
+  const paymentId=await confirm(row);
+  if(!paymentId)stop('PAYMENT_REQUIRED');
+  // A refund may have arrived while the gateway confirmation was in flight.
+  const current=await orders().findOne({_id,orderId:row.orderId,status:'paid',paymentId,licence:row.licence});
+  if(!current)stop('REVIEW');
+  inspect(current);
+  if(stlReviews.containsIdentifier(review,[req.body.token,_id,current.reference,current.orderId,paymentId]))stop('INVALID');
+  // A distinct, deterministic review ID also handles simultaneous submissions.
+  // Neither the recovery key nor the gateway identifiers enter StoreReview.
+  try {
+    await Review.create({...review,_id:'stl:'+sha('review:'+current.orderId)});
+  } catch(err) {
+    if(err?.code===11000)stop('ALREADY_REVIEWED');
+    throw err;
+  }
+  return res.status(201).json({submitted:true});
+}));
 router.post('/order',limit({limit:10}),guard,parseBody,protect(async(req,res)=>{
   const _id=parse(req,['licence']),licence=req.body.licence;
   if (!licences.includes(licence)) stop('INVALID');

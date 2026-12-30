@@ -31,6 +31,10 @@
 .ck-setup tbody th{white-space:nowrap}
 .ck-page .stl-faq{margin-inline:auto}
 .ck-page .stl-faq .ck-links{margin-top:20px}
+.ck-page .ck-delivery,.ck-page .ck-reviews{margin-inline:auto;max-width:840px}
+.ck-page .ck-delivery p,.ck-page .ck-reviews p{max-width:72ch}
+.ck-reviews article{border-left:3px solid #145941;margin-top:22px;padding-left:16px}
+.ck-score{display:inline-flex;align-items:center;min-height:44px}
 @media(min-width:901px) and (min-height:650px){.ck-gallery{position:sticky;top:165px}}
 @media(max-width:900px){
   .ck-hero,.ck-setup,.ck-files{grid-template-columns:minmax(0,1fr)}

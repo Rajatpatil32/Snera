@@ -1,15 +1,19 @@
 import React, { useEffect } from 'react';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
+import kit from '../data/chalisaKit.json';
 
 export default function RefundPolicyPage() {
-  useEffect(() => { window.scrollTo(0, 0); }, []);
+  useEffect(() => {
+    if (window.location.hash === '#digital-kit') document.getElementById('digital-kit')?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, []);
 
   const schemas = useSEO({
     type: 'webpage',
     pageUrl: '/refund-policy',
     pageName: 'Refund & Return Policy | SNERA',
-    pageDescription: 'SNERA accepts returns within 7 days of delivery. Read our full refund and exchange policy.',
+    pageDescription: 'See the 7-day return conditions for eligible physical items and how to get help with a Hanuman Chalisa digital download or a duplicate payment.',
     datePublished: '2025-05-01',
     breadcrumbs: [
       { name: 'Home', url: '/' },
@@ -21,7 +25,7 @@ export default function RefundPolicyPage() {
     <>
       <SEOHead
         title="Refund & Return Policy | SNERA"
-        description="SNERA accepts returns within 7 days of delivery. Read our full refund and exchange policy."
+        description="See the 7-day return conditions for eligible physical items and how to get help with a Hanuman Chalisa digital download or a duplicate payment."
         url="https://snera.in/refund-policy"
         schemas={schemas}
       />
@@ -34,7 +38,7 @@ export default function RefundPolicyPage() {
             Refund &amp; Return Policy
           </h1>
           <p style={{ fontSize: '.82rem', color: 'var(--stone2)', marginTop: '1rem' }}>
-            Last updated: May 2025
+            Last updated 30 December 2026
           </p>
         </div>
       </div>
@@ -42,18 +46,23 @@ export default function RefundPolicyPage() {
       {/* Content */}
       <div className="container" style={{ padding: 'clamp(2.5rem,5vw,4rem) clamp(1.25rem,4vw,3rem)', maxWidth: '800px' }}>
 
-        {/* Quick Summary */}
+        <section id="digital-kit" style={{scrollMarginTop:160,marginBottom:32,lineHeight:1.65}}>
+          <h2>Hanuman Chalisa digital kit</h2>
+          <p>{kit.returns}</p>
+          <p>{kit.support}</p>
+          <a href={kit.path}>Go to the ₹150 kit</a>
+        </section>
         <div style={{
           background: 'var(--off)', border: '1px solid var(--sand)', padding: '1.75rem',
           marginBottom: '2.5rem'
         }}>
-          <span className="label">Quick Summary</span>
+          <span className="label">Physical items</span>
           <p style={{ fontSize: '.85rem', color: 'var(--stone2)', lineHeight: 1.8 }}>
-            We accept returns within <strong style={{ color: 'var(--ink)' }}>7 days</strong> of delivery for eligible items. Refunds are processed within <strong style={{ color: 'var(--ink)' }}>5–7 business days</strong> to your original payment method. Sale items and customized products are not eligible for returns.
+            We accept returns within <strong style={{ color: 'var(--ink)' }}>7 days</strong> of delivery for eligible physical items. Refunds are processed within <strong style={{ color: 'var(--ink)' }}>5–7 business days</strong> to your original payment method. Sale items and customized products are not eligible for returns.
           </p>
         </div>
 
-        <PolicySection title="1. Eligibility for Returns">
+        <PolicySection title="1. Eligibility for physical returns">
           <p>To be eligible for a return, your item must be:</p>
           <ul>
             <li>Unused and in the same condition as received</li>

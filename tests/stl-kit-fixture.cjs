@@ -9,7 +9,7 @@ const token='a'.repeat(64), licence='personal', digest='30d62819214ebf1ca5f457d8
 const fixture=process.env.SNERA_TEST_KIT?fs.readFileSync(process.env.SNERA_TEST_KIT):null;
 if(fixture) assert.equal(crypto.createHash('sha256').update(fixture).digest('hex'),digest);
 const zip=fixture||Buffer.alloc(16755579);
-function setup(){
+function setup({Review}={}){
   const env={RAZORPAY_KEY_ID:'rzp_live_fixture',RAZORPAY_KEY_SECRET:'mock-secret'};
   const s={env,licence,stamp:0,created:0,access:true,attempts:[],downloads:0};
   const match=q=>s.row&&Object.entries(q).every(([k,v])=>s.row[k]===v);
@@ -56,18 +56,19 @@ function setup(){
     assert.equal(key,'crypto');return crypto;
   }};
   vm.runInNewContext(payCode,pay);
-  const routes={},shared=[],router={get:(name,...f)=>routes[name]=f,post:(name,...f)=>routes[name]=f,
+  const gets={},posts={},shared=[],router={get:(name,...f)=>gets[name]=f,post:(name,...f)=>posts[name]=f,
     use:fn=>{if(fn.length===3)shared.push(fn);}};
   const pass=(_req,_res,next)=>next();
   const modules={'node:crypto':fixture?crypto:{...crypto,createHash:()=>({update:data=>data===zip?{digest:()=>digest}:crypto.createHash('sha256').update(data)})},
     'node:fs':file,express:{Router:()=>router,json:opts=>{assert.equal(opts.limit,'1kb');return pass;}},
     mongoose:{connection:{readyState:1,collection:name=>{assert.equal(name,'stlorders');return db;}}},
+    '../models/StoreReview':Review,'../services/stlReviews':require('../backend/services/stlReviews'),
     '../middleware/requestLimit':()=>pass,'../services/payment':pay.module.exports};
   vm.runInNewContext(code,{...base,module:{exports:{}},require:key=>modules[key]});
   s.run=async(path,body,origin='https://snera.in')=>{
     const req={body,get:()=>origin,is:()=>true};
     const res={status(n){this.code=n;return this;},code:200,json(data){this.body=data;},set(v){this.headers={...this.headers,...v};return this;},end(buf){this.zip=buf;}};
-    const f=[...shared,...routes[path]];
+    const f=[...shared,...(body===undefined&&gets[path]||posts[path]||gets[path])];
     let pending;
     const next=()=>{const result=f.shift()(req,res,next);if(result)pending=result;return result;};
     next();

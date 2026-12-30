@@ -4,6 +4,28 @@
   "h1": "Hanuman Chalisa mini book STL",
   "description": "Download the ₹150 Hanuman Chalisa mini book ZIP for 3D printing. Get STL and 3MF files for 0.4 mm and 0.2 mm nozzles, six Hindi inserts and assembly guides.",
   "price": 150,
+  "delivery": "The ₹150 Hanuman Chalisa kit is a digital download. Delivery in India costs ₹0. The ZIP becomes available in the checkout tab as soon as payment is verified. No parcel is sent.",
+  "returns": "After we deliver the ZIP, we don’t accept change-of-mind returns. If the files are missing or defective, we’ll help you get a working copy. We’ll review duplicate charges for a refund.",
+  "support": "Email contact@snera.in with your order reference. Never share your UPI PIN or OTP.",
+  "offerTerms": {
+    "availableDeliveryMethod": "http://purl.org/goodrelations/v1#DeliveryModeDirectDownload",
+    "shippingDetails": {
+      "@type": "OfferShippingDetails",
+      "shippingDestination": {"@type": "DefinedRegion", "addressCountry": "IN"},
+      "shippingRate": {"@type": "MonetaryAmount", "value": 0, "currency": "INR"},
+      "deliveryTime": {
+        "@type": "ShippingDeliveryTime",
+        "handlingTime": {"@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY"},
+        "transitTime": {"@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY"}
+      }
+    },
+    "hasMerchantReturnPolicy": {
+      "@type": "MerchantReturnPolicy",
+      "applicableCountry": "IN",
+      "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
+      "merchantReturnLink": "https://snera.in/refund-policy#digital-kit"
+    }
+  },
   "intro": "Print a mini book with a hinged cover and five sliding plates. Choose the nozzle size that fits your printer. Both editions come in one ZIP.",
   "notice": "We’ve checked the model digitally. We haven’t tested a physical print of this ZIP. Print the included test rail first.",
   "message": "Hi SNERA! I have a question about the ₹150 Hanuman Chalisa mini book STL and 3MF download. https://snera.in/stl-files/hanuman-chalisa-mini-book",

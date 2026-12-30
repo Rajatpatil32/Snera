@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom';
 import SEOHead from '../components/SEOHead';
 import PrintDemos, {bookSlug, printVideoSchemas} from '../components/PrintDemos';
 import StlKit from '../components/StlKit';
+import API from '../utils/api';
 import {whatsAppLink} from '../utils/whatsapp';
 import kit from '../data/chalisaKit.json';
 import stl from '../data/stl.json';
@@ -13,10 +14,26 @@ const site = 'https://snera.in';
 const url = site + kit.path;
 const images = kit.gallery.map(item=>site+item.src);
 const crumbs = [['Home','/'],[stl.h1,stl.path],[kit.h1,kit.path]];
-const schemas = inStock => [
+function publicFeedback(data) {
+  if (!Number.isSafeInteger(data?.count) || data.count < 1 ||
+      !Number.isFinite(data.average) || data.average < 1 || data.average > 5 ||
+      !Array.isArray(data.reviews) || data.reviews.length !== Math.min(data.count,10) ||
+      !data.reviews.every(r => typeof r?.author === 'string' && r.author.trim().length >= 2 &&
+        typeof r.text === 'string' && r.text.trim().length >= 10 &&
+        Number.isInteger(r.stars) && r.stars >= 1 && r.stars <= 5)) return null;
+  return data;
+}
+const schemas = (inStock,feedback) => [
   {'@context':'https://schema.org','@type':'Product','@id':url+'#product',url,name:kit.h1,
     image:images,description:kit.description,category:'Digital 3D printing files',brand:{'@type':'Brand',name:'SNERA'},
-    offers:{'@type':'Offer',url,price:kit.price,priceCurrency:'INR',
+    ...(feedback ? {
+      aggregateRating:{'@type':'AggregateRating',ratingValue:feedback.average,reviewCount:feedback.count,bestRating:5,worstRating:1},
+      review:feedback.reviews.map(({author,text,stars})=>({
+        '@type':'Review',author:{'@type':'Person',name:author},reviewBody:text,
+        reviewRating:{'@type':'Rating',ratingValue:stars,bestRating:5,worstRating:1}
+      }))
+    } : {}),
+    offers:{'@type':'Offer',url,price:kit.price,priceCurrency:'INR',...kit.offerTerms,
       ...(typeof inStock==='boolean' ? {availability:'https://schema.org/'+(inStock?'InStock':'OutOfStock')} : {}),
       seller:{'@type':'Organization',name:'SNERA','@id':site+'/#organization'}}},
   {'@context':'https://schema.org','@type':'FAQPage',mainEntity:kit.questions.map(([name,text])=>({
@@ -44,19 +61,28 @@ function Preview() {
 
 export default function ChalisaKitPage() {
   const [inStock,setInStock] = useState();
+  const [feedback,setFeedback] = useState(null);
+  useEffect(()=>{
+    const controller = new AbortController();
+    API.get('/stl-kit/reviews',{signal:controller.signal,timeout:8000})
+      .then(({data})=>{ if (!controller.signal.aborted) setFeedback(publicFeedback(data)); })
+      .catch(()=>{ /* Reviews are optional and must never block the download. */ });
+    return ()=>controller.abort();
+  },[]);
   useEffect(()=>{
     const id = window.location.hash.slice(1);
-    if (['buy','contents','print-videos'].includes(id)) document.getElementById(id)?.scrollIntoView();
+    if (['buy','contents','print-videos','digital-delivery'].includes(id)) document.getElementById(id)?.scrollIntoView();
     else window.scrollTo(0,0);
   },[]);
   return <article className="ap-wrap stl ck-page">
     <SEOHead title={kit.title} description={kit.description} url={url} canonical={url} image={images[0]}
-      product={{price:kit.price,inStock}} schemas={schemas(inStock)}/>
+      product={{price:kit.price,inStock}} schemas={schemas(inStock,feedback)}/>
     <nav aria-label="Breadcrumb"><Link to="/">Home</Link> / <Link to={stl.path}>STL files</Link> / <span aria-current="page">Mini book</span></nav>
     <div className="ck-hero">
       <header>
         <h1>{kit.h1}</h1>
         <div className="ck-price"><strong>₹{kit.price}</strong><span>Digital ZIP only · No shipping</span><a href="#buy">{inStock===false ? 'Get download help' : 'Go to checkout'}</a></div>
+        {feedback && <a className="ck-score" href="#kit-reviews">{feedback.average} out of 5 · {feedback.count} verified {feedback.count===1?'review':'reviews'}</a>}
       </header>
       <Preview/>
       <div className="ck-buy">
@@ -93,6 +119,22 @@ export default function ChalisaKitPage() {
         <PrintDemos bookOnly/>
       </section>
     </div>
+    <section className="ck-section ck-delivery" id="digital-delivery">
+      <h2>Digital delivery and returns</h2>
+      <p>{kit.delivery}</p>
+      <p>{kit.returns} {kit.support}</p>
+      <div className="ck-links"><Link to="/refund-policy#digital-kit">Refund policy</Link>
+        <a href="mailto:contact@snera.in">Get help with your ZIP</a></div>
+    </section>
+    {feedback && <section className="ck-section ck-reviews" id="kit-reviews">
+      <h2>Verified digital kit reviews</h2>
+      <p>{feedback.average} out of 5 from {feedback.count} verified {feedback.count===1?'purchase':'purchases'}.
+        {feedback.count>10 && ' Showing the 10 most recent reviews.'}</p>
+      {feedback.reviews.map(({author,stars,text},i)=><article key={i}>
+        <h3>{author} · {stars} out of 5</h3>
+        <p>{text}</p>
+      </article>)}
+    </section>}
     <section className="ck-section stl-faq">
       <h2>Printing, licence and download help</h2>
       {kit.questions.map(([q,a])=><details key={q} lang={/[\u0900-\u097f]/.test(q)?'hi':undefined}>

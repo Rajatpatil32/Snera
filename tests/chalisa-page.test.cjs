@@ -98,3 +98,76 @@ test('a separate in-page WhatsApp link is kept clear of mobile checkout without 
   }
   assert.ok(read('../frontend/src/pages/ChalisaKitPage.jsx').includes('whatsAppLink(kit.message)'));
 });
+
+test('India offer discloses direct ₹0 digital delivery and the specific return policy in both views',()=>{
+  const {offers} = byType('Product')[0];
+  assert.equal(offers.availableDeliveryMethod,'http://purl.org/goodrelations/v1#DeliveryModeDirectDownload');
+  const {shippingRate,shippingDestination,deliveryTime}=offers.shippingDetails;
+  assert.deepEqual(shippingRate,{'@type':'MonetaryAmount',value:0,currency:'INR'});
+  assert.equal(shippingDestination.addressCountry,'IN');
+  for(const part of ['handlingTime','transitTime']) {
+    assert.deepEqual(deliveryTime[part],{'@type':'QuantitativeValue',minValue:0,maxValue:0,unitCode:'DAY'});
+  }
+  assert.deepEqual(offers.hasMerchantReturnPolicy,{
+    '@type':'MerchantReturnPolicy', applicableCountry:'IN',
+    returnPolicyCategory:'https://schema.org/MerchantReturnNotPermitted',
+    merchantReturnLink:siteUrl+'/refund-policy#digital-kit'
+  });
+  assert.equal(offers.hasMerchantReturnPolicy.merchantReturnDays,undefined);
+  const refund=pages.find(p=>p.path==='/refund-policy');
+  const shipping=pages.find(p=>p.path==='/shipping-policy');
+  assert.ok(refund.body.includes(esc(kit.returns)) && refund.body.includes(esc(kit.support)));
+  assert.ok(shipping.body.includes(esc(kit.delivery)));
+  for (const policy of [refund,shipping]){
+    assert.ok(policy.body.includes('id="digital-kit"'));
+    assert.ok(policy.body.includes('href="'+kit.path+'"'));
+  }
+  for (const key of ['delivery','returns','support']){
+    assert.ok(page.body.includes(esc(kit[key])));
+    assert.ok(read('../frontend/src/pages/ChalisaKitPage.jsx').includes('{kit.'+key+'}'));
+  }
+  assert.match(kit.returns,/change-of-mind/);
+  assert.match(kit.returns,/duplicate charges/);
+  const offer=read('../frontend/src/components/StlKit.jsx');
+  assert.ok(offer.indexOf('No change-of-mind returns')>0);
+  assert.ok(offer.indexOf('No change-of-mind returns')<offer.indexOf('I agree to the licence'));
+});
+
+test('only moderated kit reviews feed the visible score and product JSON-LD',()=>{
+  const vm=require('node:vm');
+  const client=read('../frontend/src/pages/ChalisaKitPage.jsx');
+  const body=client.slice(client.indexOf('const site ='),client.indexOf('function Preview()'));
+  function model(data){
+    return JSON.parse(JSON.stringify(vm.runInNewContext(body+'\nschemas(true,publicFeedback(data))[0]',
+      {kit,stl:{},printVideoSchemas:()=>[],data})));
+  }
+  const row={author:'Test buyer',text:'Offline test feedback',stars:3};
+  const approved={count:1,average:3,reviews:[row]};
+  for (const data of [null,{},[],{count:0,average:0,reviews:[]},{...approved,reviews:[]},
+    {...approved,count:2},{...approved,average:6},{...approved,reviews:[{...row,stars:0}]},
+    {...approved,reviews:[{...row,author:''}]}]){
+    const product=model(data);
+    assert.equal(product.review,undefined);
+    assert.equal(product.aggregateRating,undefined);
+  }
+  const product=model(approved);
+  assert.equal(product.review.length,1);
+  assert.equal(product.review[0].author.name,row.author);
+  assert.equal(product.review[0].reviewBody,row.text);
+  assert.equal(product.review[0].reviewRating.ratingValue,row.stars);
+  assert.equal(product.aggregateRating.reviewCount,1);
+  assert.equal(product.aggregateRating.ratingValue,row.stars);
+  const recent=model({count:12,average:2.75,reviews:Array(10).fill(row)});
+  assert.equal(recent.aggregateRating.reviewCount,12);
+  assert.equal(recent.aggregateRating.ratingValue,2.75);
+  assert.equal(recent.review.length,10);
+  assert.equal(byType('Product')[0].review,undefined);
+  assert.equal(byType('Product')[0].aggregateRating,undefined);
+  assert.deepEqual(product.offers,{...byType('Product')[0].offers,availability:'https://schema.org/InStock'});
+  assert.ok(client.includes("API.get('/stl-kit/reviews'"));
+  assert.ok(client.includes('feedback.reviews.map('));
+  const component=read('../frontend/src/components/StlKit.jsx');
+  assert.match(component,/session\?\.delivered && !expired && <KitReview/);
+  assert.match(component,/name="consent" required/);
+  assert.ok(component.includes("API.post('/stl-kit/reviews'"));
+});

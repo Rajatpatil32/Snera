@@ -352,14 +352,7 @@ router.post('/', async (req, res) => {
 });
 
 // Store consented reviews separately so tracking and order exports never include unpublished text.
-const mongoose = require('mongoose');
-const reviewSchema = new mongoose.Schema({
-  _id:String, product:String, name:String, stars:Number, text:String,
-  state:{type:String,enum:['pending','approved','rejected'],default:'pending'},
-  consentAt:Date
-},{timestamps:true});
-reviewSchema.index({product:1,state:1,createdAt:-1});
-const Review = mongoose.models.StoreReview || mongoose.model('StoreReview',reviewSchema);
+const Review = require('../models/StoreReview');
 
 router.post('/reviews', require('../middleware/requestLimit')({limit:12}), async (req,res)=>{
   const {orderNumber,contact,index,stars,text,consent} = req.body || {};
@@ -396,8 +389,10 @@ router.get('/reviews/product/:product',async(req,res)=>{
 router.get('/reviews/admin',auth,async(req,res)=>{
   try {
     const state = req.query.state==='approved'?'approved':'pending';
-    res.set('Cache-Control','no-store').json(await Review.find({state}).select('name stars text')
-      .sort({createdAt:state==='approved'?-1:1}).skip(Math.min(100000,Math.max(0,parseInt(req.query.offset,10)||0))).limit(25).lean());
+    const rows=await Review.find({state}).select('name author stars text')
+      .sort({createdAt:state==='approved'?-1:1}).skip(Math.min(100000,Math.max(0,parseInt(req.query.offset,10)||0))).limit(25).lean();
+    res.set('Cache-Control','no-store').json(rows.map(({author,...row})=>
+      author ? {...row,name:row.name+' · '+author} : row));
   } catch { res.status(503).json({error:'Could not load reviews.'}); }
 });
 router.patch('/reviews/admin/:id',auth,async(req,res)=>{
