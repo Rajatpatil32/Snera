@@ -13,6 +13,7 @@ const TERMS = {
 };
 const knownLicence = value => Object.prototype.hasOwnProperty.call(TERMS, value);
 const offerReady = data => data?.available === true && data.price === 150 && knownLicence(data.licence);
+const requiresCheck = session => !!(session?.signed || session?.delivered || session?.hold);
 
 function readSession() {
   try {
@@ -121,8 +122,7 @@ export default function StlKit() {
   const mounted = useRef(false);
   const licence = session?.licence || offer?.licence;
   const expired = session && Date.now() - session.created >= WEEK;
-  const canPay = offerReady(offer) && licence === offer.licence && !expired &&
-    !session?.signed && !session?.delivered && !session?.hold;
+  const canPay = offerReady(offer) && licence === offer.licence && !expired && !requiresCheck(session);
 
   useEffect(() => {
     mounted.current = true;
@@ -153,7 +153,14 @@ export default function StlKit() {
   function problem(error, current) {
     const code = errorCode(error);
     if (current) {
-      if (code === 'PAYMENT_REQUIRED' && !current.signed && !current.delivered) remember({...current, hold:false});
+      if (code === 'LICENCE_CHANGED' && !current.reference && !current.orderId && !requiresCheck(current)) {
+        // This customer has not launched checkout. Re-read the new offer on refresh.
+        try { window.sessionStorage.removeItem(STORAGE); } catch { /* No payment was started. */ }
+        setSession(null);
+        setOffer({});
+        setAccepted(false);
+      }
+      else if (code === 'PAYMENT_REQUIRED' && !current.signed && !current.delivered) remember({...current, hold:false});
       else if (['PAYMENT_PENDING','REVIEW','EXPIRED','LICENCE_CHANGED','INVALID'].includes(code)) remember({...current, hold:true});
     }
     finish(problems[code] || 'We could not verify the request. Check your connection and try again. If you paid, recheck here before doing anything else.');
@@ -176,7 +183,7 @@ export default function StlKit() {
   }
 
   async function pay() {
-    if (lock.current || !canPay || !accepted) return;
+    if (lock.current || !canPay || !accepted || requiresCheck(session)) return;
     lock.current = true;
     setBusy('Preparing secure checkout…');
     setMessage('');
@@ -190,7 +197,9 @@ export default function StlKit() {
       const { data } = await API.post('/stl-kit/order', {token:current.token, licence}, {timeout:20000});
       if (!checkOrder(data, current)) return problem({response:{data:{code:'REVIEW'}}}, current);
       const fresh = !current.reference;
-      current = {...current, orderId:data.orderId, reference:data.reference, signed:data.paid};
+      // Persist the hold before opening the modal. A reload, a closed popup or
+      // a failed callback can all leave a payment in flight.
+      current = {...current, orderId:data.orderId, reference:data.reference, signed:data.paid, hold:true};
       if (!remember(current)) return finish('Save your reference and contact SNERA. The browser could not keep your order details.');
       if (fresh) trackGrowth('stl_order');
       if (data.paid) return deliver(current);
@@ -200,6 +209,7 @@ export default function StlKit() {
       setBusy('Complete payment in Razorpay…');
       const gateway = new window.Razorpay({
         key:data.key, amount:15000, currency:'INR', order_id:data.orderId, name:'SNERA',
+        retry:{enabled:false},
         description:'Hanuman Chalisa mini book · STL download',
         handler:proof => {
           if (attempt.current !== marker) return;
@@ -210,8 +220,8 @@ export default function StlKit() {
         },
         modal:{ondismiss:() => {
           if (attempt.current !== marker) return;
-          attempt.current = null;
-          finish(marker.failure || 'Payment window closed. Check your bank app. If you were debited, recheck payment here instead of paying again.');
+          // A delayed success can still arrive until the customer rechecks.
+          finish(marker.failure || 'Payment window closed. Recheck payment here before retrying. If you were debited, do not pay again.');
         }},
       });
       gateway.on('payment.failed', event => {
@@ -221,8 +231,10 @@ export default function StlKit() {
         const help = reason === 'bank_account_invalid' ? 'Try a different linked account if you were not debited.' :
           reason === 'payment_timed_out' ? 'Payment timed out. Check your bank app before retrying.' :
           'This attempt was unsuccessful. Try another method only if you were not debited.';
-        marker.failure = help + ' If money was debited, recheck payment here.';
-        setMessage(marker.failure);
+        marker.failure = help + ' Recheck payment here before retrying.';
+        // With provider retries disabled, a failure may close checkout without
+        // a separate dismissal callback. Keep the payment hold and allow a check.
+        finish(marker.failure);
       });
       gateway.open();
     } catch (error) {
@@ -233,6 +245,7 @@ export default function StlKit() {
 
   function recheck() {
     if (lock.current || !session) return;
+    attempt.current = null;
     lock.current = true;
     setMessage('');
     return deliver(session);

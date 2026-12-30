@@ -21,6 +21,9 @@ function component(file, mocks = {}) {
     plugins: [deps.resolve('@babel/plugin-transform-modules-commonjs')],
   });
   const exports = {};
+  if (file === 'pages/CheckoutPage.jsx' || file === 'pages/TrackOrderPage.jsx') {
+    mocks['../utils/onlinePayment'] = component('utils/onlinePayment.js');
+  }
   new Function('exports', 'require', code)(exports, name => mocks[name] ?? deps(name));
   return exports;
 }
@@ -31,7 +34,7 @@ const enquiry = component('utils/enquiry.js', {
   './api': { __esModule:true, default:{ getUri: ({url}) => 'https://api.example.invalid/api'+url } },
 });
 const cart = component('context/CartContext.jsx', { '../utils/growth': growth, '../utils/api': { fmt: String } });
-test.afterEach(() => { cleanup(); localStorage.clear(); });
+test.afterEach(() => { cleanup(); localStorage.clear(); window.sessionStorage.clear(); });
 test.after(() => dom.window.close());
 
 test('StrictMode restores the saved cart on the first render, even with a malformed line', () => {

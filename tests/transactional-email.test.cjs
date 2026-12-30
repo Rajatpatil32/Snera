@@ -138,7 +138,7 @@ test('WhatsApp reminder uses only Brevo, the customer and the single visible sto
 test('Razorpay reminder via SMTP is a single message with plain text, HTML and visible CC', async t => {
   const { smtp, brevo } = capture(t);
   const email = order.customer.email;
-  assert.equal(await mail.sendCheckoutReminder({ email, kind: 'razorpay' }), true);
+  assert.equal(await mail.sendCheckoutReminder({ email, kind: 'razorpay', orderNumber:'SNR01001' }), true);
   assert.equal(brevo.length, 0);
   assert.equal(smtp.length, 1);
   const [{ message }] = smtp;
@@ -146,7 +146,10 @@ test('Razorpay reminder via SMTP is a single message with plain text, HTML and v
   assert.equal(message.cc, 'snera.store@gmail.com');
   assert.equal(message.bcc, undefined);
   assert.match(message.text, /help with your payment/);
-  assert.match(message.html, /href="https:\/\/snera\.in\/checkout"/);
+  for (const body of [message.text, message.html]) {
+    assert.ok(body.includes('https://snera.in/track-order?order=SNR01001'));
+    assert.doesNotMatch(body, /snera\.in\/checkout|buyer@example|razorpay_signature/);
+  }
   assert.doesNotMatch(message.text, /order confirmed|payment failed/i);
 });
 

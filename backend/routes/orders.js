@@ -2,13 +2,14 @@ const reminders = require('../services/checkoutReminders');
 const { notify } = require('../services/adminAlerts');
 const router  = require('express').Router();
 const Order   = require('../models/Order');
+const Receipt = require('../models/GrowthReceipt');
 const Product = require('../models/Product');
 const Collection = require('../models/Collection');
 const { priceOrder, MAX_ITEMS } = require('../services/orderPricing');
 const { checkoutAttribution } = require('../services/growthTracking');
 const auth    = require('../middleware/auth');
 const { sendOrderConfirmation, sendShippingNotification } = require('../services/email');
-const { createRazorpayOrder, verifyPaymentSignature, capturedPaymentState }     = require('../services/payment');
+const { createRazorpayOrder, verifyPaymentSignature, capturedPaymentState, paymentRetryState } = require('../services/payment');
 const { enrichOrderImages } = require('../services/orderImages');
 const SUMMARY_FIELDS = [
   'orderNumber customer.name customer.email total payment.status payment.method status createdAt',
@@ -27,66 +28,137 @@ router.post('/checkout-activity', async (req, res) => {
   } catch { res.sendStatus(503); }
 });
 
-// POST /api/orders/payment/create
-router.post('/payment/create', async (req, res) => {
-  try {
-    // The amount is NEVER taken from the browser: it is the total stored on the order (which the server
-    // priced itself). The order is found by orderId, or by receipt (= order number) for older clients.
-    const { orderId, receipt } = req.body;
-    let order = null;
-    if (orderId && /^[a-f\d]{24}$/i.test(String(orderId))) order = await Order.findById(orderId);
-    else if (receipt) order = await Order.findOne({ orderNumber: String(receipt).trim().toUpperCase() });
-    if (!order) return res.status(404).json({ error: 'Order not found' });
-    if (order.payment?.status === 'paid') return res.status(409).json({
-      code: 'PAYMENT_ALREADY_PAID', error: 'Payment already recorded. Do not pay again.',
-    });
-    if (!(order.total > 0)) return res.status(400).json({ error: 'Order total is invalid' });
+const RESUME_WINDOW = 7 * 24 * 60 * 60 * 1000;
+const paymentLimit = require('../middleware/requestLimit')({limit:24});
+function noStore(_req, res, next) {
+  res.set('Cache-Control', 'no-store');
+  next();
+}
 
-    if(order.payment?.method !== 'razorpay' || order.status === 'cancelled' || order.payment?.status === 'refunded') return res.status(400).json({error:'Order is not payable'});
-    if(order.payment?.razorpayOrderId) return res.json({id:order.payment.razorpayOrderId,amount:Math.round(order.total*100),currency:'INR',key:process.env.RAZORPAY_KEY_ID});
-    const rzpOrder = await createRazorpayOrder(Number(order.total), order.orderNumber);
-    // Remember which Razorpay order belongs to which SNERA order, so a payment for one order can never
-    // be used to mark a different (more expensive) order as paid.
+function payable(order) {
+  const amount = Math.round(order?.total * 100);
+  const age = Date.now() - Number(order?.createdAt);
+  return order?.status === 'pending' && order.payment?.method === 'razorpay' &&
+    ['pending','failed'].includes(order.payment.status) && !order.payment.razorpayPaymentId &&
+    order.orderNumber && Number.isFinite(order.total) && Number.isSafeInteger(amount) && amount > 0 &&
+    age >= 0 && age < RESUME_WINDOW;
+}
+
+function matchesContact(customer, contact) {
+  if (typeof contact !== 'string' || !contact.trim() || contact.length > 254) return false;
+  const input = contact.trim().toLowerCase();
+  if (customer?.email?.trim().toLowerCase() === input) return true;
+  const phone = value => {
+    if (typeof value !== 'string' || !/^[+()\d -]+$/.test(value)) return null;
+    const match = value.replace(/[() -]/g, '').match(/^(?:\+?91|0)?([6-9]\d{9})$/);
+    return match?.[1];
+  };
+  const number = phone(input);
+  return !!number && phone(customer?.phone) === number;
+}
+
+const trackingFields = 'orderNumber status total payment.method payment.status payment.razorpayOrderId payment.razorpayPaymentId ' +
+  'trackingId courier items.productId items.name items.size items.qty customer.name customer.email customer.phone createdAt updatedAt';
+async function matchedOrder(orderNumber, contact) {
+  if (typeof orderNumber !== 'string' || !orderNumber.trim() || orderNumber.length > 64 ||
+      typeof contact !== 'string' || !contact.trim() || contact.length > 254) return null;
+  const order = await Order.findOne({ orderNumber:orderNumber.trim().toUpperCase() }).select(trackingFields).lean();
+  return order && matchesContact(order.customer, contact) ? order : null;
+}
+
+// Never return a provider order from a stale snapshot, including the losing
+// side of a concurrent first checkout. A retry can only reuse the winner.
+async function retryState(order) {
+  if (order.payment?.status === 'paid') return 'paid';
+  if (!payable(order) || !order.payment.razorpayOrderId) return 'review';
+  const state = await paymentRetryState(order);
+  if (state !== 'unpaid') return state;
+  const current = await Order.findById(order._id);
+  if (current?.payment?.status === 'paid') return 'paid';
+  if (!payable(current) || current.total !== order.total || current.orderNumber !== order.orderNumber ||
+      current.payment.razorpayOrderId !== order.payment.razorpayOrderId ||
+      Number(current.updatedAt) !== Number(order.updatedAt) ||
+      await Receipt.exists({orderId:order._id})) return 'review';
+  return 'unpaid';
+}
+
+function paymentBlocked(res, state) {
+  if (state === 'paid') return res.status(409).json({code:'PAYMENT_ALREADY_PAID',error:'Payment already recorded. Do not pay again.'});
+  if (state === 'pending') return res.status(409).json({code:'PAYMENT_CAPTURE_PENDING',error:'Payment is being checked. Do not pay again.'});
+  if (state === 'unavailable') return res.status(503).json({code:'PAYMENT_CHECK_UNAVAILABLE',error:'Cannot check payment now. Do not pay again.'});
+  return res.status(409).json({code:'PAYMENT_REVIEW_REQUIRED',error:'Check this order with SNERA before paying.'});
+}
+
+async function reopen(order, res, resume = false) {
+  if (!order) return res.status(404).json({error:'No order found with those details. Please check and try again.'});
+  const state = await retryState(order);
+  if (state !== 'unpaid') return paymentBlocked(res,state);
+  return res.json({id:order.payment.razorpayOrderId, amount:Math.round(order.total * 100), currency:'INR',
+    key:process.env.RAZORPAY_KEY_ID, ...(resume ? {orderId:String(order._id)} : {})});
+}
+
+router.post('/payment/resume', noStore, paymentLimit, async (req, res) => {
+  try {
+    const {orderNumber,contact} = req.body || {};
+    return await reopen(await matchedOrder(orderNumber, contact), res, true);
+  } catch { return paymentBlocked(res,'unavailable'); }
+});
+
+// POST /api/orders/payment/create
+router.post('/payment/create', noStore, paymentLimit, async (req, res) => {
+  try {
+    const {orderId, receipt, contact} = req.body || {};
+    // An order number alone is predictable. Older clients must also verify
+    // the buyer and can only reopen an already attached provider order.
+    if (orderId === undefined) return await reopen(await matchedOrder(receipt,contact),res);
+    if (typeof orderId !== 'string' || !/^[a-f\d]{24}$/i.test(orderId)) return res.status(400).json({error:'Invalid order'});
+    const order = await Order.findById(orderId);
+    if (!order || (receipt !== undefined && receipt !== order.orderNumber)) return res.status(404).json({error:'Order not found'});
+    if (order.payment?.status === 'paid') return paymentBlocked(res,'paid');
+    if (!payable(order)) return paymentBlocked(res,'review');
+    if (order.payment.razorpayOrderId) return await reopen(order,res);
+    if (await Receipt.exists({orderId:order._id})) return paymentBlocked(res,'review');
+    let rzpOrder;
+    try { rzpOrder = await createRazorpayOrder(order.total, order.orderNumber); }
+    catch {
+      // No gateway reference has been given to this browser yet. The next
+      // click goes through the same local order and checks for a race.
+      return res.status(503).json({code:'PAYMENT_START_UNAVAILABLE',error:'Unable to open payment. Retry the same order.'});
+    }
+    if (typeof rzpOrder?.id !== 'string' || !/^order_[A-Za-z0-9]{1,64}$/.test(rzpOrder.id) ||
+        rzpOrder.currency !== 'INR' || rzpOrder.amount !== Math.round(order.total * 100) ||
+        (rzpOrder.receipt != null && rzpOrder.receipt !== order.orderNumber)) return paymentBlocked(res,'review');
     const saved = await Order.findOneAndUpdate({
-      _id: order._id, total: order.total, 'payment.method': 'razorpay',
-      'payment.razorpayOrderId': { $in: [null, ''] },
-      'payment.status': { $in: ['pending', 'failed'] }, status: { $ne: 'cancelled' },
+      _id:order._id, total:order.total, status:'pending', orderNumber:order.orderNumber, updatedAt:order.updatedAt,
+      'payment.method':'razorpay', 'payment.status':{$in:['pending','failed']},
+      'payment.razorpayOrderId':{$in:[null,'']}, 'payment.razorpayPaymentId':{$in:[null,'']},
     }, { $set: { 'payment.razorpayOrderId': rzpOrder.id } }, { new: true });
     if (!saved) {
       const current = await Order.findById(order._id);
-      if (current?.payment?.status === 'paid') return res.status(409).json({
-        code: 'PAYMENT_ALREADY_PAID', error: 'Payment already recorded. Do not pay again.',
-      });
-      if (current?.payment?.method === 'razorpay' && current.payment.razorpayOrderId &&
-          ['pending','failed'].includes(current.payment.status) && current.status !== 'cancelled' &&
-          current.total === order.total) {
-        return res.json({ id: current.payment.razorpayOrderId, amount: Math.round(current.total * 100),
-          currency: 'INR', key: process.env.RAZORPAY_KEY_ID });
-      }
-      return res.status(409).json({error:'Order state changed'});
+      if (!current || current.total !== order.total || current.orderNumber !== order.orderNumber) return paymentBlocked(res,'review');
+      return await reopen(current,res);
     }
     await reminders.arm(saved).catch(reminders.warn);
-    res.json({
-      id:       rzpOrder.id,
-      amount:   rzpOrder.amount,
-      currency: rzpOrder.currency,
-      key:      process.env.RAZORPAY_KEY_ID,
-    });
-  } catch (err) {
-    console.error('Razorpay order creation unavailable');
-    res.status(503).json({ error: 'Unable to start payment. Please retry the same order.' });
-  }
+    return res.json({ id:rzpOrder.id, amount:rzpOrder.amount, currency:'INR', key:process.env.RAZORPAY_KEY_ID });
+  } catch { return paymentBlocked(res,'unavailable'); }
 });
 
+// A successful payment proof is sufficient to display confirmation. It must
+// not expose the buyer, delivery address, item customisations or payment IDs.
+function confirmedPayment(res, order) {
+  const {orderNumber,status,payment} = order;
+  return res.json({success:true,order:{orderNumber,status,payment:{method:payment.method,status:payment.status}}});
+}
+
 // POST /api/orders/payment/verify
-router.post('/payment/verify', async (req, res) => {
+router.post('/payment/verify', noStore, async (req, res) => {
   try {
     const { razorpayOrderId, razorpayPaymentId, razorpaySignature, orderId } = req.body;
 
     if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature || !orderId)
       return res.status(400).json({ error: 'All payment verification fields required' });
 
-    if (!/^[a-f\d]{24}$/i.test(String(orderId))) return res.status(400).json({ error: 'Invalid order' });
+    if (typeof orderId !== 'string' || !/^[a-f\d]{24}$/i.test(orderId)) return res.status(400).json({ error: 'Invalid order' });
     const existing = await Order.findById(orderId);
     if (!existing) return res.status(404).json({ error: 'Order not found' });
     // The Razorpay order being confirmed must be the one created for THIS order.
@@ -106,7 +178,7 @@ router.post('/payment/verify', async (req, res) => {
     }
     if (existing.payment.status === 'paid') {
       if(existing.payment.razorpayPaymentId !== razorpayPaymentId) return res.status(409).json({error:'Payment mismatch'});
-      return res.json({success:true,order:existing});
+      return confirmedPayment(res,existing);
     }
     let capture;
     try { capture = await capturedPaymentState(existing, razorpayPaymentId); }
@@ -133,14 +205,14 @@ router.post('/payment/verify', async (req, res) => {
       if (current?.payment?.method === 'razorpay' && current.status !== 'cancelled' &&
           current.total === existing.total && current.payment.razorpayOrderId === razorpayOrderId &&
           current.payment.status === 'paid' && current.payment.razorpayPaymentId === razorpayPaymentId) {
-        return res.json({ success:true, order:current });
+        return confirmedPayment(res,current);
       }
       return res.status(409).json({error:'Order state changed'});
     }
     await reminders.cancel(order.customer || {}).catch(reminders.warn);
     notify('paid');
     if (existing.status === 'pending') sendOrderConfirmation(order).catch(console.error);
-    res.json({ success: true, order });
+    return confirmedPayment(res,order);
   } catch (err) {
     res.status(503).json({ code:'PAYMENT_CHECK_UNAVAILABLE', error:'Could not confirm payment yet. Do not pay again.' });
   }
@@ -338,24 +410,13 @@ router.patch('/reviews/admin/:id',auth,async(req,res)=>{
 });
 
 // POST /api/orders/track  — public tracking (order number + email OR phone must match)
-router.post('/track', async (req, res) => {
+router.post('/track', noStore, paymentLimit, async (req, res) => {
   try {
-    const orderNumber = String(req.body.orderNumber || '').trim().toUpperCase();
-    const contact     = String(req.body.contact || '').trim().toLowerCase();
-    if (!orderNumber || !contact)
-      return res.status(400).json({ error: 'Order number and email or phone are required.' });
-
-    const order = await Order.findOne({ orderNumber })
-      .select('orderNumber status payment.method payment.status trackingId courier items.productId items.name items.size items.qty customer.name customer.email customer.phone createdAt updatedAt')
-      .lean();
-    const digits = contact.replace(/\D/g, '');
-    const verified = order && (
-      order.customer.email.toLowerCase() === contact ||
-      (digits.length >= 10 && order.customer.phone.replace(/\D/g, '').slice(-10) === digits.slice(-10))
-    );
-    // Same message for "no such order" and "wrong contact" so order numbers can't be probed
-    if (!verified) return res.status(404).json({ error: 'No order found with those details. Please check and try again.' });
-
+    const {orderNumber,contact} = req.body || {};
+    const order = await matchedOrder(orderNumber, contact);
+    if (!order) return res.status(404).json({ error: 'No order found with those details. Please check and try again.' });
+    // Tracking remains available even if the provider check is inconclusive.
+    const canResume = await retryState(order).catch(() => 'unavailable') === 'unpaid';
     const { getCourierTrackingUrl } = require('../services/email');
     const courierTrackingUrl = order.trackingId
       ? getCourierTrackingUrl(order.courier ?? 'Blue Dart', order.trackingId)
@@ -364,6 +425,7 @@ router.post('/track', async (req, res) => {
     res.set('Cache-Control', 'no-store').json({
       orderNumber:       order.orderNumber,
       status:            order.status,
+      ...(canResume ? {resumeAmount:Math.round(order.total * 100)} : {}),
       ...(order.payment?.method === 'razorpay' ? { onlinePaymentStatus: order.payment.status } : {}),
       trackingId:        order.trackingId || null,
       courier:           order.courier    || 'Blue Dart',
@@ -375,7 +437,7 @@ router.post('/track', async (req, res) => {
       updatedAt:         order.updatedAt,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(503).json({ error:'Order tracking temporarily unavailable.' });
   }
 });
 

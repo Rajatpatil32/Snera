@@ -39,6 +39,8 @@ function fixture() {
   const state = { valid:true, checkoutTotal:500, savedTotal:500 };
   const ref = value => ({current:value});
   const context = {
+    ...vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../frontend/src/utils/onlinePayment.js'), 'utf8')
+      .replace(/^export /gm,'') + '\n({rememberPendingOrder,forgetPendingOrder,paymentAdvice})', {}),
     checkoutAttempt:ref(null), openingPayment:ref(false), checkingPayment:ref(false), recheckPayment:ref(null),
     paymentReview:'', paymentFailure:null, quotedTotal:undefined, payMethod:'razorpay',
     submitting:false, needsReview:false, validate:()=>state.valid, loadRazorpay:async()=>true,
@@ -64,7 +66,7 @@ function fixture() {
     trackGrowth:(...args)=>events.push(args), toast:()=>{}, rememberCheckoutActivity:()=>{},
   };
   const submit = vm.runInNewContext(between('  const handleRazorpay = async () => {','  // Opening a WhatsApp draft') +
-    between('  const handleSubmit = async (e) => {','  if (items.length === 0) return') + '\nhandleSubmit',context);
+    between('  const handleSubmit = async (e) => {','  if (previousOrder) return') + '\nhandleSubmit',context);
   return {calls,events,opened,state,context,submit:()=>submit({preventDefault(){}, currentTarget:{}})};
 }
 

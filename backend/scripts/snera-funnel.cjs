@@ -68,16 +68,34 @@ function verified(row,receipt,asOf) {
     Number.isSafeInteger(r.refundedPaise) && r.refundedPaise>=0 && r.amountPaise===Math.round(row.total*100) &&
     r.amountPaise===r.netPaise+r.refundedPaise);
 }
+// Only counts leave this scope. Distinct checkout addresses are a proxy for buyers.
+function pendingTotals() {
+  const emails=new Set();
+  let orders=0, missingEmail=0, paise=0, invalidTotals=0;
+  return {
+    add(row) {
+      orders++;
+      const email=typeof row.pendingEmail==='string'?row.pendingEmail.trim().toLowerCase():'';
+      if(/^[^\s@]+@[^\s@]+$/.test(email)) emails.add(email);
+      else missingEmail++;
+      const amount=typeof row.total==='number'?Math.round(row.total*100):NaN;
+      if(!Number.isSafeInteger(amount)||row.total<0||!Number.isSafeInteger(paise+amount)) invalidTotals++;
+      else paise+=amount;
+    },
+    summary(){return {orders,distinctEmails:emails.size,missingEmail,orderValueINR:invalidTotals?null:paise/100,invalidTotals};}
+  };
+}
 async function orders(db,range,asOf,tables,linked,candidates,proofs) {
   const out={store:{orders:0,withTracking:0,verifiedNetReceipts:0,byStatus:{},pending24h:0,withoutGatewayOrder:0},
     kit:{orders:0,byStatus:{}},video:{orders:0,byStatus:{}},website:{orders:0,byStatus:{}}};
   const storeRows=db.collection('orders').aggregate([
     {$match:{createdAt:range,...liveOnly}},
-    {$project:{createdAt:1,growthSession:1,total:1,status:1,method:'$payment.method',paid:'$payment.status',provider:'$payment.razorpayOrderId',paymentId:'$payment.razorpayPaymentId'}},
+    {$project:{createdAt:1,growthSession:1,total:1,status:1,method:'$payment.method',paid:'$payment.status',provider:'$payment.razorpayOrderId',paymentId:'$payment.razorpayPaymentId',
+      pendingEmail:{$cond:[{$and:[{$eq:['$payment.method','razorpay']},{$eq:['$payment.status','pending']},{$ne:['$status','cancelled']}]},'$customer.email',null]}}},
     {$lookup:{from:tables.receipts,localField:'_id',foreignField:'orderId',as:'proof'}},
     {$limit:10001}
   ],opts);
-  const store=out.store;
+  const store=out.store, byLifecycleAndPayment={}, paymentPending=pendingTotals(), bothPending=pendingTotals();
   for await(const r of storeRows) {
     if (++store.orders>10000) throw new Error('limit');
     const proof=r.proof.length===1?r.proof[0]:null;
@@ -90,11 +108,19 @@ async function orders(db,range,asOf,tables,linked,candidates,proofs) {
     const pay=['paid','pending','failed','refunded'].includes(r.paid)?r.paid:'unknown';
     const method=['razorpay','cod','whatsapp'].includes(r.method)?r.method:'unknown';
     bump(store.byStatus,r.status==='cancelled'?'cancelled':method+'_'+pay);
-    if(r.status==='cancelled' || method!=='razorpay') continue;
-    if(pay==='pending' && asOf-r.createdAt>=DAY) store.pending24h++;
+    if(method!=='razorpay') continue;
+    const lifecycle=['pending','confirmed','processing','shipped','delivered','cancelled'].includes(r.status)?r.status:'unknown';
+    bump(byLifecycleAndPayment,lifecycle+'_'+pay);
+    if(lifecycle==='cancelled') continue;
+    if(pay==='pending') {
+      paymentPending.add(r);
+      if(lifecycle==='pending') bothPending.add(r);
+      if(asOf-r.createdAt>=DAY) store.pending24h++;
+    }
     if(!id(r.provider)) store.withoutGatewayOrder++;
     else if(['pending','failed','paid'].includes(pay)) candidates.push({scope:'store',provider:r.provider,amount:Math.round(r.total*100),paid:pay==='paid',at:r.createdAt});
   }
+  store.razorpay={byLifecycleAndPayment,paymentPending:paymentPending.summary(),bothPending:bothPending.summary()};
   for await (const row of db.collection('stlorders').find({createdAt:range,...liveOnly},{
     projection:{_id:0,createdAt:1,status:1,amount:1,orderId:1},maxTimeMS:12000,limit:10001})) {
     if (++out.kit.orders>10000) throw new Error('limit');
@@ -146,7 +172,14 @@ async function webForms(db,range) {
   }
   return out;
 }
-const reasons = new Set('payment_failed payment_cancelled payment_timed_out customer_cancelled customer_dropped bank_technical_error bank_unavailable authentication_failed authorization_failed payment_declined upi_timeout payment_method_not_enabled payment_method_not_supported payment_option_not_enabled order_already_paid order_amount_mismatch order_not_found input_validation_failed invalid_request api_key_invalid authentication_error access_denied request_timed_out server_error'.split(' '));
+// Keep the same fixed reason vocabulary as the admin payment diagnostics.
+const reasons = new Set(('payment_failed payment_cancelled payment_timed_out customer_cancelled customer_dropped bank_technical_error bank_unavailable '+
+  'insufficient_funds incorrect_otp otp_expired authentication_failed authorization_failed payment_declined payment_risk_check_failed '+
+  'card_declined card_expired card_not_enrolled card_not_supported card_limit_exceeded card_network_not_supported international_transaction_not_allowed '+
+  'invalid_card_number invalid_cvv invalid_expiry_date invalid_otp invalid_vpa upi_timeout transaction_limit_exceeded amount_limit_exceeded '+
+  'bank_account_invalid bank_account_validation_failed payment_method_not_enabled payment_method_not_supported payment_option_not_enabled '+
+  'order_already_paid order_amount_mismatch order_not_found input_validation_failed invalid_request invalid_id api_key_invalid authentication_error '+
+  'access_denied request_timed_out server_error').split(' '));
 async function inspect(row,auth,send) {
   if(!id(row.provider) || !Number.isSafeInteger(row.amount) || row.amount<1) return 'bad_local_data';
   const response=await send('https://api.razorpay.com/v1/orders/'+row.provider+'/payments',{
@@ -187,6 +220,7 @@ async function gateway(candidates,env,send=fetch) {
 async function report(db, tables, env, now=new Date(), includeGateway=false) {
   const out={asOf:now,
     scope:'7+7 rolling days. Current local states by order creation. One customer can start multiple orders. Known test flags excluded only. Kit status is last payment check. Use Razorpay to check refunds.',
+    razorpayScope:'Lifecycle_payment counts include cancellations. Pending totals exclude cancellations. Both pending is a subset of payment pending. Email counts approximate buyers. Order value includes repeat attempts and cannot establish lost sales.',
     coverage:'Opt-in sessions only. Sparse actions. Segments overlap. WhatsApp click does not prove sending. Inbox new since deployment. Alerts 7d.',
     signedWebhookConfigured:Boolean(/^rzp_live_[A-Za-z0-9]+$/.test(env.RAZORPAY_KEY_ID) && env.RAZORPAY_KEY_SECRET && /^acc_[A-Za-z0-9]+$/.test(env.RAZORPAY_ACCOUNT_ID) && env.RAZORPAY_WEBHOOK_SECRET?.trim() && env.RAZORPAY_WEBHOOK_SECRET!==env.RAZORPAY_KEY_SECRET),
     storeTrafficEnabled:env.STORE_TRAFFIC_ENABLED!=='false',growthTracking:env.GROWTH_ENABLED==='true'&&env.GROWTH_TRACKING_ENABLED==='true'};

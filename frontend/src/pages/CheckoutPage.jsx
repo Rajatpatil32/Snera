@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
+import { loadRazorpay, readPendingOrder, rememberPendingOrder, forgetPendingOrder, paymentAdvice } from '../utils/onlinePayment';
 import SEOHead from '../components/SEOHead';
 import { useCart, CouponPanel } from '../context/CartContext';
 import { useCollections } from '../components/ApprovedCatalogue';
@@ -44,29 +45,7 @@ function directCartChat(items, nfcBag) {
 }
 
 // ─── Razorpay script loader ───────────────────────────────────────────────────
-let razorpayLoading;
-function loadRazorpay() {
-  if (typeof window.Razorpay === 'function') return Promise.resolve(true);
-  if (razorpayLoading) return razorpayLoading;
-
-  razorpayLoading = new Promise(resolve => {
-    const script = document.createElement('script');
-    script.id = 'rzp-script';
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    const finish = () => {
-      clearTimeout(timeout);
-      script.onload = script.onerror = null;
-      const ready = typeof window.Razorpay === 'function';
-      if (!ready) script.remove();
-      razorpayLoading = null;
-      resolve(ready);
-    };
-    const timeout = setTimeout(finish, 15000);
-    script.onload = script.onerror = finish;
-    document.body.appendChild(script);
-  });
-  return razorpayLoading;
-}
+// Shared with recovery on Track Order.
 
 // ─── Size guide / measurement diagram (SVG inline) ───────────────────────────
 function MeasurementGuide() {
@@ -346,8 +325,9 @@ export default function CheckoutPage() {
   const quotedTotal = payMethod === 'razorpay' ? paymentFailure?.quotedTotal : undefined;
   const recheckPayment = React.useRef(null);
   const checkingPayment = React.useRef(false);
-  // Keep the pending order only in this mounted checkout. The same details
-  // must reuse its provider order instead of saving another abandoned order.
+  // Only an order number survives a refresh. Contact, address and proof
+  // stay in memory, and recovery always checks the buyer with the server.
+  const [previousOrder, setPreviousOrder] = useState(readPendingOrder);
   const checkoutAttempt = React.useRef(null);
   const openingPayment = React.useRef(false);
   const [errors,     setErrors]     = useState({});
@@ -536,6 +516,7 @@ export default function CheckoutPage() {
         }
         setPaymentReview(createdOrder.orderNumber);
       };
+      rememberPendingOrder(createdOrder.orderNumber);
       const modal = {};
       activeAttempt.modal = modal;
       const currentModal = () => checkoutAttempt.current === activeAttempt && activeAttempt.modal === modal;
@@ -549,6 +530,7 @@ export default function CheckoutPage() {
         order_id:    rzpRes.data.id,
         prefill:     { name: customer.name, email: customer.email, contact: customer.phone },
         theme:       { color: '#1C1B18' },
+        retry: { enabled: false },
         method: {
           upi: true,
           card: true,
@@ -588,6 +570,7 @@ export default function CheckoutPage() {
             if (vRes.data?.success && verified?.orderNumber && verified.orderNumber === createdOrder.orderNumber &&
                 verified.payment?.method === 'razorpay' && verified.payment.status === 'paid' &&
                 ['confirmed', 'processing', 'shipped', 'delivered'].includes(verified.status)) {
+              forgetPendingOrder(verified.orderNumber);
               checkoutAttempt.current = null;
               trackGrowth('payment_verified');
               clearCheckoutActivity();
@@ -600,10 +583,10 @@ export default function CheckoutPage() {
         },
         modal: { ondismiss: () => {
           // Never unlock a signed confirmation or label it cancelled.
-          if (!currentModal() || checkingPayment.current || recheckPayment.current) return;
+          if (!currentModal() || modal.failed || checkingPayment.current || recheckPayment.current) return;
           openingPayment.current = false;
           setSubmitting(false);
-          if (!modal.failed) trackGrowth('payment_closed');
+          trackGrowth('payment_closed');
           setPaymentFailure(previous => previous || {
             ...revisedPrice, orderNumber: createdOrder.orderNumber,
             advice: 'The payment window was closed before confirmation. Check your payment app before retrying this order.',
@@ -612,18 +595,19 @@ export default function CheckoutPage() {
         } },
       };
       const rzp = new window.Razorpay(options);
-      // Razorpay may offer another payment method inside the same modal.
-      // Keep the page locked until it closes or supplies a signed callback.
+      // Each retry must pass the server check before opening a new window.
+      // Only the active attempt may change the payment state.
       rzp.on('payment.failed', response => {
         if (!currentModal() || checkingPayment.current || recheckPayment.current) return;
+        if (modal.failed) return;
         modal.failed = true;
+        // With SDK retries off, failure can arrive without a dismissal.
+        // The next click rechecks the order on the server.
+        openingPayment.current = false;
+        setSubmitting(false);
         trackGrowth('payment_failed');
         const reason = response?.error?.reason;
-        const advice = reason === 'bank_account_invalid'
-          ? 'The selected bank account could not be used. If no money was debited, try another linked bank account or another available payment method.'
-          : reason === 'payment_timed_out'
-            ? 'This payment attempt timed out before confirmation. If no money was debited, retry the same order and complete the approval promptly.'
-            : 'This payment attempt was not completed. If no money was debited, retry the same order or choose another payment method.';
+        const advice = paymentAdvice(reason);
         setPaymentFailure({ ...revisedPrice, orderNumber: createdOrder.orderNumber, advice });
         toast('Payment attempt unsuccessful. See payment help below.');
       });
@@ -634,6 +618,11 @@ export default function CheckoutPage() {
       if (createdOrder && err.response?.data?.code === 'PAYMENT_ALREADY_PAID') {
         // A webhook can arrive after the bank app closes and before a retry.
         // Don't open a second payment or clear the cart on an error response.
+        setPaymentReview(createdOrder.orderNumber);
+      } else if (createdOrder?.orderNumber && ['PAYMENT_CHECK_UNAVAILABLE', 'PAYMENT_CAPTURE_PENDING',
+        'PAYMENT_REVIEW_REQUIRED'].includes(err.response?.data?.code)) {
+        trackGrowth('payment_review');
+        setPaymentFailure({stage:'review'});
         setPaymentReview(createdOrder.orderNumber);
       } else if (createdOrder?.orderNumber) {
         trackGrowth('gateway_unavailable');
@@ -731,6 +720,23 @@ export default function CheckoutPage() {
     }
     await handleCOD();
   };
+
+  if (previousOrder) return (
+    <div className="container" style={{padding:'calc(var(--nav-h) + 3rem) 1.25rem 4rem',maxWidth:570,lineHeight:1.6}}>
+      <SEOHead title="Check your payment | SNERA" canonical="https://snera.in/checkout" noindex={true}/>
+      <h1 style={{fontFamily:'var(--serif)',fontWeight:400,fontSize:'1.85rem'}}>Returning from a payment?</h1>
+      <p style={{marginBlock:'1rem'}}>Check order <strong>{previousOrder}</strong> with the email or phone you used at checkout. You can finish an eligible unpaid order without entering your address again.</p>
+      <p style={{marginBlock:'1rem'}}>If money was debited or your bank shows a pending payment, do not pay again.</p>
+      <div style={{display:'flex',gap:12,alignItems:'start',flexDirection:'column'}}>
+        <Link to={'/track-order?order=' + encodeURIComponent(previousOrder)} className="btn btn-dark">Check my payment</Link>
+        <Link to="/contact" style={{textDecoration:'underline'}}>Get payment help</Link>
+        <button className="btn btn-ghost" type="button" onClick={() => {
+          forgetPendingOrder(previousOrder);
+          setPreviousOrder('');
+        }}>Start a different order</button>
+      </div>
+    </div>
+  );
 
   if (items.length === 0) return (
     <div style={{ paddingTop: 'var(--nav-h)', textAlign: 'center', padding: '8rem 2rem' }}>
@@ -1002,7 +1008,7 @@ export default function CheckoutPage() {
                     <div role="alert" style={{ padding:'0 1.5rem 1rem', fontSize:'.85rem', lineHeight:1.6 }}>
                       <p><strong>Payment help{paymentFailure.orderNumber && ' · Order ' + paymentFailure.orderNumber}</strong></p>
                       <p>{paymentFailure.advice}</p>
-                      <p>If money was debited, do not pay again; <Link to="/contact">contact SNERA</Link> {paymentFailure.orderNumber ? 'with this order number' : 'for help'}.</p>
+                      <p>If money was debited, do not pay again. Please <Link to="/contact">contact SNERA</Link> {paymentFailure.orderNumber ? 'with this order number' : 'for help'}.</p>
                       {paymentFailure.orderNumber && <Link to={`/track-order?order=${encodeURIComponent(paymentFailure.orderNumber)}`} style={{textDecoration:'underline'}}>Check order status</Link>}
                       <a style={{display:'block',paddingBlock:10,fontWeight:600,textDecoration:'underline'}}
                         href={(nfcBag ? nfcWhatsAppLink : whatsAppLink)('Hi SNERA, please help me check payment' + (paymentFailure.orderNumber ? ' for order ' + paymentFailure.orderNumber : ' at checkout') + ' before I try again.')}
@@ -1014,7 +1020,9 @@ export default function CheckoutPage() {
                       {recheckPayment.current
                         ? <>We could not confirm payment for order <strong>{paymentReview}</strong> yet. Do not pay again. You can safely recheck this payment.
                           <button type="button" className="btn btn-ghost" disabled={submitting} onClick={() => recheckPayment.current?.()}>Recheck payment</button></>
-                        : <>Payment is already recorded for order <strong>{paymentReview}</strong>. Do not pay again.</>}
+                        : paymentFailure?.stage === 'review'
+                          ? <>We cannot confirm whether order <strong>{paymentReview}</strong> is safe to pay. Do not pay again. Check its status first.</>
+                          : <>Payment is already recorded for order <strong>{paymentReview}</strong>. Do not pay again.</>}
                       <p><Link to={`/track-order?order=${encodeURIComponent(paymentReview)}`} style={{textDecoration:'underline'}}>Check order status</Link>
                         {' or '}<Link to="/contact" style={{textDecoration:'underline'}}>contact SNERA</Link> with your order number.</p>
                     </div>

@@ -409,7 +409,7 @@ function reminderProducts(products) {
   };
 }
 
-async function sendCheckoutReminder({ email, kind, name, products } = {}) {
+async function sendCheckoutReminder({ email, kind, name, products, orderNumber } = {}) {
   if (!reminderRecipient(email) || !['whatsapp', 'razorpay'].includes(kind) || !process.env.EMAIL_FROM) {
     throw new Error('Invalid checkout reminder');
   }
@@ -420,8 +420,15 @@ async function sendCheckoutReminder({ email, kind, name, products } = {}) {
     ? 'Thanks for your enquiry. If you have questions about sizes, pricing or customisation, reply to this email.'
     : 'If you need help with your payment or would like us to check its status, reply to this email.';
   const notice = 'If you’ve already paid or your account was debited, please don’t pay again.';
-  const resume = 'To continue, open checkout on the same browser and device you used earlier.';
-  const text = [greeting, introduction, items.text, notice, resume, CHECKOUT_URL, 'The SNERA team'].filter(Boolean).join('\n\n');
+  const online = kind === 'razorpay';
+  const reference = typeof orderNumber === 'string' && /^SNR\d{5,16}$/.test(orderNumber) ? orderNumber : '';
+  const destination = online
+    ? 'https://snera.in/track-order' + (reference ? '?order=' + reference : '')
+    : CHECKOUT_URL;
+  const resume = online
+    ? 'Check your original order' + (reference ? ' ' + reference : '') + ' with your checkout email or phone. If no payment is pending or debited, you can finish an eligible order there.'
+    : 'To continue, open checkout on the same browser and device you used earlier.';
+  const text = [greeting, introduction, items.text, notice, resume, destination, 'The SNERA team'].filter(Boolean).join('\n\n');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>${subject}</title></head>
     <body style="margin:0;background:#f8f7f4;color:#1c1b18;font:16px/1.55 Arial,sans-serif">
@@ -431,7 +438,7 @@ async function sendCheckoutReminder({ email, kind, name, products } = {}) {
         <p style="font:22px Georgia,serif">${esc(greeting)}</p><p>${introduction}</p>
         ${items.html}
         <p><strong>${notice}</strong></p><p>${resume}</p>
-        <a style="display:inline-block;background:#24513e;color:#fff;padding:12px 20px;border-radius:5px;text-decoration:none" href="${CHECKOUT_URL}">Return to checkout</a>
+        <a style="display:inline-block;background:#24513e;color:#fff;padding:12px 20px;border-radius:5px;text-decoration:none" href="${destination}">${online ? 'Check my payment' : 'Return to checkout'}</a>
         <p>The SNERA team</p>
       </div>
     </div></body></html>`;

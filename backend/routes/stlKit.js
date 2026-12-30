@@ -103,11 +103,23 @@ function parse(req,keys) {
 }
 function inspect(row) {
   if (!row) stop('NOT_FOUND');
-  if (!(row.createdAt instanceof Date) || !licences.includes(row.licence) || row.amount!==amount || row.digest!==digest) stop('REVIEW');
+  if (!(row.createdAt instanceof Date) || !Number.isFinite(+row.createdAt) || +row.createdAt>Date.now() ||
+      !licences.includes(row.licence) || row.amount!==amount || row.digest!==digest ||
+      (row.refunded!=null && row.refunded!==0)) stop('REVIEW');
   if (Date.now()-row.createdAt>=lifetime) stop('EXPIRED');
   if (row.status==='creating' && Date.now()-row.createdAt<60000) stop('BUSY');
   if (!validOrder(row.orderId) || !['pending','paid'].includes(row.status) ||
-      row.status==='paid'&&!validPayment(row.paymentId)) stop('REVIEW');
+      (row.status==='paid' ? !validPayment(row.paymentId) : row.paymentId!=null)) stop('REVIEW');
+}
+// A missing capture in the attempts list alone is inconclusive. The order and
+// its attempts may update at different times when a bank returns a late result.
+async function confirmUnpaid(row,count) {
+  const remote=await get('orders/'+row.orderId);
+  if (!live(remote) || remote.id!==row.orderId || remote.receipt!==row.reference ||
+      remote.amount!==amount || remote.currency!=='INR') stop('REVIEW');
+  if (remote.amount_paid!==0 || remote.amount_due!==amount || remote.attempts!==count ||
+      remote.status!==(count===0?'created':'attempted')) stop('PAYMENT_PENDING');
+  return false;
 }
 // A browser key allows checking just its own provider order, never arbitrary IDs.
 // Recheck even previously paid downloads so a full or partial refund blocks access.
@@ -122,10 +134,11 @@ async function confirm(row,proof) {
   if (!pid) {
     const list=await get('orders/'+row.orderId+'/payments');
     if (!live(list) || !Array.isArray(list.items) || list.items.length!==list.count || list.count>100 ||
+        new Set(list.items.map(p=>p?.id)).size!==list.count ||
         !list.items.every(p=>live(p)&&validPayment(p.id)&&p.order_id===row.orderId&&p.amount===amount&&p.currency==='INR'&&
           p.refund_status==null&&(p.amount_refunded===0||p.amount_refunded==null))) stop('REVIEW');
     const attempts=list.items.filter(p=>p.status!=='failed' || p.captured!==false);
-    if (!attempts.length) return false;
+    if (!attempts.length) return confirmUnpaid(row,list.count);
     if (attempts.length>1) stop('REVIEW');
     pid=attempts[0].id;
   }
@@ -135,7 +148,7 @@ async function confirm(row,proof) {
   const updates=await orders().updateOne({_id:row._id,orderId:row.orderId,status:'pending',amount,digest,licence:row.licence},
     {$set:{status:'paid',paymentId:pid,paidAt:new Date()}});
   if (!updates.modifiedCount && !await orders().findOne({_id:row._id,orderId:row.orderId,status:'paid',paymentId:pid,amount,digest,licence:row.licence})) stop('REVIEW');
-  return true;
+  return pid;
 }
 
 router.use((_req,res,next)=>{res.set({'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});next();});
@@ -160,7 +173,7 @@ router.post('/order',limit({limit:10}),guard,parseBody,protect(async(req,res)=>{
   if (row) {
     inspect(row);
     if (row.licence!==licence) stop('LICENCE_CHANGED');
-    paid=await confirm(row);
+    paid=!!await confirm(row);
   } else {
     // Reserve before calling Razorpay. An ambiguous response stays under review
     // for support instead of opening a second payment on a network retry.
@@ -188,8 +201,13 @@ router.post('/download',limit({limit:20}),guard,parseBody,protect(async(req,res)
   const row=await orders().findOne({_id});
   inspect(row);
   const proof=fields.some(k=>Object.hasOwn(req.body,k))?req.body:null;
-  if (!await confirm(row,proof)) stop('PAYMENT_REQUIRED');
+  const paymentId=await confirm(row,proof);
+  if (!paymentId) stop('PAYMENT_REQUIRED');
   const zip=await read(true);
+  // A refund webhook may have arrived while the private ZIP was being checked.
+  const current=await orders().findOne({_id,orderId:row.orderId,status:'paid',paymentId,licence:row.licence});
+  if (!current) stop('REVIEW');
+  inspect(current);
   res.set({'Content-Type':'application/zip','Content-Disposition':'attachment; filename="SNERA-Hanuman-Chalisa-STL-Kit.zip"',
     'Content-Length':String(zip.length),'X-Robots-Tag':'noindex, nofollow'});
   res.end(zip);

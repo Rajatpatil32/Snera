@@ -16,6 +16,8 @@ function fixture() {
       subtotal:250, shippingFee:99, total:349, payment:{method:'razorpay'}, checkoutReminder:false } };
   const ref = value => ({current:value});
   const context = {
+    ...vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../frontend/src/utils/onlinePayment.js'), 'utf8')
+      .replace(/^export /gm,'') + '\n({rememberPendingOrder,forgetPendingOrder,paymentAdvice})', {}),
     checkoutAttempt:ref(null), openingPayment:ref(false), checkingPayment:ref(false), recheckPayment:ref(null),
     paymentReview:'', loadRazorpay:async()=>!state.scriptFailed,
     setSubmitting:value=>{state.submitting=value}, toast:value=>state.toast.push(value),
@@ -57,13 +59,12 @@ test('failed/dismissed modal retries the same known order and locks simultaneous
   assert.equal(state.calls.filter(([r])=>r==='/orders').length,1);
   assert.equal(state.options.length,1);
   state.callbacks[0]['payment.failed']({error:{description:'fixture'}});
-  assert.equal(state.submitting,true);
-  await run();
-  assert.equal(state.options.length,1);
-  state.options[0].modal.ondismiss();
+  assert.equal(state.options[0].retry.enabled,false);
   assert.equal(state.submitting,false);
-  await run();
+  await Promise.all([run(),run()]);
   assert.equal(state.options.length,2);
+  state.options[0].modal.ondismiss();
+  assert.equal(state.submitting,true);
   assert.equal(state.options[0].order_id,state.options[1].order_id);
   assert.equal(state.calls.filter(([r])=>r==='/orders').length,1);
   state.options[1].modal.ondismiss();

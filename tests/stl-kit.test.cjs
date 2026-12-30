@@ -21,13 +21,20 @@ function setup(){
     const isZip=p.endsWith('.zip');
     if(isZip&&s.noZip||!isZip&&s.licence==null)throw Error('missing');
     return {stat:async()=>({size:isZip?zip.length:s.licence.length,isFile:()=>true,ctimeMs:s.stamp}),
-      readFile:async()=>isZip?(s.badZip?Buffer.alloc(zip.length,1):zip):Buffer.from(s.licence),close:async()=>{}};
+      readFile:async()=>{
+        if (isZip) s.duringRead?.();
+        return isZip?(s.badZip?Buffer.alloc(zip.length,1):zip):Buffer.from(s.licence);
+      },close:async()=>{}};
   }}};
   const payment={id:'pay_example',order_id:'order_example',amount:15000,currency:'INR',amount_refunded:0,status:'captured',captured:true};
   s.payment=payment;
   const fetch=async(url,o)=>{
     assert.equal(o.method,'GET');assert.equal(o.redirect,'error');assert.match(url,/^https:\/\/api\.razorpay\.com\/v1\//);
     if(!s.access)return {ok:false};
+    if(url.endsWith('/orders/order_example')) return {ok:true,json:async()=>({
+      id:'order_example',receipt:s.row.reference,amount:15000,currency:'INR',attempts:s.attempts.length,
+      amount_paid:0,amount_due:15000,status:s.attempts.length?'attempted':'created',...s.remote
+    })};
     return {ok:true,json:async()=>url.endsWith('/payments')?{items:s.attempts,count:s.attempts.length}:payment};
   };
   const base={Date,Buffer,AbortSignal,fetch,process:{env}};
@@ -101,6 +108,40 @@ test('token-only recovery rechecks the provider after missed callback and ignore
   assert.ok((await s.download()).zip===zip);assert.equal(s.row.licence,licence);
   s.badZip=true;s.stamp++;assert.equal((await s.download()).code,503);
   s.row.createdAt=new Date(Date.now()-8*86400000);assert.equal((await s.download()).code,410);
+});
+
+test('a retry requires a matching unpaid order and a complete set of failed attempts',async()=>{
+  const s=setup();await s.buy();
+  for (const remote of [{attempts:1},{status:'paid',amount_paid:15000,amount_due:0},{amount_due:0}]) {
+    s.remote=remote;
+    assert.equal((await s.download()).body.code,'PAYMENT_PENDING');
+    assert.equal((await s.buy()).body.code,'PAYMENT_PENDING');
+  }
+  for (const remote of [{id:'order_other'},{mode:'test'},{currency:'USD'},{receipt:'wrong'}]) {
+    s.remote=remote;
+    assert.equal((await s.buy()).body.code,'REVIEW');
+  }
+  s.remote={};
+  const failed={...s.payment,id:'pay_failed',status:'failed',captured:false};
+  s.attempts=[failed];
+  assert.equal((await s.download()).body.code,'PAYMENT_REQUIRED');
+  assert.equal((await s.buy()).body.orderId,s.row.orderId);
+  s.attempts=[failed,failed];
+  assert.equal((await s.buy()).body.code,'REVIEW');
+  s.attempts=[failed,s.payment];
+  assert.equal((await s.download()).zip,zip);
+  assert.equal(s.created,1);
+});
+
+test('a refund arriving while verifying the ZIP also blocks this download',async()=>{
+  const s=setup();await s.buy();s.attempts=[s.payment];
+  s.stamp++;
+  s.duringRead=()=>{s.row.status='partial_refund';s.row.refunded=100;};
+  const response=await s.download();
+  assert.equal(response.body.code,'REVIEW');
+  assert.equal(response.zip,undefined);
+  s.row.status='paid';
+  assert.equal((await s.download()).body.code,'REVIEW');
 });
 
 test('verified kit webhook filters on exact pending or same payment and cannot reverse a refund',async()=>{

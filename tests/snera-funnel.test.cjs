@@ -48,6 +48,46 @@ test('read-only reports use non-overlapping windows and never add the secondary 
  assert.equal(r.latest.consented.linkedReceiptSessions,1);
  assert.doesNotMatch(JSON.stringify(r),/pay_valid|order_valid|ccccccc/);
 });
+test('Razorpay pending totals exclude cancelled and offline orders, and expose only aggregate buyer counts',async()=>{
+ const base={method:'razorpay',status:'pending',paid:'pending',pendingEmail:' Buyer@Example.org ',createdAt:new Date(+now-86400000),proof:[]};
+ const rows=[
+   {...base,total:10.01}, {...base,total:99.99,pendingEmail:'buyer@example.org'},
+   {...base,total:20,pendingEmail:null}, {...base,total:45.50,status:'confirmed',pendingEmail:'second@example.org'},
+   {...base,total:90,status:'cancelled'}, {...base,total:90,method:'cod'}, {...base,total:90,method:'whatsapp'},
+   {...base,total:100,paid:'paid'}, {...base,status:'private value',paid:'hidden status',total:11}
+ ];
+ const db={collection(name){return {
+   aggregate(pipeline){
+     if(name!=='orders') return {toArray:async()=>[]};
+     const [filter,field,fallback]=pipeline[1].$project.pendingEmail.$cond;
+     assert.deepEqual(filter.$and,[{$eq:['$payment.method','razorpay']},{$eq:['$payment.status','pending']},{$ne:['$status','cancelled']}]);
+     assert.equal(field,'$customer.email');assert.equal(fallback,null);
+     return +pipeline[0].$match.createdAt.$lt===+now?rows:[{...base,total:null,pendingEmail:'malformed'}];
+   },find:()=>[],countDocuments:async()=>0
+ }}};
+ const r=await report(db,{traffic:'storetraffics',growth:'growthevents',receipts:'growthreceipts'},{},now);
+ const store=r.latest.store;
+ assert.equal(store.pending24h,4);assert.equal(store.byStatus.razorpay_pending,4);
+ assert.deepEqual(store.razorpay.byLifecycleAndPayment,{pending_pending:3,confirmed_pending:1,cancelled_pending:1,pending_paid:1,unknown_unknown:1});
+ assert.deepEqual(store.razorpay.paymentPending,{orders:4,distinctEmails:2,missingEmail:1,orderValueINR:175.5,invalidTotals:0});
+ assert.deepEqual(store.razorpay.bothPending,{orders:3,distinctEmails:1,missingEmail:1,orderValueINR:130,invalidTotals:0});
+ assert.deepEqual(r.previous.store.razorpay.bothPending,{orders:1,distinctEmails:0,missingEmail:1,orderValueINR:null,invalidTotals:1});
+ assert.doesNotMatch(JSON.stringify(r),/@|example|malformed|private value|hidden status/i);
+});
+test('failed payment labels use allowlisted reasons only and omit descriptions and personal data',async()=>{
+ const env={RAZORPAY_KEY_ID:'rzp_live_testing',RAZORPAY_KEY_SECRET:'not-real'};
+ const reasons=['bank_account_invalid','payment_timed_out','invalid_vpa','insufficient_funds','card_declined','buyer@example.org','__proto__'];
+ const rows=reasons.map((_,i)=>({at:when,provider:'order_private'+i,paid:false,amount:10000,scope:'store'}));
+ const send=async url=>{
+   const i=rows.findIndex(r=>url.includes('/'+r.provider+'/'));
+   const p={order_id:rows[i].provider,id:'pay_private',amount:10000,currency:'INR',captured:false,status:'failed',
+     error_reason:reasons[i],error_description:'sensitive details'};
+   return {ok:true,json:async()=>({items:[p]})};
+ };
+ const r=await gateway(rows,env,send);
+ assert.deepEqual(r.store,{failed_bank_account_invalid:1,failed_payment_timed_out:1,failed_invalid_vpa:1,failed_insufficient_funds:1,failed_card_declined:1,failed_other:2});
+ assert.doesNotMatch(JSON.stringify(r),/@|private|sensitive|__proto__/);
+});
 test('gateway permits GET only, detects unposted capture, hides sensitive details and caps calls',async()=>{
  const env={RAZORPAY_KEY_ID:'rzp_live_testing',RAZORPAY_KEY_SECRET:'not-real'};
  const rows=Array.from({length:16},(_,i)=>({at:new Date(+when-i),provider:'order_test'+i,paid:false,amount:10000,scope:'store'}));

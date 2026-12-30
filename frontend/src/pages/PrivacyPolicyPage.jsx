@@ -44,6 +44,7 @@ export default function PrivacyPolicyPage() {
       {/* Content */}
       <div className="container" style={{ padding: 'clamp(2.5rem,5vw,4rem) clamp(1.25rem,4vw,3rem)', maxWidth: '800px' }}>
         <PolicySection title="1. Information We Collect">
+          <p>If you open online payment for a store order, this tab remembers the order number and time for up to seven days. This helps you check a payment after a refresh. To reopen an eligible order, enter the email or phone used at checkout. We check the payment status with Razorpay before offering a retry.</p>
           <p>For digital kit orders, a private recovery code in your browser tab lets you recheck payment and download your files for seven days. We keep the order reference, licence, payment status and gateway identifiers to verify purchases and provide support. Our private admin inbox keeps website enquiries, including the message, supplied contact details, page and submission time, for 30 days to help us reply. Opening a WhatsApp link alone does not submit an enquiry. We collect information you provide directly to us when you place an order or contact us. This includes your name, email address, shipping address, phone number, and payment information.</p>
           <p>We also collect certain information automatically when you use our website, such as your IP address, browser type, pages viewed, and referring URLs.</p>
         </PolicySection>

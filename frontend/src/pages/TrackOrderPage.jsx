@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import API from '../utils/api';
+import API, { fmt } from '../utils/api';
+import { canResume, readPendingOrder, forgetPendingOrder, recoveryAttempt } from '../utils/onlinePayment';
 import { whatsAppLink } from '../utils/whatsapp';
 import SEOHead from '../components/SEOHead';
 
@@ -41,25 +42,59 @@ const STATUS_LABELS = {
 
 export default function TrackOrderPage() {
   const [searchParams] = useSearchParams();
-  const [orderNum, setOrderNum] = useState(searchParams.get('order') || '');
+  const [orderNum, setOrderNum] = useState(() => searchParams.get('order') || readPendingOrder());
   const [contact, setContact]   = useState('');
   const [order, setOrder]       = useState(null);
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState('');
 
+  const [noDebit, setNoDebit] = useState(false);
+  const [payment, setPayment] = useState(null);
+  const busy = loading || payment?.phase === 'busy';
+  const recovery = React.useRef(null);
+  const generation = React.useRef(0);
+  React.useEffect(() => () => { generation.current++; }, []);
+
   const track = async (e) => {
     e?.preventDefault();
-    if (!orderNum.trim() || !contact.trim()) return;
+    if (busy || !orderNum.trim() || !contact.trim()) return;
+    const current = ++generation.current;
+    const active = () => current === generation.current;
+    recovery.current = null;
+    setNoDebit(false); setPayment(null);
     setLoading(true); setError(''); setOrder(null);
     try {
-      const r = await API.post('/orders/track', { orderNumber: orderNum.trim(), contact: contact.trim() }, { timeout: 10000 });
-      setOrder({...r.data,reviewContact:contact.trim()});
+      const r = await API.post('/orders/track', { orderNumber: orderNum.trim(), contact: contact.trim() }, { timeout: 12000 });
+      if (!active()) return;
+      const result = {...r.data,reviewContact:contact.trim()};
+      if (result.status === 'cancelled' || ['paid','refunded'].includes(result.onlinePaymentStatus)) {
+        forgetPendingOrder(result.orderNumber);
+      }
+      if (canResume(result)) {
+        recovery.current = recoveryAttempt(result, API, state => {
+          setPayment(state);
+          if (state.phase === 'paid') {
+            setOrder(previous => ({...previous, onlinePaymentStatus:'paid', status:'confirmed', resumeAmount:null}));
+          }
+        }, active);
+      }
+      setOrder(result);
     } catch (err) {
-      setError(err.response?.data?.error || 'Unable to check the order right now. Try again shortly. If money was debited, do not pay again.');
+      if (active()) setError(err.response?.status === 404
+        ? 'No order found with those details. Please check your order number and contact.'
+        : 'Unable to check the order right now. Try again shortly. If money was debited, do not pay again.');
     } finally {
-      setLoading(false);
+      if (active()) setLoading(false);
     }
   };
+
+  function editSearch(setter, value) {
+    generation.current++;
+    setOrder(null);
+    setPayment(null);
+    setError('');
+    setter(value);
+  }
 
   const stepIdx = order ? STATUS_STEPS.indexOf(order.status) : -1;
 
@@ -97,7 +132,8 @@ export default function TrackOrderPage() {
               aria-label="Order number"
               required
               value={orderNum}
-              onChange={e => setOrderNum(e.target.value)}
+              disabled={busy}
+              onChange={e => editSearch(setOrderNum,e.target.value)}
               placeholder="Order number, e.g. SNR01001"
               className="form-input"
             />
@@ -106,11 +142,12 @@ export default function TrackOrderPage() {
               aria-label="Email or phone used at checkout"
               required
               value={contact}
-              onChange={e => setContact(e.target.value)}
+              disabled={busy}
+              onChange={e => editSearch(setContact,e.target.value)}
               placeholder="Email or phone used at checkout"
               className="form-input"
             />
-            <button type="submit" className="btn btn-dark" disabled={loading} style={{justifyContent:'center'}}>
+            <button type="submit" className="btn btn-dark" disabled={busy} style={{justifyContent:'center'}}>
               {loading ? '...' : 'Track'}
             </button>
           </form>
@@ -157,6 +194,25 @@ export default function TrackOrderPage() {
                       {' '}If money was debited, do not pay again. <Link to="/contact" style={{textDecoration:'underline'}}>Contact SNERA</Link> with your order number.
                       <a style={{display:'block',paddingBlock:12,textDecoration:'underline'}} target="_blank" rel="noopener noreferrer"
                         href={whatsAppLink('Hi SNERA, please check the payment status of order ' + order.orderNumber + ' before I try again.')}>Ask about this payment on WhatsApp</a></p>}
+                </div>
+              )}
+              {order.status === 'pending' && ['pending','failed'].includes(order.onlinePaymentStatus) && (
+                <div style={{border:'1px solid var(--sand)',padding:'1.25rem',display:'grid',gap:14,lineHeight:1.55}}>
+                  {canResume(order) && !payment && (
+                    <>
+                      <strong>Finish paying for {order.orderNumber}</strong>
+                      <span>This uses the original order, items and delivery address.</span>
+                      <label style={{display:'flex',alignItems:'baseline',gap:10}}>
+                        <input type="checkbox" checked={noDebit} onChange={e => setNoDebit(e.target.checked)}/>
+                        I checked my bank or UPI app. No money was debited and no payment is pending.
+                      </label>
+                      <button type="button" className="btn btn-dark" disabled={!noDebit}
+                        onClick={() => recovery.current?.(noDebit)}>Pay {fmt(order.resumeAmount / 100)} on this order</button>
+                    </>
+                  )}
+                  {payment && <p role="status">{payment.message}</p>}
+                  {!canResume(order) && !payment && <p>Another payment is unavailable while the order needs review.</p>}
+                  <button type="button" disabled={busy} className="btn btn-ghost" onClick={track}>Refresh order status</button>
                 </div>
               )}
               {/* Status timeline */}

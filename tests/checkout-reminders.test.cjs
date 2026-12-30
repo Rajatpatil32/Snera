@@ -293,7 +293,7 @@ test('HTTP checkout enrols only on a new request, arms after Razorpay creation, 
   assert.equal(unpaid.mock.callCount(),1);
   assert.equal(mail.mock.callCount(),1);
   assert.deepEqual(mail.mock.calls[0].arguments[0],{
-    email:payload.customer.email,kind:'razorpay',name:customer.name,products:[
+    email:payload.customer.email,kind:'razorpay',name:customer.name,orderNumber:next.order.orderNumber,products:[
       {name:'Test tee',qty:1,url:'https://snera.in/product/test-tee',image:'https://cdn.snera.in/images/shirt.webp'},
     ],
   });

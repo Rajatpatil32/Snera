@@ -122,6 +122,7 @@ async function processDue(job) {
   const identity = { _id:job._id, tokenHash:job.tokenHash, state:'pending', due:job.due };
   const finish = state => jobs().updateOne(identity, { $set:{state}, $unset:erase });
   let { name, items } = job;
+  let orderNumber;
   if (job.kind === 'razorpay') {
     const order = await orderFor(job);
     if (!order || normalEmail(order.customer.email) !== job.email || normalPhone(order.customer.phone) !== job.phone ||
@@ -130,6 +131,7 @@ async function processDue(job) {
       return;
     }
     name = order.customer.name;
+    orderNumber = order.orderNumber;
     items = order.items;
   }
   const products = await reminderProducts(items);
@@ -144,7 +146,7 @@ async function processDue(job) {
   if (!claimed.modifiedCount) return;
   let state = 'uncertain';
   try {
-    if (await mail.sendCheckoutReminder({email:job.email,kind:job.kind,name,products})) state = 'sent';
+    if (await mail.sendCheckoutReminder({email:job.email,kind:job.kind,name,products,...(orderNumber ? {orderNumber} : {})})) state = 'sent';
   } catch { console.warn('Checkout reminder delivery uncertain'); }
   await jobs().updateOne({ _id:job._id, state:'sending', attemptedAt:now }, { $set:{state} });
 }
