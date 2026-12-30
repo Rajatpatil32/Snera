@@ -1,0 +1,31 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {issue,verify,record} = require('../backend/services/paymentActivity');
+const id = '1234567890abcdef12345678';
+const provider = 'order_fixture';
+test('diagnostic tokens authorize only bounded hints for their signed order',async t=>{
+  const prior=process.env.JWT_SECRET;
+  process.env.JWT_SECRET='test-only-not-a-live-key';
+  t.after(()=>{if(prior===undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET=prior;});
+  const order={_id:id,payment:{razorpayOrderId:provider}};
+  const token=issue(order);
+  assert.deepEqual(verify(token,'opened'),{id,provider,stage:'opened'});
+  assert.equal(verify(token,'paid'),null);
+  assert.equal(verify(token.replace(provider,'order_forged'),'opened'),null);
+  assert.equal(verify(token.replace(id,'1234567890abcdef12345679'),'opened'),null);
+  const now=Date.now();
+  t.mock.method(Date,'now',()=>now+86400001);
+  assert.equal(verify(token,'closed'),null);
+  Date.now.mock.restore();
+  let writes=0;
+  const db={updateOne:async(filter,update,opts)=>{
+    writes++;
+    assert.deepEqual(filter,{_id:id,'payment.method':'razorpay','payment.razorpayOrderId':provider,'payment.status':{$in:['pending','failed']}});
+    assert.deepEqual(Object.keys(update.$max),['paymentDiagnostics.failedAt']);
+    assert.equal(opts.timestamps,false);
+  }};
+  assert.equal(await record(db,token,'paid'),false);
+  assert.equal(await record(db,token,'failed'),true);
+  assert.equal(writes,1);
+});

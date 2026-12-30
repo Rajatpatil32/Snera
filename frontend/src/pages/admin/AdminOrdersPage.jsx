@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import SneraLoader from '../../components/SneraLoader';
 import API from '../../utils/api';
 import OrderRows from './OrderRows';
@@ -87,6 +87,7 @@ export default function AdminOrdersPage() {
       <h1 className="admin-title">Orders {result?.total != null && <small>({result.total})</small>}</h1>
       <button type="button" className="so-action" disabled={!result} onClick={refresh}>Refresh</button>
     </header>
+    <p className="so-muted">Pending orders may be unopened, abandoned, failed or awaiting confirmation. Browser activity is not proof of payment. <Link to="/admin/growth">Check recent Razorpay references in Growth</Link>.</p>
     <form className="so-search" role="search" onSubmit={e => { e.preventDefault(); apply(); }}>
       <input type="search" aria-label="Search orders" placeholder="Order, customer, product or AWB"
         value={draft} maxLength={80} onChange={e => search(e.target.value)} autoComplete="off"/>

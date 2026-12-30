@@ -99,7 +99,7 @@ export function PaymentDiagnostic() {
     matched_capture_order_not_paid:'Captured, matches order not marked paid — review',
     matched_fully_refunded:'Matched, fully refunded',
     matched_partially_refunded:'Matched, partially refunded',
-    no_payment_attempt:'No provider payment attempt',
+    no_payment_attempt:'No provider payment attempt (possible abandonment)',
     authorized_not_captured:'Authorized, not captured',
     failed_attempts_only:'Only failed attempts',
     uncompleted_attempts:'Uncompleted payment attempts',
@@ -123,6 +123,12 @@ export function PaymentDiagnostic() {
     {result && <div role="status">
       <p>Checked {number(result.checked)} · {when(result.checkedAt)} · Live verification {result.reconciliation ? 'configured' : 'off'} · Webhook {result.webhook ? 'configured' : 'off'}</p>
       <Table headers={['Provider outcome','Orders']} rows={Object.entries(result.outcomes || {}).map(([key,count]) => [descriptions[key] || 'Unclassified outcome', number(count)])} empty="No provider references checked."/>
+      {Array.isArray(result.orderOutcomes) && result.orderOutcomes.length > 0 && <>
+        <h3>Individual order outcomes</h3>
+        <Table headers={['Order','Provider outcome','Order created']} rows={result.orderOutcomes.map(row => [
+          row.orderNumber || '—', descriptions[row.outcome] || 'Unclassified outcome', when(row.orderCreatedAt),
+        ])}/>
+      </>}
       {Array.isArray(result.failedAttempts) && result.failedAttempts.length > 0 && <>
         <h3>Failed payment attempts</h3>
         <Table headers={['Order','Method','Provider reason / code','Source / step','Attempt time']} rows={result.failedAttempts.map(row => [

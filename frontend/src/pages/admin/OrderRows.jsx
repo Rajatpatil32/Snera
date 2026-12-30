@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { money } from './orderDisplay';
+import { money, pendingPaymentHint } from './orderDisplay';
 import OrderPhoto from './OrderPhoto';
 import './admin-orders.css';
 
@@ -62,6 +62,7 @@ export default function OrderRows({ orders, ordersSearch = '', ordersQuery = '' 
           <div className="so-amount">
             <strong>{money(order.total || 0)}</strong>
             <span className={'so-pay so-pay-' + payment.status}>{payment.status || 'Unknown'}</span>
+            {pendingPaymentHint(order) && <span className="so-muted">{pendingPaymentHint(order)}</span>}
             {payment.method && <span className="so-muted">{methods[payment.method] || payment.method}</span>}
           </div>
           <div className="so-fulfil">

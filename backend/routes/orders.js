@@ -11,8 +11,9 @@ const auth    = require('../middleware/auth');
 const { sendOrderConfirmation, sendShippingNotification } = require('../services/email');
 const { createRazorpayOrder, verifyPaymentSignature, capturedPaymentState, paymentRetryState } = require('../services/payment');
 const { enrichOrderImages } = require('../services/orderImages');
+const paymentActivity = require('../services/paymentActivity');
 const SUMMARY_FIELDS = [
-  'orderNumber customer.name customer.email total payment.status payment.method status createdAt',
+  'orderNumber customer.name customer.email total payment.status payment.method payment.razorpayOrderId paymentDiagnostics status createdAt',
   'items.name items.productId items.image items.qty items.size items.colour items.isCustomised items.customisationLater',
 ].join(' ');
 
@@ -34,6 +35,13 @@ function noStore(_req, res, next) {
   res.set('Cache-Control', 'no-store');
   next();
 }
+
+router.post('/payment/activity', noStore, require('../middleware/requestLimit')({limit:120}), async (req,res) => {
+  try {
+    const accepted = await paymentActivity.record(Order,req.body?.token,req.body?.stage);
+    return res.sendStatus(accepted ? 204 : 400);
+  } catch { return res.sendStatus(503); }
+});
 
 function payable(order) {
   const amount = Math.round(order?.total * 100);
@@ -94,7 +102,7 @@ async function reopen(order, res, resume = false) {
   const state = await retryState(order);
   if (state !== 'unpaid') return paymentBlocked(res,state);
   return res.json({id:order.payment.razorpayOrderId, amount:Math.round(order.total * 100), currency:'INR',
-    key:process.env.RAZORPAY_KEY_ID, ...(resume ? {orderId:String(order._id)} : {})});
+    key:process.env.RAZORPAY_KEY_ID, diagnosticToken:paymentActivity.issue(order), ...(resume ? {orderId:String(order._id)} : {})});
 }
 
 router.post('/payment/resume', noStore, paymentLimit, async (req, res) => {
@@ -139,7 +147,7 @@ router.post('/payment/create', noStore, paymentLimit, async (req, res) => {
       return await reopen(current,res);
     }
     await reminders.arm(saved).catch(reminders.warn);
-    return res.json({ id:rzpOrder.id, amount:rzpOrder.amount, currency:'INR', key:process.env.RAZORPAY_KEY_ID });
+    return res.json({ id:rzpOrder.id, amount:rzpOrder.amount, currency:'INR', key:process.env.RAZORPAY_KEY_ID, diagnosticToken:paymentActivity.issue(saved) });
   } catch { return paymentBlocked(res,'unavailable'); }
 });
 

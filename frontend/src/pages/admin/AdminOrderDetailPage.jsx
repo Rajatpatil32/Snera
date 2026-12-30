@@ -5,7 +5,7 @@ import API from '../../utils/api';
 import OrderPhoto from './OrderPhoto';
 import './AdminOrderDetailPage.css';
 
-import { STATUSES, money } from './orderDisplay';
+import { STATUSES, money, pendingPaymentHint } from './orderDisplay';
 
 const COURIERS = ['Blue Dart', 'DTDC', 'Delhivery', 'Ekart', 'India Post'];
 const METHODS = { cod: 'Cash on delivery', razorpay: 'Razorpay', whatsapp: 'WhatsApp' };
@@ -77,13 +77,14 @@ function Delivery({ customer, address }) {
   );
 }
 
-function Payment({ payment }) {
+function Payment({ payment, order }) {
   return (
     <section className="admin-card">
       <h2>Payment</h2>
       <dl className="od-pairs">
         <div><dt>Method</dt><dd>{METHODS[payment.method] || payment.method || '—'}</dd></div>
         <div><dt>Status</dt><dd className="od-payment">{payment.status || '—'}</dd></div>
+        {pendingPaymentHint(order) && <div><dt>Checkout activity</dt><dd>{pendingPaymentHint(order)}. <Link to="/admin/growth">Check provider status in Growth</Link>.</dd></div>}
         {payment.razorpayPaymentId && <div><dt>Razorpay ID</dt><dd>{payment.razorpayPaymentId}</dd></div>}
       </dl>
     </section>
@@ -224,7 +225,7 @@ function OrderDetail({ id }) {
           <Delivery customer={order.customer || {}} address={order.address || {}}/>
         </div>
         <div className="od-stack">
-          <Payment payment={order.payment || {}}/>
+          <Payment payment={order.payment || {}} order={order}/>
           <ManageOrder order={order} onUpdate={setOrder} onReload={reload}/>
         </div>
       </div>

@@ -401,7 +401,7 @@ async function inspectOrder(order, failedAttempts) {
 
 async function inspectRecentPayments() {
   const readiness = paymentReadiness();
-  const result = { ...readiness, checked: 0, outcomes: {}, failedAttempts: [], referenceErrors: [],
+  const result = { ...readiness, checked: 0, outcomes: {}, failedAttempts: [], referenceErrors: [], orderOutcomes: [],
     limit: 12, failedAttemptsPerOrder: 3, checkedAt: new Date() };
   if (!readiness.reconciliation) return result;
   const orders = await Order.find({
@@ -414,16 +414,17 @@ async function inspectRecentPayments() {
       const failedAttempts = [];
       try {
         const outcome = await inspectOrder(order, failedAttempts);
-        return { outcome, failedAttempts };
+        return { outcome, failedAttempts, order };
       } catch (err) {
         const outcome = errorReason(err);
-        return { outcome, failedAttempts: [], referenceError: {
+        return { outcome, order, failedAttempts: [], referenceError: {
           ...diagnosticOrder(order), outcome, ...diagnosticTokens(), ...(err.diagnostic || {}),
         } };
       }
     }));
-    for (const { outcome, failedAttempts, referenceError } of outcomes) {
+    for (const { outcome, order, failedAttempts, referenceError } of outcomes) {
       result.checked++;
+      result.orderOutcomes.push({...diagnosticOrder(order),outcome});
       result.outcomes[outcome]=(result.outcomes[outcome]||0)+1;
       result.failedAttempts.push(...failedAttempts);
       if (referenceError) result.referenceErrors.push(referenceError);

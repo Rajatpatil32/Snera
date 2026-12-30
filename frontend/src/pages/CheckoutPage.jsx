@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
-import { loadRazorpay, readPendingOrder, rememberPendingOrder, forgetPendingOrder, paymentAdvice } from '../utils/onlinePayment';
+import { loadRazorpay, readPendingOrder, rememberPendingOrder, forgetPendingOrder, paymentAdvice, reportPaymentActivity } from '../utils/onlinePayment';
 import SEOHead from '../components/SEOHead';
 import { useCart, CouponPanel } from '../context/CartContext';
 import { useCollections } from '../components/ApprovedCatalogue';
@@ -509,10 +509,12 @@ export default function CheckoutPage() {
         throw Error('Unable to validate payment amount');
       }
       const activeAttempt = checkoutAttempt.current;
+      const report = stage => { if (rzpRes.data.diagnosticToken) reportPaymentActivity(API, rzpRes.data.diagnosticToken, stage); };
       const needsPaymentCheck = () => {
         if (!activeAttempt.reviewReported) {
           activeAttempt.reviewReported = true;
           trackGrowth('payment_review');
+          report('review');
         }
         setPaymentReview(createdOrder.orderNumber);
       };
@@ -542,6 +544,7 @@ export default function CheckoutPage() {
         handler: async function verifyResponse(response) {
           if (checkingPayment.current || checkoutAttempt.current !== activeAttempt) return;
           checkingPayment.current = true;
+          report('review');
           setPaymentFailure(null);
           recheckPayment.current = () => verifyResponse(response);
           try {
@@ -587,6 +590,7 @@ export default function CheckoutPage() {
           openingPayment.current = false;
           setSubmitting(false);
           trackGrowth('payment_closed');
+          report('closed');
           setPaymentFailure(previous => previous || {
             ...revisedPrice, orderNumber: createdOrder.orderNumber,
             advice: 'The payment window was closed before confirmation. Check your payment app before retrying this order.',
@@ -606,6 +610,7 @@ export default function CheckoutPage() {
         openingPayment.current = false;
         setSubmitting(false);
         trackGrowth('payment_failed');
+        report('failed');
         const reason = response?.error?.reason;
         const advice = paymentAdvice(reason);
         setPaymentFailure({ ...revisedPrice, orderNumber: createdOrder.orderNumber, advice });
@@ -614,6 +619,7 @@ export default function CheckoutPage() {
       rzp.open();
       modalOpened = true;
       trackGrowth('payment_attempt');
+      report('opened');
     } catch (err) {
       if (createdOrder && err.response?.data?.code === 'PAYMENT_ALREADY_PAID') {
         // A webhook can arrive after the bank app closes and before a retry.
@@ -854,7 +860,7 @@ export default function CheckoutPage() {
                     {[
                       {
                         val: 'razorpay', title: 'Pay Online', badge: 'Recommended',
-                        desc: 'Choose your payment method in the secure Razorpay window.',
+                        desc: 'Choose UPI, card or net banking in the secure payment window. Available methods depend on your device and bank.',
                         sub: ['UPI','Visa','Mastercard','RuPay','Wallets'],
                       },
                       {
@@ -972,14 +978,14 @@ export default function CheckoutPage() {
                   </div>
 
                   {canAskCod && payMethod === 'razorpay' && (
-                    <details style={{margin:'0 1.5rem 1rem',lineHeight:1.55,fontSize:14}}>
-                      <summary style={{cursor:'pointer',paddingBlock:10,fontWeight:600}}>Prefer partial COD? Check eligibility</summary>
+                    <aside aria-label="Partial cash on delivery" style={{margin:'0 1.5rem 1rem',padding:14,border:'1px solid #ccdace',borderRadius:10,background:'#f1f7ef',lineHeight:1.55,fontSize:14}}>
+                      <strong>Prefer partial cash on delivery?</strong>
                       <p>Standard physical items only. Pay 50% in advance and the balance on delivery. A ₹50 COD fee applies in addition to the online total. Confirm eligibility and the final amount with SNERA before paying.</p>
                       <a style={{display:'inline-block',paddingBlock:12,color:'#146442',textDecoration:'underline'}} target="_blank" rel="noopener noreferrer"
                         href={whatsAppLink('Hi SNERA, can you confirm partial COD for these standard items (50% advance, balance on delivery, ₹50 extra)?\n' + items.map(i => [i.name, i.size, i.colour, '×'+i.qty].filter(Boolean).join(' · ')).join('\n').slice(0,850))}
                         onClick={()=>trackGrowth('whatsapp')}>Ask about partial COD on WhatsApp</a>
                       <p>This opens a draft. Press Send and wait for confirmation. The Pay button below is for full online payment.</p>
-                    </details>
+                    </aside>
                   )}
                   {payMethod !== 'cod' && !(nfcBag && payMethod === 'whatsapp') && (
                     <label style={{display:'flex',alignItems:'flex-start',gap:'.55rem',padding:'0 1.5rem 1rem',fontSize:'.78rem',lineHeight:1.55}}>
@@ -1008,6 +1014,7 @@ export default function CheckoutPage() {
                     <div role="alert" style={{ padding:'0 1.5rem 1rem', fontSize:'.85rem', lineHeight:1.6 }}>
                       <p><strong>Payment help{paymentFailure.orderNumber && ' · Order ' + paymentFailure.orderNumber}</strong></p>
                       <p>{paymentFailure.advice}</p>
+                      <p>If no money was debited, the retry button reopens this order so you can choose another payment method.</p>
                       <p>If money was debited, do not pay again. Please <Link to="/contact">contact SNERA</Link> {paymentFailure.orderNumber ? 'with this order number' : 'for help'}.</p>
                       {paymentFailure.orderNumber && <Link to={`/track-order?order=${encodeURIComponent(paymentFailure.orderNumber)}`} style={{textDecoration:'underline'}}>Check order status</Link>}
                       <a style={{display:'block',paddingBlock:10,fontWeight:600,textDecoration:'underline'}}
@@ -1047,7 +1054,7 @@ export default function CheckoutPage() {
                         : paymentFailure ? `Try again · Pay ${fmt(quotedTotal ?? grandTotal)} →` : `Pay ${fmt(grandTotal)} →`}
                     </button>
                     <p style={{ fontSize: '.62rem', color: 'var(--stone)', textAlign: 'center', marginTop: '.75rem' }}>
-                      {payMethod === 'razorpay' && 'Secure payment via Razorpay. For UPI, keep your bank app ready and return here after approving.'}
+                      {payMethod === 'razorpay' && 'Secure payment via Razorpay. For UPI, select your app, approve in the app, then return here. You can also choose card or net banking if available.'}
                       {payMethod === 'cod'       && '📦 Pay on delivery · No advance required'}
                       {payMethod === 'whatsapp'  && 'Your bag stays saved. No order will be placed.'}
                     </p>

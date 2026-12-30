@@ -406,6 +406,8 @@ test('operator failure details expose safe tokens and order dates without paymen
   state.payment = {count:5, items:Array.from({length:5},(_,i)=>({...failed,id:'pay_'+i,created_at:1761000000+i}))};
   let result = await inspectRecentPayments();
   assert.deepEqual(result.outcomes,{failed_attempts_only:1});
+  assert.equal(result.orderOutcomes[0].orderNumber,'SNR01053');
+  assert.equal(result.orderOutcomes[0].outcome,'failed_attempts_only');
   assert.equal(result.failedAttemptsPerOrder,3);
   assert.equal(result.failedAttempts.length,3);
   assert.equal(result.referenceErrors.length,0);

@@ -54,6 +54,9 @@ const orderSchema = new mongoose.Schema({
     razorpayPaymentId: { type: String }
   },
 
+  // Non-authoritative browser checkout hints, never used as payment status.
+  paymentDiagnostics: { openedAt: Date, closedAt: Date, failedAt: Date, reviewAt: Date },
+
   // Fulfillment
   status:     {
     type: String,

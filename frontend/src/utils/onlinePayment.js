@@ -51,9 +51,25 @@ export function forgetPendingOrder(number) {
 }
 
 export function paymentAdvice(reason) {
-  if (reason === 'bank_account_invalid') return 'The selected bank account could not be used. If no money was debited, try another linked bank account or another available payment method.';
-  if (reason === 'payment_timed_out') return 'This payment attempt timed out before confirmation. If no money was debited, retry the same order and complete the approval promptly.';
+  if (reason === 'bank_account_invalid') return 'The selected bank account could not be used. If no money was debited, try another linked bank account or another available payment method, such as a different UPI app, card or net banking.';
+  if (reason === 'payment_timed_out') return 'This payment attempt timed out before confirmation. If no money was debited, retry the same order, complete the approval promptly in your payment app and return here, or choose card or net banking if available.';
   return 'This payment attempt was not completed. If no money was debited, retry the same order or choose another payment method.';
+}
+
+// Operational hints only; independent of optional marketing analytics.
+export function reportPaymentActivity(api, token, stage) {
+  if (typeof token !== 'string' || !token || !['opened','closed','failed','review'].includes(stage)) return;
+  try {
+    // Keepalive lets a dismissal on a navigating mobile page reach the server.
+    if (typeof window.fetch === 'function' && typeof api.getUri === 'function') {
+      window.fetch(api.getUri({url:'/orders/payment/activity'}), {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({token,stage}), keepalive:true, credentials:'omit',
+      }).catch(()=>{});
+    } else {
+      Promise.resolve(api.post('/orders/payment/activity',{token,stage},{timeout:5000})).catch(()=>{});
+    }
+  } catch { /* A diagnostic must never prevent checkout or confirmation. */ }
 }
 
 export function canResume(order) {
@@ -81,18 +97,22 @@ export function recoveryAttempt(order, api, update, active) {
       if (data?.amount !== order.resumeAmount || data.currency !== 'INR' ||
           !/^order_[A-Za-z0-9]{1,64}$/.test(data.id) || !/^[a-f\d]{24}$/i.test(data.orderId) ||
           !/^rzp_(live|test)_[A-Za-z0-9]+$/.test(data.key)) throw Error('Order changed');
+      const report = stage => reportPaymentActivity(api, data.diagnosticToken, stage);
       const rzp = new window.Razorpay({
         order_id:data.id, amount:data.amount, currency:'INR', key:data.key,
         name:'SNERA', description:'Order ' + order.orderNumber, retry:{enabled:false},
         theme:{color:'#1C1B18'},
+        method:{upi:true,card:true,netbanking:true,wallet:true},
         modal:{ondismiss() {
           if (signed || closed) return;
           closed = true;
+          report('closed');
           publish('review', 'Payment window closed. Check your bank app and refresh the order status below.');
         }},
         async handler(response) {
           if (signed) return;
           signed = true;
+          report('review');
           publish('busy', 'Checking payment. Do not pay again.');
           try {
             if (response?.razorpay_order_id !== data.id ||
@@ -130,11 +150,13 @@ export function recoveryAttempt(order, api, update, active) {
       rzp.on('payment.failed', event => {
         if (signed || closed) return;
         closed = true;
+        report('failed');
         publish('review', paymentAdvice(event?.error?.reason));
       });
       if (!active()) return;
       rememberPendingOrder(order.orderNumber);
       rzp.open();
+      report('opened');
     } catch {
       if (!signed && !closed) publish('review', 'We could not confirm this order is safe to pay. Do not pay again. Check its status or contact SNERA.');
     }

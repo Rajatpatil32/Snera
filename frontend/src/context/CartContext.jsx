@@ -27,7 +27,7 @@ export function SaleBanner() {
   if (!saleActive) return null;
   return <aside aria-label="New Year offer" style={{display:'flex',gap:'6px 18px',justifyContent:'center',alignItems:'center',flexWrap:'wrap',background:'#12392f',color:'#fff7e5',padding:'12px 16px',textAlign:'center',borderRadius:12,lineHeight:1.5,marginTop:12}}>
     <strong style={{color:'#ffdf94'}}>New Year 2027 · 10% off</strong>
-    <span>Use <b>NEWYEAR10</b> on store items priced ₹1,000 or more each.</span>
+    <span><b>NEWYEAR10</b> is automatically applied to eligible store items priced ₹1,000 or more each.</span>
     <small>Through 5 Jan 2027, 11:59 pm IST · Excludes Invitation Studio</small>
     <a style={{color:'#ffdf94',textDecoration:'underline'}} href="/shop">Shop now →</a>
   </aside>;
@@ -55,7 +55,7 @@ export function CouponPanel({disabled=false}) {
   const button = {background:'#154432',color:'white',borderRadius:8,padding:'8px 13px',border:0,minHeight:42,cursor:'pointer',fontSize:14};
   return <div style={{padding:12,borderRadius:10,background:'#eef5ed',color:'#174630',fontSize:14,lineHeight:1.45}}>
     <div role="status" aria-live="polite">
-      {applied ? discount ? <strong>NEWYEAR10 applied · −{fmt(discount)}</strong> :
+      {applied ? discount ? <strong>NEWYEAR10 auto-applied · −{fmt(discount)}</strong> :
         'NEWYEAR10 no longer applies. Remove it to review your total.' :
         <strong>NEWYEAR10 · 10% off items priced ₹1,000+ each</strong>}
     </div>
@@ -204,10 +204,11 @@ export function CartProvider({ children }) {
   }, []);
 
   const [saleActive,setSaleActive] = useState(isActive);
-  const [applied,toggleCoupon] = useState(()=>{
-    try { return isActive() && sessionStorage.getItem(storageKey) === NEW_YEAR.code; }
+  const [optedOut,setOptedOut] = useState(()=>{
+    try { return isActive() && window.sessionStorage.getItem(storageKey) === 'removed'; }
     catch { return false; }
   });
+  const toggleCoupon = useCallback(value => setOptedOut(!value), []);
   useEffect(()=>{
     const update = () => setSaleActive(isActive());
     const timer=setInterval(update,15000);
@@ -215,13 +216,14 @@ export function CartProvider({ children }) {
     return ()=>{clearInterval(timer);window.removeEventListener('focus',update);};
   },[]);
   useEffect(()=>{
-    if (!state.items.length) toggleCoupon(false);
+    if (!state.items.length || !saleActive) setOptedOut(false);
     try {
-      if (applied && state.items.length && saleActive) sessionStorage.setItem(storageKey,NEW_YEAR.code);
-      else sessionStorage.removeItem(storageKey);
+      if (optedOut && state.items.length && saleActive) window.sessionStorage.setItem(storageKey,'removed');
+      else window.sessionStorage.removeItem(storageKey);
     } catch { /* Keep the selection in memory. */ }
-  },[applied,state.items.length,saleActive]);
+  },[optedOut,state.items.length,saleActive]);
   const saving = saleActive ? percentageSaving(state.items, NEW_YEAR) : 0;
+  const applied = saving > 0 && !optedOut;
   const discount = applied ? saving : 0;
   const couponCode = applied ? NEW_YEAR.code : '';
   const total = state.items.reduce((s, i) => s + i.price * i.qty, 0);

@@ -48,6 +48,7 @@ function setup(t) {
     'express':{Router:()=>router}, '../models/Order':models,
     'mongoose':{Schema:class { index(){} }, models:{}, model:()=>({})},
     '../services/payment':payment,
+    '../services/paymentActivity':require('../backend/services/paymentActivity'),
     '../services/checkoutReminders':{cancel:async()=>{},warn:()=>{}},
     '../services/adminAlerts':{notify:()=>state.alerts++},
     '../services/email':{sendOrderConfirmation:async()=>state.emails++},

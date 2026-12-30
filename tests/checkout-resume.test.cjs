@@ -64,6 +64,7 @@ function setup(t) {
   const deps={
     express:{Router:()=>router}, mongoose:{Schema:class{index(){}},models:{},model:()=>({})},
     '../models/Order':Order, '../models/GrowthReceipt':{exists:async()=>state.receipt},
+    '../services/paymentActivity':require('../backend/services/paymentActivity'),
     '../services/payment':{...payment,createRazorpayOrder:async(value,receipt)=>{
       state.creates++;
       if (state.createDown) throw Error('mock unavailable');
@@ -101,10 +102,14 @@ test('verified tracking and resume independently validate the unchanged order, i
   assert.doesNotMatch(JSON.stringify(track.data),/order_fixture|buyer@|987654|Private|1234567890abcdef/);
   s.attempt('failed');
   const resume=await s.call('/payment/resume',{orderNumber,contact:'+91 98765 43210',amount:1});
-  assert.deepEqual(resume.data,{id:providerId,orderId,amount,currency:'INR',key});
+  const {diagnosticToken,...resumeData}=resume.data;
+  assert.ok(require('../backend/services/paymentActivity').verify(diagnosticToken,'opened'));
+  assert.deepEqual(resumeData,{id:providerId,orderId,amount,currency:'INR',key});
   assert.equal(s.reads,4);
   s.order.payment.status='failed';
-  assert.deepEqual((await s.create()).data,{id:providerId,amount,currency:'INR',key});
+  const {diagnosticToken:retryToken,...retryData}=(await s.create()).data;
+  assert.ok(require('../backend/services/paymentActivity').verify(retryToken,'opened'));
+  assert.deepEqual(retryData,{id:providerId,amount,currency:'INR',key});
   assert.equal(s.creates,0);assert.equal(s.updates,0);
 });
 
@@ -189,7 +194,9 @@ test('only the ordinary checkout creates a new provider reference and concurrent
   assert.equal((await s.create()).data.code,'PAYMENT_START_UNAVAILABLE');
   assert.equal(s.updates,0);
   s.createDown=false;
-  assert.deepEqual((await s.create()).data,{id:'order_fresh',amount,currency:'INR',key});
+  const {diagnosticToken:createdToken,...createdData}=(await s.create()).data;
+  assert.equal(require('../backend/services/paymentActivity').verify(createdToken,'opened').provider,'order_fresh');
+  assert.deepEqual(createdData,{id:'order_fresh',amount,currency:'INR',key});
   assert.equal(s.creates,2);assert.equal(s.updates,1);
   delete s.order.payment.razorpayOrderId;
   s.race=true;s.attempt('authorized');

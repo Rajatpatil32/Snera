@@ -53,6 +53,31 @@ test('StrictMode restores the saved cart on the first render, even with a malfor
   assert.equal(localStorage.getItem('snera_cart'), '[]');
 });
 
+
+test('eligible New Year savings apply automatically, can be removed and restored, and end at expiry', async t => {
+  let time = Date.parse('2026-12-30T12:00:00+05:30');
+  t.mock.method(Date, 'now', ()=>time);
+  localStorage.setItem('snera_cart',JSON.stringify([{...item,price:1200,qty:2},{...item,key:'low',price:999,qty:1}]));
+  let state;
+  function Observe() { state=cart.useCart(); return h(cart.CouponPanel); }
+  const view=render(h(cart.CartProvider,null,h(Observe)));
+  assert.equal(state.discount,240);
+  assert.equal(state.couponCode,'NEWYEAR10');
+  fireEvent.click(view.getByRole('button',{name:'Remove code'}));
+  assert.equal(state.discount,0);
+  assert.equal(state.couponCode,'');
+  cleanup();
+  const restored=render(h(cart.CartProvider,null,h(Observe)));
+  assert.equal(state.discount,0);
+  fireEvent.click(restored.getByRole('button',{name:'Apply'}));
+  assert.equal(state.discount,240);
+  cleanup();
+  time=Date.parse('2027-01-06T00:00:00+05:30');
+  render(h(cart.CartProvider,null,h(Observe)));
+  assert.equal(state.discount,0);
+  assert.equal(state.couponCode,'');
+});
+
 test('checkout waits for the actual SDK, retries on error and passes the server order to the gateway', async () => {
   const posts = [];
   const api = {
@@ -334,7 +359,7 @@ test('a failed enquiry never falls through to payment and needs no delivery addr
   assert.deepEqual(flow.actions, []);
   assert.deepEqual(flow.calls, []);
   assert.deepEqual(flow.navigations, []);
-  assert.deepEqual(flow.events, ['whatsapp']);
+  assert.deepEqual(flow.events, ['whatsapp','enquiry_failed']);
 });
 
 test('WhatsApp enquiry with reminder disabled does not start payment, create an order or clear the bag', async t => {
