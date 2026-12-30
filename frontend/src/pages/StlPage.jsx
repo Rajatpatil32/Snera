@@ -101,12 +101,12 @@ export default function StlPage(){
         <h1>{page.h1}</h1>
         <p>{page.intro}</p>
         <p><strong>Request a free quote.</strong> No payment or account is needed to enquire. Tell us your printer, size and design; we will confirm the price, file format and estimated delivery before you decide.</p>
+        <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
+          onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Get an STL quote on WhatsApp ↗</a>
+        <small>{WA_LABEL} · No name, email, form, login or payment needed for WhatsApp. Attach photos in WhatsApp and press Send.</small>
         <nav className="stl-links" aria-label="STL design guides">
           {pages.filter(g=>g!==page).map(g=><Link key={g.path} to={g.path} state={reference ? {product:slug} : undefined}>{g.label||'All STL requests'}</Link>)}
         </nav>
-        <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
-          onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Get an STL quote on WhatsApp ↗</a>
-        <small>{WA_LABEL} · Attach photos in WhatsApp and press Send.</small>
         {page===stl && <section aria-label="STL model requests" className="stl-brief" style={{marginTop:24}}>
           <h2>Hanuman Chalisa mini book STL</h2><p>Looking for the digital 3D-printing file rather than the printed keychain? Ask about the sliding-plate model, compatible nozzle size, file price and licence.</p>
           <a className="stl-wa" href={whatsAppLink("Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.")} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event("snera:whatsapp"))}>Enquire about the Hanuman Chalisa STL ↗</a>
@@ -122,7 +122,8 @@ export default function StlPage(){
         {details.trim() && <a className="stl-wa stl-quote" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
           onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Open this brief in WhatsApp ↗</a>}
         <small>Required for email enquiries. For WhatsApp, you can add details and photos in the chat.</small>
-        <details open><summary style={{cursor:'pointer',paddingBlock:12}}>Request a quote by email</summary>
+        <details open><summary style={{cursor:'pointer',paddingBlock:12}}>Prefer an email reply? Request a quote by email</summary>
+        <p>These contact details are only for the optional email enquiry, not for WhatsApp.</p>
         <form onSubmit={submit} onChange={()=>{if(!busy)setStatus('');}}>
         <label>Your name<input required name="name" autoComplete="name" minLength={2} maxLength={80} readOnly={busy}/></label>
         <label>Reply email<input required type="email" name="email" autoComplete="email" maxLength={254} readOnly={busy}/></label>

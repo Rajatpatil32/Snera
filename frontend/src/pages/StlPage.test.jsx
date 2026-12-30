@@ -67,3 +67,16 @@ test('STL quote and model enquiry target the standard SNERA support number',()=>
   }
   expect(screen.getByText(/No payment or account is needed to enquire/)).toBeInTheDocument();
 });
+
+test('WhatsApp quote is available without entering a name, email or design details',()=>{
+  setup(stl.path);
+  expect(brief()).toHaveValue('');
+  expect(screen.getByLabelText('Your name')).toHaveValue('');
+  expect(screen.getByLabelText('Reply email')).toHaveValue('');
+  const link=screen.getByRole('link',{name:/Get an STL quote on WhatsApp/});
+  const url=new URL(link.href);
+  expect(url.pathname).toBe('/919407104122');
+  expect(url.searchParams.get('text')).toBe(stl.message);
+  expect(link.closest('form')).toBeNull();
+  expect(API.post).not.toHaveBeenCalled();
+});

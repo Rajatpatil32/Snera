@@ -12,16 +12,18 @@ GIT = DEPLOY / 'main.git'
 SERVER = Path('/var/www/snera/invitations/server')
 SITE = 'https://snera.in/invitations/'
 PINS = {  # Exact reviewed input hashes, then one approved replacement hash.
-    'discovery.js': (('3db1080c4b87ba25d2f2f41da6b4e703f3de17373e3600a9bc78e5aa660fd966',),
-                     'c0d3298fa44fa6a3f9847f37cba0a470d9acb32017c78b09b738174754ee225f'),
+    'discovery.js': (('3db1080c4b87ba25d2f2f41da6b4e703f3de17373e3600a9bc78e5aa660fd966',
+                      'c0d3298fa44fa6a3f9847f37cba0a470d9acb32017c78b09b738174754ee225f'),
+                     'd6f4fbafe9df081e7b92442b09071fbe8bc224189d7bd1a5e0fbd02c641e5726'),
     # 447c726d, or the same renderer without the two FAQs and answer anchors
     # from #45. Also accept each exact prior version with just the sales
     # number updated. Public HTML alone never authorizes replacement.
     'landing.js': (('d4845604dd22b50e204422139602910afdd675460fedd5d293c37fc8d2a44a72',
                     '69f44aed1e87563b05df873872c72f4c05079ea0636f0acc417dbaf03f9baf04',
                     '573a2c344371c7f160a2002e230771456c696aa0cdd587f018cdf683d8c1bc76',
-                    '10208d212e542644778ae7536c2b081b4272b33079d5bea521314af43ef353c2'),
-                   '69186375c59189defe1b4acd341f1ebf5b636a976b821321ea75609953e58d72'),
+                    '10208d212e542644778ae7536c2b081b4272b33079d5bea521314af43ef353c2',
+                    '69186375c59189defe1b4acd341f1ebf5b636a976b821321ea75609953e58d72'),
+                   '0d562f3ce8b31ab17695927d442554efd625e121ae0abe1260c5c53ca621a3b5'),
 }
 LANDINGS = ('index', 'wedding-invitations', 'birthday-invitations', 'engagement-invitations',
             'baby-shower-invitations', 'save-the-date', 'haldi-mehndi-invitations')
@@ -119,7 +121,7 @@ def verify():
         page(guide)
     for name in LANDINGS:
         html, displayed = page(name)
-        check('href="https://wa.me/919407104122?' in html and '919009651839' not in html,
+        check('class="snera-assisted-quote" href="https://wa.me/919407104122?' in html and '919009651839' not in html,
               'Wrong landing support link on ' + name)
         values = prices.values() if name == 'index' else [prices[key] for key in displayed]
         expected = 'From ' + money(min(values)) if enabled and values else 'Preview for free'
@@ -134,6 +136,8 @@ def verify():
         check(product.get('sku') == 'invite-' + key and product.get('url') == url and
               'href="index.html#editor/' + key + '"' in html and
               any(unquote(message).endswith(url) for message in messages), 'Incomplete design ' + key)
+        check('class="snera-assisted-quote" href="https://wa.me/919407104122?' in html and
+              '919009651839' not in html, 'Wrong design support link ' + key)
         if enabled:
             offer = product['offers']
             check(offer['priceCurrency'] == 'INR' and offer['price'] == price / 100 and

@@ -108,3 +108,12 @@ test('crawl from the studio without scripts and verify URLs, metadata, links, pr
  const disabled=require('../server/landing').discover('create-house',templates,19900,false);
  assert.ok(!disabled.includes('"offers"') && disabled.includes('Checkout unavailable'));
 });
+
+test('every individual video design has an assisted quote independent of checkout',()=>{
+ const {discover}=require('../server/landing');
+ for(const enabled of [true,false]) for(const template of templates){
+  const html=discover('create-'+template.id,templates,19900,enabled);
+  assert.match(html,/class="snera-assisted-quote" href="https:\/\/wa\.me\/919407104122\?text=/);
+  assert.ok(!html.includes('919009651839'),template.id);
+ }
+});
