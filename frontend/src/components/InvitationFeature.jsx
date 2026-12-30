@@ -98,6 +98,7 @@ export function InvitationGallery({initialTerm=''}) {
   return <section aria-label="Video designs" style={{marginBottom:28}}>
     <h2 style={{fontFamily:'var(--serif)'}}>Choose your video invitation</h2>
     <p style={{marginBlock:12}}>Preview with your photos and music for free. {priceNote}</p>
+    <p style={{marginBlock:12}}>Prefer not to edit a template yourself? <a style={link} href={whatsAppLink("Hi SNERA! I would like you to create my video invitation. Please share a quote and delivery estimate.")} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event("snera:whatsapp"))}>Get a free assisted invitation quote on WhatsApp ↗</a></p>
     <details style={{marginBlock:14,lineHeight:1.6}}>
       <summary style={{cursor:'pointer'}}>Can I make a Hindi wedding invitation for WhatsApp?</summary>
       <p>Yes. Search for “Hindi wedding”, open a design and add your names, dates and venue in Hindi. Play the free preview to check spelling and timing. The paid download is an HD MP4.</p>

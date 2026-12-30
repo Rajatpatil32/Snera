@@ -57,3 +57,13 @@ test('the email alternative keeps the guide and draft available after a failed d
     interest:'STL file request · '+stl.guides[1].label,message:stl.guides[1].message+'\nTwo 4 mm holes'});
   expect(trackGrowth).not.toHaveBeenCalled();
 });
+
+test('STL quote and model enquiry target the standard SNERA support number',()=>{
+  setup(stl.path);
+  for (const name of [/Get an STL quote on WhatsApp/,/Enquire about the Hanuman Chalisa STL/]) {
+    const url=new URL(screen.getByRole('link',{name}).href);
+    expect(url.origin).toBe('https://wa.me');
+    expect(url.pathname).toBe('/919407104122');
+  }
+  expect(screen.getByText(/No payment or account is needed to enquire/)).toBeInTheDocument();
+});

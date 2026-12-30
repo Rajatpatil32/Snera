@@ -75,6 +75,7 @@ function render(build,site){
 <p><strong>₹1,599</strong> · One-time payment for this wedding website with online RSVP.</p>
 <div class="wed-actions choices"><button data-do="demo" data-id="${d.id}">Preview website</button><button class="soft" data-do="choose" data-id="${d.id}">Customise this design</button></div>
 <p class="wed-note">Preview with sound. Sample names, dates and venues are editable.</p>
+<p>Want us to customise it for you? <a class="snera-assisted-quote" target="_blank" rel="noopener noreferrer" href="https://wa.me/919407104122?text=${encodeURIComponent('Hi SNERA! Please help me customise the '+d.name+' wedding website. Can you share a quote and delivery estimate?')}">Get a free quote on WhatsApp ↗</a>.</p>
 <h3>Sample schedule</h3><ol>${d.events.map(e=>'<li>'+e+'</li>').join('')}</ol></div></section>
 <section class="wed-guide"><div><h2>Planning your invitation</h2><p>${escape(d.tip)}</p></div><div><h2>${escape(d.q)}</h2><p>${escape(d.a)}</p></div></section>
 <h2>${escape(priceQuestion)}</h2>

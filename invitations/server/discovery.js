@@ -293,6 +293,7 @@ function detail(t,rows,amount,enabled) {
         <div class="studio-buttons"><a class="go" href="index.html#editor/${t.id}">Personalise this design →</a>
         <a class="watch" href="${preview(t)}"><span>▶</span> Watch sample</a></div>
         <div class="studio-proof">Free preview <b>✦</b> ${enabled?'HD MP4 for '+money(price):'Checkout unavailable'} <b>✦</b> Digital delivery</div>
+        <p class="studio-assisted">Want us to personalise this design for you? <a class="snera-assisted-quote" href="https://wa.me/919407104122?text=${encodeURIComponent('Hi SNERA! I would like you to personalise '+t.name+' for my event. Please share a quote and delivery estimate. '+canonical)}" target="_blank" rel="noopener noreferrer" style="color:inherit;font-weight:700;text-decoration:underline">Get a free quote on WhatsApp ↗</a>.</p>
       </div>
       <a class="design-cover" href="${preview(t)}" aria-label="Watch ${escape(t.name)}"><img width="414" height="736" fetchpriority="high" src="${image(t)}" alt="${escape(t.name)} · ${escape(label)} invitation cover with ${escape(t.language)} labels"><span>▶ &nbsp; ${duration(t)} sec</span></a>
     </section>

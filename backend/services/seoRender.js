@@ -400,7 +400,8 @@ const STATIC_PAGES = [
     p.faq.map(([q,a])=>'<h2>'+esc(q)+'</h2><p>'+esc(a)+'</p>').join('')+
     '<p><a href="https://wa.me/'+(p.path === '/build-your-nfc-pack' ? '919826992021' : '919407104122')+'">Ask about this pack</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
   ...stlPages.map(entry => ({ ...entry, details: '<p>'+esc(entry.intro)+'</p><a href="https://wa.me/919407104122?text='+encodeURIComponent(entry.message)+'">Get an STL quote on WhatsApp</a>' +
-    '<p>Attach photos in WhatsApp and press Send. Prefer an email reply? <a href="mailto:contact@snera.in">Email SNERA</a>.</p>' +
+    '<p>Request a free quote. No payment or account is needed to enquire. We confirm the file price, format and estimated delivery before you decide. Attach photos in WhatsApp and press Send. Prefer an email reply? <a href="mailto:contact@snera.in">Email SNERA</a>.</p>' +
+    (entry===stl ? '<h2>Hanuman Chalisa mini book STL</h2><p>Ask about the digital sliding-plate model, compatible nozzle size, file price and licence, separately from the printed keychain.</p><p><a href="https://wa.me/919407104122?text='+encodeURIComponent('Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.')+'">Enquire about the Hanuman Chalisa STL</a></p>' : '') +
     '<nav aria-label="STL design guides">' + stlPages.filter(g=>g!==entry).map(g=>
       '<a href="'+esc(g.path)+'">'+esc(g.label||'All STL requests')+'</a>').join(' · ') + '</nav>' +
     (entry===stl ? '<h2 id="scale">STL scale calculator</h2><p>Divide the desired length by the current length and multiply by 100. For example, going from 40 mm to 60 mm takes 150% scale. Uniform scaling also changes holes and wall thickness. If a screw or connector needs to fit, tell us which dimensions must stay fixed.</p>' :

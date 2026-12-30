@@ -11,6 +11,8 @@ test('each invitation landing page is readable without JS and references actual 
   assert.equal(html.match(/<h1>/g).length,1);
   assert.ok(html.includes('rel="canonical" href="'+href+'"'));
   assert.ok(html.includes('From ₹199'));
+  assert.match(html, /class="snera-assisted-quote" href="https:\/\/wa\.me\/919407104122\?text=/);
+  assert.ok(html.includes('No account needed to enquire.'));
   titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
   const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
   assert.equal(schema['@graph'][1].offers.price,199);
