@@ -15,7 +15,7 @@ export const trafficOnly = () => traffic && !fullGrowth;
 let configRequest;
 const PAGES = new Set(['shop', 'product', 'checkout', 'order-success', 'track-order', 'contact',
   'custom', 'collection', 'blog', 'about', 'privacy-policy', 'refund-policy',
-  'shipping-policy', 'terms', 'size-guide', 'care-guide']);
+  'shipping-policy', 'terms', 'size-guide', 'care-guide', 'stl-files', 'personalised-nfc', 'build-your-nfc-pack']);
 
 function eligible() {
   return process.env.REACT_APP_GROWTH_ENABLED !== 'false' &&
@@ -180,7 +180,8 @@ function currentSession() {
   return elapsed >= 0 && elapsed < IDLE ? item : null;
 }
 
-const stages = ['preview','visit','product','cart','checkout','payment_attempt','payment_verified','whatsapp','enquiry'];
+const diagnostics = new Set(['checkout_validation_failed','order_create_failed','gateway_unavailable','payment_failed','payment_closed','payment_review','payment_retry','stl_order','stl_payment_failed','stl_delivered','stl_download','enquiry_failed']);
+const stages = [...diagnostics,'preview','visit','product','cart','checkout','payment_attempt','payment_verified','whatsapp','enquiry'];
 function detailed() {
   try { return localStorage.getItem(CHOICE + '_steps') === 'yes'; } catch { return false; }
 }
@@ -188,11 +189,12 @@ function emit(session, kind, productId, productSlug, digitalSource) {
   if (traffic && stages.includes(kind) && (detailed() || kind === 'visit' || kind === 'whatsapp')) {
     const controller = new AbortController();
     requests.add(controller);
-    const data = { consent: true, eventId: randomId(), session: session.id, kind,
-      stl: /^\/stl-files\/?$/i.test(window.location.pathname) };
+    const path = window.location.pathname.toLowerCase().replace(/\/$/, '');
+    const stl = /^\/stl-files(?:\/(?:image-to-stl|replacement-parts|keychains))?$/.test(path);
+    const data = { consent: true, eventId: randomId(), session: session.id, kind, stl };
     if (detailed()) {
-      const path = window.location.pathname.replace(/\/$/, '');
-      if (['/stl-files','/product/personalized-video-invitation','/collection/digital-video-invitations'].includes(path)) data.digital = path;
+      const nfc = /^\/personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?$/.test(path);
+      if (stl || nfc || ['/build-your-nfc-pack','/product/personalized-video-invitation','/collection/digital-video-invitations'].includes(path)) data.digital = path;
       if (kind === 'enquiry' && digitalSource === '/custom-greetings' && localStorage.getItem(CHOICE + '_journey') === 'yes') data.digital = digitalSource;
       const slug = productSlug || window.location.pathname.match(/^\/product\/([a-z0-9_-]+)\/?$/i)?.[1];
       if (typeof slug === 'string' && /^[a-z0-9_-]{1,200}$/i.test(slug)) data.product = slug;
@@ -203,12 +205,12 @@ function emit(session, kind, productId, productSlug, digitalSource) {
       keepalive:true, signal:controller.signal, referrerPolicy:'no-referrer', body:JSON.stringify(data)
     }).catch(() => {}).finally(() => requests.delete(controller));
   }
-  if (!fullGrowth || kind === 'payment_verified' || kind === 'preview') return;
+  if (!fullGrowth || diagnostics.has(kind) || kind === 'payment_verified' || kind === 'preview') return;
   const section = window.location.pathname.split('/')[1];
   const path = !section ? '/' : PAGES.has(section) ? '/' + section : '/other';
   const data = { consent: true, eventId: randomId(), session: session.id, kind, path,
     channel: session.channel, campaign: session.campaign };
-  if (productId) data.productId = productId;
+  if ((kind === 'product' || kind === 'cart') && productId) data.productId = productId;
   const controller = new AbortController();
   requests.add(controller);
   API.post('/growth/events', data, { signal: controller.signal, timeout: 4000 })
@@ -240,8 +242,8 @@ export function trackGrowth(kind, productId, productSlug, digitalSource) {
         (!steps || detailed()) && (!digital || localStorage.getItem(CHOICE + '_digital_google') === 'yes'), tagStatus);
     }
   } catch { stopAnalytics(); if (kind === 'preview') return; }
-  // Diagnostic counts go only to the optional Google stream, never to the order API.
-  if (['payment_failed','payment_closed','gateway_unavailable','payment_retry'].includes(kind)) return;
+  // Observations are opt-in. No gateway details or identifiers enter the traffic report.
+  if (diagnostics.has(kind) && (!traffic || !detailed())) return;
   if (!fullGrowth && !['visit', 'whatsapp'].includes(kind) && !detailed()) return;
   try {
     let session = currentSession();

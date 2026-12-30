@@ -45,11 +45,12 @@ def git(*args):
     ], cwd='/', timeout=20, env={'PATH':'/usr/bin:/bin', 'GIT_CONFIG_NOSYSTEM':'1'})
 
 def fetch(path, local=False):
+    health = local and path == 'api/health'
     url = ('http://127.0.0.1:5201/' if local else SITE) + path + '?check=' + os.urandom(8).hex()
     result = subprocess.check_output([
-        '/usr/bin/curl', '-q', '-fsS', '--proto', '=http' if local else '=https',
+        '/usr/bin/curl', '-q', '-fs' if health else '-fsS', '--proto', '=http' if local else '=https',
         '--connect-timeout', '4', '--max-time', '6' if local else '15', '--max-filesize', '4000000',
-        '--retry', '10' if local else '2', '--retry-delay', '1', '--retry-connrefused',
+        '--retry', '60' if health else '10' if local else '2', '--retry-delay', '1', '--retry-connrefused',
         '-H', 'Cache-Control: no-cache', '-w', '%{http_code}', url
     ], timeout=90)
     check(result[-3:] == b'200', 'Unexpected HTTP status at ' + path)

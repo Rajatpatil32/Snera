@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import API from '../../utils/api';
 import { money } from './orderDisplay';
 import OrderRows from './OrderRows';
+import EnquiryInbox from './EnquiryInbox';
 import './AdminDashboard.css';
 
 const storeDate = new Intl.DateTimeFormat('en-IN', {
@@ -95,6 +96,7 @@ export default function AdminDashboard() {
           <Link className="dash-primary" to="/admin/products/new"><span aria-hidden="true">＋</span> Add product</Link>
         </div>
       </header>
+      <EnquiryInbox/>
       <Summary path="/orders/stats/summary" label="orders">
         {stats => <Orders stats={stats}/>}
       </Summary>

@@ -80,7 +80,7 @@ test.each(['rejected', 'offline'])('direct send preserves a draft when %s', asyn
   expect(screen.getByRole('button', { name: 'Open email draft' })).toBeEnabled();
   expect(screen.getByRole('button', { name: 'Send to SNERA' })).toBeEnabled();
   expect(screen.queryByText(/SNERA received/)).toBeNull();
-  expect(trackGrowth).not.toHaveBeenCalled();
+  expect(trackGrowth).toHaveBeenCalledWith('enquiry_failed');
 });
 
 test('opening an email draft leaves the form intact and does not submit to the website', () => {

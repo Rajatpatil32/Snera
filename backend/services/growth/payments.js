@@ -115,6 +115,34 @@ function validateCaptured(order, payment) {
   return { id, amount, refunded, created };
 }
 
+// The direct browser verifier and the webhook compete for the same pending order.
+// Only the winning fresh capture can start the usual transactional notifications.
+// Recovery scans repair financial state silently, including legacy unpaid orders.
+const CONFIRMATION_WINDOW_MS = 60 * 60 * 1000;
+const confirmationWarning = () => console.warn('Store payment confirmed; check transactional delivery');
+async function afterWebhookCapture(order, payment) {
+  // Fetch private fields only for the winner. Recheck a possible cancellation or
+  // refund before sending. Never use a name, address or email from the webhook.
+  const current = await Order.findOne({
+    _id: order._id, status: 'confirmed', total: order.total,
+    'payment.method': 'razorpay', 'payment.status': 'paid',
+    'payment.razorpayOrderId': payment.order_id, 'payment.razorpayPaymentId': payment.id,
+  }).select('orderNumber customer address items subtotal shippingFee discount couponCode total payment status courier trackingId').lean();
+  if (!current || !await Receipt.exists({
+    orderId: order._id, method: 'razorpay', reference: payment.id, verifiedBy: 'razorpay-live',
+    refundedPaise: 0, netPaise: payment.amount, amountPaise: payment.amount,
+  })) return;
+  // Load on demand: checkoutReminders also imports the payment verifier.
+  // Delivery errors must never change paid state or cause duplicate charge retries.
+  const dispatch = task => Promise.resolve().then(task).catch(confirmationWarning);
+  const reminders = require('../checkoutReminders');
+  void dispatch(() => reminders.cancel(current.customer || {}));
+  void dispatch(() => require('../adminAlerts').notify('paid'));
+  if (reminders.validRecipient(current.customer?.email)) {
+    void dispatch(() => require('../email').sendOrderConfirmation(current));
+  }
+}
+
 async function record(order, payment, source, eventHash) {
   const { id, amount, refunded, created } = validateCaptured(order, payment);
   // Razorpay exposes payment creation time on both endpoints. Verification
@@ -135,13 +163,21 @@ async function record(order, payment, source, eventHash) {
       ['pending', 'confirmed', 'processing', 'shipped', 'delivered'].includes(order.status) &&
       ['pending', 'failed'].includes(order.payment.status) &&
       created * 1000 >= Math.floor(+order.createdAt / 1000) * 1000) {
-    await Order.updateOne({
+    const now = Date.now();
+    const fresh = source === 'webhook' && receipt.source === 'webhook' && payment.refund_status == null &&
+      order.status === 'pending' && order.payment.status === 'pending' &&
+      +order.createdAt >= now - CONFIRMATION_WINDOW_MS && +order.createdAt <= now &&
+      created * 1000 >= now - CONFIRMATION_WINDOW_MS && created * 1000 <= now;
+    const transition = await Order.updateOne({
       _id: order._id, total: order.total, status: order.status,
       'payment.method': 'razorpay', 'payment.status': { $in: ['pending', 'failed'] },
       'payment.razorpayOrderId': payment.order_id,
       'payment.razorpayPaymentId': { $in: [null, '', id] },
     }, { $set: { ...(order.status === 'pending' ? { status: 'confirmed' } : {}),
       'payment.status': 'paid', 'payment.razorpayPaymentId': id } });
+    if (fresh && transition?.modifiedCount === 1) {
+      await afterWebhookCapture(order, payment).catch(confirmationWarning);
+    }
   }
   return receipt;
 }
@@ -176,6 +212,10 @@ async function webhook(req, res) {
     const order = await Order.findOne({ 'payment.method': 'razorpay', 'payment.razorpayOrderId': payment.order_id })
       .select(fields).lean();
     if (order) await record(order, payment, 'webhook', hash);
+    else if (payment.currency==='INR' && payment.amount===15000) {
+      // Only a signed, independently retrieved capture can update the kit ledger.
+      await require('../stlSettlement')(payment);
+    }
     return res.sendStatus(204);
   } catch {
     // Timeout, live data mismatch or DB outage. Let the provider retry.

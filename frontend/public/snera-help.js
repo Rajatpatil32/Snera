@@ -554,11 +554,14 @@
       } catch { /* Storage and analytics are optional. */ }
     }
     // No choice is preselected. Keep the controls in flow, away from the video.
-    if (!config.growthTracking && !localStorage.getItem(key) && !localStorage.getItem('snera_measurement_v1')) {
+    const priorChoice = () => localStorage.getItem(key) || localStorage.getItem('snera_measurement_v1') ||
+      (config.growthTracking && localStorage.getItem('snera_traffic_v1') === 'decline');
+    if (!priorChoice()) {
       const bar = document.createElement('aside');
       bar.setAttribute('aria-label','Optional shop analytics');
       bar.style.cssText='background:#eff3ec;color:#20372b;font:13px/1.35 system-ui;padding:7px 3%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 16px';
       bar.innerHTML='<span style="flex:1 1 390px;max-width:790px">Allow 90-day analytics for visits, previews, edits, shopping and enquiry clicks? ' +
+        (config.growthTracking?'A temporary tab ID can link these actions to a store order. ':'') +
         (canOfferGoogle?'“Include Google” adds Analytics cookies. ':'') +
         '<a href="/privacy-policy" style="text-decoration:underline;color:inherit">Privacy</a></span>';
       const actions = document.createElement('div');
@@ -571,7 +574,7 @@
         b.onclick=()=>{
           bar.remove();
           try {
-            if (!publicPage() || localStorage.getItem(key) || localStorage.getItem('snera_measurement_v1')) return;
+            if (!publicPage() || priorChoice()) return;
             for (const suffix of ['_google','_digital_google','_steps','_journey']) localStorage.removeItem(key+suffix);
             if (choice!=='decline') {
               localStorage.setItem(key+'_steps','yes');

@@ -11,6 +11,30 @@ const { notify } = require('../services/adminAlerts');
  */
 const router = require('express').Router();
 const { sendEnquiryNotification } = require('../services/email');
+const inbox = require('../services/enquiryInbox');
+const auth = require('../middleware/auth');
+const Admin = require('../models/Admin');
+
+router.get('/admin', auth, async (req, res) => {
+  res.set({ 'Cache-Control': 'private, no-store', 'Pragma':'no-cache' });
+  const { id, adminId } = req.admin || {};
+  if (typeof id !== 'string' || !/^[a-f0-9]{24}$/i.test(id) || typeof adminId !== 'string' || !adminId.trim()) {
+    return res.sendStatus(403);
+  }
+  const { before } = req.query;
+  if (before !== undefined && (typeof before !== 'string' || !/^[a-f0-9]{24}$/i.test(before))) return res.sendStatus(400);
+  try {
+    if (!await Admin.exists({ _id:id, adminId })) return res.sendStatus(403);
+    res.json(await inbox.list(before));
+  } catch { res.sendStatus(503); }
+});
+
+// Preserve the public route, never its query string, fragment or private order path.
+function publicPage(value) {
+  const path = typeof value === 'string' ? value.split(/[?#]/,1)[0].replace(/\/$/,'').toLowerCase() : '';
+  if (!path && value === '/') return '/';
+  return /^\/(?:product\/[a-z0-9_-]{1,180}|collection\/[a-z0-9_-]{1,180}|stl-files(?:\/(?:image-to-stl|keychains|replacement-parts))?|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|shop|contact|checkout|custom-greetings|custom|build-your-nfc-pack|build-your-bag-charm-pack)$/.test(path) ? path : '';
+}
 
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
@@ -40,7 +64,7 @@ router.post('/', async (req, res) => {
     interest: text(b.interest, 100),
     quantity: text(b.quantity, 20),
     message: text(b.message, 1000),
-    page: text(b.page, 200),
+    page: publicPage(b.page),
   };
   // The site-wide chat sends just a message (+ the page it was sent from); a contact is optional.
   if (!/^[6-9]\d{9}$/.test(enquiry.phone)) enquiry.phone = '';
@@ -49,7 +73,9 @@ router.post('/', async (req, res) => {
   }
 
   let reminderToken;
-  if (b.source === 'contact') {
+  const contact = b.source === 'contact';
+  const checkout = b.source === 'checkout' && enquiry.page === '/checkout' && enquiry.phone && enquiry.name;
+  if (contact) {
     // This form has no WhatsApp copy. Keep the draft on screen if delivery fails.
     const email = typeof b.email === 'string' ? b.email.trim() : '';
     if (email.length > 254 || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email) ||
@@ -58,21 +84,31 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Please check your contact details and message.' });
     }
     enquiry.email = email;
-    enquiry.page = b.page === '/stl-files' ? '/stl-files' : '/contact';
-    const accepted = await sendEnquiryNotification(enquiry).catch(() => false);
-    if (!accepted) return res.status(503).json({ error: 'Email could not be confirmed. Your draft has been kept.' });
-    await reminders.cancel({email}).catch(reminders.warn);
+    if (!/^\/(?:product\/|stl-files(?:\/|$)|personalised-nfc(?:\/|$)|custom-greetings$)/.test(enquiry.page)) enquiry.page = '/contact';
+  } else if (checkout) {
+    const email = typeof b.email === 'string' ? b.email.trim() : '';
+    if (email && !reminders.validRecipient(email)) return res.status(400).json({error:'Check your email address.'});
+    enquiry.email = email;
+    enquiry.interest = 'WhatsApp cart enquiry';
+  }
+
+  // Only explicit website submissions reach this route. A WhatsApp draft or
+  // click alone is neither an inbox entry nor evidence of a delivered chat.
+  const id = await inbox.save(enquiry, contact ? 'contact' : checkout ? 'checkout' : 'chat')
+    .catch(() => { console.warn('Enquiry inbox write unavailable'); return null; });
+  const mail = sendEnquiryNotification(enquiry).catch(() => false);
+  if (id) {
+    // A slow mail server should never block a customer whose message was saved.
+    mail.then(ok => inbox.recordNotification(id, ok)).catch(() => console.warn('Enquiry notification status unavailable'));
+  } else if (!await mail) {
+    return res.status(503).json({ error: 'Could not confirm receipt. Keep your draft and try again.' });
+  }
+
+  if (contact) {
+    await reminders.cancel({email:enquiry.email}).catch(reminders.warn);
   } else {
-    const checkout = b.source === 'checkout' && enquiry.page === '/checkout' && enquiry.phone && enquiry.name;
-    if (checkout) {
-      const email = typeof b.email === 'string' ? b.email.trim() : '';
-      if (email && !reminders.validRecipient(email)) return res.status(400).json({error:'Check your email address.'});
-      enquiry.email = email;
-      enquiry.interest = 'WhatsApp cart enquiry';
-    }
     const captured = require('../services/growth/outreach').capture(enquiry)
       .then(() => true).catch(() => { console.warn('Growth enquiry capture unavailable'); return false; });
-    sendEnquiryNotification(enquiry).catch(() => {});
     if (checkout) {
       const recorded = await captured;
       reminderToken = await reminders.schedule({
@@ -82,8 +118,8 @@ router.post('/', async (req, res) => {
       await reminders.cancel(enquiry).catch(reminders.warn);
     }
   }
-  await notify('enquiry'); // Wait for the durable record, never for a phone or push provider.
-  res.set('Cache-Control','no-store').json({ ok:true, reminderToken });
+  await notify('enquiry');
+  res.set('Cache-Control','no-store').json({ ok:true, saved:!!id, reminderToken });
 });
 
 module.exports = router;

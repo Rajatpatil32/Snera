@@ -82,7 +82,7 @@ export default function EnquiryChat() {
       if (accepted) {
         setText('');
         trackGrowth('enquiry');
-      }
+      } else trackGrowth('enquiry_failed');
     });
     // Keep the handoff synchronous with the tap. A website-only retry must not reopen WhatsApp.
     if (status !== 'unconfirmed') {

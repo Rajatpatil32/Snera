@@ -53,3 +53,15 @@ test('incoming renderer adds guides when the staged API only knows the parent',a
   const result=await refresh('',old,{buildManifest});
   for(const entry of entries) assert.equal(result.pages.filter(p=>p.path===entry.path&&p.indexable).length,1);
 });
+
+test('priced files and finished keychain are distinct in search, the home page and the catalogue',()=>{
+  const {pages}=buildManifest([],[]);
+  const body=pages.find(p=>p.path==='/stl-files').body;
+  assert.match(body,/id="chalisa">Hanuman Chalisa mini book STL · ₹150/);
+  assert.match(body,/href="\/product\/3d-printed-hanuman-chalisa-mini-book-keychain"/);
+  assert.match(body,/id="sample"/);
+  assert.match(body,/We haven’t tested a physical print/);
+  assert.ok(pages.find(p=>p.path==='/').body.includes('href="/stl-files#chalisa"'));
+  for(const query of ['Hanuman Chalisa keychain STL','STL Hanuman Chalisa','हनुमान चालीसा एसटीएल'])
+    assert.equal(shoppingGuide(query)[0],'/stl-files#chalisa');
+});

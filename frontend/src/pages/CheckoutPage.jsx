@@ -24,6 +24,25 @@ function reminderCart(items) {
     ? json : JSON.stringify(refs.map(({ productId, qty }) => ({ productId, qty })));
 }
 
+// Only catalogue labels and quantities belong in the no-form draft. Keep
+// editable notes, private NFC links and all contact/address fields out of it.
+function directCartChat(items, nfcBag) {
+  const sendTo = nfcBag ? nfcWhatsAppLink : whatsAppLink;
+  let draft = nfcBag ? 'Hi SNERA Tech, I have a question about my bag:' :
+    'Hi SNERA, I have a question about my bag:';
+  for (const {name, qty} of items) {
+    const label = String(name || '').replace(/[\uD800-\uDFFF]/gu, '').replace(/\s+/g, ' ').trim();
+    if (!label || !Number.isInteger(qty) || qty < 1) continue;
+    const next = draft + '\n' + Array.from(label).slice(0,100).join('') + ' × ' + qty;
+    if (encodeURIComponent(next).length > 1400) {
+      draft += '\n… and more items';
+      break;
+    }
+    draft = next;
+  }
+  return sendTo(draft);
+}
+
 // ─── Razorpay script loader ───────────────────────────────────────────────────
 let razorpayLoading;
 function loadRazorpay() {
@@ -323,6 +342,8 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [paymentReview, setPaymentReview] = useState('');
   const [paymentFailure, setPaymentFailure] = useState(null);
+  const reviewingTotal = paymentFailure?.stage === 'price' && payMethod === 'razorpay';
+  const quotedTotal = payMethod === 'razorpay' ? paymentFailure?.quotedTotal : undefined;
   const recheckPayment = React.useRef(null);
   const checkingPayment = React.useRef(false);
   // Keep the pending order only in this mounted checkout. The same details
@@ -420,12 +441,14 @@ export default function CheckoutPage() {
 
   // ── COD ────────────────────────────────────────────────────────────────────
   const handleCOD = async () => {
+    setPaymentFailure(null);
     setSubmitting(true);
     try {
       const r = await API.post('/orders', buildOrderPayload('cod'));
       const order = r.data?.order;
       if (!r.data?.success || !order?.orderNumber || order.status !== 'confirmed' || order.payment?.method !== 'cod') {
-        toast('Order status unclear. Please check your orders before trying again.');
+        trackGrowth('order_create_failed');
+        setPaymentFailure({stage:'order', advice:'We could not confirm this order. Check with SNERA before ordering again.'});
         return;
       }
       clearCheckoutActivity();
@@ -433,7 +456,10 @@ export default function CheckoutPage() {
       toast('Order placed!');
       navigate(`/order-success?order=${encodeURIComponent(order.orderNumber)}`, { state: { confirmedOrder: order.orderNumber } });
     } catch (err) {
-      toast(err.response?.data?.error || 'Something went wrong. Please try again.');
+      trackGrowth('order_create_failed');
+      const issue = err.response?.data?.errors?.[0];
+      setPaymentFailure({stage:'order', advice:typeof issue === 'string' ? issue :
+        'We could not confirm this order. Check with SNERA before ordering again.'});
     } finally { setSubmitting(false); }
   };
 
@@ -445,6 +471,12 @@ export default function CheckoutPage() {
     setSubmitting(true);
     let createdOrder = null;
     let modalOpened = false;
+    let revisedPrice = {};
+    const previous = checkoutAttempt.current;
+    // The confirmation is single-use. If the cart changes, the replacement
+    // order must pass its own amount check against the amount on the button.
+    const approved = previous?.submittedTotal;
+    if (previous) delete previous.submittedTotal;
     try {
       // A script tag alone doesn't mean the gateway is ready. Don't save an
       // unpaid order when the download failed or a browser blocked it.
@@ -464,18 +496,30 @@ export default function CheckoutPage() {
       const fingerprint = JSON.stringify([customer, address, items, couponCode, subtotal, shippingFee, total]);
       if (checkoutAttempt.current?.fingerprint === fingerprint) {
         createdOrder = checkoutAttempt.current.order;
-        trackGrowth('payment_retry');
+        if (previous.providerStarted) trackGrowth('payment_retry');
       } else {
-        const orderRes = await API.post('/orders', payload);
-        createdOrder = orderRes.data?.order;
-        if (!orderRes.data?.success || !createdOrder?._id || !createdOrder.orderNumber ||
-            createdOrder.payment?.method !== 'razorpay' || createdOrder.payment.status !== 'pending') {
+        const orderRes = await API.post('/orders', payload, {timeout:20000});
+        const candidate = orderRes.data?.order;
+        if (!orderRes.data?.success || !candidate?._id || !candidate.orderNumber ||
+            candidate.payment?.method !== 'razorpay' || candidate.payment.status !== 'pending') {
           throw Error('Order status unclear');
         }
+        createdOrder = candidate;
         checkoutAttempt.current = { fingerprint, order: createdOrder };
         rememberCheckoutActivity(orderRes.data.reminderToken);
-        if (orderRes.data.priceAdjusted) toast(`Prices were updated — your total is ${fmt(createdOrder.total)}.`);
       }
+      // The original button showed the cart estimate. A changed server quote
+      // requires explicit approval for this exact saved order before payment.
+      const amount = createdOrder.total ?? total;
+      if (!Number.isFinite(amount) || amount <= 0) throw Error('Invalid order total');
+      const changed = Math.round(amount * 100) !== Math.round(total * 100);
+      if (changed) revisedPrice = { quotedTotal: amount };
+      if (Math.round(amount * 100) !== Math.round((approved ?? total) * 100) ||
+          (changed && checkoutAttempt.current !== previous)) {
+        setPaymentFailure({ stage:'price', orderNumber:createdOrder.orderNumber, quotedTotal:amount });
+        return;
+      }
+      checkoutAttempt.current.providerStarted = true;
       // The amount charged is the total stored on the order; the browser never sends it.
       const rzpRes = await API.post('/orders/payment/create',
         { orderId: createdOrder._id, receipt: createdOrder.orderNumber }, { timeout: 20000 });
@@ -485,6 +529,13 @@ export default function CheckoutPage() {
         throw Error('Unable to validate payment amount');
       }
       const activeAttempt = checkoutAttempt.current;
+      const needsPaymentCheck = () => {
+        if (!activeAttempt.reviewReported) {
+          activeAttempt.reviewReported = true;
+          trackGrowth('payment_review');
+        }
+        setPaymentReview(createdOrder.orderNumber);
+      };
       const modal = {};
       activeAttempt.modal = modal;
       const currentModal = () => checkoutAttempt.current === activeAttempt && activeAttempt.modal === modal;
@@ -543,8 +594,8 @@ export default function CheckoutPage() {
               dispatch({ type: 'CLEAR' });
               toast('Payment successful!');
               navigate(`/order-success?order=${encodeURIComponent(verified.orderNumber)}`, { state: { confirmedOrder: verified.orderNumber } });
-            } else { setPaymentReview(createdOrder.orderNumber); }
-          } catch { setPaymentReview(createdOrder.orderNumber); }
+            } else { needsPaymentCheck(); }
+          } catch { needsPaymentCheck(); }
           finally { checkingPayment.current = false; openingPayment.current = false; setSubmitting(false); }
         },
         modal: { ondismiss: () => {
@@ -554,7 +605,7 @@ export default function CheckoutPage() {
           setSubmitting(false);
           if (!modal.failed) trackGrowth('payment_closed');
           setPaymentFailure(previous => previous || {
-            orderNumber: createdOrder.orderNumber,
+            ...revisedPrice, orderNumber: createdOrder.orderNumber,
             advice: 'The payment window was closed before confirmation. Check your payment app before retrying this order.',
           });
           toast('Payment window closed. Retry with the same order, or contact SNERA if money was debited.');
@@ -573,7 +624,7 @@ export default function CheckoutPage() {
           : reason === 'payment_timed_out'
             ? 'This payment attempt timed out before confirmation. If no money was debited, retry the same order and complete the approval promptly.'
             : 'This payment attempt was not completed. If no money was debited, retry the same order or choose another payment method.';
-        setPaymentFailure({ orderNumber: createdOrder.orderNumber, advice });
+        setPaymentFailure({ ...revisedPrice, orderNumber: createdOrder.orderNumber, advice });
         toast('Payment attempt unsuccessful. See payment help below.');
       });
       rzp.open();
@@ -586,17 +637,24 @@ export default function CheckoutPage() {
         setPaymentReview(createdOrder.orderNumber);
       } else if (createdOrder?.orderNumber) {
         trackGrowth('gateway_unavailable');
-        setPaymentFailure({ orderNumber: createdOrder.orderNumber,
+        setPaymentFailure({ ...revisedPrice, orderNumber: createdOrder.orderNumber,
           advice: 'We couldn’t open the payment window. Check the order status before retrying.' });
       } else {
-        toast(err.response?.data?.error || 'Payment gateway error. Please try again.');
+        trackGrowth('order_create_failed');
+        // Product pricing errors are actionable. Never display raw gateway,
+        // network or database exceptions, or send their contents to analytics.
+        const issue = err.response?.data?.errors?.[0];
+        const advice = typeof issue === 'string' ? issue : err.response?.status === 429
+          ? 'Please wait a minute before trying again. Your bag is saved.'
+          : 'We could not start your order. Check your connection and try again, or ask SNERA for help. Your bag is saved.';
+        setPaymentFailure({stage:'order', advice});
       }
     } finally {
       if (!modalOpened) { openingPayment.current = false; setSubmitting(false); }
     }
   };
 
-  // Opening a WhatsApp draft is an enquiry, even if no message is sent.
+  // Opening a WhatsApp draft counts as a click. Only an accepted website copy is a lead.
   // Only send the disclosed website copy. Never put a shipping address in a link.
   const handleWhatsApp = () => {
     if (needsReview) {setShowWaConfirm(false); return;}
@@ -634,7 +692,7 @@ export default function CheckoutPage() {
       setEnquiryNote(accepted
         ? 'Enquiry received. Press Send in WhatsApp to chat. Your bag is saved and no order was placed.'
         : 'We couldn’t verify the website copy. Press Send in WhatsApp to reach us. Your bag is saved and no order was placed.');
-      if (accepted) trackGrowth('enquiry');
+      trackGrowth(accepted ? 'enquiry' : 'enquiry_failed');
     });
     window.open(whatsAppLink(message), '_blank', 'noopener,noreferrer');
     trackGrowth('whatsapp');
@@ -660,8 +718,15 @@ export default function CheckoutPage() {
       setShowWaConfirm(true);
       return;
     }
-    if (!validate(e.currentTarget)) return;
+    if (!validate(e.currentTarget)) {
+      trackGrowth('checkout_validation_failed');
+      return;
+    }
     if (payMethod === 'razorpay') {
+      const pending = checkoutAttempt.current;
+      if (quotedTotal != null && pending?.order?.orderNumber === paymentFailure.orderNumber) {
+        pending.submittedTotal = quotedTotal;
+      }
       return handleRazorpay();
     }
     await handleCOD();
@@ -686,9 +751,28 @@ export default function CheckoutPage() {
             <span style={{ color: 'var(--ink)' }}>Checkout</span>
           </div>
 
-          <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 'clamp(1.8rem,3vw,2.5rem)', marginBottom: '2.5rem' }}>Checkout</h1>
+          <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: 'clamp(1.8rem,3vw,2.5rem)', marginBottom: '1rem' }}>Checkout</h1>
 
-          <form onSubmit={handleSubmit} noValidate={payMethod === 'whatsapp'}>
+          {!paymentReview && !submitting && (
+            <div style={{marginBottom:'1.5rem',fontSize:'.88rem',lineHeight:1.55}}>
+              <a href={directCartChat(items, nfcBag)} target="_blank" rel="noopener noreferrer"
+                onClick={() => trackGrowth('whatsapp')}
+                style={{display:'inline-block',paddingBlock:12,color:'#146442',fontWeight:600,textDecoration:'underline'}}>
+                Ask about your bag on WhatsApp ↗
+              </a>
+              <p style={{margin:0}}>No form needed. Check the items and press Send in WhatsApp to chat.</p>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} noValidate={payMethod === 'whatsapp'}
+            onInvalidCapture={event => {
+              // Native required/email checks run before submit, once per invalid field.
+              if (event.target === event.currentTarget.querySelector(':invalid')) {
+                const panel = event.target.closest('details');
+                if (panel) panel.open = true;
+                trackGrowth('checkout_validation_failed');
+              }
+            }}>
             <div className="checkout-columns" style={{ display: 'grid', gridTemplateColumns: '1fr 420px', gap: '3rem', alignItems: 'start' }}>
 
               {/* ── LEFT ── */}
@@ -768,8 +852,9 @@ export default function CheckoutPage() {
                         sub: ['UPI','Visa','Mastercard','RuPay','Wallets'],
                       },
                       {
-                        val: 'whatsapp', title: 'Ask on WhatsApp', badge: 'Enquiry only',
-                        desc: 'Ask about sizes, customisation or bulk pricing. No delivery address needed.',
+                        val: 'whatsapp', title: nfcBag ? 'Ask on WhatsApp' : 'WhatsApp with a website enquiry', badge: 'Enquiry only',
+                        desc: nfcBag ? 'Include your customisation notes in a draft for SNERA Tech.' :
+                          'Send SNERA your contact details and bag, then chat on WhatsApp. No shipping address needed.',
                         sub: null,
                         icon: (
                           <svg viewBox="0 0 24 24" style={{ width:15, height:15, fill:'#25D366', flexShrink:0, marginTop:3 }}>
@@ -790,7 +875,7 @@ export default function CheckoutPage() {
                         border: `1px solid ${payMethod===val ? (val==='whatsapp'?'#25D366':'var(--ink)') : 'var(--sand)'}`,
                         cursor: 'pointer', background: payMethod===val ? (val==='whatsapp'?'#f0fdf4':'var(--off)') : 'var(--white)', transition: 'all var(--t)',
                       }}>
-                        <input type="radio" name="payMethod" value={val} disabled={submitting || !!paymentReview} checked={payMethod===val} onChange={() => { setPayMethod(val); setErrors({}); setEnquiryNote(''); }} style={{ marginTop: 3, accentColor: val==='whatsapp'?'#25D366':'var(--ink)', flexShrink: 0 }}/>
+                        <input type="radio" name="payMethod" value={val} disabled={submitting || !!paymentReview} checked={payMethod===val} onChange={() => { setPayMethod(val); setErrors({}); setEnquiryNote(''); setPaymentFailure(f => f?.stage ? null : f); }} style={{ marginTop: 3, accentColor: val==='whatsapp'?'#25D366':'var(--ink)', flexShrink: 0 }}/>
                         {icon || null}
                         <div style={{ flex: 1 }}>
                           <div style={{ display: 'flex', flexWrap:'wrap', alignItems: 'center', gap: '.75rem', marginBottom: '.3rem' }}>
@@ -876,7 +961,7 @@ export default function CheckoutPage() {
                       </p>
                     )}
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--sand)', paddingTop: '.75rem', fontSize: '1rem', fontWeight: 600 }}>
-                      <span>Total</span><span>{fmt(grandTotal)}</span>
+                      <span>{quotedTotal != null ? 'Bag estimate' : 'Total'}</span><span>{fmt(grandTotal)}</span>
                     </div>
                   </div>
 
@@ -897,7 +982,23 @@ export default function CheckoutPage() {
                       Email me once if checkout is unfinished after 30 minutes of inactivity. Copy the SNERA team.
                     </label>
                   )}
-                  {paymentFailure && !paymentReview && (
+                  {paymentFailure?.stage === 'order' && !paymentReview && (
+                    <div role="alert" style={{padding:'0 1.5rem 1rem',fontSize:'.88rem',lineHeight:1.6}}>
+                      <p>{paymentFailure.advice}</p>
+                      <button className="btn btn-ghost" type="button" onClick={() => dispatch({type:'OPEN'})}>Review bag</button>
+                      <a href={directCartChat(items, nfcBag)} target="_blank" rel="noopener noreferrer"
+                        style={{display:'block',paddingBlock:10,color:'#146442',textDecoration:'underline'}}
+                        onClick={() => trackGrowth('whatsapp')}>Ask SNERA for checkout help</a>
+                    </div>
+                  )}
+                  {reviewingTotal && (
+                    <div role="alert" style={{padding:'0 1.5rem 1rem',fontSize:'.88rem',lineHeight:1.6}}>
+                      <strong>Updated total: {fmt(quotedTotal)}</strong>
+                      <p>Check this total before paying. You can also review the items in your bag.</p>
+                      <button type="button" className="btn btn-ghost" onClick={() => dispatch({type:'OPEN'})}>Review bag</button>
+                    </div>
+                  )}
+                  {paymentFailure && !paymentFailure.stage && !paymentReview && (
                     <div role="alert" style={{ padding:'0 1.5rem 1rem', fontSize:'.85rem', lineHeight:1.6 }}>
                       <p><strong>Payment help{paymentFailure.orderNumber && ' · Order ' + paymentFailure.orderNumber}</strong></p>
                       <p>{paymentFailure.advice}</p>
@@ -934,7 +1035,8 @@ export default function CheckoutPage() {
                       {submitting ? 'Processing...'
                         : payMethod === 'cod'       ? `Place Order · ${fmt(grandTotal)}`
                         : payMethod === 'whatsapp'  ? `Continue on WhatsApp →`
-                        : paymentFailure ? `Try again · Pay ${fmt(grandTotal)} →` : `Pay ${fmt(grandTotal)} →`}
+                        : reviewingTotal ? `Accept total and pay ${fmt(quotedTotal)} →`
+                        : paymentFailure ? `Try again · Pay ${fmt(quotedTotal ?? grandTotal)} →` : `Pay ${fmt(grandTotal)} →`}
                     </button>
                     <p style={{ fontSize: '.62rem', color: 'var(--stone)', textAlign: 'center', marginTop: '.75rem' }}>
                       {payMethod === 'razorpay' && 'Secure payment via Razorpay. For UPI, keep your bank app ready and return here after approving.'}

@@ -110,6 +110,7 @@ export default function HomePage() {
       </section>
       <section className="container" style={{maxWidth:820,lineHeight:1.75,paddingBlock:'2rem'}}><h2>Need a custom STL file?</h2>
         <p style={{marginBottom:'2rem'}}>Send a photo, sketch or product link for a <Link style={{textDecoration:'underline'}} to="/stl-files">custom STL file for 3D printing</Link>. <Link style={{textDecoration:'underline'}} to="/stl-files#scale">Calculate STL scale</Link>.</p>
+        <p style={{marginBottom:'2rem'}}><Link style={{textDecoration:'underline'}} to="/stl-files#chalisa">Hanuman Chalisa mini book STL · ₹150</Link> · <Link style={{textDecoration:'underline'}} to="/stl-files#sample">Download a free fit-test STL</Link></p>
         <h2>Find the right design</h2>
         <p style={{marginBottom:'1rem'}}>Shopping for a driver? Compare {topic('browse-bmw-car-frames', 'BMW 3D car frames')} and {topic('browse-fortuner-car-frames', 'Fortuner frames')} by model, colour and display format.</p>
         <p style={{marginBottom:'1rem'}}>For {topic('browse-iphone-converter-kits', 'iPhone converter cases and kits')}, match the model name in Settings. A converter changes the look of your phone while the camera and internal hardware stay the same.</p>

@@ -7,7 +7,7 @@ import stl from '../data/stl.json';
 import API from '../utils/api';
 import {trackGrowth} from '../utils/growth';
 
-jest.mock('../utils/api',()=>({post:jest.fn()}));
+jest.mock('../utils/api',()=>({get:jest.fn(async()=>({data:{available:false,price:150,licence:null}})),post:jest.fn()}));
 jest.mock('../utils/growth',()=>({trackGrowth:jest.fn()}));
 const pages=[stl,...stl.guides];
 function setup(path,state){
@@ -53,9 +53,9 @@ test('the email alternative keeps the guide and draft available after a failed d
   fireEvent.submit(screen.getByRole('button',{name:'Send STL enquiry'}).form);
   await screen.findByText(/couldn’t confirm delivery/);
   expect(brief()).toHaveValue('Two 4 mm holes');
-  expect(API.post.mock.calls[0][1]).toMatchObject({page:stl.path,source:'contact',
+  expect(API.post.mock.calls[0][1]).toMatchObject({page:stl.guides[1].path,source:'contact',
     interest:'STL file request · '+stl.guides[1].label,message:stl.guides[1].message+'\nTwo 4 mm holes'});
-  expect(trackGrowth).not.toHaveBeenCalled();
+  expect(trackGrowth).toHaveBeenCalledWith('enquiry_failed');
 });
 
 test('STL quote and model enquiry target the standard SNERA support number',()=>{

@@ -1,0 +1,193 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {resolve} = require('node:path');
+const vm = require('node:vm');
+const {webcrypto} = require('node:crypto');
+const read = file=>readFileSync(resolve(__dirname,'..',file),'utf8');
+const clone = value=>JSON.parse(JSON.stringify(value));
+const kinds = rows=>rows.map(row=>row.kind);
+const failures = ['checkout_validation_failed','order_create_failed','gateway_unavailable',
+  'payment_failed','payment_closed','payment_review','payment_retry','enquiry_failed'];
+
+function storage() {
+  const entries = new Map();
+  return {getItem:key=>entries.get(key)??null, setItem:(k,v)=>entries.set(k,v), removeItem:key=>entries.delete(key)};
+}
+
+// All requests stop at these local sinks. Do not initialise Google, MongoDB or a gateway.
+async function browser(pathname, {full=true, traffic=true, privacy={}}={}) {
+  const requests=[], growth=[], google=[];
+  const ctx=vm.createContext({
+    navigator:privacy, document:{referrer:'https://www.google.co.in/search?q=private_search'},
+    window:{dispatchEvent(){},crypto:webcrypto,location:{pathname,origin:'https://snera.in',
+      search:'?utm_source=instagram&order=private_order&email=buyer@example.invalid&phone=919876543210',hash:'#private_hash'}},
+    localStorage:storage(),sessionStorage:storage(),Event,AbortController,URL,URLSearchParams,
+    setTimeout,clearTimeout,process:{env:{}},stopAnalytics(){},shopEvent:kind=>google.push(kind),
+    API:{get:async()=>({data:{growthTracking:full,storeTraffic:traffic}}),getUri:({url})=>url,
+      post:async(url,data)=>growth.push({url,...clone(data)})},
+    fetch:async(url,options)=>requests.push({url,options}),
+  });
+  vm.runInContext(read('frontend/src/utils/growth.js').replace(/^import .*$/gm,'').replace(/^export /gm,''),ctx);
+  ctx.startGrowth();
+  await new Promise(done=>setImmediate(done));
+  return {ctx,requests,google,growth,events:()=>requests.map(r=>JSON.parse(r.options.body))};
+}
+
+function load(file,deps) {
+  const context={module:{},process:{env:{NODE_ENV:'production'}},require:key=>{
+    assert.ok(Object.hasOwn(deps,key),'unexpected dependency '+key);
+    return deps[key];
+  }};
+  vm.runInNewContext(read(file),context);
+  return context.module.exports;
+}
+
+function receivers() {
+  let receive;
+  const saved=[];
+  class Schema {
+    constructor(fields){this.fields=fields;}
+    index(){}
+    path(key){return {enumValues:this.fields[key].enum};}
+    static Types={ObjectId:String};
+  }
+  const mongoose={Schema,model:(_,schema)=>({schema,createCollection:async()=>{},createIndexes:async()=>{},
+    create:async item=>saved.push(clone(item))})};
+  const model=load('backend/models/GrowthEvent.js',{mongoose});
+  const {parseEvent}=load('backend/services/growthTracking.js',{'../models/GrowthEvent':model});
+  const router={get(){},post(path,...handlers){if(path==='/store-traffic/events') receive=handlers.at(-1);}};
+  load('backend/routes/storeTraffic.js',{mongoose,express:{Router:()=>router,json(){}},
+    '../models/Admin':{},'../middleware/auth':()=>{},'../middleware/requestLimit':()=>()=>{}});
+  return {parseEvent,saved,async submit(body,extra={}){
+    let status;
+    const headers={Origin:'https://snera.in', ...extra};
+    await receive({body,get:name=>headers[name]},{set(){},sendStatus:n=>{status=n;}});
+    return status;
+  }};
+}
+
+async function roundTrip(b) {
+  const r=receivers();
+  for (const {url,options} of b.requests) {
+    assert.equal(url,'/store-traffic/events');
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.referrerPolicy,'no-referrer');
+    assert.equal(await r.submit(JSON.parse(options.body)),204);
+  }
+  assert.equal(r.saved.length,b.requests.length);
+  for (const {url,...row} of b.growth) {
+    assert.equal(url,'/growth/events');
+    assert.ok(r.parseEvent(row),'Growth rejected '+row.kind+' on '+row.path);
+  }
+  assert.doesNotMatch(JSON.stringify([r.saved,b.growth]),/private_|buyer@|919876543210|pay_secret|sensitive|https?:/);
+  return r;
+}
+
+test('analytics requires consent and honours withdrawal, DNT, privacy signals and disabled configuration',async()=>{
+  const b=await browser('/checkout');
+  b.ctx.trackGrowth('payment_failed');
+  assert.equal(b.requests.length+b.growth.length,0);
+  b.ctx.setGrowthChoice('allow');
+  b.ctx.trackGrowth('visit');
+  assert.equal(b.requests.length,1);
+  assert.equal(b.growth.length,1);
+  b.ctx.setGrowthChoice('decline');
+  b.ctx.trackGrowth('whatsapp');
+  b.ctx.trackGrowth('checkout_validation_failed');
+  assert.equal(b.requests.length+b.growth.length,2);
+  assert.deepEqual(clone(b.ctx.growthOrderFields()),{});
+  for(const [path,options] of [['/checkout',{privacy:{doNotTrack:'1'}}],['/checkout',{privacy:{globalPrivacyControl:true}}],
+    ['/checkout',{traffic:false,full:false}],['/admin/dashboard',{}]]){
+    const off=await browser(path,options);
+    assert.equal(off.ctx.setGrowthChoice('allow',true),false);
+    for(const k of ['visit','whatsapp',...failures]) off.ctx.trackGrowth(k);
+    assert.equal(off.requests.length+off.growth.length+off.google.length,0);
+  }
+});
+
+test('product enquiry and WhatsApp clicks reach Growth without unsupported product IDs',async()=>{
+  const b=await browser('/product/example-frame');
+  b.ctx.setGrowthChoice('allow');
+  const id='a'.repeat(24);
+  for(const kind of ['product','whatsapp','enquiry','cart']) b.ctx.trackGrowth(kind,id,'example-frame');
+  assert.deepEqual(kinds(b.growth),['visit','product','whatsapp','enquiry','cart']);
+  assert.deepEqual(b.growth.filter(e=>'productId' in e).map(e=>[e.kind,e.productId]),[['product',id],['cart',id]]);
+  assert.equal(b.events().find(e=>e.kind==='whatsapp').product,'example-frame');
+  assert.equal(b.google.length,0);
+  await roundTrip(b);
+});
+
+test('STL guides and NFC routes retain only known public paths',async()=>{
+  for (const path of ['/stl-files','/stl-files/image-to-stl','/stl-files/replacement-parts','/stl-files/keychains',
+    '/personalised-nfc','/personalised-nfc/multi-link-social-card','/personalised-nfc/google-review-stand',
+    '/personalised-nfc/business-card','/build-your-nfc-pack']) {
+    const b=await browser(path+'/');
+    b.ctx.setGrowthChoice('allow');
+    b.ctx.trackGrowth('whatsapp');
+    assert.deepEqual(kinds(b.events()),['visit','whatsapp']);
+    for (const row of b.events()) {
+      assert.equal(row.digital,path);
+      assert.equal(row.stl,path.startsWith('/stl-files'));
+      assert.equal(row.channel,'instagram');
+    }
+    assert.equal(b.growth[0].path,'/'+path.split('/')[1]);
+    await roundTrip(b);
+  }
+});
+
+test('checkout errors are observed separately from purchases, without gateway or form payloads',async()=>{
+  const b=await browser('/checkout');
+  b.ctx.setGrowthChoice('allow');
+  b.ctx.trackGrowth('checkout');
+  for (const error of failures) b.ctx.trackGrowth(error,'pay_secret',{email:'buyer@example.invalid'});
+  assert.deepEqual(kinds(b.events()),['visit','checkout',...failures]);
+  assert.deepEqual(kinds(b.growth),['visit','checkout']);
+  const r=await roundTrip(b);
+  const event=b.events().at(-1);
+  for (const bad of [{consent:false},{kind:'unknown'},{channel:undefined},{orderId:'sensitive'},{message:'sensitive'},
+    {digital:'/stl-files/sensitive'},{digital:'/personalised-nfc?private_email'}]) {
+    assert.equal(await r.submit({...event,...bad}),400);
+  }
+  for (const headers of [{DNT:'1'},{'Sec-GPC':'1'},{Origin:'https://example.invalid'},{Authorization:'Bearer test'}]) {
+    assert.equal(await r.submit(event,headers),204);
+  }
+  assert.equal(r.saved.length,b.requests.length);
+  const legacy=await browser('/checkout',{full:false});
+  legacy.ctx.localStorage.setItem('snera_traffic_v1','allow');
+  for(const name of failures) legacy.ctx.trackGrowth(name);
+  assert.equal(legacy.requests.length,0);
+});
+
+test('only the free STL link click counts, separately from a visit, enquiry or purchase',async()=>{
+  const b=await browser('/stl-files',{full:false});
+  b.ctx.setGrowthChoice('allow');
+  b.ctx.trackGrowth('visit');
+  assert.deepEqual(kinds(b.events()),['visit']);
+  const source=read('frontend/src/pages/StlPage.jsx');
+  const click=source.match(/href="\/downloads\/snera-5mm-fit-test\.stl"\s+download\s+onClick=\{([^}]+)\}/);
+  assert.ok(click,'expected a download link click handler');
+  vm.runInContext('('+click[1]+')()',b.ctx);
+  assert.deepEqual(kinds(b.events()),['visit','stl_download']);
+  assert.equal(b.growth.length+b.google.length,0);
+  assert.deepEqual(clone(b.ctx.growthOrderFields()),{});
+  const r=await roundTrip(b);
+  const sample=b.events().at(-1);
+  for(const invalid of [{stl:false},{digital:'/stl-files/keychains'},{digital:undefined},{digital:'/checkout'}])
+    assert.equal(await r.submit({...sample,...invalid}),400);
+  assert.equal(r.saved.length,2);
+});
+
+
+test('paid kit events stay separate from free clicks, store payments and Growth',async()=>{
+  const b=await browser('/stl-files',{full:true});
+  b.ctx.setGrowthChoice('allow');
+  for (const event of ['stl_order','stl_payment_failed','stl_delivered']) b.ctx.trackGrowth(event);
+  assert.deepEqual(kinds(b.events()),['visit','stl_order','stl_payment_failed','stl_delivered']);
+  assert.deepEqual(kinds(b.growth),['visit']);
+  const r=await roundTrip(b);
+  for(const event of b.events().slice(1)){
+    assert.equal(await r.submit({...event,digital:'/checkout',stl:false}),400);
+  }
+});

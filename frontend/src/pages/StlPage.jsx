@@ -3,6 +3,7 @@ import React, {useState, useRef} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import API from '../utils/api';
 import {whatsAppLink, WA_LABEL} from '../utils/whatsapp';
+import StlKit from '../components/StlKit';
 import SEOHead from '../components/SEOHead';
 import stl from '../data/stl.json';
 import './StlPage.css';
@@ -47,7 +48,7 @@ export default function StlPage(){
   const {state,hash,pathname} = useLocation();
   const page = pages.find(g=>g.path===pathname.toLowerCase().replace(/\/$/,'')) || stl;
   React.useEffect(()=>{
-    if(hash==='#scale') document.getElementById('scale')?.scrollIntoView();
+    if (['#scale','#sample','#chalisa'].includes(hash)) document.getElementById(hash.slice(1))?.scrollIntoView?.();
   },[hash,page]);
   const slug = state?.product;
   const reference = typeof slug === 'string' && /^[a-z0-9_-]{1,180}$/i.test(slug) ? 'https://snera.in/product/'+slug : '';
@@ -86,11 +87,11 @@ export default function StlPage(){
     lock.current=true;
     setStatus('sending');
     try {
-      const result = await API.post('/enquiries',{...data,source:'contact',page:stl.path,interest:page.label?'STL file request · '+page.label:'STL file request',message},{timeout:20000});
+      const result = await API.post('/enquiries',{...data,source:'contact',page:page.path,interest:page.label?'STL file request · '+page.label:'STL file request',message},{timeout:20000});
       if(!result.data?.ok) throw Error();
       trackGrowth('enquiry');
       form.reset(); setDetails(''); setStatus('sent');
-    } catch { setStatus('error'); }
+    } catch { setStatus('error'); trackGrowth('enquiry_failed'); }
     finally { lock.current=false; }
   }
   return <div className="ap-wrap stl">
@@ -100,6 +101,10 @@ export default function StlPage(){
         <strong className="stl-kicker">SNERA / 3D DESIGN</strong>
         <h1>{page.h1}</h1>
         <p>{page.intro}</p>
+        {page===stl && <nav className="stl-links" aria-label="STL downloads">
+          <a href="#chalisa">Hanuman Chalisa STL · ₹150</a>
+          <a href="#sample">Free fit-test STL</a>
+        </nav>}
         <p><strong>Request a free quote.</strong> No payment or account is needed to enquire. Tell us your printer, size and design; we will confirm the price, file format and estimated delivery before you decide.</p>
         <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
           onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Get an STL quote on WhatsApp ↗</a>
@@ -108,7 +113,12 @@ export default function StlPage(){
           {pages.filter(g=>g!==page).map(g=><Link key={g.path} to={g.path} state={reference ? {product:slug} : undefined}>{g.label||'All STL requests'}</Link>)}
         </nav>
         {page===stl && <section aria-label="STL model requests" className="stl-brief" style={{marginTop:24}}>
-          <h2>STL model catalogue</h2><article><h3>Free 5 mm fit-test ring</h3><p>Free 20 mm fit-test ring · 5 mm nominal opening · 3 mm thick. Check the printed hole against your own hardware before ordering a custom file. Dimensions are in millimetres; this mesh is digitally checked, not physically print-tested.</p><a className="stl-wa" href="/downloads/snera-5mm-fit-test.stl" download>Download free STL ↗</a><small>₹0 · No sign-in · Free to print and modify. Not a load-bearing part.</small></article><hr style={{marginBlock:24,border:0,borderTop:'1px solid #ccc'}}/><article><h3>Hanuman Chalisa mini book STL</h3><p>Digital sliding-plate mini book, separate from the printed keychain. Ask about the 0.4 mm and 0.2 mm nozzle editions, included files, licence, price and delivery. Print a small fit test first; the kit is digitally checked, not physically print-tested.</p>
+          <h2>STL model catalogue</h2><article id="sample" style={{scrollMarginTop:150}}><h3>Free 5 mm fit-test ring</h3><p>Free 20 mm fit-test ring · 5 mm nominal opening · 3 mm thick. Check the printed hole against your own hardware before ordering a custom file. Dimensions are in millimetres; this mesh is digitally checked, not physically print-tested.</p><a className="stl-wa" href="/downloads/snera-5mm-fit-test.stl" download onClick={()=>trackGrowth('stl_download')}>Download free STL ↗</a><small>₹0 · No sign-in · Free to print and modify. Not a load-bearing part. <a className="stl-link" href="/downloads/snera-5mm-fit-test-license.txt">Free sample licence</a></small></article><hr style={{marginBlock:24,border:0,borderTop:'1px solid #ccc'}}/><article id="chalisa" style={{scrollMarginTop:150}}>
+          <h3>Hanuman Chalisa mini book STL · ₹150</h3>
+          <p>The digital ZIP includes 0.4 mm and 0.2 mm nozzle editions. Each comes with 13 STL files, four 3MF layouts and an assembly guide. Two digital demos show how the cover and five sliding plates move. Supply your own paper inserts.</p>
+          <p>Digitally checked only. We haven’t tested a physical print. Print the included test rail before making the full book.</p>
+          <p>Files only. For a finished item, <Link className="stl-link" to="/product/3d-printed-hanuman-chalisa-mini-book-keychain">see the printed keychain</Link>.</p>
+          <StlKit/>
           <a className="stl-wa" href={whatsAppLink("Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.")} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event("snera:whatsapp"))}>Enquire about the Hanuman Chalisa STL ↗</a></article>
         </section>}
       </section>
@@ -129,7 +139,7 @@ export default function StlPage(){
         <label>Reply email<input required type="email" name="email" autoComplete="email" maxLength={254} readOnly={busy}/></label>
         <input hidden name="website" autoComplete="off" tabIndex={-1}/>
         <button disabled={busy} type="submit">{busy?'Sending…':'Send STL enquiry'}</button>
-        <div role="status">{status==='sent'?'Enquiry sent. We’ll reply by email.':status==='invalid'?'Please enter your name and design details.':status==='error'?'We couldn’t confirm delivery. Your details are still here. Check your email address or try WhatsApp.':''}</div>
+        <div role="status">{status==='sent'?'Enquiry received. We’ll reply by email.':status==='invalid'?'Please enter your name and design details.':status==='error'?'We couldn’t confirm delivery. Your details are still here. Check your email address or try WhatsApp.':''}</div>
         </form></details>
       </section>
     </div>

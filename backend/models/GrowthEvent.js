@@ -6,7 +6,7 @@ const CHANNELS = ['organic_search', 'instagram', 'whatsapp', 'referral', 'direct
   'paid_search', 'paid_social', 'email', 'social', 'other'];
 const PATHS = ['/', '/shop', '/product', '/checkout', '/order-success', '/track-order', '/contact',
   '/custom', '/collection', '/blog', '/about', '/privacy-policy', '/refund-policy',
-  '/shipping-policy', '/terms', '/size-guide', '/care-guide', '/other'];
+  '/shipping-policy', '/terms', '/size-guide', '/care-guide', '/stl-files', '/personalised-nfc', '/build-your-nfc-pack', '/other'];
 
 // Untrusted browser observations only. Revenue and purchase status are never
 // accepted here. Do not persist URLs, referrers, network or customer details.

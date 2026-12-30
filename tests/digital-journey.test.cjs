@@ -44,7 +44,7 @@ async function page(ctx, route, opts = {}) {
     if (url.endsWith('/config') && opts.unavailable && calls.length <= opts.unavailable) {
       return {ok:false,status:503};
     }
-    if (url.endsWith('/config')) return {ok:opts.ok!==false,json:()=>({storeTraffic:opts.enabled!==false,growthTracking:false})};
+    if (url.endsWith('/config')) return {ok:opts.ok!==false,json:()=>({storeTraffic:opts.enabled!==false,growthTracking:!!opts.full})};
     if (url.endsWith('/store-traffic/events')) events.push(JSON.parse(options.body));
     return {ok:true};
   };
@@ -235,4 +235,17 @@ test('public sample config retries a transient failure once and respects later p
   assert.deepEqual(visitors[0].kinds(),['visit']);
   for (const visitor of visitors.slice(1))assert.deepEqual(visitor.kinds(),[]);
   assert.deepEqual(visitors.map(v=>v.calls.filter(c=>c.url.endsWith('/config')).length),[2,2,2,1,2]);
+});
+
+test('first-time studio visitors can opt in under full measurement, decline stays in effect',async ctx=>{
+  const first=await page(ctx,index,{consent:{},full:true});
+  const buttons=[...first.doc.querySelectorAll('aside button')];
+  assert.equal(buttons.some(b=>b.textContent==='Include Google'),false);
+  assert.deepEqual(first.kinds(),[]);
+  buttons.find(b=>b.textContent==='SNERA only').click();
+  assert.deepEqual(first.kinds(),['visit']);
+  assert.equal(first.w.localStorage.getItem('snera_measurement_v1'),'allow');
+  const prior=await page(ctx,index,{consent:{[choice]:'decline'},full:true});
+  assert.deepEqual(prior.kinds(),[]);
+  assert.equal([...prior.doc.querySelectorAll('aside button')].some(b=>b.textContent==='SNERA only'),false);
 });

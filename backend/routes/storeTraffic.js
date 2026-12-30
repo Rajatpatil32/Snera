@@ -6,7 +6,7 @@ const auth = require('../middleware/auth');
 const Admin = require('../models/Admin');
 const router = express.Router();
 const enabled = () => process.env.STORE_TRAFFIC_ENABLED !== 'false';
-const kinds = ['hd_review','hd_continue','preview','customise','visit','whatsapp','product','cart','checkout','payment_attempt','payment_verified','enquiry'];
+const kinds = ['checkout_validation_failed','order_create_failed','gateway_unavailable','payment_failed','payment_closed','payment_review','payment_retry','stl_order','stl_payment_failed','stl_delivered','stl_download','enquiry_failed','hd_review','hd_continue','preview','customise','visit','whatsapp','product','cart','checkout','payment_attempt','payment_verified','enquiry'];
 const channels = ['ai_assistant','direct','referral','organic_search','social','instagram','whatsapp','paid_search','paid_social','email','other'];
 const schema = new mongoose.Schema({
   eventId: { type: String, unique: true }, session: String,
@@ -74,11 +74,12 @@ router.post('/store-traffic/events', limit({ limit: 120 }), express.json({limit:
   if (consent !== true || !valid(eventId) || !valid(session) || typeof stl !== 'boolean' ||
       !kinds.includes(kind) || (channel === undefined ? (!['visit','whatsapp'].includes(kind) || product !== undefined) : !channels.includes(channel)) ||
       (product !== undefined && (typeof product !== 'string' || !/^[a-z0-9_-]{1,200}$/i.test(product))) ||
+      (kind.startsWith('stl_') && (!stl || digital !== '/stl-files')) ||
       (['preview','customise'].includes(kind) && !digital) ||
       (['hd_review','hd_continue'].includes(kind) && (stl || typeof digital !== 'string' ||
         !/^\/invitations\/(?:index|create-[a-z0-9-]{1,83})\.html$/.test(digital))) ||
       (digital !== undefined && (channel === undefined || typeof digital !== 'string' ||
-        !/^\/(?:invitations\/[a-z0-9-]{1,90}\.html|wedding-websites\/[a-z0-9-]{1,70}|wedding-invitation-message|custom-greetings|invitation-samples\/[a-z0-9-]{1,90}|stl-files|collection\/digital-video-invitations|product\/personalized-video-invitation)$/.test(digital))) ||
+        !/^\/(?:invitations\/[a-z0-9-]{1,90}\.html|wedding-websites\/[a-z0-9-]{1,70}|wedding-invitation-message|custom-greetings|invitation-samples\/[a-z0-9-]{1,90}|stl-files(?:\/(?:image-to-stl|replacement-parts|keychains))?|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|build-your-nfc-pack|collection\/digital-video-invitations|product\/personalized-video-invitation)$/.test(digital))) ||
       Object.keys(req.body).some(k => !['consent','eventId','session','kind','stl','digital','product','channel'].includes(k))) return res.sendStatus(400);
   try {
     await prepare();
@@ -119,10 +120,12 @@ router.get('/admin/store-traffic',auth,limit({limit:60}),async (req,res) => {
     }
     function digitalPages(byPage) {
       return [
-        {$match:{digital:{$exists:true},kind:{$in:['visit','whatsapp','enquiry','preview','customise','hd_review','hd_continue']}}},
+        {$match:{digital:{$exists:true},kind:{$in:['visit','whatsapp','enquiry','preview','customise','hd_review','hd_continue','stl_download','enquiry_failed']}}},
         {$group:{_id:{day:date,page:byPage?'$digital':'All digital pages',session:'$session'},
           views:{$sum:{$cond:[{$eq:['$kind','visit']},1,0]}},
           clicks:{$sum:{$cond:[{$eq:['$kind','whatsapp']},1,0]}},
+          samples:{$max:{$cond:[{$eq:['$kind','stl_download']},1,0]}},
+          failedForms:{$max:{$cond:[{$eq:['$kind','enquiry_failed']},1,0]}},
           previews:{$max:{$cond:[{$eq:['$kind','preview']},1,0]}},
           edits:{$max:{$cond:[{$eq:['$kind','customise']},1,0]}},
           reviews:{$max:{$cond:[{$eq:['$kind','hd_review']},1,0]}},
@@ -131,6 +134,7 @@ router.get('/admin/store-traffic',auth,limit({limit:60}),async (req,res) => {
           enquiries:{$sum:{$cond:[{$eq:['$kind','enquiry']},1,0]}}}},
         {$group:{_id:{day:'$_id.day',page:'$_id.page'},
           sessions:{$sum:{$cond:[{$gt:['$views',0]},1,0]}},views:{$sum:'$views'},
+          samples:{$sum:'$samples'},failedForms:{$sum:'$failedForms'},
           previews:{$sum:'$previews'},edits:{$sum:'$edits'},reviews:{$sum:'$reviews'},continues:{$sum:'$continues'},ai:{$sum:'$ai'},
           clicks:{$sum:'$clicks'},enquiries:{$sum:'$enquiries'}}},
         {$sort:{'_id.day':-1,views:-1,'_id.page':1}},{$limit:1200}

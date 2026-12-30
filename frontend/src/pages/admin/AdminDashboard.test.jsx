@@ -94,3 +94,27 @@ test('leaving the dashboard cancels both requests', () => {
   unmount();
   for (const [, config] of API.get.mock.calls) expect(config.signal.aborted).toBe(true);
 });
+
+test('inbox fetches on demand and discards private replies on close', async () => {
+  visit();
+  await screen.findByText('Total products');
+  expect(API.get).toHaveBeenCalledTimes(2);
+  const sample = {_id:'1',source:'contact',createdAt:order.createdAt,interest:'STL request',page:'/stl-files',
+    message:'Could I get a 50 mm design?',email:'private@example.invalid',notified:false};
+  API.get.mockResolvedValueOnce({data:{items:[sample],next:'a'.repeat(24)}});
+  fireEvent.click(screen.getByRole('button',{name:'View enquiries'}));
+  expect(await screen.findByText(sample.email)).toBeVisible();
+  expect(screen.getByText(sample.message)).toBeVisible();
+  expect(screen.getByText(/Email copy failed/)).toBeVisible();
+  expect(API.get.mock.calls[2][0]).toBe('/enquiries/admin');
+  API.get.mockResolvedValueOnce({data:{items:[],next:null}});
+  fireEvent.click(screen.getByRole('button',{name:'Older enquiries'}));
+  expect(await screen.findByText('No older website enquiries recorded.')).toBeVisible();
+  expect(API.get.mock.calls[3][1].params).toEqual({before:'a'.repeat(24)});
+  API.get.mockResolvedValueOnce({data:{items:[sample],next:null}});
+  fireEvent.click(screen.getByRole('button',{name:'Newest enquiries'}));
+  expect(await screen.findByText(sample.email)).toBeVisible();
+  fireEvent.click(screen.getByRole('button',{name:'Hide enquiries'}));
+  expect(screen.queryByText(sample.email)).toBeNull();
+  expect(API.get.mock.calls[4][1].signal.aborted).toBe(true);
+});

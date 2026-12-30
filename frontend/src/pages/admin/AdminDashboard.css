@@ -125,3 +125,22 @@
 @container (max-width: 300px) {
   .dash-statuses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.dash-enquiries {
+  padding: .8rem 1.2rem;
+  background: var(--white);
+  border: 1px solid var(--sand);
+  border-radius: var(--radius);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.dash-enquiries button {
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.dash-enquiries article { border-top: 1px solid var(--sand); padding: .8rem 0; }
+.dash-enquiries p { margin-block: .25rem; }
+.dash-enquiries small { font-size: .78rem; color: var(--stone2); }

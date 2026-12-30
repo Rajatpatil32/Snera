@@ -43,26 +43,29 @@ app.use(cors({
 }));
 // A signature must be checked against the exact bytes sent by Razorpay.
 const growth = require('./services/growth/access');
+const payments = require('./services/growth/payments');
+const requestLimit = require('./middleware/requestLimit');
+// A signed order update is transactional, independent of optional visitor analytics.
+if (growth.enabled() || payments.paymentReadiness().webhook) {
+  app.post('/api/growth/razorpay', requestLimit({ limit: 180 }),
+    express.raw({ type: 'application/json', limit: '128kb', inflate: false }), payments.webhook);
+}
 if (growth.enabled()) {
-  const limit = require('./middleware/requestLimit');
-  app.post('/api/growth/research-import',limit({limit:8}),
+  app.post('/api/growth/research-import',requestLimit({limit:8}),
     express.raw({type:'application/json',limit:'96kb',inflate:false}),
     require('./services/growth/researchImport').handler);
-  app.post('/api/growth/razorpay', limit({ limit: 180 }),
-    express.raw({ type: 'application/json', limit: '128kb', inflate: false }),
-    require('./services/growth/payments').webhook);
   if (process.env.GROWTH_TRACKING_ENABLED === 'true') {
     app.use('/api/growth/events', express.json({ limit: '1kb' }), require('./routes/growthEvents'));
   }
 }
 const storeTraffic = require('./routes/storeTraffic');
 app.use('/api', storeTraffic.router);
+app.use('/api/stl-kit', require('./routes/stlKit'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Configure trusted proxy hops only for your known deployment topology.
 if (/^[1-9]\d*$/.test(process.env.TRUST_PROXY_HOPS || '')) app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS));
-const requestLimit = require('./middleware/requestLimit');
 app.use('/api/auth', requestLimit({limit:30}));
 app.use('/api/orders', requestLimit({limit:90}));
 app.use('/api/enquiries', requestLimit({limit:20}));

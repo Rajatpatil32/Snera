@@ -143,13 +143,14 @@ export default function ContactPage() {
     try {
       const { data } = await API.post('/enquiries', {
         source: 'contact', name, email, interest: subjectLabel(e.currentTarget),
-        message, page: '/contact', website: '',
+        message, page: greeting ? '/custom-greetings' : '/contact', website: '',
       }, { timeout: 25000 });
       if (data?.ok !== true) throw new Error('Enquiry unconfirmed');
       setForm({...emptyForm,subject:quick ? form.subject : ''});
       setStatus('received');
     } catch {
       setStatus('idle');
+      trackGrowth('enquiry_failed');
       setError('We couldn’t confirm your enquiry. Your message is still here. Try again or open an email draft.');
       return;
     } finally {

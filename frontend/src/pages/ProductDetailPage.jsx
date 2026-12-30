@@ -23,7 +23,7 @@ function BuyerReviews({id,onCount}) {
     if (!id) return;
     const controller=new AbortController();
     API.get('/orders/reviews/product/'+id,{signal:controller.signal}).then(({data})=>{
-      if (!controller.signal.aborted && Array.isArray(data)) { setRows(data); onCount({id,count:data.length}); }
+      if (!controller.signal.aborted && Array.isArray(data)) { setRows(data); onCount({id,count:data.length,latest:data[0]}); }
     }).catch(()=>{});
     return ()=>controller.abort();
   },[id,onCount]);
@@ -53,7 +53,7 @@ function QuickQuestion({ product, draft }) {
     try {
       const {data:result} = await API.post('/enquiries', {
         source:'contact', website:'', name, email, interest:'Product question',
-        page:'/contact', message:[draft, note].filter(Boolean).join('\n').slice(0,1000)
+        page:'/product/'+product.slug, message:[draft, note].filter(Boolean).join('\n').slice(0,1000)
       }, {timeout:25000});
       if (result?.ok !== true) throw Error('Delivery unconfirmed');
       form.reset();
@@ -61,6 +61,7 @@ function QuickQuestion({ product, draft }) {
       try { trackGrowth('enquiry', product._id, product.slug); } catch { /* Delivery is already confirmed. */ }
     } catch {
       setStatus('error');
+      trackGrowth('enquiry_failed', undefined, product.slug);
     } finally { lock.current = false; }
   }
   const pending = status === 'sending';
@@ -752,7 +753,7 @@ function ProductView({ product, colour, size }) {
               </div>
 
               {product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain' && <p style={{marginBlock:14,lineHeight:1.6}}>
-                Printing the mini book yourself? <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request the digital STL separately</Link>. This order is for the printed keychain.
+                Printing the mini book yourself? <Link to="/stl-files#chalisa" state={{product:product.slug}} style={{textDecoration:'underline'}}>See the ₹150 digital STL kit</Link>. This order is for the printed keychain.
               </p>}
               {!unavailable && !isNfcProduct(product) && !sm?.customisable && !/digital|personali[sz]ed|custom|photo upload|name plate|engraved/i.test(product.name) &&
                 <details style={{fontSize:14,lineHeight:1.6,marginBlock:8}}>
@@ -762,7 +763,13 @@ function ProductView({ product, colour, size }) {
                     onClick={()=>trackGrowth('whatsapp',product._id)} target="_blank" rel="noopener noreferrer" style={{display:'inline-block',paddingBlock:10,textDecoration:'underline'}}>Check eligibility on WhatsApp</a>
                 </details>}
               {reviews?.id === product._id && reviews?.count > 0 &&
-                <a href="#buyer-reviews" style={{display:'inline-block',paddingBlock:12,textDecoration:'underline'}}>Read verified buyer reviews ({reviews.count})</a>}
+                <div style={{marginTop:12,overflowWrap:'anywhere'}}>
+                  {reviews.latest?.text && <blockquote style={{margin:0,lineHeight:1.6}}>
+                    <strong>Latest verified buyer · {reviews.latest.stars}/5</strong>
+                    <p>{reviews.latest.text}</p>
+                  </blockquote>}
+                  <a href="#buyer-reviews" style={{display:'inline-block',paddingBlock:12,textDecoration:'underline'}}>Read verified buyer reviews ({reviews.count})</a>
+                </div>}
               {product.category === '3D Car Frames' && <details style={{marginBlock:12}}>
                 <summary style={{cursor:'pointer',paddingBlock:10}}>Compare frame designs · 20 sec</summary>
                 <video controls playsInline preload="none" poster="/car-frames.jpg" style={{width:'100%',maxHeight:420,background:'#111'}} aria-label="Ten SNERA frame designs, including BMW and illuminated borders" src="/car-frames.mp4"/>

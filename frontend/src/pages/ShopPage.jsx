@@ -96,6 +96,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
   const filtered = catParam !== 'All' || genderParam !== 'All' || Boolean(query);
   const collection = collections.find(c => c.name === catParam && c.slug);
   const digitalMatch = !nfcSearch && page === 1 && query && [
+    [/(?:chalisa|चालीसा).*(?:stl|3mf|digital|एसटीएल)|(?:stl|3mf|digital|एसटीएल).*(?:chalisa|चालीसा)/i,'/stl-files#chalisa','Hanuman Chalisa mini book STL · ₹150'],
     [/\bstl\b|3d model(?:ling)?\b|3d print(?:able)? files?/i, '/stl-files','Request a custom STL file from a photo or sketch'],
     [/rsvp|wedding (?:web)?site|wedding link/i,'/invitations/weddings.html','Preview wedding websites with RSVP'],
     [/birthday|जन्मदिन/i,'/invitations/birthday-invitations.html','Birthday invitation videos'],

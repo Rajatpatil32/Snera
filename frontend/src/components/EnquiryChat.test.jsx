@@ -67,7 +67,7 @@ test.each(['network', 'http', 'rejected'])('preserves a draft after %s failure a
   await screen.findByText(/received your enquiry/);
   expect(global.fetch).toHaveBeenCalledTimes(2);
   expect(window.open).toHaveBeenCalledTimes(1);
-  expect(trackGrowth.mock.calls).toEqual([['whatsapp'], ['enquiry']]);
+  expect(trackGrowth.mock.calls).toEqual([['whatsapp'], ['enquiry_failed'], ['enquiry']]);
 });
 
 test('a single non-space character cannot submit by button or Enter', () => {

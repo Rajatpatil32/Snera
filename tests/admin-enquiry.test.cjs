@@ -121,11 +121,38 @@ test('storefront enquiry reaches a registered admin and records push acknowledge
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
   });
   assert.equal((await submit({ ...contact, email:'not-an-address' })).status, 400);
+  const save = t.mock.method(deps('./services/enquiryInbox'), 'save');
+  save.mock.mockImplementationOnce(async () => { throw Error('Unavailable'); });
   email.mock.mockImplementationOnce(async () => false);
   assert.equal((await submit(contact)).status, 503);
   assert.equal((await history()).length, 1);
-  assert.equal((await submit(contact)).status, 200);
+
+  // The private copy keeps this request actionable through an email failure.
+  email.mock.mockImplementationOnce(async () => false);
+  const savedContact = await submit({...contact, page:'/stl-files/keychains?draft=private'});
+  assert.equal(savedContact.status, 200);
+  assert.deepEqual(await savedContact.json(), {ok:true,saved:true});
   assert.equal(email.mock.calls.at(-1).arguments[0].email, contact.email);
+  const inbox = origin + '/api/enquiries/admin';
+  assert.equal((await fetch(inbox)).status, 401);
+  const removed = deps('jsonwebtoken').sign({id:String(new db.Types.ObjectId()),adminId:'former'},
+    process.env.JWT_SECRET, {expiresIn:'1h'});
+  assert.equal((await fetch(inbox, {headers:{Authorization:'Bearer '+removed}})).status, 403);
+  assert.equal((await fetch(inbox+'?before=wrong', {headers:{Authorization}})).status, 400);
+  const web = db.connection.collection('websiteenquiries');
+  const ix = await web.indexes();
+  assert.ok(ix.some(i=>i.key.createdAt===1 && i.expireAfterSeconds===30*86400));
+  await web.insertOne({createdAt:new Date(0),message:'Expired'});
+  const privateResponse = await fetch(inbox, {headers:{Authorization}});
+  assert.match(privateResponse.headers.get('cache-control'),/private, no-store/);
+  const {items:enquiries} = await privateResponse.json();
+  assert.equal(enquiries.length, 2);
+  assert.equal(enquiries[0].page, '/stl-files/keychains');
+  assert.equal(enquiries[0].email, contact.email);
+  assert.equal(enquiries[0].source, 'contact');
+  assert.equal(enquiries[1].source, 'chat');
+  assert.equal(enquiries[1].message, message);
+  assert.equal(enquiries[1].page, page);
   const rows = await history();
   assert.equal(rows.length, 2);
   assert.equal(rows[0].topic, 'enquiry');

@@ -184,6 +184,26 @@ function DailyBuyers({ report }) {
   </section>;
 }
 
+function InstagramLinks() {
+  const [copied,setCopied]=useState('');
+  return <details style={{marginBlock:16}}>
+    <summary style={{cursor:'pointer'}}>Instagram bio and story links</summary>
+    <p className="gr-note">Use the link that matches your reel. Check Traffic channels for visits from Instagram. Visits are counted only with consent.</p>
+    {[
+      ['Mini book STL','/stl-files','chalisa_stl','#chalisa'],
+      ['Free test print','/stl-files','free_fit_test','#sample'],
+      ['Video invitations','/invitations/invitation-templates.html','invitations',''],
+      ['NFC cards','/personalised-nfc','nfc','']
+    ].map(([name,path,tag,anchor])=>{
+      const url='https://snera.in'+path+'?utm_source=instagram&utm_medium=social&utm_campaign='+tag+anchor;
+      return <p key={tag} style={{marginBlock:12,overflowWrap:'anywhere'}}><b>{name}</b> <button type="button" onClick={async()=>{
+        try {await navigator.clipboard.writeText(url);setCopied(tag);} catch {setCopied('manual');}
+      }}>{copied===tag?'Copied':'Copy link'}</button><br/><a href={url} target="_blank" rel="noreferrer">{url}</a></p>;
+    })}
+    {copied==='manual' && <p role="status">Select the link and copy it manually.</p>}
+  </details>;
+}
+
 function StoreTraffic() {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -195,6 +215,7 @@ function StoreTraffic() {
   }, []);
   return <section className="gr-box" style={{overflowX:'auto'}}>
     <h2>Store visits &amp; WhatsApp clicks</h2>
+    <InstagramLinks/>
     <p className="gr-note">IST · Today is partial. Only consenting sessions appear. A click opens WhatsApp and does not confirm a message.</p>
     {failed ? <p role="alert">Traffic report unavailable. Reload to retry.</p> : !data ? <p>Loading traffic…</p> : <>
       {!data.enabled && <p>Collection is off.</p>}
@@ -209,10 +230,10 @@ function StoreTraffic() {
       <p className="gr-note">Consenting sessions with a page view, counted once per day across all digital pages. Repeat views count separately. Preview includes playing a sample or opening an editable design. Customise, HD review and Continue to payment each count sessions that clicked the corresponding control. HD review includes account entry. These clicks cannot confirm a payment. Check Digital Invitations → Orders for sales. HD click tracking began partway through 28 Dec 2026 IST. AI counts recognised assistant referrals, which may omit visits with hidden sources. WhatsApp counts clicks only. Web enquiries count successful forms.</p>
       {data.digitalTotals?.length ? [data.digitalTotals,data.digital].map((rows,i)=>{
         const table = <table style={{textAlign:'left',lineHeight:2,minWidth:820}}>
-          <thead><tr><th>Day</th>{!!i && <th>Page</th>}<th>Sessions</th><th>Views</th><th>AI sessions</th><th>Preview</th><th>Customise</th><th>HD review</th><th>Continue to payment</th><th>WhatsApp</th><th>Web enquiries</th></tr></thead>
+          <thead><tr><th>Day</th>{!!i && <th>Page</th>}<th>Sessions</th><th>Views</th><th>AI sessions</th><th>Preview</th><th>Customise</th><th>HD review</th><th>Continue to payment</th><th>WhatsApp</th><th>Web enquiries</th><th>Unconfirmed forms</th><th>Free STL clicks</th></tr></thead>
           <tbody>{rows.map(r=><tr key={r._id.day+r._id.page}><td>{r._id.day}</td>
             {!!i && <td><a href={r._id.page} target="_blank" rel="noreferrer">{r._id.page}</a></td>}
-            <td>{r.sessions}</td><td>{r.views}</td><td>{r.ai}</td><td>{r.previews}</td><td>{r.edits}</td><td>{r._id.day<'2026-12-28'?'—':r.reviews??'—'}</td><td>{r._id.day<'2026-12-28'?'—':r.continues??'—'}</td><td>{r.clicks}</td><td>{r.enquiries}</td></tr>)}</tbody>
+            <td>{r.sessions}</td><td>{r.views}</td><td>{r.ai}</td><td>{r.previews}</td><td>{r.edits}</td><td>{r._id.day<'2026-12-28'?'—':r.reviews??'—'}</td><td>{r._id.day<'2026-12-28'?'—':r.continues??'—'}</td><td>{r.clicks}</td><td>{r.enquiries}</td><td>{r.failedForms??'—'}</td><td>{r.samples??'—'}</td></tr>)}</tbody>
         </table>;
         return i ? <details key="pages"><summary style={{cursor:'pointer'}}>Individual digital pages</summary>{table}</details> : <div key="totals">{table}</div>;
       }) : <p>No opted-in digital activity recorded for this period.</p>}
@@ -223,11 +244,17 @@ function StoreTraffic() {
           <thead><tr>{['Day','Visits','Product','Cart','Checkout','Payment opened','Verified response','Cart without checkout','Checkout without confirmation','WhatsApp','Web enquiries'].map(t=><th key={t}>{t}</th>)}</tr></thead>
           <tbody>{data.days.map(r=><tr key={r._id}>{['_id','visit','product','cart','checkout','payment_attempt','payment_verified','cartWithoutCheckout','checkoutWithoutPayment','whatsapp','enquiry'].map(k=><td key={k}>{r[k]}</td>)}</tr>)}</tbody>
         </table></div>
+        <h3>Checkout issues and file downloads</h3>
+        <p className="gr-note">Opted-in sessions by day. A session can hit more than one issue and still buy. “Closed” means the payment window was dismissed. A missing confirmation needs checking against Orders. Counts start when this update is installed.</p>
+        <div style={{overflowX:'auto'}}><table style={{minWidth:960,lineHeight:2,textAlign:'left'}}>
+          <thead><tr>{['Day','Form invalid','Order error','Gateway unavailable','Failed attempt','Closed','Payment under review','Retried','Unconfirmed enquiry','Free STL clicks','Kit orders started','Kit payment issues','ZIP received'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+          <tbody>{data.days.map(r=><tr key={r._id}>{['_id','checkout_validation_failed','order_create_failed','gateway_unavailable','payment_failed','payment_closed','payment_review','payment_retry','enquiry_failed','stl_download','stl_order','stl_payment_failed','stl_delivered'].map(k=><td key={k}>{r[k]??'—'}</td>)}</tr>)}</tbody>
+        </table></div>
         {['channels','products'].map(group=><details key={group} style={{marginBlock:16}}>
           <summary style={{cursor:'pointer'}}>{group==='products'?'Individual product activity':'Traffic channels'} · {data[group]?.length || 0}</summary>
           <div style={{overflowX:'auto'}}><table style={{minWidth:600,width:'100%',lineHeight:2,textAlign:'left'}}>
-            <thead><tr><th>{group==='products'?'Product':'Source'}</th><th>Product views</th><th>Cart</th><th>WhatsApp</th><th>Web enquiries</th></tr></thead>
-            <tbody>{data[group]?.map(r=><tr key={r._id}><td>{group==='products'?<a href={'/product/'+r._id} target="_blank" rel="noreferrer">{r._id.replace(/-/g,' ')}</a>:r._id}</td><td>{r.product}</td><td>{r.cart}</td><td>{r.whatsapp}</td><td>{r.enquiry}</td></tr>)}</tbody>
+            <thead><tr><th>{group==='products'?'Product':'Source'}</th><th>Sessions with visits</th><th>Product views</th><th>Cart</th><th>WhatsApp</th><th>Web enquiries</th></tr></thead>
+            <tbody>{data[group]?.map(r=><tr key={r._id}><td>{group==='products'?<a href={'/product/'+r._id} target="_blank" rel="noreferrer">{r._id.replace(/-/g,' ')}</a>:r._id}</td><td>{r.visit}</td><td>{r.product}</td><td>{r.cart}</td><td>{r.whatsapp}</td><td>{r.enquiry}</td></tr>)}</tbody>
           </table></div>
         </details>)}
       </> : <p>Waiting for shoppers who opt into shopping activity measurement.</p>}

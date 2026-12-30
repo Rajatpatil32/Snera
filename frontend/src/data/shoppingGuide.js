@@ -16,6 +16,7 @@ function shoppingGuide(value, topics = [], spotlight = []) {
     return ['/build-your-nfc-pack','Choose a personalised NFC keychain pack'];
   }
   if (/\b(?:stl|s t l)\b|एसटीएल/.test(q)) {
+    if (/chalisa|चालीसा/.test(q)) return ['/stl-files#chalisa','Hanuman Chalisa mini book STL · ₹150'];
     if (/\b(?:replacement|spare|knob|spacer)\b|पुर्जा/.test(q)) return ['/stl-files/replacement-parts', 'Measure a replacement part for an STL quote'];
     if (/\b(?:key ?chains?|key ?rings?)\b|कीचेन/.test(q)) return ['/stl-files/keychains', 'Plan a printable keychain and request an STL file'];
     if (/\b(?:png|jpe?g|images?|photos?|logo|sketch)\b|फोटो|तस्वीर/.test(q)) return ['/stl-files/image-to-stl', 'Turn a photo, sketch or logo into a custom STL'];

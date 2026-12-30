@@ -1,0 +1,264 @@
+import React, { useEffect, useRef, useState } from 'react';
+import API from '../utils/api';
+import { trackGrowth } from '../utils/growth';
+import './StlKit.css';
+
+const STORAGE = 'snera_chalisa_stl_v1';
+const WEEK = 7 * 86400000;
+// Same immutable release as backend/routes/stlKit.js, which verifies its SHA-256.
+const KIT_BYTES = 16755579;
+const TERMS = {
+  personal: 'Personal use only. Print for yourself or give finished prints as gifts. Ask SNERA separately about business use.',
+  'commercial-print': 'You may print for personal use, give prints as gifts and sell finished physical prints.',
+};
+const knownLicence = value => Object.prototype.hasOwnProperty.call(TERMS, value);
+const offerReady = data => data?.available === true && data.price === 150 && knownLicence(data.licence);
+
+function readSession() {
+  try {
+    const data = JSON.parse(window.sessionStorage.getItem(STORAGE));
+    if (data && typeof data.token === 'string' && /^[a-f0-9]{64}$/.test(data.token) && knownLicence(data.licence) &&
+        (!data.reference || (typeof data.reference === 'string' && /^STL-[A-F0-9]{24}$/.test(data.reference))) &&
+        Number.isSafeInteger(data.created) && data.created > 0) return data;
+  } catch { /* Storage is checked again before any order is created. */ }
+  return null;
+}
+
+function saveSession(session) {
+  try {
+    const encoded = JSON.stringify(session);
+    window.sessionStorage.setItem(STORAGE, encoded);
+    return window.sessionStorage.getItem(STORAGE) === encoded;
+  } catch { return false; }
+}
+
+function newSession(licence) {
+  const bytes = window.crypto.getRandomValues(new Uint8Array(32));
+  const token = Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('');
+  return { token, licence, created: Date.now() };
+}
+
+function checkOrder(order, session) {
+  return order?.amount === 15000 && typeof order.paid === 'boolean' &&
+    /^STL-[A-F0-9]{24}$/.test(order.reference) && /^order_[A-Za-z0-9]{1,64}$/.test(order.orderId) &&
+    (order.paid || /^rzp_live_[A-Za-z0-9]+$/.test(order.key)) &&
+    (!session.reference || session.reference === order.reference) &&
+    (!session.orderId || session.orderId === order.orderId);
+}
+
+function downloadBody(token, proof) {
+  if (!proof) return { token };
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = proof;
+  return { token, razorpay_order_id, razorpay_payment_id, razorpay_signature };
+}
+
+function zipPayload(response) {
+  const bytes = new Uint8Array(response.data);
+  if (response.status !== 200 || !/^application\/zip(?:;|$)/i.test(response.headers?.['content-type'] || '') ||
+      bytes.length !== KIT_BYTES ||
+      bytes[0] !== 80 || bytes[1] !== 75 || bytes[2] !== 3 || bytes[3] !== 4) return null;
+  return new Blob([bytes], {type:'application/zip'});
+}
+
+function downloadZip(blob) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.download = 'SNERA-Hanuman-Chalisa-STL-Kit.zip';
+  link.href = url;
+  document.body.appendChild(link);
+  try { link.click(); }
+  finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+}
+
+function errorCode(error) {
+  const { status, data } = error.response || {};
+  if (status === 429) return 'RATE_LIMIT';
+  try {
+    if (data instanceof ArrayBuffer && data.byteLength < 8192) return JSON.parse(new TextDecoder().decode(data)).code;
+    return data?.code;
+  } catch { return undefined; }
+}
+
+let loading;
+function loadGateway() {
+  if (typeof window.Razorpay === 'function') return Promise.resolve(true);
+  if (!loading) loading = new Promise(resolve => {
+    const script = document.createElement('script');
+    const finish = () => {
+      clearTimeout(timer);
+      script.onload = script.onerror = null;
+      const ready = typeof window.Razorpay === 'function';
+      if (!ready) script.remove();
+      resolve(ready);
+    };
+    const timer = setTimeout(finish, 15000);
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = script.onerror = finish;
+    document.body.appendChild(script);
+  }).finally(() => { loading = null; });
+  return loading;
+}
+
+const problems = {
+  PAYMENT_PENDING: 'The bank is processing this payment. Wait a few minutes and recheck here. Do not pay again.',
+  PAYMENT_REQUIRED: 'Payment is not confirmed. If you were debited, do not retry payment. Recheck here or contact SNERA.',
+  EXPIRED: 'The download window has ended. Contact SNERA with your reference for help.',
+  REVIEW: 'Please ask SNERA to check your order. Do not pay again.',
+  NOT_FOUND: 'The order could not be found. If you paid, contact SNERA with your receipt.',
+  LICENCE_CHANGED: 'The licence has changed. Refresh to check the terms or contact SNERA about your order.',
+  BUSY: 'Your order is being prepared. Wait a moment and check again.',
+  RATE_LIMIT: 'Please wait a minute before checking again.',
+};
+
+export default function StlKit() {
+  const [offer, setOffer] = useState(null);
+  const [session, setSession] = useState(readSession);
+  const [accepted, setAccepted] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState('');
+  const lock = useRef(false);
+  const attempt = useRef(null);
+  const mounted = useRef(false);
+  const licence = session?.licence || offer?.licence;
+  const expired = session && Date.now() - session.created >= WEEK;
+  const canPay = offerReady(offer) && licence === offer.licence && !expired &&
+    !session?.signed && !session?.delivered && !session?.hold;
+
+  useEffect(() => {
+    mounted.current = true;
+    const controller = new AbortController();
+    async function check() {
+      try {
+        const { data } = await API.get('/stl-kit/status', {signal:controller.signal, timeout:10000});
+        if (!controller.signal.aborted) setOffer(data || {});
+      } catch {
+        if (!controller.signal.aborted) setOffer({});
+      }
+    }
+    check();
+    return () => { mounted.current = false; controller.abort(); };
+  }, []);
+
+  function remember(next) {
+    setSession(next);
+    return saveSession(next);
+  }
+
+  function finish(note) {
+    lock.current = false;
+    setBusy('');
+    setMessage(note);
+  }
+
+  function problem(error, current) {
+    const code = errorCode(error);
+    if (current) {
+      if (code === 'PAYMENT_REQUIRED' && !current.signed && !current.delivered) remember({...current, hold:false});
+      else if (['PAYMENT_PENDING','REVIEW','EXPIRED','LICENCE_CHANGED','INVALID'].includes(code)) remember({...current, hold:true});
+    }
+    finish(problems[code] || 'We could not verify the request. Check your connection and try again. If you paid, recheck here before doing anything else.');
+  }
+
+  async function deliver(current, proof) {
+    setMessage('');
+    setBusy('Checking payment and preparing ZIP…');
+    try {
+      const response = await API.post('/stl-kit/download', downloadBody(current.token, proof),
+        {responseType:'arraybuffer', timeout:60000});
+      const file = zipPayload(response);
+      if (!file) throw Error('Invalid ZIP response');
+      const saved = remember({...current, signed:true, delivered:true});
+      downloadZip(file);
+      if (!current.delivered) trackGrowth('stl_delivered');
+      finish(saved ? 'Payment verified. Your ZIP download was requested. If it did not start, tap Download again.' :
+        'Payment verified. Save your ZIP and reference now. This browser could not save the recovery details.');
+    } catch (error) { problem(error, current); }
+  }
+
+  async function pay() {
+    if (lock.current || !canPay || !accepted) return;
+    lock.current = true;
+    setBusy('Preparing secure checkout…');
+    setMessage('');
+    let current = session;
+    try {
+      if (!await loadGateway()) return finish('Razorpay could not load. Check your connection or use a regular browser before paying.');
+      if (!mounted.current) return finish('');
+      if (!current) current = newSession(licence);
+      if (Date.now() - current.created >= WEEK) return finish(problems.EXPIRED);
+      if (!remember(current)) return finish('This browser cannot save your download access. Enable session storage before paying.');
+      const { data } = await API.post('/stl-kit/order', {token:current.token, licence}, {timeout:20000});
+      if (!checkOrder(data, current)) return problem({response:{data:{code:'REVIEW'}}}, current);
+      const fresh = !current.reference;
+      current = {...current, orderId:data.orderId, reference:data.reference, signed:data.paid};
+      if (!remember(current)) return finish('Save your reference and contact SNERA. The browser could not keep your order details.');
+      if (fresh) trackGrowth('stl_order');
+      if (data.paid) return deliver(current);
+      if (!mounted.current) return finish('');
+      const marker = {};
+      attempt.current = marker;
+      setBusy('Complete payment in Razorpay…');
+      const gateway = new window.Razorpay({
+        key:data.key, amount:15000, currency:'INR', order_id:data.orderId, name:'SNERA',
+        description:'Hanuman Chalisa mini book · STL download',
+        handler:proof => {
+          if (attempt.current !== marker) return;
+          attempt.current = null;
+          const signed = {...current, signed:true};
+          remember(signed);
+          return deliver(signed, proof);
+        },
+        modal:{ondismiss:() => {
+          if (attempt.current !== marker) return;
+          attempt.current = null;
+          finish(marker.failure || 'Payment window closed. Check your bank app. If you were debited, recheck payment here instead of paying again.');
+        }},
+      });
+      gateway.on('payment.failed', event => {
+        if (attempt.current !== marker) return;
+        if (!marker.failure) trackGrowth('stl_payment_failed');
+        const reason = event?.error?.reason;
+        const help = reason === 'bank_account_invalid' ? 'Try a different linked account if you were not debited.' :
+          reason === 'payment_timed_out' ? 'Payment timed out. Check your bank app before retrying.' :
+          'This attempt was unsuccessful. Try another method only if you were not debited.';
+        marker.failure = help + ' If money was debited, recheck payment here.';
+        setMessage(marker.failure);
+      });
+      gateway.open();
+    } catch (error) {
+      attempt.current = null;
+      problem(error, current);
+    }
+  }
+
+  function recheck() {
+    if (lock.current || !session) return;
+    lock.current = true;
+    setMessage('');
+    return deliver(session);
+  }
+
+  return <div className="stl-kit">
+    {knownLicence(licence) && <p><strong>{licence === 'personal' ? 'Personal licence' : 'Commercial print licence'}</strong>
+      {' · '}{TERMS[licence]} You may not share or resell the digital files.</p>}
+    {canPay && <>
+      <small>Keep this tab open. Download the ZIP here after payment. Recovery in this tab lasts up to 7 days from order creation. Save your order reference.</small>
+      <label><input type="checkbox" checked={accepted} disabled={!!busy} onChange={e=>setAccepted(e.target.checked)}/>
+        <span>I agree to the licence for this digital download.</span></label>
+    </>}
+    {!offer && !session && <small>Checking download availability…</small>}
+    {offer && !offerReady(offer) && !session && <small>Online purchase is currently unavailable. Ask SNERA on WhatsApp for help.</small>}
+    {session?.reference && <p>Order reference <strong>{session.reference}</strong></p>}
+    {expired && <small>{problems.EXPIRED}</small>}
+    <div className="stl-kit-actions">
+      {session && <button type="button" className={canPay ? 'stl-kit-secondary' : ''} disabled={!!busy} onClick={recheck}>
+        {session.delivered ? 'Download again' : 'Recheck payment & download'}
+      </button>}
+      {canPay && <button type="button" disabled={!accepted || !!busy} onClick={pay}>
+        {session?.reference ? 'Retry same order · ₹150' : 'Buy STL kit · ₹150'}
+      </button>}
+    </div>
+    {session && !session.delivered && !expired && <small>Already paid? Recheck above. Do not pay again. For help, share only your order reference with SNERA.</small>}
+    <div role="status" aria-live="polite">{message || busy}</div>
+  </div>;
+}
