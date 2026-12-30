@@ -131,11 +131,11 @@ export default function StlPage(){
           </div>
         </div>
         <p>Print a hinged book with five sliding plates. The ZIP includes both 0.4 mm and 0.2 mm nozzle editions and six printable Hindi inserts.</p>
-        <p><strong>Test the included rail first.</strong> We haven’t tested a physical print of this ZIP.</p>
+        <p><strong>Test the included rail first.</strong> Check the fit on your printer before printing the whole book.</p>
         <Link className="stl-link stl-kit-info" to="/stl-files/hanuman-chalisa-mini-book">File list, print settings and licence</Link>
         <StlKit/>
         <div className="stl-offer-help">
-          <a className="stl-link" href="#print-videos">Watch the finished keychain open</a>
+          <a className="stl-link" href="#print-videos">Watch the customer’s print</a>
           <a className="stl-link" href={whatsAppLink("Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.")}
             target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event("snera:whatsapp"))}>Enquire about the Hanuman Chalisa STL ↗</a>
         </div>

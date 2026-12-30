@@ -34,7 +34,20 @@
 .ck-page .ck-delivery,.ck-page .ck-reviews{margin-inline:auto;max-width:840px}
 .ck-page .ck-delivery p,.ck-page .ck-reviews p{max-width:72ch}
 .ck-reviews article{border-left:3px solid #145941;margin-top:22px;padding-left:16px}
-.ck-score{display:inline-flex;align-items:center;min-height:44px}
+.ck-score,.ck-page .ck-video-jump,.ck-buyer-rating{display:flex;align-items:center;min-height:44px;flex-wrap:wrap;gap:2px 10px;width:fit-content;max-width:100%}
+.ck-page .ck-video-jump{font-size:.94rem;text-decoration:none;margin-top:4px}
+.ck-video-jump span:last-child{text-decoration:underline;text-underline-offset:3px}
+.ck-stars{color:#925900;font-size:1.14rem;letter-spacing:.04em;line-height:1.4;white-space:nowrap}
+.ck-buyer-rating{font-size:.94rem}
+.ck-page #customer-print h2{margin-bottom:6px}
+.ck-page #customer-print>p{margin:6px 0 0}
+.ck-page #customer-print .sn-print-book{margin:10px 0}
+@media(max-width:520px){
+  .ck-page .sn-print-book figure{grid-template-columns:minmax(0,1fr)}
+  .ck-page .sn-print-book video{max-width:270px;justify-self:center}
+  .ck-page .ck-video-jump{font-size:.9rem;gap:0 7px}
+  .ck-video-jump .ck-stars{font-size:1rem}
+}
 @media(min-width:901px) and (min-height:650px){.ck-gallery{position:sticky;top:165px}}
 @media(max-width:900px){
   .ck-hero,.ck-setup,.ck-files{grid-template-columns:minmax(0,1fr)}

@@ -133,7 +133,24 @@ test('India offer discloses direct ₹0 digital delivery and the specific return
   assert.ok(offer.indexOf('No change-of-mind returns')<offer.indexOf('I agree to the licence'));
 });
 
-test('only moderated kit reviews feed the visible score and product JSON-LD',()=>{
+test('the buyer’s individual rating belongs to the approved finished print and discloses no totals',()=>{
+  assert.equal(kit.customerPrint.stars,5);
+  assert.equal(kit.customerPrint.heading,'Printed by a SNERA Customer');
+  assert.match(page.body,/href="#customer-print"[^>]*This buyer rated the STL kit 5 out of 5/);
+  const section=page.body.split('<section id="customer-print"')[1].split('</section>')[0];
+  assert.ok(section.includes(kit.customerPrint.heading));
+  assert.match(section,/★★★★★.*Buyer’s rating for the STL kit · 5\/5/);
+  assert.match(section,/Shared with permission.*cover and inserts/);
+  assert.match(section,/href="#kit-previews"/);
+  assert.match(section,/chalisa-in-hand-v1\.mp4/);
+  assert.doesNotMatch(page.body+page.head,/stl-print-v1|aggregateRating|ratingCount|reviewCount|\d+ (?:verified )?(?:customers?|purchases?|reviews?)\b/i);
+  const client=read('../frontend/src/pages/ChalisaKitPage.jsx');
+  assert.match(client,/href="#customer-print"/);
+  assert.match(client,/id="customer-print"[^]*kit.customerPrint.heading[^]*kit.customerPrint.stars[^]*kit.customerPrint.note[^]*<PrintDemos bookOnly\/>/);
+  assert.doesNotMatch(client,/feedback\.count|feedback\.average|reviewCount|ratingCount|aggregateRating/);
+});
+
+test('only moderated written reviews feed product JSON-LD without aggregate counts',()=>{
   const vm=require('node:vm');
   const client=read('../frontend/src/pages/ChalisaKitPage.jsx');
   const body=client.slice(client.indexOf('const site ='),client.indexOf('function Preview()'));
@@ -155,11 +172,9 @@ test('only moderated kit reviews feed the visible score and product JSON-LD',()=
   assert.equal(product.review[0].author.name,row.author);
   assert.equal(product.review[0].reviewBody,row.text);
   assert.equal(product.review[0].reviewRating.ratingValue,row.stars);
-  assert.equal(product.aggregateRating.reviewCount,1);
-  assert.equal(product.aggregateRating.ratingValue,row.stars);
+  assert.equal(product.aggregateRating,undefined);
   const recent=model({count:12,average:2.75,reviews:Array(10).fill(row)});
-  assert.equal(recent.aggregateRating.reviewCount,12);
-  assert.equal(recent.aggregateRating.ratingValue,2.75);
+  assert.equal(recent.aggregateRating,undefined);
   assert.equal(recent.review.length,10);
   assert.equal(byType('Product')[0].review,undefined);
   assert.equal(byType('Product')[0].aggregateRating,undefined);

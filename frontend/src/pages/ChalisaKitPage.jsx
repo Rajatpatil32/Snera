@@ -27,7 +27,6 @@ const schemas = (inStock,feedback) => [
   {'@context':'https://schema.org','@type':'Product','@id':url+'#product',url,name:kit.h1,
     image:images,description:kit.description,category:'Digital 3D printing files',brand:{'@type':'Brand',name:'SNERA'},
     ...(feedback ? {
-      aggregateRating:{'@type':'AggregateRating',ratingValue:feedback.average,reviewCount:feedback.count,bestRating:5,worstRating:1},
       review:feedback.reviews.map(({author,text,stars})=>({
         '@type':'Review',author:{'@type':'Person',name:author},reviewBody:text,
         reviewRating:{'@type':'Rating',ratingValue:stars,bestRating:5,worstRating:1}
@@ -47,7 +46,7 @@ const schemas = (inStock,feedback) => [
 function Preview() {
   const [index,select] = useState(0);
   const item = kit.gallery[index];
-  return <figure className="ck-gallery">
+  return <figure className="ck-gallery" id="kit-previews">
     <img width="1280" height="720" src={item.src} alt={item.alt}/>
     <figcaption>
       <div role="group" aria-label="Digital model previews">
@@ -71,7 +70,7 @@ export default function ChalisaKitPage() {
   },[]);
   useEffect(()=>{
     const id = window.location.hash.slice(1);
-    if (['buy','contents','print-videos','digital-delivery'].includes(id)) document.getElementById(id)?.scrollIntoView();
+    if (['buy','contents','print-videos','customer-print','kit-previews','digital-delivery'].includes(id)) document.getElementById(id)?.scrollIntoView();
     else window.scrollTo(0,0);
   },[]);
   return <article className="ap-wrap stl ck-page">
@@ -82,7 +81,11 @@ export default function ChalisaKitPage() {
       <header>
         <h1>{kit.h1}</h1>
         <div className="ck-price"><strong>₹{kit.price}</strong><span>Digital ZIP only · No shipping</span><a href="#buy">{inStock===false ? 'Get download help' : 'Go to checkout'}</a></div>
-        {feedback && <a className="ck-score" href="#kit-reviews">{feedback.average} out of 5 · {feedback.count} verified {feedback.count===1?'review':'reviews'}</a>}
+        <a className="ck-video-jump" href="#customer-print" aria-label={'Watch the buyer’s print. This buyer rated the STL kit '+kit.customerPrint.stars+' out of 5.'}>
+          <span className="ck-stars" aria-hidden="true">{'★'.repeat(kit.customerPrint.stars)}</span>
+          <span>Watch the buyer’s print</span>
+        </a>
+        {feedback && <a className="ck-score" href="#kit-reviews">Read buyer reviews</a>}
       </header>
       <Preview/>
       <div className="ck-buy">
@@ -113,10 +116,16 @@ export default function ChalisaKitPage() {
         <h3>Test the slide before the full print</h3>
         <p>{kit.test}</p>
       </section>
-      <section>
-        <h2>See how the keychain opens</h2>
-        <p>This video shows the finished keychain sold separately. The digital model above still needs a physical print test.</p>
+      <section id="customer-print" aria-labelledby="customer-print-title">
+        <h2 id="customer-print-title">{kit.customerPrint.heading}</h2>
+        <div className="ck-buyer-rating">
+          <span className="ck-stars" aria-hidden="true">{'★'.repeat(kit.customerPrint.stars)}</span>
+          <strong>Buyer’s rating for the STL kit · {kit.customerPrint.stars}/5</strong>
+        </div>
+        <p>{kit.customerPrint.note}</p>
+        <div className="ck-links"><a href="#kit-previews">See the ZIP previews</a></div>
         <PrintDemos bookOnly/>
+        <div className="ck-links"><a href="#buy">Back to the ₹{kit.price} kit</a></div>
       </section>
     </div>
     <section className="ck-section ck-delivery" id="digital-delivery">
@@ -128,8 +137,6 @@ export default function ChalisaKitPage() {
     </section>
     {feedback && <section className="ck-section ck-reviews" id="kit-reviews">
       <h2>Verified digital kit reviews</h2>
-      <p>{feedback.average} out of 5 from {feedback.count} verified {feedback.count===1?'purchase':'purchases'}.
-        {feedback.count>10 && ' Showing the 10 most recent reviews.'}</p>
       {feedback.reviews.map(({author,stars,text},i)=><article key={i}>
         <h3>{author} · {stars} out of 5</h3>
         <p>{text}</p>

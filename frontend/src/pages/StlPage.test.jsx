@@ -117,7 +117,7 @@ test('the catalogue offers the digital ZIP independently of the physical product
   expect(kit).toHaveAttribute('id','chalisa');
   expect(kit).toContainElement(buy);
   expect(kit).toHaveTextContent('six printable Hindi inserts');
-  expect(kit).toHaveTextContent('We haven’t tested a physical print of this ZIP');
+  expect(kit).toHaveTextContent('Check the fit on your printer before printing the whole book');
   expect(kit).toHaveTextContent('Personal licence');
   expect(kit).toHaveTextContent('Selling prints requires separate permission');
   expect(screen.getByRole('link',{name:'Hanuman Chalisa STL · ₹150'})).toHaveAttribute('href','#chalisa');

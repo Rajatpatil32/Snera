@@ -396,7 +396,10 @@ function renderStudioProduct(item) {
 function renderChalisaDetails(kit) {
   const gallery = kit.gallery.map(({src,alt},i) =>
     '<img '+(i ? 'loading="lazy" ' : '')+'width="1280" height="720" style="max-width:100%;height:auto" src="'+esc(src)+'" alt="'+esc(alt)+'"/>').join('');
-  return '<p><strong>₹'+kit.price+' · Digital ZIP only · No shipping</strong></p>'+gallery+
+  const stars = '<span aria-hidden="true" style="color:#925900">'+'★'.repeat(kit.customerPrint.stars)+'</span>';
+  return '<p><strong>₹'+kit.price+' · Digital ZIP only · No shipping</strong></p>'+
+    '<p><a href="#customer-print" aria-label="Watch the buyer’s print. This buyer rated the STL kit '+kit.customerPrint.stars+' out of 5.">'+stars+' Watch the buyer’s print</a></p>'+
+    '<div id="kit-previews">'+gallery+'</div>'+
     '<p>'+esc(kit.intro)+'</p><p id="buy">'+esc(kit.notice)+'</p>'+
     '<p>Agree to the licence at checkout. Pay through Razorpay and download here after confirmation. Save your reference and keep this tab open.</p>'+
     '<p><a href="https://wa.me/919407104122?text='+encodeURIComponent(kit.message)+'">Ask on WhatsApp</a> · '+
@@ -407,8 +410,11 @@ function renderChalisaDetails(kit) {
     '<h2>Choose one nozzle edition</h2><table><thead><tr><th>Nozzle</th><th>Detail</th><th>Trial layer height</th></tr></thead><tbody>'+
     kit.editions.map(row=>'<tr>'+row.map(cell=>'<td>'+esc(cell)+'</td>').join('')+'</tr>').join('')+
     '</tbody></table><h3>Test the slide before the full print</h3><p>'+esc(kit.test)+'</p>'+
-    '<h2>See how the keychain opens</h2><p>This video shows the finished keychain sold separately. The digital model above still needs a physical print test.</p>'+
-    printVideo(printDemos.book)+'<h2>Printing, licence and download help</h2>'+
+    '<section id="customer-print" aria-labelledby="customer-print-title"><h2 id="customer-print-title">'+esc(kit.customerPrint.heading)+'</h2>'+
+    '<p>'+stars+' <strong>Buyer’s rating for the STL kit · '+kit.customerPrint.stars+'/5</strong></p>'+
+    '<p>'+esc(kit.customerPrint.note)+'</p><p><a href="#kit-previews">See the ZIP previews</a></p>'+
+    printVideo(printDemos.book)+'<p><a href="#buy">Back to the ₹'+kit.price+' kit</a></p></section>'+
+    '<h2>Printing, licence and download help</h2>'+
     kit.questions.map(([q,a])=>'<div'+(/[\u0900-\u097f]/.test(q)?' lang="hi"':'')+'><h3>'+esc(q)+'</h3><p>'+esc(a)+'</p></div>').join('')+
     '<p><a href="mailto:contact@snera.in">Email SNERA</a> · <a href="/stl-files#sample">Try the free 5 mm ring STL</a></p>';
 }
@@ -450,10 +456,10 @@ const STATIC_PAGES = [
     '<p><a href="https://wa.me/'+(p.path === '/build-your-nfc-pack' ? '919826992021' : '919407104122')+'">Ask about this pack</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
   ...stlPages.map(entry => ({ ...entry, ...(entry===stl && {image:'/demos/stl-print-v1.jpg'}), details: '<p>'+esc(entry.intro)+'</p><a href="https://wa.me/919407104122?text='+encodeURIComponent(entry.message)+'">Get an STL quote on WhatsApp</a>' +
     '<p>Request a free quote. No name, email, form, payment or account is needed to enquire on WhatsApp. We confirm the file price, format and estimated delivery before you decide. Attach photos in WhatsApp and press Send. Prefer an email reply? <a href="mailto:contact@snera.in">Email SNERA</a>.</p>' +
-    (entry===stl ? '<h2>STL model catalogue</h2><h3 id="sample">Free 5 mm fit-test ring</h3><p>Free 20 mm fit-test ring · 5 mm nominal opening · 3 mm thick. Check the printed hole against your own hardware before ordering a custom file. Dimensions are in millimetres; this mesh is digitally checked, not physically print-tested.</p><p><a href="/downloads/snera-5mm-fit-test.stl" download>Download free STL</a> · ₹0 · No sign-in · Free to print and modify. Not a load-bearing part.</p><p><a href="/downloads/snera-5mm-fit-test-license.txt">Free sample licence</a></p><h3 id="chalisa">Hanuman Chalisa mini book STL · ₹150</h3><p>The digital ZIP includes 0.4 mm and 0.2 mm nozzle editions. Each comes with 13 STL files, four 3MF layouts and an assembly guide. Two digital demos show how the cover and five sliding plates move. Six printable Hindi inserts are included. Supply your own paper and adhesive.</p><p><a href="'+esc(chalisa.path)+'">File list, print settings and licence</a></p><p>We haven’t tested a physical print of this ZIP. Start with the included test rail. <a href="#print-videos">Watch the finished keychain open</a>.</p><p>Files only. For a finished item, <a href="/product/3d-printed-hanuman-chalisa-mini-book-keychain">see the printed keychain</a>.</p><p><a href="https://wa.me/919407104122?text='+encodeURIComponent('Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.')+'">Enquire about the Hanuman Chalisa STL</a></p>' : '') +
+    (entry===stl ? '<h2>STL model catalogue</h2><h3 id="sample">Free 5 mm fit-test ring</h3><p>Free 20 mm fit-test ring · 5 mm nominal opening · 3 mm thick. Check the printed hole against your own hardware before ordering a custom file. Dimensions are in millimetres; this mesh is digitally checked, not physically print-tested.</p><p><a href="/downloads/snera-5mm-fit-test.stl" download>Download free STL</a> · ₹0 · No sign-in · Free to print and modify. Not a load-bearing part.</p><p><a href="/downloads/snera-5mm-fit-test-license.txt">Free sample licence</a></p><h3 id="chalisa">Hanuman Chalisa mini book STL · ₹150</h3><p>The digital ZIP includes 0.4 mm and 0.2 mm nozzle editions. Each comes with 13 STL files, four 3MF layouts and an assembly guide. Two digital demos show how the cover and five sliding plates move. Six printable Hindi inserts are included. Supply your own paper and adhesive.</p><p><a href="'+esc(chalisa.path)+'">File list, print settings and licence</a></p><p>Test the included rail first. Check the fit on your printer before printing the whole book. <a href="#print-videos">Watch the customer’s print</a>.</p><p>Files only. For a finished item, <a href="/product/3d-printed-hanuman-chalisa-mini-book-keychain">see the printed keychain</a>.</p><p><a href="https://wa.me/919407104122?text='+encodeURIComponent('Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.')+'">Enquire about the Hanuman Chalisa STL</a></p>' : '') +
     (entry.path==='/stl-files/keychains' ? '<p><a href="'+esc(chalisa.path)+'">Hanuman Chalisa mini book STL and 3MF files · ₹150</a></p>' : '') +
     (entry===stl ? '<section id="print-videos" aria-label="Mini book and 3D printer videos">'+printVideo(printDemos.book)+printVideo(printDemos.printer)+
-      '<p>These clips show a finished keychain and a separate print in progress. The ₹150 ZIP contains digital files only. Its fit still needs a physical print test.</p></section>' : '') +
+      '<p>The first video shows a customer’s finished mini book. The second shows a separate print in progress. The ₹150 ZIP contains digital files only. Check the digital previews for the supplied design.</p></section>' : '') +
     '<nav aria-label="STL design guides">' + stlPages.filter(g=>g!==entry).map(g=>
       '<a href="'+esc(g.path)+'">'+esc(g.label||'All STL requests')+'</a>').join(' · ') + '</nav>' +
     (entry===stl ? '<h2 id="scale">STL scale calculator</h2><p>Divide the desired length by the current length and multiply by 100. For example, going from 40 mm to 60 mm takes 150% scale. Uniform scaling also changes holes and wall thickness. If a screw or connector needs to fit, tell us which dimensions must stay fixed.</p>' :

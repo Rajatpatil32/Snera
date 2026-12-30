@@ -27,7 +27,12 @@
     }
   },
   "intro": "Print a mini book with a hinged cover and five sliding plates. Choose the nozzle size that fits your printer. Both editions come in one ZIP.",
-  "notice": "We’ve checked the model digitally. We haven’t tested a physical print of this ZIP. Print the included test rail first.",
+  "notice": "Print the included test rail first. Fit depends on your printer, filament and settings.",
+  "customerPrint": {
+    "heading": "Printed by a SNERA Customer",
+    "stars": 5,
+    "note": "Shared with permission. The cover and inserts in this print differ from the ones in the ZIP."
+  },
   "message": "Hi SNERA! I have a question about the ₹150 Hanuman Chalisa mini book STL and 3MF download. https://snera.in/stl-files/hanuman-chalisa-mini-book",
   "gallery": [
     {"label": "Cover", "src": "/demos/chalisa-model-v1.jpg", "alt": "Digital preview of the closed mini book with a raised Hanuman portrait and hinged cover"},

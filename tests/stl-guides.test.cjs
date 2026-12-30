@@ -60,7 +60,7 @@ test('priced files and finished keychain are distinct in search, the home page a
   assert.match(body,/id="chalisa">Hanuman Chalisa mini book STL · ₹150/);
   assert.match(body,/href="\/product\/3d-printed-hanuman-chalisa-mini-book-keychain"/);
   assert.match(body,/id="sample"/);
-  assert.match(body,/We haven’t tested a physical print/);
+  assert.match(body,/Check the fit on your printer before printing the whole book/);
   const kit='/stl-files/hanuman-chalisa-mini-book';
   for(const path of ['/','/stl-files','/stl-files/keychains']){
     assert.ok(pages.find(p=>p.path===path).body.includes('href="'+kit+'"'),path);

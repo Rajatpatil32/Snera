@@ -17,7 +17,8 @@ test('the physical mini book links to the separate digital kit and the STL catal
   const book=page('/product/'+demos.slug);
   assert.match(stl.body,/separate print in progress/);
   assert.match(stl.body,/₹150 ZIP contains digital files only/);
-  assert.match(stl.body,/physical print test/);
+  assert.match(stl.body,/first video shows a customer’s finished mini book/);
+  assert.doesNotMatch(stl.body+book.body,/★★★★★|Buyer’s rating for the STL kit/);
   assert.match(stl.body,/id="print-videos"/);
   assert.match(book.body,/href="\/stl-files\/hanuman-chalisa-mini-book"/);
   const productPage=fs.readFileSync(require.resolve('../frontend/src/pages/ProductDetailPage.jsx'),'utf8');
