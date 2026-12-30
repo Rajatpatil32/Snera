@@ -40,6 +40,7 @@ test('the physical mini book links to the separate digital kit and the STL catal
 test('movie metadata matches the visible clips, poster images and fast-start MP4 files',()=>{
   for(const clip of clips(page('/stl-files'))){
     const src=new URL(clip.contentUrl), poster=new URL(clip.thumbnailUrl);
+    assert.equal(clip.uploadDate,'2026-12-30T05:10:09Z');
     assert.equal(src.origin,'https://snera.in');
     assert.equal(src.origin,poster.origin);
     assert.equal(src.pathname.replace(/\.mp4$/,'.jpg'),poster.pathname);

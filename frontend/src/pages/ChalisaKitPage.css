@@ -1,43 +1,51 @@
-.stl.ck-page{padding-block:clamp(18px,3vw,46px) 80px;max-width:1240px;overflow-wrap:anywhere}
+.approved-store .stl.ck-page{padding-top:18px;padding-top:clamp(18px,3vw,46px);padding-bottom:80px;max-width:1240px;overflow-wrap:anywhere}
 .ck-page nav{font-size:.9rem;color:#54574e;margin-bottom:22px}
 .ck-page a{color:#145941;text-decoration:underline;text-underline-offset:3px}
-.ck-page :is(button,a,summary):focus-visible{outline:3px solid #854116;outline-offset:4px}
+.ck-page button:focus-visible,.ck-page a:focus-visible,.ck-page summary:focus-visible{outline:3px solid #854116;outline-offset:4px}
 .ck-page [id]{scroll-margin-top:160px}
 .ck-hero,.ck-setup{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:clamp(24px,4vw,66px);align-items:start}
 .ck-hero header,.ck-buy{grid-column:2}
 .ck-page h1{font-size:clamp(2rem,3.6vw,3.45rem);text-wrap:balance;margin:0 0 14px}
 .ck-price,.ck-links,.ck-gallery figcaption,.ck-gallery [role="group"]{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
-.ck-price{color:#124638;font-weight:600}
+.ck-price{color:#124638;font-weight:600;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 12px}
 .ck-price a{display:none}
 .ck-price strong{font-size:1.68rem;line-height:1.24}
 .ck-gallery{grid-column:1;grid-row:1/3;margin:0}
 .ck-gallery img{width:100%;height:auto;display:block;border-radius:16px;background:#f7f3ea}
 .ck-gallery figcaption{justify-content:space-between;margin-top:12px}
-.ck-gallery [role="group"]{gap:8px}
+.ck-gallery [role="group"]{display:grid;grid-template-columns:max-content max-content;gap:8px;margin-right:8px}
 .ck-gallery button{margin:0;padding:9px 14px;min-height:44px;line-height:1.2;font-size:.92rem;background:#fff;color:#124638;border:1px solid #899f91}
 .ck-gallery button[aria-pressed="true"]{background:#124638;color:white;border-color:#124638}
 .ck-gallery small{margin:0}
 .ck-note{border-left:3px solid #99571d;padding:6px 0 6px 14px;color:#71421b;font-size:.94rem}
-.ck-links{font-size:.93rem;gap:4px 20px}
-.ck-links a{padding-block:8px}
+.ck-links{font-size:.93rem;gap:0}
+.ck-links a{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;margin-right:18px;padding:8px 0}
+.ck-links a:last-child{margin-right:0}
 .ck-section{border-top:1px solid #daddd5;margin-top:clamp(32px,5vw,66px);padding-top:clamp(24px,4vw,44px)}
 .ck-files{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .ck-files>div{padding:clamp(16px,2.3vw,32px);background:#f6f4ee;border-radius:16px}
 .ck-section h3{font-size:1.12rem;margin:0;line-height:1.32}
 .ck-files p{margin:8px 0 0}
 .ck-setup table{width:100%;border-collapse:collapse;font-size:.94rem;margin-bottom:26px}
-.ck-setup :is(th,td){border-bottom:1px solid #dadfd8;padding:10px 10px 10px 0;line-height:1.4;text-align:left}
+.ck-setup th,.ck-setup td{border-bottom:1px solid #dadfd8;padding:10px 10px 10px 0;line-height:1.4;text-align:left}
 .ck-setup tbody th{white-space:nowrap}
 .ck-page .stl-faq{margin-inline:auto}
 .ck-page .stl-faq .ck-links{margin-top:20px}
-@media(min-width:901px){.ck-gallery{position:sticky;top:165px}}
+@media(min-width:901px) and (min-height:650px){.ck-gallery{position:sticky;top:165px}}
 @media(max-width:900px){
   .ck-hero,.ck-setup,.ck-files{grid-template-columns:minmax(0,1fr)}
   .ck-hero header,.ck-buy,.ck-gallery{grid-column:auto;grid-row:auto}
-  .ck-price a{display:inline-flex;align-items:center;min-height:42px;font-size:.93rem}
+  .ck-page [id]{scroll-margin-top:12px}
+  .ck-page .ck-price a{display:flex;grid-column:1/-1;align-items:center;justify-content:center;min-height:46px;padding:10px 16px;box-sizing:border-box;border-radius:10px;font-size:1rem;background:#124638;color:#fff;text-decoration:none}
+  .ck-gallery small{margin:6px 0 0}
+  .ck-links{display:grid;grid-template-columns:1fr;justify-items:start}
+  .ck-links a{margin-right:0}
+  .ck-page nav a{display:inline-flex;align-items:center;min-height:44px}
+  .ck-page .stl-kit small{font-size:.9rem;line-height:1.5}
   .ck-gallery{margin-top:14px}
   .ck-setup{gap:24px}
   .ck-page{max-width:720px}
   .ck-gallery figcaption{margin-top:8px}
-  .ck-page nav{margin-bottom:14px}
+  .ck-page nav{margin-bottom:6px}
+  .approved-store .stl.ck-page{padding-top:4px}
 }

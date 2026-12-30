@@ -26,7 +26,7 @@
     ["How big is the finished mini book?", "At 100% scale the closed model measures approximately 69.5 × 67.2 × 25.1 mm, including the latch and pins. Allow an extra 190 mm to extend all five plates."],
     ["Which nozzle should I use?", "Choose the 0.4 mm edition for bold details or the 0.2 mm edition for a finer portrait. Use matching parts from one edition throughout the build."],
     ["Can I sell prints of this design?", "The personal licence allows you to print for yourself and give finished prints as gifts. Selling prints requires separate permission. You may not share or resell the digital files."],
-    ["Where do I get the ZIP after payment?", "Keep this tab open and save your order reference. Once Razorpay confirms payment, the ZIP downloads here. If you were debited and the download didn’t start, recheck the same order before paying again. You can recover the ZIP in this tab for up to seven days from order creation."],
+    ["Where do I get the ZIP after payment?", "Keep this tab open and save your order reference. Once Razorpay confirms payment, the ZIP downloads here. If the download doesn’t start, tap Save ZIP when it appears. If your bank debited you, do not pay again. Recheck payment in this tab or ask SNERA for help with your reference. You can recover the ZIP in this tab for up to seven days from order creation."],
     ["क्या ₹150 में हनुमान चालीसा की चाबी की रिंग मिलेगी?", "₹150 में 3D प्रिंटिंग के लिए STL और 3MF फ़ाइलें, छह हिंदी पर्चियों की प्रिंट शीट और असेंबली गाइड मिलती हैं। तैयार कीचेन अलग से खरीदना होगा।"]
   ]
 }

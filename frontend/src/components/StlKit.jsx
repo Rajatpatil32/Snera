@@ -7,6 +7,8 @@ const STORAGE = 'snera_chalisa_stl_v1';
 const WEEK = 7 * 86400000;
 // Same immutable release as backend/routes/stlKit.js, which verifies its SHA-256.
 const KIT_BYTES = 16755579;
+const ZIP_NAME = 'SNERA-Hanuman-Chalisa-STL-Kit.zip';
+const SAVE_MS = 90000;
 const TERMS = {
   personal: 'Print for yourself or give finished prints as gifts. Selling prints requires separate permission.',
   'commercial-print': 'You may print for personal use, give prints as gifts and sell finished physical prints.',
@@ -61,14 +63,21 @@ function zipPayload(response) {
   return new Blob([bytes], {type:'application/zip'});
 }
 
-function downloadZip(blob) {
-  const url = URL.createObjectURL(blob);
+function revokeZip(slot) {
+  const active = slot.current;
+  if (!active) return;
+  slot.current = null;
+  clearTimeout(active.timer);
+  URL.revokeObjectURL(active.url);
+}
+
+function downloadZip(url) {
   const link = document.createElement('a');
-  link.download = 'SNERA-Hanuman-Chalisa-STL-Kit.zip';
+  link.download = ZIP_NAME;
   link.href = url;
   document.body.appendChild(link);
   try { link.click(); }
-  finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+  finally { link.remove(); }
 }
 
 function errorCode(error) {
@@ -111,18 +120,26 @@ const problems = {
   RATE_LIMIT: 'Please wait a minute before checking again.',
 };
 
-export default function StlKit() {
+export default function StlKit({onAvailability} = {}) {
   const [offer, setOffer] = useState(null);
   const [session, setSession] = useState(readSession);
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
+  const [saveUrl, setSaveUrl] = useState('');
+  const zipLink = useRef(null);
   const lock = useRef(false);
   const attempt = useRef(null);
   const mounted = useRef(false);
   const licence = session?.licence || offer?.licence;
   const expired = session && Date.now() - session.created >= WEEK;
   const canPay = offerReady(offer) && licence === offer.licence && !expired && !requiresCheck(session);
+
+  // Advertise the same availability buyers see. Leave it unknown if a
+  // connection fails or we have not received a status response yet.
+  useEffect(() => {
+    onAvailability?.(typeof offer?.available === 'boolean' ? offerReady(offer) : undefined);
+  }, [offer, onAvailability]);
 
   useEffect(() => {
     mounted.current = true;
@@ -136,12 +153,26 @@ export default function StlKit() {
       }
     }
     check();
-    return () => { mounted.current = false; controller.abort(); };
+    return () => { mounted.current = false; controller.abort(); revokeZip(zipLink); };
   }, []);
 
   function remember(next) {
     setSession(next);
     return saveSession(next);
+  }
+
+  function clearZip() {
+    revokeZip(zipLink);
+    setSaveUrl('');
+  }
+
+  function guardSave(event) {
+    // A backgrounded phone may delay the expiry timer.
+    const active = zipLink.current;
+    if (active && event.currentTarget.href === active.url && Date.now() < active.until) return;
+    event.preventDefault();
+    if (!active || Date.now() >= active.until) clearZip();
+    setMessage('The quick save link expired. Tap Download again to recheck payment and get another copy.');
   }
 
   function finish(note) {
@@ -167,17 +198,36 @@ export default function StlKit() {
   }
 
   async function deliver(current, proof) {
+    if (!mounted.current) return;
+    clearZip();
     setMessage('');
     setBusy('Checking payment and preparing ZIP…');
     try {
+      // At 1 Mbps this archive alone takes more than two minutes.
       const response = await API.post('/stl-kit/download', downloadBody(current.token, proof),
-        {responseType:'arraybuffer', timeout:60000});
+        {responseType:'arraybuffer', timeout:300000, onDownloadProgress:({loaded,total})=>{
+          if (mounted.current && total === KIT_BYTES && loaded > 0) {
+            setBusy('Receiving ZIP… ' + Math.min(100,Math.floor(loaded / total * 100)) + '%. Keep this tab open.');
+          }
+        }});
+      if (!mounted.current) return;
       const file = zipPayload(response);
       if (!file) throw Error('Invalid ZIP response');
       const saved = remember({...current, signed:true, delivered:true});
-      downloadZip(file);
+      // The browser received the verified bytes. A browser download prompt
+      // can still be suppressed after an async payment or a UPI app switch.
       if (!current.delivered) trackGrowth('stl_delivered');
-      finish(saved ? 'Payment verified. Your ZIP download was requested. If it did not start, tap Download again.' :
+      try {
+        const active = {url:URL.createObjectURL(file), until:Date.now()+SAVE_MS};
+        zipLink.current = active;
+        active.timer = setTimeout(()=>{ if (zipLink.current === active) clearZip(); },SAVE_MS);
+        setSaveUrl(active.url);
+        downloadZip(active.url);
+      } catch {
+        if (!zipLink.current) return finish('Payment verified. This browser could not prepare the ZIP for saving. Keep this tab open and contact SNERA with your reference. Do not pay again.');
+        // A direct tap on the in-memory link is still available.
+      }
+      finish(saved ? 'Payment verified. Check your downloads. Tap Download again if you need a fresh copy.' :
         'Payment verified. Save your ZIP and reference now. This browser could not save the recovery details.');
     } catch (error) { problem(error, current); }
   }
@@ -206,7 +256,7 @@ export default function StlKit() {
       if (!mounted.current) return finish('');
       const marker = {};
       attempt.current = marker;
-      setBusy('Complete payment in Razorpay…');
+      setBusy('Complete payment in Razorpay. After UPI approval, return here. If nothing changes, reload this same tab and tap Recheck payment. Do not pay again.');
       const gateway = new window.Razorpay({
         key:data.key, amount:15000, currency:'INR', order_id:data.orderId, name:'SNERA',
         retry:{enabled:false},
@@ -256,6 +306,7 @@ export default function StlKit() {
       {' · '}{TERMS[licence]} You may not share or resell the digital files.</p>}
     {canPay && <>
       <small>Pay through Razorpay and download the ZIP here after confirmation. Save your reference and keep this tab open. You can recover the download in this tab for up to 7 days from order creation.</small>
+      <small className="stl-kit-phone">Using Instagram or Facebook? Open this page in your regular browser before paying. Return to the same tab after UPI approval.</small>
       <label><input type="checkbox" checked={accepted} disabled={!!busy} onChange={e=>setAccepted(e.target.checked)}/>
         <span>I agree to the licence and understand I’m buying digital files only.</span></label>
     </>}
@@ -264,13 +315,16 @@ export default function StlKit() {
     {session?.reference && <p>Order reference <strong>{session.reference}</strong></p>}
     {expired && <small role="alert">{problems.EXPIRED}</small>}
     <div className="stl-kit-actions">
-      {session && !expired && <button type="button" className={canPay ? 'stl-kit-secondary' : ''} disabled={!!busy} onClick={recheck}>
+      {saveUrl && session?.delivered && !expired && <a className="stl-kit-save" href={saveUrl} download={ZIP_NAME}
+        onClick={guardSave} target="_blank" rel="noopener noreferrer">Save ZIP</a>}
+      {session && !expired && <button type="button" className={canPay || saveUrl ? 'stl-kit-secondary' : ''} disabled={!!busy} onClick={recheck}>
         {session.delivered ? 'Download again' : 'Recheck payment & download'}
       </button>}
       {canPay && <button type="button" disabled={!accepted || !!busy} onClick={pay}>
         {session?.reference ? 'Retry same order · ₹150' : 'Buy STL kit · ₹150'}
       </button>}
     </div>
+    {saveUrl && !expired && <small>Download didn’t start? Tap Save ZIP within 90 seconds to save the copy already on this device.</small>}
     {session && !session.delivered && !expired && <small>Already paid? Recheck above. Do not pay again. For help, share only your order reference with SNERA.</small>}
     <div role="status" aria-live="polite">{message || busy}</div>
   </div>;

@@ -8,7 +8,7 @@ export function printVideoSchemas(bookOnly = false) {
   return (bookOnly ? [demos.book] : [demos.book,demos.printer]).map(clip => ({
     '@context':'https://schema.org', '@type':'VideoObject',
     name:clip.name, description:clip.description, duration:clip.duration,
-    uploadDate:'2026-12-30', thumbnailUrl:'https://snera.in/demos/'+clip.file+'.jpg',
+    uploadDate:clip.uploadDate, thumbnailUrl:'https://snera.in/demos/'+clip.file+'.jpg',
     contentUrl:'https://snera.in/demos/'+clip.file+'.mp4'
   }));
 }

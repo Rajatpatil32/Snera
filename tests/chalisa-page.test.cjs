@@ -58,6 +58,43 @@ test('one ₹150 INR offer, two preview images, an accurate video and matching v
   assert.ok(page.body.includes(esc(kit.test)));
   assert.equal(byType('BreadcrumbList')[0].itemListElement.length,3);
   const view=read('../frontend/src/pages/ChalisaKitPage.jsx');
-  assert.equal(view.match(/<StlKit\/>/g)?.length,1);
+  assert.equal(view.match(/<StlKit onAvailability=\{setInStock\}\/>/g)?.length,1);
   assert.doesNotMatch(view,/\.post\(|window\.Razorpay/);
+});
+
+test('the rendered offer reports only the availability confirmed by the kit status endpoint',()=>{
+  const vm=require('node:vm');
+  const client=read('../frontend/src/pages/ChalisaKitPage.jsx');
+  const body=client.slice(client.indexOf('const site ='), client.indexOf('function Preview()'));
+  const ctl=read('../frontend/src/components/StlKit.jsx');
+  const ready=ctl.slice(ctl.indexOf('const TERMS ='),ctl.indexOf('const requiresCheck'));
+  const effect=ctl.match(/onAvailability\?\.\(([^;]+)\);/)[1];
+  for (const [offer,expected] of [
+    [null,undefined],[{},undefined],
+    [{available:false,licence:null,price:150},'OutOfStock'],
+    [{available:true,licence:'personal',price:151},'OutOfStock'],
+    [{available:true,licence:'personal',price:150},'InStock']
+  ]) {
+    const result=vm.runInNewContext(ready+body+'\nschemas('+effect+')[0].offers',{kit,offer,stl:{},printVideoSchemas:()=>[]});
+    assert.equal(result.availability,expected && 'https://schema.org/'+expected);
+    assert.equal(result.price,150);
+    assert.equal(result.url,url);
+  }
+});
+
+test('a separate in-page WhatsApp link is kept clear of mobile checkout without disabling other storefront pages',()=>{
+  const vm=require('node:vm');
+  const helper=read('../frontend/public/snera-help.js');
+  const def=helper.slice(helper.indexOf('const inlineKitHelp ='),helper.indexOf('function sync()'));
+  for(const [pathname,innerWidth,rendered,hidden] of [
+    [kit.path,375,false,true],[kit.path+'/',915,true,true],
+    ['/stl-files',375,true,true],['/stl-files',375,false,false],
+    ['/stl-files/keychains',375,true,false],['/personalised-nfc',320,false,false],
+    ['/shop',390,false,false]
+  ]){
+    assert.equal(vm.runInNewContext(def+'\ninlineKitHelp()',{
+      location:{pathname},window:{innerWidth},document:{querySelector:q=>q==='main .stl-kit'&&rendered}
+    }),hidden,pathname);
+  }
+  assert.ok(read('../frontend/src/pages/ChalisaKitPage.jsx').includes('whatsAppLink(kit.message)'));
 });

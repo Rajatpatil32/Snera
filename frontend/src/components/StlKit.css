@@ -1,6 +1,6 @@
 .stl .stl-kit{margin:1.1rem 0;overflow-wrap:anywhere;line-height:1.55}
-.stl .stl-kit label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;min-height:44px;font-size:.94rem}
-.stl .stl-kit input[type="checkbox"]{appearance:auto;accent-color:#124638;flex:0 0 19px;width:19px;height:19px;padding:0;margin:3px 0 0}
+.stl .stl-kit label{display:flex;align-items:flex-start;gap:0;cursor:pointer;min-height:44px;font-size:.94rem}
+.stl .stl-kit input[type="checkbox"]{appearance:auto;accent-color:#124638;flex:0 0 19px;width:19px;height:19px;padding:0;margin:3px 10px 0 0}
 .stl .stl-kit-actions{display:flex;flex-wrap:wrap;gap:10px}
 .stl .stl-kit button{font-size:.95rem;min-height:46px;max-width:100%;margin:6px 0;padding:11px 18px;line-height:1.4}
 .stl .stl-kit button:disabled{opacity:.56;cursor:not-allowed}
@@ -11,3 +11,8 @@
 .stl .stl-kit .stl-kit-actions button:not(.stl-kit-secondary){width:100%;border-radius:10px}
 .stl .stl-kit .stl-kit-actions button:disabled{opacity:1;background:#e4e4dd;color:#454941}
 .stl .stl-kit .stl-kit-actions button:not(.stl-kit-secondary):enabled:hover{background:#124638}
+.stl .stl-kit .stl-kit-save{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:46px;max-width:100%;margin:6px 0;padding:11px 18px;border-radius:10px;background:#124638;color:#fff;font-size:.95rem;font-weight:600;line-height:1.4;text-decoration:none}
+.stl .stl-kit .stl-kit-save:hover{text-decoration:underline}
+.stl .stl-kit .stl-kit-phone{display:none}
+@media(max-width:900px),(pointer:coarse){.stl .stl-kit .stl-kit-phone{display:block}}
+@media(max-width:480px){.stl .stl-kit .stl-kit-save{width:100%}}

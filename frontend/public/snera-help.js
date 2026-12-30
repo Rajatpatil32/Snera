@@ -52,7 +52,7 @@
       @media(max-width:600px),(max-height:550px){section{width:min(226px,calc(100vw - 32px));padding:12px 15px 16px}i{width:29px;height:29px;margin-bottom:7px}p{margin:4px 0 10px}}
       @media(max-height:470px){section{bottom:calc(100% + 10px);max-height:calc(100dvh - 95px - var(--lift,0px));overflow:auto;border-radius:18px}i{display:none}}
       section[data-nfc-prompt]{right:54px;bottom:0;width:max-content;max-width:calc(100vw - 94px);max-height:none;padding:0;border:0;border-radius:24px;background:transparent}
-      section[data-nfc-prompt] :is(i,b,p),section[data-nfc-prompt]:before,section[data-nfc-prompt]:after{display:none}
+      section[data-nfc-prompt] i,section[data-nfc-prompt] b,section[data-nfc-prompt] p,section[data-nfc-prompt]:before,section[data-nfc-prompt]:after{display:none}
       section[data-nfc-prompt] a{background:#153e33;border-radius:24px;min-height:46px;padding:0 16px;box-shadow:0 0 0 1px #fff}
       @media print{:host{display:none!important}}
       section{transform-origin:bottom right}
@@ -77,7 +77,10 @@
   const toggle = root.querySelector('button');
   const panel = root.querySelector('section');
   let route, show, frame, promptScrollY, expanded = false, automaticPrompt = false;
-  const analyticsChoices = 'aside:is([aria-label="Optional analytics"],[aria-label="Optional shop analytics"])';
+  const analyticsChoices = 'aside[aria-label="Optional analytics"],aside[aria-label="Optional shop analytics"]';
+  const choiceControls = analyticsChoices.split(',').map(aside =>
+    ['button','a','summary'].map(tag => aside + ' ' + tag).join(',')
+  ).join(',');
   const overlays = '.cart-drw.open,.snera-chat-panel,dialog[open],#modalRoot:not(:empty),#mainnav.open,#snera-phone-menu,#snera-gift-menu,.razorpay-container,[aria-modal="true"]';
   const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
   const privateRoute = () => /^\/(?:admin|api|_shell\.html)(?:\/|$)/i.test(location.pathname) ||
@@ -282,9 +285,13 @@
   }
 
 
+  // Kit checkout has its own inline support link. Keep the floating chat
+  // off the payment and download controls, including during client routing.
+  const inlineKitHelp = () => /^\/stl-files\/hanuman-chalisa-mini-book\/?$/i.test(location.pathname) ||
+    (/^\/stl-files\/?$/i.test(location.pathname) && window.innerWidth <= 900 && !!document.querySelector('main .stl-kit'));
   function sync() {
     frame = null;
-    host.hidden = privateRoute() || Array.from(document.querySelectorAll(overlays)).some(visible) ||
+    host.hidden = inlineKitHelp() || privateRoute() || Array.from(document.querySelectorAll(overlays)).some(visible) ||
       !!document.activeElement?.matches('textarea,input,select,[contenteditable="true"]');
     if (host.hidden) return;
     // A slow settings response can insert the consent panel after the
@@ -316,7 +323,7 @@
       const height = expanded ? Math.max(box.height, panel.offsetHeight) : box.height;
       const controls = expanded
         ? 'main .nfc-button,main button,main input,main select,main textarea,main a[href^="https://wa.me/"],aside[aria-label="Optional analytics"] button'
-        : analyticsChoices + ' :is(button,a,summary)';
+        : choiceControls;
       const rects = Array.from(document.querySelectorAll(controls), el => el.getBoundingClientRect())
         .filter(r => r.width && r.height && r.right > left && r.left < box.right && r.top < floor && r.bottom > 0)
         .sort((a,b) => b.top - a.top);
@@ -382,7 +389,7 @@
     route = page;
     setExpanded(false);
     updateLink();
-    if (document.getElementById('design-request') || location.hash === '#design-request' || document.getElementById('snera-occasion-strip') || sensitive() || privateRoute() || alreadyShown()) return;
+    if (inlineKitHelp() || document.getElementById('design-request') || location.hash === '#design-request' || document.getElementById('snera-occasion-strip') || sensitive() || privateRoute() || alreadyShown()) return;
     show = setTimeout(() => {
       if (!onNfcPage() && document.querySelector(analyticsChoices)) return;
       if (!alreadyShown() && !host.hidden && !sensitive() && !privateRoute()) setExpanded(true, true);

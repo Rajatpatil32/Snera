@@ -15,6 +15,8 @@ const zip = {status:200, headers:{'content-type':'application/zip'}, data:payloa
 
 function fixture() {
   const calls = [], events = [], sdk = [], files = [], storage = new Map();
+  const objects=new Map(), timers=new Map();
+  let counter=0;
   const state = {
     window:{crypto:require('node:crypto').webcrypto,
       sessionStorage:{getItem:key=>storage.get(key),setItem:(k,v)=>storage.set(k,v),removeItem:key=>storage.delete(key)},
@@ -24,8 +26,28 @@ function fixture() {
         open(){}
       }},
     Blob, ArrayBuffer, TextDecoder, mounted:{current:true}, lock:{current:false}, attempt:{current:null},
+    URL:{
+      createObjectURL(file){const url='blob:local/'+(++counter);objects.set(url,file);return url;},
+      revokeObjectURL(url){objects.delete(url);},
+    },
+    document:{
+      body:{appendChild(link){link.attached=true;}},
+      createElement(tag){
+        assert.equal(tag,'a');
+        return {click(){
+          assert.equal(this.attached,true);
+          assert.equal(this.download,'SNERA-Hanuman-Chalisa-STL-Kit.zip');
+          assert.equal(objects.has(this.href),true);
+          if(state.blockClick)throw Error('automatic save blocked');
+          files.push(objects.get(this.href));
+        },remove(){this.attached=false;}};
+      },
+    },
+    setTimeout(fn,delay){const key=++counter;timers.set(key,{fn,delay});return key;},
+    clearTimeout(key){timers.delete(key);},
+    zipLink:{current:null},setSaveUrl:url=>{state.saveUrl=url;},
     session:null, accepted:true, licence:'personal', canPay:true,
-    trackGrowth:(...args)=>events.push(args), setBusy:()=>{}, setMessage:note=>{state.note=note;},
+    trackGrowth:(...args)=>events.push(args), setBusy:s=>{state.busy=s;}, setMessage:note=>{state.note=note;},
     setSession:session=>{state.session=session;},setAccepted:value=>{state.accepted=value;},setOffer:value=>{state.offer=value;},
     API:{post:async(url,body)=>{
       calls.push({url,body});
@@ -40,8 +62,7 @@ function fixture() {
     }},
   };
   vm.runInNewContext(helpers+'\n'+flow,state);
-  state.downloadZip=file=>files.push(file);
-  return {state,calls,events,sdk,files,storage};
+  return {state,calls,events,sdk,files,storage,objects,timers};
 }
 
 test('requires a known licence, exact price, valid provider order, and durable token before payment',async()=>{
@@ -121,6 +142,131 @@ test('a late payment callback after dismissal downloads once and never reopens c
   assert.deepEqual(events,[['stl_order'],['stl_delivered']]);
 });
 
+test('same-tab reload after a UPI app switch with a lost callback recovers by token only',async()=>{
+  const before=fixture();
+  await before.state.pay();
+  const started=before.state.readSession();
+  assert.equal(started.hold,true);
+  assert.equal(started.delivered,undefined);
+  assert.equal(before.sdk.length,1);
+  // Simulate a fresh document. Only the same tab's sessionStorage survives.
+  const {state,sdk,calls,events,files}=fixture();
+  state.window.sessionStorage=before.state.window.sessionStorage;
+  state.session=state.readSession();
+  assert.equal(state.session.reference,started.reference);
+  assert.equal(state.session.token,started.token);
+  await state.pay();
+  assert.equal(calls.length,0);
+  state.pending=true;
+  await state.recheck();
+  assert.equal(files.length,0);
+  assert.equal(state.readSession().hold,true);
+  state.pending=false;
+  await Promise.all([state.recheck(),state.recheck()]);
+  assert.equal(files.length,1);
+  assert.equal(sdk.length,0);
+  assert.deepEqual(events,[['stl_delivered']]);
+  assert.equal(calls.length,2);
+  for(const {url,body} of calls){
+    assert.equal(url,'/stl-kit/download');
+    assert.deepEqual(Object.keys(body),['token']);
+    assert.equal(body.token,started.token);
+  }
+});
+
+test('a mobile connection drop after a signed payment preserves download access without another charge',async()=>{
+  const {state,sdk,calls,files,events,storage}=fixture();
+  await state.pay();
+  const started=state.readSession();
+  const post=state.API.post;
+  let transfer;
+  state.API.post=async(url,body,opts)=>{
+    transfer={url,body,opts};
+    throw Object.assign(new Error('connection lost'),{code:'ECONNABORTED'});
+  };
+  await sdk[0].handler({razorpay_order_id:order.orderId,razorpay_payment_id:'pay_Test',razorpay_signature:'temporary-proof'});
+  assert.equal(transfer.url,'/stl-kit/download');
+  assert.equal(transfer.opts.responseType,'arraybuffer');
+  assert.equal(transfer.body.token,started.token);
+  // Allow at least the file transfer time over a 0.5 Mbps connection.
+  assert.ok(transfer.opts.timeout > payload.length * 8 / 500000 * 1000);
+  assert.equal(state.saveUrl,'');
+  assert.equal(state.readSession().signed,true);
+  assert.equal(state.readSession().hold,true);
+  assert.equal(state.lock.current,false);
+  assert.equal(files.length,0);
+  assert.doesNotMatch(JSON.stringify([...storage]),/temporary-proof|pay_Test/);
+  assert.deepEqual(events,[['stl_order']]);
+  state.API.post=post;
+  await state.pay();
+  await state.recheck();
+  assert.equal(sdk.length,1);
+  assert.deepEqual(calls.map(({url})=>url),['/stl-kit/order','/stl-kit/download']);
+  assert.deepEqual(Object.keys(calls[1].body),['token']);
+  assert.equal(calls[1].body.token,started.token);
+  assert.equal(files.length,1);
+  assert.deepEqual(events,[['stl_order'],['stl_delivered']]);
+});
+
+test('a blocked automatic ZIP save offers a local direct tap for 90 seconds without exposing the token',async()=>{
+  const {state,calls,files,objects,timers,storage,events}=fixture();
+  state.order={...order,paid:true};
+  state.blockClick=true;
+  await state.pay();
+  assert.equal(files.length,0);
+  assert.equal(objects.get(state.saveUrl).size,payload.length);
+  assert.equal(objects.get(state.saveUrl).type,'application/zip');
+  assert.ok(!state.saveUrl.includes(state.session.token));
+  assert.ok(!JSON.stringify([...storage,events]).includes(state.saveUrl));
+  assert.match(state.note,/Payment verified/);
+  assert.doesNotMatch(state.note,/successfully saved/);
+  let blocked=false;
+  const tap={currentTarget:{href:state.saveUrl},preventDefault(){blocked=true;}};
+  state.guardSave(tap);
+  assert.equal(blocked,false);
+  assert.equal(calls.length,2);
+  const [{delay,fn}]=timers.values();
+  assert.equal(delay,90000);
+  fn();
+  assert.equal(objects.size,0);
+  assert.equal(state.saveUrl,'');
+  state.guardSave(tap);
+  assert.equal(blocked,true);
+  assert.equal(calls.length,2);
+  assert.match(source,/className="stl-kit-save" href=\{saveUrl\} download=\{ZIP_NAME\}/);
+});
+
+test('background timer delays, unmount and failed rechecks cannot retain stale ZIP links',async()=>{
+  const {state,objects,timers}=fixture();
+  state.order={...order,paid:true};
+  await state.pay();
+  const original=state.saveUrl;
+  const [oldTimer]=timers.values();
+  await state.recheck();
+  assert.equal(objects.has(original),false);
+  const next=state.saveUrl;
+  oldTimer.fn();
+  assert.equal(objects.has(next),true);
+  state.zipLink.current.until=Date.now()-1;
+  let denied=false;
+  state.guardSave({currentTarget:{href:next},preventDefault(){denied=true;}});
+  assert.equal(denied,true);
+  assert.equal(objects.size,0);
+  await state.recheck();
+  assert.equal(objects.size,1);
+  state.pending=true;
+  await state.recheck();
+  assert.equal(objects.size,0);
+  assert.equal(timers.size,0);
+  state.pending=false;
+  await state.recheck();
+  state.mounted.current=false;
+  state.revokeZip(state.zipLink);
+  assert.equal(objects.size,0);
+  assert.equal(timers.size,0);
+  assert.match(source,/mounted\.current = false; controller\.abort\(\); revokeZip\(zipLink\)/);
+});
+
 test('a changed licence before the first order permits fresh consent without a stale hold',async()=>{
   const {state,sdk}=fixture();
   state.changed=true;
@@ -152,7 +298,7 @@ test('₹150 personal kit from browser through signed capture to the exact ZIP a
   const crypto=require('node:crypto');
   const {setup,digest}=require('./stl-kit-fixture.cjs');
   const server=setup();
-  const {state,sdk,storage,events,files}=fixture();
+  const {state,sdk,storage,events,files,objects,timers}=fixture();
   const requests=[];
   // Mirror Axios JSON and ArrayBuffer semantics without binding a port.
   state.API.post=async(url,body,options)=>{
@@ -230,6 +376,7 @@ test('₹150 personal kit from browser through signed capture to the exact ZIP a
   assert.equal(files.length,1);
   assert.equal(files[0].size,16755579);
   assert.equal(crypto.createHash('sha256').update(Buffer.from(await files[0].arrayBuffer())).digest('hex'),digest);
+  assert.equal(objects.get(state.saveUrl),files[0]);
   assert.equal(state.readSession().delivered,true);
   assert.ok(!JSON.stringify([...storage]).includes(proof.razorpay_signature));
   assert.ok(!JSON.stringify([...storage]).includes('never-forward'));
@@ -240,6 +387,9 @@ test('₹150 personal kit from browser through signed capture to the exact ZIP a
   server.payment.amount_refunded=100;
   await state.recheck();
   assert.equal(requests.at(-1).reason,'REVIEW');
+  assert.equal(state.saveUrl,'');
+  assert.equal(objects.size,0);
+  assert.equal(timers.size,0);
   assert.equal(files.length,1);
   assert.equal(server.created,1);
   assert.equal(sdk.length,2);

@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 88; // Dedicated digital kit page, links and structured offer.
+const SNAPSHOT_VERSION = 89; // Video publication timestamps and mobile download guidance.
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -40,7 +40,7 @@ function printVideo(clip) {
 function videoSchema(clip) {
   const base = seo.absUrl('/demos/' + clip.file);
   return {'@context':'https://schema.org','@type':'VideoObject',name:clip.name,description:clip.description,
-    uploadDate:'2026-12-30',duration:clip.duration,thumbnailUrl:base+'.jpg',contentUrl:base+'.mp4'};
+    uploadDate:clip.uploadDate,duration:clip.duration,thumbnailUrl:base+'.jpg',contentUrl:base+'.mp4'};
 }
 
 const stlLink = '<p><a href="/stl-files">Request an STL file</a> to print a design yourself. A physical purchase does not include the digital file.</p>';

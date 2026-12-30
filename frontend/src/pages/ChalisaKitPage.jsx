@@ -13,10 +13,12 @@ const site = 'https://snera.in';
 const url = site + kit.path;
 const images = kit.gallery.map(item=>site+item.src);
 const crumbs = [['Home','/'],[stl.h1,stl.path],[kit.h1,kit.path]];
-const schemas = [
+const schemas = inStock => [
   {'@context':'https://schema.org','@type':'Product','@id':url+'#product',url,name:kit.h1,
     image:images,description:kit.description,category:'Digital 3D printing files',brand:{'@type':'Brand',name:'SNERA'},
-    offers:{'@type':'Offer',url,price:kit.price,priceCurrency:'INR',seller:{'@type':'Organization',name:'SNERA','@id':site+'/#organization'}}},
+    offers:{'@type':'Offer',url,price:kit.price,priceCurrency:'INR',
+      ...(typeof inStock==='boolean' ? {availability:'https://schema.org/'+(inStock?'InStock':'OutOfStock')} : {}),
+      seller:{'@type':'Organization',name:'SNERA','@id':site+'/#organization'}}},
   {'@context':'https://schema.org','@type':'FAQPage',mainEntity:kit.questions.map(([name,text])=>({
     '@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}
   }))},
@@ -41,6 +43,7 @@ function Preview() {
 }
 
 export default function ChalisaKitPage() {
+  const [inStock,setInStock] = useState();
   useEffect(()=>{
     const id = window.location.hash.slice(1);
     if (['buy','contents','print-videos'].includes(id)) document.getElementById(id)?.scrollIntoView();
@@ -48,18 +51,18 @@ export default function ChalisaKitPage() {
   },[]);
   return <article className="ap-wrap stl ck-page">
     <SEOHead title={kit.title} description={kit.description} url={url} canonical={url} image={images[0]}
-      product={{price:kit.price}} schemas={schemas}/>
+      product={{price:kit.price,inStock}} schemas={schemas(inStock)}/>
     <nav aria-label="Breadcrumb"><Link to="/">Home</Link> / <Link to={stl.path}>STL files</Link> / <span aria-current="page">Mini book</span></nav>
     <div className="ck-hero">
       <header>
         <h1>{kit.h1}</h1>
-        <div className="ck-price"><strong>₹{kit.price}</strong><span>Digital ZIP only · No shipping</span><a href="#buy">Go to checkout</a></div>
+        <div className="ck-price"><strong>₹{kit.price}</strong><span>Digital ZIP only · No shipping</span><a href="#buy">{inStock===false ? 'Get download help' : 'Go to checkout'}</a></div>
       </header>
       <Preview/>
       <div className="ck-buy">
         <p>{kit.intro}</p>
         <p className="ck-note" id="buy">{kit.notice}</p>
-        <StlKit/>
+        <StlKit onAvailability={setInStock}/>
         <div className="ck-links">
           <a href={whatsAppLink(kit.message)} target="_blank" rel="noopener noreferrer"
             onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Ask on WhatsApp</a>
