@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 86; // STL catalogue, internal links and privacy disclosure.
+const SNAPSHOT_VERSION = 87; // Mini book and printer videos.
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -30,6 +30,18 @@ const nfcTechUrl = message => 'https://wa.me/919826992021?text=' + encodeURIComp
 const packLinks = '<p><a href="/build-your-nfc-pack">Personalised NFC keychain packs</a> · <a href="/build-your-bag-charm-pack">Build a bag charm pack</a></p>';
 const stl = require('../data/stl.json');
 const stlPages = [stl, ...stl.guides];
+const printDemos = require('../data/printDemos.json');
+function printVideo(clip) {
+  const path = '/demos/' + clip.file;
+  return '<figure><video controls muted playsinline preload="none" width="236" height="420" style="max-width:100%;height:auto" aria-label="'+esc(clip.name)+'" poster="'+path+'.jpg" src="'+path+'.mp4"></video>'+
+    '<figcaption><strong>'+esc(clip.title)+'</strong> · '+esc(clip.time)+' · Silent video. '+esc(clip.description)+'</figcaption></figure>';
+}
+function videoSchema(clip) {
+  const base = seo.absUrl('/demos/' + clip.file);
+  return {'@context':'https://schema.org','@type':'VideoObject',name:clip.name,description:clip.description,
+    uploadDate:'2026-12-30',duration:clip.duration,thumbnailUrl:base+'.jpg',contentUrl:base+'.mp4'};
+}
+
 const stlLink = '<p><a href="/stl-files">Request an STL file</a> to print a design yourself. A physical purchase does not include the digital file.</p>';
 
 const esc = (v) =>
@@ -135,7 +147,7 @@ function renderProductBody(p, s, related = [], topics = []) {
   }
   if (digital) parts.push(invitationLinks, occasionLinks);
   else if (p.category === 'Gifts' || /3d[ -]?print/i.test([p.category,p.name,...(p.tags || [])].join(' '))) parts.push(stlLink);
-  if (p.slug === '3d-printed-hanuman-chalisa-mini-book-keychain') parts.push('<p><a href="/stl-files#chalisa">Hanuman Chalisa mini book STL · ₹150</a> for printing at home.</p>');
+  if (p.slug === printDemos.slug) parts.push(printVideo(printDemos.book), '<p><a href="/stl-files#chalisa">Hanuman Chalisa mini book STL · ₹150</a> for printing at home.</p>');
   // Same details and FAQ as the live product page (both come from seo.js), so crawlers and visitors read identical content
   parts.push(`<h2>About this product</h2><dl>${s.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl>`);
   if (s.images.length) {
@@ -402,7 +414,9 @@ const STATIC_PAGES = [
     '<p><a href="https://wa.me/'+(p.path === '/build-your-nfc-pack' ? '919826992021' : '919407104122')+'">Ask about this pack</a> · <a href="/collection/gifts?section=keychains">Shop keychains</a></p>'} )),
   ...stlPages.map(entry => ({ ...entry, details: '<p>'+esc(entry.intro)+'</p><a href="https://wa.me/919407104122?text='+encodeURIComponent(entry.message)+'">Get an STL quote on WhatsApp</a>' +
     '<p>Request a free quote. No name, email, form, payment or account is needed to enquire on WhatsApp. We confirm the file price, format and estimated delivery before you decide. Attach photos in WhatsApp and press Send. Prefer an email reply? <a href="mailto:contact@snera.in">Email SNERA</a>.</p>' +
-    (entry===stl ? '<h2>STL model catalogue</h2><h3 id="sample">Free 5 mm fit-test ring</h3><p>Free 20 mm fit-test ring · 5 mm nominal opening · 3 mm thick. Check the printed hole against your own hardware before ordering a custom file. Dimensions are in millimetres; this mesh is digitally checked, not physically print-tested.</p><p><a href="/downloads/snera-5mm-fit-test.stl" download>Download free STL</a> · ₹0 · No sign-in · Free to print and modify. Not a load-bearing part.</p><p><a href="/downloads/snera-5mm-fit-test-license.txt">Free sample licence</a></p><h3 id="chalisa">Hanuman Chalisa mini book STL · ₹150</h3><p>The digital ZIP includes 0.4 mm and 0.2 mm nozzle editions. Each comes with 13 STL files, four 3MF layouts and an assembly guide. Two digital demos show how the cover and five sliding plates move. Supply your own paper inserts.</p><p>Digitally checked only. We haven’t tested a physical print. Print the included test rail before making the full book.</p><p>Files only. For a finished item, <a href="/product/3d-printed-hanuman-chalisa-mini-book-keychain">see the printed keychain</a>.</p><p><a href="https://wa.me/919407104122?text='+encodeURIComponent('Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.')+'">Enquire about the Hanuman Chalisa STL</a></p>' : '') +
+    (entry===stl ? '<h2>STL model catalogue</h2><h3 id="sample">Free 5 mm fit-test ring</h3><p>Free 20 mm fit-test ring · 5 mm nominal opening · 3 mm thick. Check the printed hole against your own hardware before ordering a custom file. Dimensions are in millimetres; this mesh is digitally checked, not physically print-tested.</p><p><a href="/downloads/snera-5mm-fit-test.stl" download>Download free STL</a> · ₹0 · No sign-in · Free to print and modify. Not a load-bearing part.</p><p><a href="/downloads/snera-5mm-fit-test-license.txt">Free sample licence</a></p><h3 id="chalisa">Hanuman Chalisa mini book STL · ₹150</h3><p>The digital ZIP includes 0.4 mm and 0.2 mm nozzle editions. Each comes with 13 STL files, four 3MF layouts and an assembly guide. Two digital demos show how the cover and five sliding plates move. Supply your own paper inserts.</p><p>We haven’t tested a physical print of this ZIP. Start with the included test rail. <a href="#print-videos">Watch the finished keychain open</a>.</p><p>Files only. For a finished item, <a href="/product/3d-printed-hanuman-chalisa-mini-book-keychain">see the printed keychain</a>.</p><p><a href="https://wa.me/919407104122?text='+encodeURIComponent('Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.')+'">Enquire about the Hanuman Chalisa STL</a></p>' : '') +
+    (entry===stl ? '<section id="print-videos" aria-label="Mini book and 3D printer videos">'+printVideo(printDemos.book)+printVideo(printDemos.printer)+
+      '<p>These clips show a finished keychain and a separate print in progress. The ₹150 ZIP contains digital files only. Its fit still needs a physical print test.</p></section>' : '') +
     '<nav aria-label="STL design guides">' + stlPages.filter(g=>g!==entry).map(g=>
       '<a href="'+esc(g.path)+'">'+esc(g.label||'All STL requests')+'</a>').join(' · ') + '</nav>' +
     (entry===stl ? '<h2 id="scale">STL scale calculator</h2><p>Divide the desired length by the current length and multiply by 100. For example, going from 40 mm to 60 mm takes 150% scale. Uniform scaling also changes holes and wall thickness. If a screw or connector needs to fit, tell us which dimensions must stay fixed.</p>' :
@@ -558,7 +572,7 @@ function buildManifest(products, collections, blogs = []) {
           `<meta property="product:availability" content="${s.inStock ? 'in stock' : 'out of stock'}" />`,
           `<meta property="product:price:currency" content="${seo.CURRENCY}" />`,
         ],
-        jsonLd: [s.jsonLd.product, s.jsonLd.breadcrumb, ...(s.editorialRevision && s.jsonLd.faq && (s.devotional || s.photoGift || s.phoneGuide || /^(Anime|Just Mind Things)$/.test(p.category)) ? [s.jsonLd.faq] : []), {
+        jsonLd: [s.jsonLd.product, s.jsonLd.breadcrumb, ...(p.slug===printDemos.slug ? [videoSchema(printDemos.book)] : []), ...(s.editorialRevision && s.jsonLd.faq && (s.devotional || s.photoGift || s.phoneGuide || /^(Anime|Just Mind Things)$/.test(p.category)) ? [s.jsonLd.faq] : []), {
           '@context': 'https://schema.org', '@type': 'WebPage', '@id': s.url + '#webpage',
           url: s.url, name: s.title, description: s.description, inLanguage: 'en-IN',
           isPartOf: { '@id': seo.SITE_URL + '/#website' }, publisher: { '@id': seo.ORG_ID },
@@ -676,6 +690,7 @@ function buildManifest(products, collections, blogs = []) {
           {'@context':'https://schema.org','@type':'Service','@id':seo.absUrl(pg.path)+'#service',name:isCard ? pg.name : 'Personalised NFC products',url:seo.absUrl(pg.path),description:pg.description,serviceType:pg.serviceType || (isCard ? 'Custom NFC and QR social card design and setup' : 'Custom NFC product design and configuration'),areaServed:'India',image:seo.absUrl(pg.image),provider:{'@type':'Organization',name:'SNERA','@id':seo.ORG_ID}},
           {'@context':'https://schema.org','@type':'FAQPage',mainEntity:pg.questions.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))}
         ] : []), ...(pg.prices ? [seo.packProductJsonLd(pg)] : []), ...(isStl ? [
+          ...(pg.path===stl.path ? [videoSchema(printDemos.book),videoSchema(printDemos.printer)] : []),
           {'@context':'https://schema.org','@type':'Service',name:pg.h1,url:seo.absUrl(pg.path),description:pg.description,
             '@id':seo.absUrl(pg.path)+'#service',serviceType:'Custom STL file design for 3D printing',areaServed:'India',provider:{'@type':'Organization',name:'SNERA','@id':seo.ORG_ID}},
           {'@context':'https://schema.org','@type':'FAQPage',mainEntity:pg.questions.map(([name,text])=>({

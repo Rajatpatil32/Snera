@@ -1,0 +1,19 @@
+{
+  "slug": "3d-printed-hanuman-chalisa-mini-book-keychain",
+  "book": {
+    "file": "chalisa-in-hand-v1",
+    "title": "The mini book in hand",
+    "name": "Hanuman Chalisa mini book keychain demonstration",
+    "description": "The orange cover opens. The printed pages pull out in a strip and slide back inside.",
+    "duration": "PT13.5S",
+    "time": "14 sec"
+  },
+  "printer": {
+    "file": "stl-print-v1",
+    "title": "3D printing up close",
+    "name": "A 3D printer laying down filament",
+    "description": "The print head moves across the bed, laying down white filament one layer at a time.",
+    "duration": "PT7.96S",
+    "time": "8 sec"
+  }
+}

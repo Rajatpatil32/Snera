@@ -40,6 +40,21 @@ if health.get('status')!='ok' or health.get('release')!=sys.argv[2]:
 PY
 get_public https://snera.in/stl-files "$tmp/site"
 grep -Fq 'id="chalisa"' "$tmp/site" && grep -Fq 'Hanuman Chalisa mini book STL · ₹150' "$tmp/site" || fail 'Public STL page has not updated.'
+get_public https://snera.in/product/3d-printed-hanuman-chalisa-mini-book-keychain "$tmp/product"
+grep -Fq 'src="/demos/chalisa-in-hand-v1.mp4"' "$tmp/product" || fail 'Keychain video missing on the physical product page.'
+for demo in chalisa-in-hand-v1 stl-print-v1; do
+  grep -Fq "src=\"/demos/$demo.mp4\"" "$tmp/site" || fail "STL page missing $demo"
+  for ext in jpg mp4; do
+    media="$demo.$ext"
+    get_public "https://snera.in/demos/$media" "$tmp/$media"
+    git_read show "$sha:frontend/public/demos/$media" | cmp -s - "$tmp/$media" || fail "Unexpected public file $media"
+  done
+  meta=$(curl -q -fsS --max-time 20 --proto '=https' --range 0-1023 --max-filesize 2000000 \
+    -o "$tmp/chunk" -w '%{http_code} %{content_type}' "https://snera.in/demos/$demo.mp4")
+  [[ $meta == '206 video/mp4'* && $(stat -c %s "$tmp/chunk") == 1024 ]] && \
+    cmp -s -n 1024 "$tmp/chunk" "$tmp/$demo.mp4" || fail "Check MP4 type and byte-range support for $demo"
+  echo "Verified video, preview and seeking for $demo"
+done
 get_public https://snera.in/downloads/snera-5mm-fit-test.stl "$tmp/sample"
 echo "d6e22fd2aa3a950a863f4d951cb73a261f94bfbcde5edff650969784f0dcffa1  $tmp/sample" | sha256sum -c -
 code=$(curl -q -sS --max-time 15 -o /dev/null -w '%{http_code}' https://api.snera.in/api/enquiries/admin)

@@ -89,3 +89,22 @@ test('the free fit-test STL needs no registration or payment',()=>{
   expect(link.closest('form')).toBeNull();
   expect(new URL(screen.getByRole('link',{name:/Discuss business orders on WhatsApp/}).href).pathname).toBe('/919407104122');
 });
+
+test('both real demos are optional, have preview images and play one at a time',()=>{
+  setup(stl.path);
+  const book=screen.getByLabelText('Hanuman Chalisa mini book keychain demonstration');
+  const printer=screen.getByLabelText('A 3D printer laying down filament');
+  for (const clip of [book,printer]) {
+    expect(clip).toHaveAttribute('preload','none');
+    expect(clip).toHaveAttribute('controls');
+    expect(clip).not.toHaveAttribute('autoplay');
+    expect(clip.poster).toMatch(/\.jpg$/);
+    expect(clip.src).toMatch(/\.mp4$/);
+  }
+  book.pause=jest.fn();
+  fireEvent.play(book);
+  fireEvent.play(printer);
+  expect(book.pause).toHaveBeenCalledTimes(1);
+  fireEvent.error(printer);
+  expect(screen.getByRole('link',{name:'Open video separately'}).href).toBe(printer.src);
+});

@@ -3,6 +3,7 @@ import React, {useState, useRef} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import API from '../utils/api';
 import {whatsAppLink, WA_LABEL} from '../utils/whatsapp';
+import PrintDemos, {printVideoSchemas} from '../components/PrintDemos';
 import StlKit from '../components/StlKit';
 import SEOHead from '../components/SEOHead';
 import stl from '../data/stl.json';
@@ -13,6 +14,7 @@ const pages = [stl, ...stl.guides];
 function PageHead({page}) {
   const url = 'https://snera.in' + page.path;
   const schemas = [
+    ...(page===stl ? printVideoSchemas() : []),
     {'@context':'https://schema.org','@type':'Service',name:page.h1,url,description:page.description,
       '@id':url+'#service',serviceType:'Custom STL file design for 3D printing',areaServed:'India',provider:{'@type':'Organization',name:'SNERA','@id':'https://snera.in/#organization'}},
     {'@context':'https://schema.org','@type':'FAQPage',mainEntity:page.questions.map(([name,text])=>({
@@ -48,7 +50,7 @@ export default function StlPage(){
   const {state,hash,pathname} = useLocation();
   const page = pages.find(g=>g.path===pathname.toLowerCase().replace(/\/$/,'')) || stl;
   React.useEffect(()=>{
-    if (['#scale','#sample','#chalisa'].includes(hash)) document.getElementById(hash.slice(1))?.scrollIntoView?.();
+    if (['#scale','#sample','#chalisa','#print-videos'].includes(hash)) document.getElementById(hash.slice(1))?.scrollIntoView?.();
   },[hash,page]);
   const slug = state?.product;
   const reference = typeof slug === 'string' && /^[a-z0-9_-]{1,180}$/i.test(slug) ? 'https://snera.in/product/'+slug : '';
@@ -104,6 +106,7 @@ export default function StlPage(){
         {page===stl && <nav className="stl-links" aria-label="STL downloads">
           <a href="#chalisa">Hanuman Chalisa STL · ₹150</a>
           <a href="#sample">Free fit-test STL</a>
+          <a href="#print-videos">Watch the mini book and printer</a>
         </nav>}
         <p><strong>Request a free quote.</strong> No payment or account is needed to enquire. Tell us your printer, size and design; we will confirm the price, file format and estimated delivery before you decide.</p>
         <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
@@ -116,11 +119,12 @@ export default function StlPage(){
           <h2>STL model catalogue</h2><article id="sample" style={{scrollMarginTop:150}}><h3>Free 5 mm fit-test ring</h3><p>Free 20 mm fit-test ring · 5 mm nominal opening · 3 mm thick. Check the printed hole against your own hardware before ordering a custom file. Dimensions are in millimetres; this mesh is digitally checked, not physically print-tested.</p><a className="stl-wa" href="/downloads/snera-5mm-fit-test.stl" download onClick={()=>trackGrowth('stl_download')}>Download free STL ↗</a><small>₹0 · No sign-in · Free to print and modify. Not a load-bearing part. <a className="stl-link" href="/downloads/snera-5mm-fit-test-license.txt">Free sample licence</a></small></article><hr style={{marginBlock:24,border:0,borderTop:'1px solid #ccc'}}/><article id="chalisa" style={{scrollMarginTop:150}}>
           <h3>Hanuman Chalisa mini book STL · ₹150</h3>
           <p>The digital ZIP includes 0.4 mm and 0.2 mm nozzle editions. Each comes with 13 STL files, four 3MF layouts and an assembly guide. Two digital demos show how the cover and five sliding plates move. Supply your own paper inserts.</p>
-          <p>Digitally checked only. We haven’t tested a physical print. Print the included test rail before making the full book.</p>
+          <p>We haven’t tested a physical print of this ZIP. Start with the included test rail. <a className="stl-link" href="#print-videos">Watch the finished keychain open</a>.</p>
           <p>Files only. For a finished item, <Link className="stl-link" to="/product/3d-printed-hanuman-chalisa-mini-book-keychain">see the printed keychain</Link>.</p>
           <StlKit/>
           <a className="stl-wa" href={whatsAppLink("Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.")} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event("snera:whatsapp"))}>Enquire about the Hanuman Chalisa STL ↗</a></article>
         </section>}
+        {page===stl && <PrintDemos/>}
       </section>
       <section className="stl-brief">
         <h2>What would you like to make?</h2>

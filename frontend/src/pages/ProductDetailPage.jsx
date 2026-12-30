@@ -1,5 +1,6 @@
 import { collectionLabel } from '../utils/collectionLabel';
 import { CopyChoice, offerLink, OptionFinder } from '../components/ProductChoice';
+import PrintDemos, { bookSlug, printVideoSchemas } from '../components/PrintDemos';
 import ProductAnswers from '../components/ProductAnswers';
 import SneraLoader from '../components/SneraLoader';
 import { ProductPreview } from '../components/ProductPreview';
@@ -453,6 +454,7 @@ function ProductView({ product, colour, size }) {
   const altFor = (src, fallback) => selectedPhoto && selectedPhoto === src ? `${product.name} — ${selSize} design preview` : sm?.images?.find(i => i.url === getImageUrl(src))?.alt || fallback;
 
   // SEOHead only receives the values the server already validated (never the raw canonical override).
+  const isMiniBook = product.slug === bookSlug;
   const headProduct = sm
     ? { price: finalPrice, inStock: !unavailable, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og?.title, ogDescription: sm.og?.description } }
     : { ...product, price: finalPrice, inStock: !unavailable };
@@ -470,6 +472,7 @@ function ProductView({ product, colour, size }) {
     dateModified: product.updatedAt ? new Date(product.updatedAt).toISOString().split('T')[0] : undefined,
   });
 
+  const pageSchemas = isMiniBook ? [...schemas, ...printVideoSchemas(true)] : schemas;
   return (
     <>
       <SEOHead
@@ -480,7 +483,7 @@ function ProductView({ product, colour, size }) {
         noindex={sm?.indexable === false}
         image={ogImg}
         product={headProduct}
-        schemas={(sm?.devotional || sm?.photoGift || sm?.phoneGuide || /^(Anime|Just Mind Things)$/.test(product.category)) && sm.jsonLd?.faq ? [...schemas, sm.jsonLd.faq] : schemas}
+        schemas={(sm?.devotional || sm?.photoGift || sm?.phoneGuide || /^(Anime|Just Mind Things)$/.test(product.category)) && sm.jsonLd?.faq ? [...pageSchemas, sm.jsonLd.faq] : pageSchemas}
       />
 
       <div style={{ paddingTop:'var(--nav-h)' }}>
@@ -752,7 +755,7 @@ function ProductView({ product, colour, size }) {
                 <CopyChoice key={link} url={link}/>
               </div>
 
-              {product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain' && <p style={{marginBlock:14,lineHeight:1.6}}>
+              {isMiniBook && <p style={{marginBlock:14,lineHeight:1.6}}>
                 Printing the mini book yourself? <Link to="/stl-files#chalisa" state={{product:product.slug}} style={{textDecoration:'underline'}}>See the ₹150 digital STL kit</Link>. This order is for the printed keychain.
               </p>}
               {!unavailable && !isNfcProduct(product) && !sm?.customisable && !/digital|personali[sz]ed|custom|photo upload|name plate|engraved/i.test(product.name) &&
@@ -776,6 +779,7 @@ function ProductView({ product, colour, size }) {
                 <p style={{fontSize:14,lineHeight:1.5}}>Collection examples. See the product photos above for this design.</p>
               </details>}
               <ProductEnquiry product={product} link={link} qty={qty} selection={[colourLabel(product.colorGroups?.[activeColour]?.name), selSize].filter(v => v && !/^(standard|one size|default(?: title)?|new colou?r)$/i.test(v)).join(' / ')}/>
+              {isMiniBook && <PrintDemos bookOnly/>}
               <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
                 {(product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
                   <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request an STL file</Link>}
