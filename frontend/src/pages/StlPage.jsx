@@ -108,8 +108,8 @@ export default function StlPage(){
           {pages.filter(g=>g!==page).map(g=><Link key={g.path} to={g.path} state={reference ? {product:slug} : undefined}>{g.label||'All STL requests'}</Link>)}
         </nav>
         {page===stl && <section aria-label="STL model requests" className="stl-brief" style={{marginTop:24}}>
-          <h2>Hanuman Chalisa mini book STL</h2><p>Looking for the digital 3D-printing file rather than the printed keychain? Ask about the sliding-plate model, compatible nozzle size, file price and licence.</p>
-          <a className="stl-wa" href={whatsAppLink("Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.")} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event("snera:whatsapp"))}>Enquire about the Hanuman Chalisa STL ↗</a>
+          <h2>STL model catalogue</h2><article><h3>Free 5 mm fit-test ring</h3><p>Free 20 mm fit-test ring · 5 mm nominal opening · 3 mm thick. Check the printed hole against your own hardware before ordering a custom file. Dimensions are in millimetres; this mesh is digitally checked, not physically print-tested.</p><a className="stl-wa" href="/downloads/snera-5mm-fit-test.stl" download>Download free STL ↗</a><small>₹0 · No sign-in · Free to print and modify. Not a load-bearing part.</small></article><hr style={{marginBlock:24,border:0,borderTop:'1px solid #ccc'}}/><article><h3>Hanuman Chalisa mini book STL</h3><p>Digital sliding-plate mini book, separate from the printed keychain. Ask about the 0.4 mm and 0.2 mm nozzle editions, included files, licence, price and delivery. Print a small fit test first; the kit is digitally checked, not physically print-tested.</p>
+          <a className="stl-wa" href={whatsAppLink("Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.")} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event("snera:whatsapp"))}>Enquire about the Hanuman Chalisa STL ↗</a></article>
         </section>}
       </section>
       <section className="stl-brief">
@@ -146,6 +146,7 @@ export default function StlPage(){
            onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Request on WhatsApp ↗</a>
       </article>)}</div>
     </section>
+    {page===stl && <section className="stl-brief" style={{marginTop:32}}><h2>STL design for print businesses</h2><p>3D printing shops, makers and resellers: ask for a quote for repeated designs, commercial print permissions or quantity-based modelling work.</p><a className="stl-wa" href={whatsAppLink("Hi SNERA! I run a 3D printing or design business. Please discuss STL modelling, commercial print permissions and repeat orders.")} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Discuss business orders on WhatsApp ↗</a></section>}
     <section className="stl-faq"><h2>Before you request a file</h2>
       {page.questions.map(([q,a])=><details key={q} lang={/[\u0900-\u097f]/.test(q)?'hi':undefined}><summary>{q}</summary><p>{a}</p></details>)}
       <p>Looking for a finished product? <Link to="/collection/gifts">Shop gifts and keychains</Link>.</p>

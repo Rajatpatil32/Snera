@@ -80,3 +80,12 @@ test('WhatsApp quote is available without entering a name, email or design detai
   expect(link.closest('form')).toBeNull();
   expect(API.post).not.toHaveBeenCalled();
 });
+
+test('the free fit-test STL needs no registration or payment',()=>{
+  setup(stl.path);
+  const link=screen.getByRole('link',{name:/Download free STL/});
+  expect(link.getAttribute('href')).toBe('/downloads/snera-5mm-fit-test.stl');
+  expect(link).toHaveAttribute('download');
+  expect(link.closest('form')).toBeNull();
+  expect(new URL(screen.getByRole('link',{name:/Discuss business orders on WhatsApp/}).href).pathname).toBe('/919407104122');
+});

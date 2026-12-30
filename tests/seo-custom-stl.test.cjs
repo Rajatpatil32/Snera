@@ -16,9 +16,8 @@ test('STL content is shared and the homepage links to the indexable service',()=
 });
 test('STL requests link to the SNERA chat with distinct editable drafts',()=>{
   const links=Array.from(page.body.matchAll(/href="(https:\/\/wa.me\/[^"]+)"/g),m=>new URL(m[1]));
-  assert.equal(links.length,data.examples.length+1);
-  for(const [i,u] of links.entries()){
-    assert.equal(u.pathname,'/919407104122');
-    assert.equal(u.searchParams.get('text'),i ? data.message+'\n'+data.examples[i-1][2] : data.message);
-  }
+  const expected=[data.message,"Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.",...data.examples.map(example=>data.message+'\n'+example[2]),"Hi SNERA! I run a 3D printing or design business. Please discuss STL modelling, commercial print permissions and repeat orders."];
+  assert.deepEqual(links.map(u=>u.searchParams.get('text')),expected);
+  for(const u of links) assert.equal(u.pathname,'/919407104122');
+  assert.ok(page.body.includes('href="/downloads/snera-5mm-fit-test.stl" download'));
 });
