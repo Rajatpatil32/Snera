@@ -8,7 +8,7 @@ const Preview = createContext(null);
 // Retain only the public snapshot for this exact self-canonical detail page.
 export function takeProductPreview(root, pathname) {
   const path = pathname.replace(/\/$/, '');
-  const kind = path.match(/^\/(product|blog|collection|custom)\/[a-z0-9_-]+$/i)?.[1];
+  const kind = path === '/stl-files/hanuman-chalisa-mini-book' ? 'kit' : path.match(/^\/(product|blog|collection|custom)\/[a-z0-9_-]+$/i)?.[1];
   if (!kind) return null;
   const canonical = document.head.querySelector('link[data-prerender][rel="canonical"]');
   if (canonical?.href !== 'https://snera.in' + path) return null;

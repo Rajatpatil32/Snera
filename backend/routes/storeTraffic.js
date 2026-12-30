@@ -70,16 +70,18 @@ router.post('/store-traffic/events', limit({ limit: 120 }), express.json({limit:
       req.get('Sec-GPC') === '1' || req.get('DNT') === '1' ||
       /bot\b|spider|crawler|facebookexternalhit|lighthouse|pagespeed/i.test(req.get('User-Agent') || '')) return res.sendStatus(204);
   const {consent,eventId,session,kind,stl,digital,product,channel} = req.body || {};
+  const kitPage = digital === '/stl-files/hanuman-chalisa-mini-book';
   const valid = id => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id);
   if (consent !== true || !valid(eventId) || !valid(session) || typeof stl !== 'boolean' ||
       !kinds.includes(kind) || (channel === undefined ? (!['visit','whatsapp'].includes(kind) || product !== undefined) : !channels.includes(channel)) ||
       (product !== undefined && (typeof product !== 'string' || !/^[a-z0-9_-]{1,200}$/i.test(product))) ||
-      (kind.startsWith('stl_') && (!stl || digital !== '/stl-files')) ||
+      (kitPage && (!stl || kind === 'stl_download')) ||
+      (kind.startsWith('stl_') && (!stl || (!kitPage && digital !== '/stl-files'))) ||
       (['preview','customise'].includes(kind) && !digital) ||
       (['hd_review','hd_continue'].includes(kind) && (stl || typeof digital !== 'string' ||
         !/^\/invitations\/(?:index|create-[a-z0-9-]{1,83})\.html$/.test(digital))) ||
       (digital !== undefined && (channel === undefined || typeof digital !== 'string' ||
-        !/^\/(?:invitations\/[a-z0-9-]{1,90}\.html|wedding-websites\/[a-z0-9-]{1,70}|wedding-invitation-message|custom-greetings|invitation-samples\/[a-z0-9-]{1,90}|stl-files(?:\/(?:image-to-stl|replacement-parts|keychains))?|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|build-your-nfc-pack|collection\/digital-video-invitations|product\/personalized-video-invitation)$/.test(digital))) ||
+        !/^\/(?:invitations\/[a-z0-9-]{1,90}\.html|wedding-websites\/[a-z0-9-]{1,70}|wedding-invitation-message|custom-greetings|invitation-samples\/[a-z0-9-]{1,90}|stl-files(?:\/(?:image-to-stl|replacement-parts|keychains|hanuman-chalisa-mini-book))?|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|build-your-nfc-pack|collection\/digital-video-invitations|product\/personalized-video-invitation)$/.test(digital))) ||
       Object.keys(req.body).some(k => !['consent','eventId','session','kind','stl','digital','product','channel'].includes(k))) return res.sendStatus(400);
   try {
     await prepare();

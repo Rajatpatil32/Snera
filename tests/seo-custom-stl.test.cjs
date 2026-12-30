@@ -8,7 +8,7 @@ const page=pages.find(p=>p.path===data.path);
 test('STL content is shared and the homepage links to the indexable service',()=>{
   assert.deepEqual(data,require('../frontend/src/data/stl.json'));
   assert.equal(page.indexable,true);
-  assert.ok(page.head.includes('<title>'+data.title+'</title>'));
+  assert.ok(page.head.includes('<title>'+render.esc(data.title)+'</title>'));
   assert.ok(page.head.includes('https://snera.in/stl-files#service'));
   assert.equal(page.body.match(/<h1>/g).length,1);
   assert.match(pages.find(p=>p.path==='/').body,/href="\/stl-files"/);

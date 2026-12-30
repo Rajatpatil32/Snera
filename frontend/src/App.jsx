@@ -30,6 +30,7 @@ const TermsPage = lazy(() => import('./pages/TermsPage'));
 const PackPage = lazy(() => import('./pages/PackPage'));
 const MultiLinkCardPage = lazy(() => import('./pages/MultiLinkCardPage'));
 const PersonalisedNfcPage = lazy(() => import('./pages/PersonalisedNfcPage'));
+const ChalisaKitPage = lazy(() => import('./pages/ChalisaKitPage'));
 const StlPage = lazy(() => import('./pages/StlPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
 const ShippingPolicyPage = lazy(() => import('./pages/ShippingPolicyPage'));
@@ -147,6 +148,7 @@ export default function App({ productPreview }) {
                   <Route path="/stl-files" element={<StlPage/>}/>
                   <Route path="/stl-files/image-to-stl" element={<StlPage/>}/>
                   <Route path="/stl-files/replacement-parts" element={<StlPage/>}/>
+                  <Route path="/stl-files/hanuman-chalisa-mini-book" element={<ChalisaKitPage/>}/>
                   <Route path="/stl-files/keychains" element={<StlPage/>}/>
                   <Route path="/contact" element={<ContactPage/>}/>
                   <Route path="/about" element={<AboutPage/>}/>

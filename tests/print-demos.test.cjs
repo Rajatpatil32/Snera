@@ -11,7 +11,7 @@ const {pages}=buildManifest([item,other],[]);
 const page=slug=>pages.find(p=>p.path===slug);
 const clips=p=>Array.from(p.head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g),m=>JSON.parse(m[1])).filter(s=>s['@type']==='VideoObject');
 
-test('only the physical mini book page features the book clip, and the STL catalogue distinguishes both demos',()=>{
+test('the physical mini book links to the separate digital kit and the STL catalogue distinguishes both demos',()=>{
   assert.deepEqual(demos,require('../frontend/src/data/printDemos.json'));
   const stl=page('/stl-files');
   const book=page('/product/'+demos.slug);
@@ -19,7 +19,9 @@ test('only the physical mini book page features the book clip, and the STL catal
   assert.match(stl.body,/₹150 ZIP contains digital files only/);
   assert.match(stl.body,/physical print test/);
   assert.match(stl.body,/id="print-videos"/);
-  assert.match(book.body,/href="\/stl-files#chalisa"/);
+  assert.match(book.body,/href="\/stl-files\/hanuman-chalisa-mini-book"/);
+  const productPage=fs.readFileSync(require.resolve('../frontend/src/pages/ProductDetailPage.jsx'),'utf8');
+  assert.match(productPage,/to="\/stl-files\/hanuman-chalisa-mini-book"/);
   const tags=p=>p.body.match(/<video .*?>/g)||[];
   assert.equal(tags(stl).length,2);
   assert.equal(tags(book).length,1);

@@ -134,6 +134,7 @@ function staticSitemap() {
       .map(item => ({loc:item.path, priority:'0.8', changefreq:'monthly'})),
     { loc: '/personalised-nfc', priority: '0.8', changefreq: 'monthly' },
     { loc: '/stl-files',      priority: '0.8', changefreq: 'monthly' },
+    { loc: require('../data/chalisaKit.json').path, priority: '0.8', changefreq: 'monthly' },
     ...require('../data/stl.json').guides.map(g => ({loc:g.path, priority:'0.7', changefreq:'monthly'})),
     { loc: '/contact',        priority: '0.7', changefreq: 'monthly' },
     { loc: '/shipping-policy', priority: '0.3', changefreq: 'yearly' },

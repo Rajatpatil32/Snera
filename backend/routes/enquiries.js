@@ -33,7 +33,7 @@ router.get('/admin', auth, async (req, res) => {
 function publicPage(value) {
   const path = typeof value === 'string' ? value.split(/[?#]/,1)[0].replace(/\/$/,'').toLowerCase() : '';
   if (!path && value === '/') return '/';
-  return /^\/(?:product\/[a-z0-9_-]{1,180}|collection\/[a-z0-9_-]{1,180}|stl-files(?:\/(?:image-to-stl|keychains|replacement-parts))?|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|shop|contact|checkout|custom-greetings|custom|build-your-nfc-pack|build-your-bag-charm-pack)$/.test(path) ? path : '';
+  return /^\/(?:product\/[a-z0-9_-]{1,180}|collection\/[a-z0-9_-]{1,180}|stl-files(?:\/(?:image-to-stl|keychains|replacement-parts|hanuman-chalisa-mini-book))?|personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?|shop|contact|checkout|custom-greetings|custom|build-your-nfc-pack|build-your-bag-charm-pack)$/.test(path) ? path : '';
 }
 
 const WINDOW_MS = 10 * 60 * 1000;

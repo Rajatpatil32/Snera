@@ -8,7 +8,7 @@ const WEEK = 7 * 86400000;
 // Same immutable release as backend/routes/stlKit.js, which verifies its SHA-256.
 const KIT_BYTES = 16755579;
 const TERMS = {
-  personal: 'Personal use only. Print for yourself or give finished prints as gifts. Ask SNERA separately about business use.',
+  personal: 'Print for yourself or give finished prints as gifts. Selling prints requires separate permission.',
   'commercial-print': 'You may print for personal use, give prints as gifts and sell finished physical prints.',
 };
 const knownLicence = value => Object.prototype.hasOwnProperty.call(TERMS, value);
@@ -255,16 +255,16 @@ export default function StlKit() {
     {knownLicence(licence) && <p><strong>{licence === 'personal' ? 'Personal licence' : 'Commercial print licence'}</strong>
       {' · '}{TERMS[licence]} You may not share or resell the digital files.</p>}
     {canPay && <>
-      <small>Keep this tab open. Download the ZIP here after payment. Recovery in this tab lasts up to 7 days from order creation. Save your order reference.</small>
+      <small>Pay through Razorpay and download the ZIP here after confirmation. Save your reference and keep this tab open. You can recover the download in this tab for up to 7 days from order creation.</small>
       <label><input type="checkbox" checked={accepted} disabled={!!busy} onChange={e=>setAccepted(e.target.checked)}/>
-        <span>I agree to the licence for this digital download.</span></label>
+        <span>I agree to the licence and understand I’m buying digital files only.</span></label>
     </>}
-    {!offer && !session && <small>Checking download availability…</small>}
-    {offer && !offerReady(offer) && !session && <small>Online purchase is currently unavailable. Ask SNERA on WhatsApp for help.</small>}
+    {!offer && !session && <small role="status">Checking download availability…</small>}
+    {offer && !offerReady(offer) && !session && <small role="status">Online purchase is currently unavailable. Ask SNERA on WhatsApp for help.</small>}
     {session?.reference && <p>Order reference <strong>{session.reference}</strong></p>}
-    {expired && <small>{problems.EXPIRED}</small>}
+    {expired && <small role="alert">{problems.EXPIRED}</small>}
     <div className="stl-kit-actions">
-      {session && <button type="button" className={canPay ? 'stl-kit-secondary' : ''} disabled={!!busy} onClick={recheck}>
+      {session && !expired && <button type="button" className={canPay ? 'stl-kit-secondary' : ''} disabled={!!busy} onClick={recheck}>
         {session.delivered ? 'Download again' : 'Recheck payment & download'}
       </button>}
       {canPay && <button type="button" disabled={!accepted || !!busy} onClick={pay}>

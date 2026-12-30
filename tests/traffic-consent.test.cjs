@@ -8,6 +8,7 @@ const {webcrypto} = require('node:crypto');
 const read = file=>readFileSync(resolve(__dirname,'..',file),'utf8');
 const clone = value=>JSON.parse(JSON.stringify(value));
 const kinds = rows=>rows.map(row=>row.kind);
+const kitPath = '/stl-files/hanuman-chalisa-mini-book';
 const failures = ['checkout_validation_failed','order_create_failed','gateway_unavailable',
   'payment_failed','payment_closed','payment_review','payment_retry','enquiry_failed'];
 
@@ -120,7 +121,7 @@ test('product enquiry and WhatsApp clicks reach Growth without unsupported produ
 });
 
 test('STL guides and NFC routes retain only known public paths',async()=>{
-  for (const path of ['/stl-files','/stl-files/image-to-stl','/stl-files/replacement-parts','/stl-files/keychains',
+  for (const path of ['/stl-files','/stl-files/image-to-stl','/stl-files/replacement-parts','/stl-files/keychains',kitPath,
     '/personalised-nfc','/personalised-nfc/multi-link-social-card','/personalised-nfc/google-review-stand',
     '/personalised-nfc/business-card','/build-your-nfc-pack']) {
     const b=await browser(path+'/');
@@ -174,20 +175,50 @@ test('only the free STL link click counts, separately from a visit, enquiry or p
   assert.deepEqual(clone(b.ctx.growthOrderFields()),{});
   const r=await roundTrip(b);
   const sample=b.events().at(-1);
-  for(const invalid of [{stl:false},{digital:'/stl-files/keychains'},{digital:undefined},{digital:'/checkout'}])
+  for(const invalid of [{stl:false},{digital:'/stl-files/keychains'},{digital:kitPath},{digital:undefined},{digital:'/checkout'}])
     assert.equal(await r.submit({...sample,...invalid}),400);
   assert.equal(r.saved.length,2);
 });
 
 
 test('paid kit events stay separate from free clicks, store payments and Growth',async()=>{
-  const b=await browser('/stl-files',{full:true});
-  b.ctx.setGrowthChoice('allow');
-  for (const event of ['stl_order','stl_payment_failed','stl_delivered']) b.ctx.trackGrowth(event);
-  assert.deepEqual(kinds(b.events()),['visit','stl_order','stl_payment_failed','stl_delivered']);
-  assert.deepEqual(kinds(b.growth),['visit']);
-  const r=await roundTrip(b);
-  for(const event of b.events().slice(1)){
-    assert.equal(await r.submit({...event,digital:'/checkout',stl:false}),400);
+  for(const [path,full] of [['/stl-files',true],[kitPath,true],[kitPath,false]]){
+    const b=await browser(path,{full});
+    b.ctx.setGrowthChoice('allow');
+    for (const event of ['stl_order','stl_payment_failed','stl_delivered']) b.ctx.trackGrowth(event);
+    b.ctx.setGrowthChoice('decline');
+    b.ctx.trackGrowth('stl_order');
+    assert.deepEqual(kinds(b.events()),['visit','stl_order','stl_payment_failed','stl_delivered']);
+    assert.deepEqual(kinds(b.growth),full?['visit']:[]);
+    const r=await roundTrip(b);
+    for(const event of b.events().slice(1)){
+      assert.equal(event.digital,path);
+      assert.equal(event.stl,true);
+      for (const invalid of [{stl:false},{digital:'/checkout'},{digital:kitPath+'/private'},
+        {digital:kitPath+'?order=private'},{digital:kitPath+'#private'}]) {
+        assert.equal(await r.submit({...event,...invalid}),400);
+      }
+    }
+    assert.equal(r.saved.length,4);
   }
+});
+
+test('only expanded Google consent allows public kit views, WhatsApp and enquiries',()=>{
+  const location={origin:'https://snera.in',pathname:kitPath,search:'?order=private',hash:'#private'};
+  const events=[];
+  const ctx=vm.createContext({window:{location},capture:(...args)=>events.push(args)});
+  vm.runInContext(read('frontend/src/utils/shopAnalytics.js').replace(/^export /gm,''),ctx);
+  vm.runInContext('startFrame = () => { active = {loaded:true,tag:capture}; };',ctx);
+  const fire=(kind,steps=true,digital=true)=>ctx.shopEvent(kind,undefined,false,steps,digital,()=>true);
+  fire('visit',false,true);
+  fire('visit',true,false);
+  location.pathname=kitPath+'/private';
+  fire('visit');
+  location.pathname=kitPath;
+  for (const kind of ['payment_verified','stl_order','stl_payment_failed','stl_delivered']) fire(kind);
+  assert.equal(events.length,0);
+  for (const kind of ['visit','whatsapp','enquiry']) fire(kind);
+  assert.deepEqual(events.map(args=>args[1]),['page_view','whatsapp_click','generate_lead']);
+  for (const [,,fields] of events) assert.equal(fields.page_location,'https://snera.in'+kitPath);
+  assert.doesNotMatch(JSON.stringify(events),/private/);
 });

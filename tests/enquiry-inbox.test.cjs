@@ -87,6 +87,17 @@ test('web enquiries persist and trigger a generic alert even when the notificati
   assert.equal(h.rows.length,1);
 });
 
+test('kit enquiries retain the public landing page and discard private paths and parameters',async()=>{
+  const h=harness();
+  const kit='/stl-files/hanuman-chalisa-mini-book';
+  await h.submit({...contact,page:kit+'/?order=private#private'});
+  assert.equal(h.rows[0].page,kit);
+  assert.equal(h.sent[0].page,kit);
+  await h.submit({...contact,page:kit+'/private'});
+  assert.equal(h.rows[0].page,'/contact');
+  assert.doesNotMatch(JSON.stringify([h.rows,h.sent]),/private/);
+});
+
 test('SMTP can cover a database outage, and a double failure retains the draft',async()=>{
   const mail=harness({write:false});
   assert.deepEqual((await mail.submit(contact)).body,{ok:true,saved:false});

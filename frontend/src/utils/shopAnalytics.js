@@ -43,6 +43,9 @@ function publicSource() {
 function permittedPath(kind, steps, digitalConsent) {
   const { origin, pathname } = window.location;
   if (origin !== 'https://snera.in') return false;
+  if (/^\/stl-files\/hanuman-chalisa-mini-book\/?$/.test(pathname)) {
+    return steps && digitalConsent && ['visit','whatsapp','enquiry'].includes(kind);
+  }
   // Only public invitation samples have a Google option. The separately hosted
   // editor, accounts, order details and all other private routes stay excluded.
   const sample = digitalConsent && steps && ['visit','preview','customise','whatsapp'].includes(kind) &&

@@ -8,3 +8,6 @@
 .stl .stl-kit [role="status"]:not(:empty){margin-top:12px;font-weight:600;color:#214a39}
 .stl .stl-kit input:focus-visible{outline:3px solid #784820;outline-offset:3px}
 @media(max-width:480px){.stl .stl-kit button{width:100%}}
+.stl .stl-kit .stl-kit-actions button:not(.stl-kit-secondary){width:100%;border-radius:10px}
+.stl .stl-kit .stl-kit-actions button:disabled{opacity:1;background:#e4e4dd;color:#454941}
+.stl .stl-kit .stl-kit-actions button:not(.stl-kit-secondary):enabled:hover{background:#124638}

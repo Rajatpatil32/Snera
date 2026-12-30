@@ -61,7 +61,29 @@ test('priced files and finished keychain are distinct in search, the home page a
   assert.match(body,/href="\/product\/3d-printed-hanuman-chalisa-mini-book-keychain"/);
   assert.match(body,/id="sample"/);
   assert.match(body,/We haven’t tested a physical print/);
-  assert.ok(pages.find(p=>p.path==='/').body.includes('href="/stl-files#chalisa"'));
-  for(const query of ['Hanuman Chalisa keychain STL','STL Hanuman Chalisa','हनुमान चालीसा एसटीएल'])
-    assert.equal(shoppingGuide(query)[0],'/stl-files#chalisa');
+  const kit='/stl-files/hanuman-chalisa-mini-book';
+  for(const path of ['/','/stl-files','/stl-files/keychains']){
+    assert.ok(pages.find(p=>p.path===path).body.includes('href="'+kit+'"'),path);
+  }
+  for(const component of ['HomePage','StlPage']){
+    assert.ok(fs.readFileSync(require.resolve('../frontend/src/pages/'+component+'.jsx'),'utf8').includes('to="'+kit+'"'));
+  }
+  assert.ok(fs.readFileSync(require.resolve('../frontend/public/llms.txt'),'utf8').includes('https://snera.in'+kit+')'));
+});
+
+test('English and Hindi Chalisa print-file searches lead to the digital kit only when appropriate',()=>{
+  const kit='/stl-files/hanuman-chalisa-mini-book';
+  for(const query of ['Hanuman Chalisa keychain STL','STL Hanuman Chalisa','हनुमान चालीसा एसटीएल',
+    'Chalisa 3MF','3MF Hanuman Chalisa keychain','हनुमान चालीसा ३एमएफ','हनुमान चालीसा 3MF',
+    'Hanuman Chaleesa mini book ZIP','हनुमान चालीसा मिनी बुक डाउनलोड']){
+    const [path,label]=shoppingGuide(query);
+    assert.equal(path,kit,query);
+    assert.match(label,/STL .*3MF .*₹150/);
+  }
+  for(const query of ['Hanuman Chalisa mini book keychain','हनुमान चालीसा कीचेन','Hanuman Chalisa PDF download','3D printed Chalisa keyring']){
+    assert.equal(shoppingGuide(query),null,query);
+  }
+  assert.equal(shoppingGuide('3MF files')[0],'/stl-files');
+  assert.equal(shoppingGuide('keychain 3mf')[0],'/stl-files/keychains');
+  assert.equal(shoppingGuide('scale Hanuman Chalisa 3MF')[0],'/stl-files#scale');
 });

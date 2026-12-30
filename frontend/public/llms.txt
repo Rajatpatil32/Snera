@@ -11,6 +11,9 @@
 
 ## STL files for 3D printing
 
+- [Hanuman Chalisa mini book STL and 3MF kit](https://snera.in/stl-files/hanuman-chalisa-mini-book) costs ₹150 for a digital ZIP. Both 0.4 mm and 0.2 mm nozzle editions include model files, a rail fit test and an assembly guide. The ZIP includes six printable Hindi inserts. Check the licence on the page before buying. The design has been checked digitally and still needs a physical print test.
+- The [finished Hanuman Chalisa mini book keychain](https://snera.in/product/3d-printed-hanuman-chalisa-mini-book-keychain) is a separate physical product.
+- [Free 5 mm fit-test ring STL](https://snera.in/stl-files#sample) requires no account or payment. Use the rail sample inside the paid ZIP to check the book’s sliding mechanism.
 - [Request an STL file](https://snera.in/stl-files) for a SNERA product or a design outside the catalogue. Send a link or dimensions by enquiry, or share a sketch via [WhatsApp](https://wa.me/919407104122). Availability, usage permissions, price and turnaround are confirmed individually. Physical orders do not include STL files.
 - [Image to STL](https://snera.in/stl-files/image-to-stl) covers PNG and JPG artwork, relief and reference photos.
 - [Replacement part STL files](https://snera.in/stl-files/replacement-parts) explains measurement and fit for knobs, covers and spacers.

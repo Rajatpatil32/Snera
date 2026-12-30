@@ -190,7 +190,7 @@ function InstagramLinks() {
     <summary style={{cursor:'pointer'}}>Instagram bio and story links</summary>
     <p className="gr-note">Use the link that matches your reel. Check Traffic channels for visits from Instagram. Visits are counted only with consent.</p>
     {[
-      ['Mini book STL','/stl-files','chalisa_stl','#chalisa'],
+      ['Mini book STL','/stl-files/hanuman-chalisa-mini-book','chalisa_stl',''],
       ['Free test print','/stl-files','free_fit_test','#sample'],
       ['Video invitations','/invitations/invitation-templates.html','invitations',''],
       ['NFC cards','/personalised-nfc','nfc','']

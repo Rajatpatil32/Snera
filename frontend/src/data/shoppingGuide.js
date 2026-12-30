@@ -8,19 +8,27 @@ function shoppingGuide(value, topics = [], spotlight = []) {
     const found = spotlight.find(t => t.slug === slug);
     return found ? ['/product/' + slug, found.name] : null;
   };
-  if (/\b(?:stl|s t l)\b/.test(q) && /\b(?:scale|scaling|resize|enlarge|shrink|percentage)\b/.test(q)) {
+  const printFile = /\b(?:stl|s t l|3 ?m ?f)\b|एस ?टी ?एल|[3३] ?एम ?एफ/.test(q);
+  if (printFile && /\b(?:scale|scaling|resize|enlarge|shrink|percentage)\b/.test(q)) {
     return ['/stl-files#scale','Calculate the scale for a 3D print'];
   }
   const nfc = /\b(?:nfc|n f c)\b|एनएफसी/.test(q);
   if (nfc && /\b(?:key ?chains?|key ?rings?|packs?)\b/.test(q)) {
     return ['/build-your-nfc-pack','Choose a personalised NFC keychain pack'];
   }
-  if (/\b(?:stl|s t l)\b|एसटीएल/.test(q)) {
-    if (/chalisa|चालीसा/.test(q)) return ['/stl-files#chalisa','Hanuman Chalisa mini book STL · ₹150'];
+  // The finished keychain and the digital kit are separate purchases. A
+  // physical product search or a request for a PDF alone stays in the shop.
+  const chalisa = /\b(?:hanuman ?)?chal(?:i|ee)sa\b|चालीसा/.test(q);
+  const digitalModel = /\b(?:digital|download|zip)\b|डिजिटल|डाउनलोड/.test(q) &&
+    /\b(?:mini book|key ?chain|3d model|3d print|printable)\b|कीचेन|मिनी बुक|3डी/.test(q);
+  if (chalisa && (printFile || digitalModel)) {
+    return ['/stl-files/hanuman-chalisa-mini-book','Hanuman Chalisa mini book STL & 3MF download · ₹150'];
+  }
+  if (printFile) {
     if (/\b(?:replacement|spare|knob|spacer)\b|पुर्जा/.test(q)) return ['/stl-files/replacement-parts', 'Measure a replacement part for an STL quote'];
     if (/\b(?:key ?chains?|key ?rings?)\b|कीचेन/.test(q)) return ['/stl-files/keychains', 'Plan a printable keychain and request an STL file'];
     if (/\b(?:png|jpe?g|images?|photos?|logo|sketch)\b|फोटो|तस्वीर/.test(q)) return ['/stl-files/image-to-stl', 'Turn a photo, sketch or logo into a custom STL'];
-    return ['/stl-files', 'Request a custom STL file for 3D printing'];
+    return ['/stl-files', 'Explore 3D printing files and request a custom STL'];
   }
   // Only fixed product IDs go into links, even if a search includes personal details.
   const multiLink = /\b(?:multi ?links?|multiple links?|all (?:my |our )?links?|all in one|link in bio)\b/.test(q);

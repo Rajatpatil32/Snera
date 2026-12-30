@@ -570,6 +570,7 @@ function ProductView({ product, colour, size }) {
 
               {/* Price */}
               <div aria-live="polite" style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'.9rem' }}>
+                {isMiniBook && <strong style={{fontSize:'.92rem'}}>Printed keychain</strong>}
                 <span style={{ fontSize:'1.2rem', fontWeight:500 }}>{fmt(finalPrice)}</span>
                 {finalCompare && (
                   <span style={{ fontSize:'.9rem', color:'var(--stone)', textDecoration:'line-through' }}>{fmt(finalCompare)}</span>
@@ -586,6 +587,17 @@ function ProductView({ product, colour, size }) {
                   sm?.faq?.find(row=>row.q==='How long does delivery take?')?.a}
               </p>
               {!unavailable && <UnitOffer price={finalPrice}/>}
+              {isMiniBook && (
+                <div style={{background:'var(--off)',borderRadius:8,padding:'.75rem 1rem 0',fontSize:'.9rem',lineHeight:1.55}}>
+                  <p style={{margin:0}}>The printed keychain and the digital files are sold separately.</p>
+                  <nav aria-label="Hanuman Chalisa mini book" style={{display:'flex',flexWrap:'wrap',columnGap:18}}>
+                    <a href="#print-videos" style={{display:'inline-flex',alignItems:'center',minHeight:44}}>Watch the keychain open</a>
+                    <Link to="/stl-files/hanuman-chalisa-mini-book" state={{product:product.slug}} style={{display:'inline-flex',alignItems:'center',minHeight:44,fontWeight:600}}>
+                      Print your own · ₹150 STL download
+                    </Link>
+                  </nav>
+                </div>
+              )}
               {sizeExtra(selSize) > 0 && (
                 <p style={{ fontSize:'.68rem', color:'var(--stone2)', marginTop:'-.7rem' }}>
                   Includes +{fmt(sizeExtra(selSize))} for {selSize}
@@ -755,9 +767,6 @@ function ProductView({ product, colour, size }) {
                 <CopyChoice key={link} url={link}/>
               </div>
 
-              {isMiniBook && <p style={{marginBlock:14,lineHeight:1.6}}>
-                Printing the mini book yourself? <Link to="/stl-files#chalisa" state={{product:product.slug}} style={{textDecoration:'underline'}}>See the ₹150 digital STL kit</Link>. This order is for the printed keychain.
-              </p>}
               {!unavailable && !isNfcProduct(product) && !sm?.customisable && !/digital|personali[sz]ed|custom|photo upload|name plate|engraved/i.test(product.name) &&
                 <details style={{fontSize:14,lineHeight:1.6,marginBlock:8}}>
                   <summary style={{cursor:'pointer',paddingBlock:8}}>Partial COD for standard orders</summary>
@@ -782,7 +791,7 @@ function ProductView({ product, colour, size }) {
               {isMiniBook && <PrintDemos bookOnly/>}
               <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
                 {(product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
-                  <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>Request an STL file</Link>}
+                  <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>{isMiniBook ? 'Request a custom STL design' : 'Request an STL file'}</Link>}
                 {faq.length > 0 && <a href="#product-faq" style={{textDecoration:'underline'}}>Find an answer</a>}
                 <Link to="/shipping-policy">Shipping policy</Link>
                 <Link to="/refund-policy">Refund policy</Link>

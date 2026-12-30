@@ -190,7 +190,7 @@ function emit(session, kind, productId, productSlug, digitalSource) {
     const controller = new AbortController();
     requests.add(controller);
     const path = window.location.pathname.toLowerCase().replace(/\/$/, '');
-    const stl = /^\/stl-files(?:\/(?:image-to-stl|replacement-parts|keychains))?$/.test(path);
+    const stl = /^\/stl-files(?:\/(?:image-to-stl|replacement-parts|keychains|hanuman-chalisa-mini-book))?$/.test(path);
     const data = { consent: true, eventId: randomId(), session: session.id, kind, stl };
     if (detailed()) {
       const nfc = /^\/personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?$/.test(path);

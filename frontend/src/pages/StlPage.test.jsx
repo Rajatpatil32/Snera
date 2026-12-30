@@ -108,3 +108,35 @@ test('both real demos are optional, have preview images and play one at a time',
   fireEvent.error(printer);
   expect(screen.getByRole('link',{name:'Open video separately'}).href).toBe(printer.src);
 });
+
+test('the catalogue offers the digital ZIP independently of the physical product and the custom quote',async()=>{
+  API.get.mockResolvedValueOnce({data:{available:true,price:150,licence:'personal'}});
+  setup(stl.path);
+  const buy=await screen.findByRole('button',{name:'Buy STL kit · ₹150'});
+  const kit=screen.getByRole('article',{name:'Hanuman Chalisa mini book STL · ₹150'});
+  expect(kit).toHaveAttribute('id','chalisa');
+  expect(kit).toContainElement(buy);
+  expect(kit).toHaveTextContent('six printable Hindi inserts');
+  expect(kit).toHaveTextContent('We haven’t tested a physical print of this ZIP');
+  expect(kit).toHaveTextContent('Personal licence');
+  expect(kit).toHaveTextContent('Selling prints requires separate permission');
+  expect(screen.getByRole('link',{name:'Hanuman Chalisa STL · ₹150'})).toHaveAttribute('href','#chalisa');
+  expect(screen.getByRole('link',{name:'Custom design'})).toHaveAttribute('href','#quote');
+  expect(screen.getByRole('link',{name:'File list, print settings and licence'})).toHaveAttribute('href','/stl-files/hanuman-chalisa-mini-book');
+  expect(screen.getByRole('link',{name:'Shop the printed keychain'})).toHaveAttribute('href','/product/3d-printed-hanuman-chalisa-mini-book-keychain');
+  expect(buy.closest('form')).toBeNull();
+  expect(buy).toBeDisabled();
+  fireEvent.click(screen.getByRole('checkbox',{name:/I agree to the licence/}));
+  expect(buy).toBeEnabled();
+  expect(API.post).not.toHaveBeenCalled();
+});
+
+test('the digital order button stays hidden while the kit is unavailable',async()=>{
+  API.get.mockResolvedValueOnce({data:{available:false,price:150,licence:null}});
+  setup(stl.path);
+  await screen.findByText(/Online purchase is currently unavailable/);
+  expect(screen.queryByRole('button',{name:/Buy STL kit/})).toBeNull();
+  expect(screen.getByRole('link',{name:/Enquire about the Hanuman Chalisa STL/})).toBeInTheDocument();
+  expect(screen.getByRole('link',{name:/Download free STL/})).toHaveAttribute('download');
+  expect(API.post).not.toHaveBeenCalled();
+});

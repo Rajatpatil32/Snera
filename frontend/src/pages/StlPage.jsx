@@ -24,7 +24,8 @@ function PageHead({page}) {
       ['Home','/'], ...(page===stl ? [] : [[stl.h1,stl.path]]), [page.h1,page.path]
     ].map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:'https://snera.in'+path}))}
   ];
-  return <SEOHead title={page.title} description={page.description} url={url} canonical={url} schemas={schemas}/>;
+  return <SEOHead title={page.title} description={page.description} url={url} canonical={url}
+    image={page===stl ? 'https://snera.in/demos/stl-print-v1.jpg' : undefined} schemas={schemas}/>;
 }
 
 function ScaleCalculator({onUse,disabled}) {
@@ -50,7 +51,7 @@ export default function StlPage(){
   const {state,hash,pathname} = useLocation();
   const page = pages.find(g=>g.path===pathname.toLowerCase().replace(/\/$/,'')) || stl;
   React.useEffect(()=>{
-    if (['#scale','#sample','#chalisa','#print-videos'].includes(hash)) document.getElementById(hash.slice(1))?.scrollIntoView?.();
+    if (['#scale','#sample','#chalisa','#print-videos','#quote'].includes(hash)) document.getElementById(hash.slice(1))?.scrollIntoView?.();
   },[hash,page]);
   const slug = state?.product;
   const reference = typeof slug === 'string' && /^[a-z0-9_-]{1,180}$/i.test(slug) ? 'https://snera.in/product/'+slug : '';
@@ -96,38 +97,52 @@ export default function StlPage(){
     } catch { setStatus('error'); trackGrowth('enquiry_failed'); }
     finally { lock.current=false; }
   }
+  const guides = <nav className="stl-links" aria-label="STL design guides">
+    {pages.filter(g=>g!==page).map(g=><Link key={g.path} to={g.path} state={reference ? {product:slug} : undefined}>{g.label||'All STL requests'}</Link>)}
+  </nav>;
   return <div className="ap-wrap stl">
     <PageHead page={page}/>
-    <div className="stl-grid">
-      <section>
+    <div className={page===stl ? 'stl-grid stl-catalogue' : 'stl-grid'}>
+      <section className="stl-intro">
         <strong className="stl-kicker">SNERA / 3D DESIGN</strong>
         <h1>{page.h1}</h1>
         <p>{page.intro}</p>
-        {page===stl && <nav className="stl-links" aria-label="STL downloads">
+        {page===stl && <nav className="stl-links stl-jumps" aria-label="STL downloads">
           <a href="#chalisa">Hanuman Chalisa STL · ₹150</a>
           <a href="#sample">Free fit-test STL</a>
-          <a href="#print-videos">Watch the mini book and printer</a>
+          <a href="#quote">Custom design</a>
+          <a href="#print-videos">Watch demos</a>
         </nav>}
-        <p><strong>Request a free quote.</strong> No payment or account is needed to enquire. Tell us your printer, size and design; we will confirm the price, file format and estimated delivery before you decide.</p>
         <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
           onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Get an STL quote on WhatsApp ↗</a>
-        <small>{WA_LABEL} · No name, email, form, login or payment needed for WhatsApp. Attach photos in WhatsApp and press Send.</small>
-        <nav className="stl-links" aria-label="STL design guides">
-          {pages.filter(g=>g!==page).map(g=><Link key={g.path} to={g.path} state={reference ? {product:slug} : undefined}>{g.label||'All STL requests'}</Link>)}
-        </nav>
-        {page===stl && <section aria-label="STL model requests" className="stl-brief" style={{marginTop:24}}>
-          <h2>STL model catalogue</h2><article id="sample" style={{scrollMarginTop:150}}><h3>Free 5 mm fit-test ring</h3><p>Free 20 mm fit-test ring · 5 mm nominal opening · 3 mm thick. Check the printed hole against your own hardware before ordering a custom file. Dimensions are in millimetres; this mesh is digitally checked, not physically print-tested.</p><a className="stl-wa" href="/downloads/snera-5mm-fit-test.stl" download onClick={()=>trackGrowth('stl_download')}>Download free STL ↗</a><small>₹0 · No sign-in · Free to print and modify. Not a load-bearing part. <a className="stl-link" href="/downloads/snera-5mm-fit-test-license.txt">Free sample licence</a></small></article><hr style={{marginBlock:24,border:0,borderTop:'1px solid #ccc'}}/><article id="chalisa" style={{scrollMarginTop:150}}>
-          <h3>Hanuman Chalisa mini book STL · ₹150</h3>
-          <p>The digital ZIP includes 0.4 mm and 0.2 mm nozzle editions. Each comes with 13 STL files, four 3MF layouts and an assembly guide. Two digital demos show how the cover and five sliding plates move. Supply your own paper inserts.</p>
-          <p>We haven’t tested a physical print of this ZIP. Start with the included test rail. <a className="stl-link" href="#print-videos">Watch the finished keychain open</a>.</p>
-          <p>Files only. For a finished item, <Link className="stl-link" to="/product/3d-printed-hanuman-chalisa-mini-book-keychain">see the printed keychain</Link>.</p>
-          <StlKit/>
-          <a className="stl-wa" href={whatsAppLink("Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.")} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event("snera:whatsapp"))}>Enquire about the Hanuman Chalisa STL ↗</a></article>
-        </section>}
-        {page===stl && <PrintDemos/>}
+        <small>{WA_LABEL} · No payment or account is needed to enquire. Attach your photos in WhatsApp and press Send.</small>
+        {page.path==='/stl-files/keychains' && <p>
+          Printing a sliding mini book? <Link className="stl-link" to="/stl-files/hanuman-chalisa-mini-book">See the Hanuman Chalisa STL and 3MF kit · ₹150</Link>
+        </p>}
+        {page!==stl && guides}
       </section>
-      <section className="stl-brief">
+      {page===stl && <article id="chalisa" className="stl-brief stl-offer" aria-labelledby="chalisa-name">
+        <div className="stl-offer-head">
+          <img src="/demos/chalisa-model-v1.jpg" width="94" height="110" alt="Digital preview of the hinged mini book"/>
+          <div>
+            <strong className="stl-kicker">DIGITAL ZIP ONLY</strong>
+            <h2 id="chalisa-name">Hanuman Chalisa mini book STL · ₹150</h2>
+            <Link className="stl-link" to="/product/3d-printed-hanuman-chalisa-mini-book-keychain">Shop the printed keychain</Link>
+          </div>
+        </div>
+        <p>Print a hinged book with five sliding plates. The ZIP includes both 0.4 mm and 0.2 mm nozzle editions and six printable Hindi inserts.</p>
+        <p><strong>Test the included rail first.</strong> We haven’t tested a physical print of this ZIP.</p>
+        <Link className="stl-link stl-kit-info" to="/stl-files/hanuman-chalisa-mini-book">File list, print settings and licence</Link>
+        <StlKit/>
+        <div className="stl-offer-help">
+          <a className="stl-link" href="#print-videos">Watch the finished keychain open</a>
+          <a className="stl-link" href={whatsAppLink("Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.")}
+            target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event("snera:whatsapp"))}>Enquire about the Hanuman Chalisa STL ↗</a>
+        </div>
+      </article>}
+      <section id="quote" className="stl-brief stl-quote-form">
         <h2>What would you like to make?</h2>
+        <p>Request a free custom quote. We’ll confirm the price, file format and estimated delivery before you decide.</p>
         <label htmlFor="stl-design">Describe your idea or paste a product link</label>
         <textarea id="stl-design" maxLength={800} rows={3} readOnly={busy} value={details}
           onChange={e=>{setDetails(e.target.value);setStatus('');}}
@@ -145,7 +160,15 @@ export default function StlPage(){
         <button disabled={busy} type="submit">{busy?'Sending…':'Send STL enquiry'}</button>
         <div role="status">{status==='sent'?'Enquiry received. We’ll reply by email.':status==='invalid'?'Please enter your name and design details.':status==='error'?'We couldn’t confirm delivery. Your details are still here. Check your email address or try WhatsApp.':''}</div>
         </form></details>
+        {page===stl && guides}
       </section>
+      {page===stl && <article id="sample" className="stl-brief stl-sample">
+        <h2>Free 5 mm fit-test ring</h2>
+        <p>Print a 20 mm ring with a 5 mm nominal opening and a thickness of 3 mm. Check the hole against your own hardware before ordering a custom file.</p>
+        <a className="stl-wa" href="/downloads/snera-5mm-fit-test.stl" download onClick={()=>trackGrowth('stl_download')}>Download free STL ↗</a>
+        <small>₹0 · No sign-in · Free to print and modify. Digitally checked only. Use this ring for fit checks only. <a className="stl-link" href="/downloads/snera-5mm-fit-test-license.txt">Free sample licence</a></small>
+      </article>}
+      {page===stl && <PrintDemos/>}
     </div>
     {page===stl ? <ScaleCalculator disabled={busy || details.length>680} onUse={addToBrief}/> :
       <p><Link className="stl-link" to="/stl-files#scale">Calculate the scale for a 3D print</Link></p>}

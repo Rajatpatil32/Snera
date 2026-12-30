@@ -1,0 +1,32 @@
+{
+  "path": "/stl-files/hanuman-chalisa-mini-book",
+  "title": "Hanuman Chalisa Mini Book STL & 3MF Files – ₹150 | SNERA",
+  "h1": "Hanuman Chalisa mini book STL",
+  "description": "Download the ₹150 Hanuman Chalisa mini book ZIP for 3D printing. Get STL and 3MF files for 0.4 mm and 0.2 mm nozzles, six Hindi inserts and assembly guides.",
+  "price": 150,
+  "intro": "Print a mini book with a hinged cover and five sliding plates. Choose the nozzle size that fits your printer. Both editions come in one ZIP.",
+  "notice": "We’ve checked the model digitally. We haven’t tested a physical print of this ZIP. Print the included test rail first.",
+  "message": "Hi SNERA! I have a question about the ₹150 Hanuman Chalisa mini book STL and 3MF download. https://snera.in/stl-files/hanuman-chalisa-mini-book",
+  "gallery": [
+    {"label": "Cover", "src": "/demos/chalisa-model-v1.jpg", "alt": "Digital preview of the closed mini book with a raised Hanuman portrait and hinged cover"},
+    {"label": "Sliding plates", "src": "/demos/chalisa-slides-v1.jpg", "alt": "Digital preview of the open book with two Hindi reading inserts side by side"}
+  ],
+  "contents": [
+    ["STL and 3MF files", "Each nozzle edition has 13 numbered STL parts and four main 3MF layouts. Choose one format for the build. Set up your own supports and printer profile in your slicer."],
+    ["Six Hindi inserts", "Print the supplied A4 sheet at 100% and cut out the six 34 × 36 mm inserts. Use your own paper and adhesive. The ZIP also includes the Hindi text."],
+    ["Fit tests and assembly", "Each edition includes a rail test and an illustrated assembly guide. Two digital videos show how to fit the hinge caps, open the cover and slide the plates."]
+  ],
+  "editions": [
+    ["0.4 mm", "Bolder lettering and relief", "0.12 mm"],
+    ["0.2 mm", "Finer lettering and portrait", "0.08 mm"]
+  ],
+  "test": "Use millimetres at 100% scale. Print the rail sample STL twice or the Stop_pair 3MF once. Join the pieces as shown in the guide and slide them gently. Check for a stop near 38 mm and a smooth return before printing the book.",
+  "questions": [
+    ["Do I get a printed keychain for ₹150?", "₹150 buys digital files for 3D printing. Nothing is shipped. You’ll need a printer, filament and paper. The finished keychain is sold separately."],
+    ["How big is the finished mini book?", "At 100% scale the closed model measures approximately 69.5 × 67.2 × 25.1 mm, including the latch and pins. Allow an extra 190 mm to extend all five plates."],
+    ["Which nozzle should I use?", "Choose the 0.4 mm edition for bold details or the 0.2 mm edition for a finer portrait. Use matching parts from one edition throughout the build."],
+    ["Can I sell prints of this design?", "The personal licence allows you to print for yourself and give finished prints as gifts. Selling prints requires separate permission. You may not share or resell the digital files."],
+    ["Where do I get the ZIP after payment?", "Keep this tab open and save your order reference. Once Razorpay confirms payment, the ZIP downloads here. If you were debited and the download didn’t start, recheck the same order before paying again. You can recover the ZIP in this tab for up to seven days from order creation."],
+    ["क्या ₹150 में हनुमान चालीसा की चाबी की रिंग मिलेगी?", "₹150 में 3D प्रिंटिंग के लिए STL और 3MF फ़ाइलें, छह हिंदी पर्चियों की प्रिंट शीट और असेंबली गाइड मिलती हैं। तैयार कीचेन अलग से खरीदना होगा।"]
+  ]
+}

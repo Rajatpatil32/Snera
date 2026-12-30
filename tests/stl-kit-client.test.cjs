@@ -142,3 +142,106 @@ test('an already paid order downloads without a popup, rejecting JSON and trunca
   assert.equal(files.length,1);
   assert.equal(sdk.length,0);
 });
+
+// Set SNERA_TEST_KIT to the owner's private ZIP path for the cross-layer test.
+// No archive, production credentials, network calls or real checkout are needed
+// in regular CI. The fixture checks the supplied file with real SHA-256.
+test('₹150 personal kit from browser through signed capture to the exact ZIP and refund denial', {
+  skip: process.env.SNERA_TEST_KIT ? false : 'Requires the private kit via SNERA_TEST_KIT',
+}, async()=>{
+  const crypto=require('node:crypto');
+  const {setup,digest}=require('./stl-kit-fixture.cjs');
+  const server=setup();
+  const {state,sdk,storage,events,files}=fixture();
+  const requests=[];
+  // Mirror Axios JSON and ArrayBuffer semantics without binding a port.
+  state.API.post=async(url,body,options)=>{
+    const route=url.slice('/stl-kit'.length);
+    const res=await server.run(route,JSON.parse(JSON.stringify(body)));
+    const headers=Object.fromEntries(Object.entries(res.headers).map(([k,v])=>[k.toLowerCase(),v]));
+    let data=res.body;
+    if(options?.responseType==='arraybuffer') {
+      data=res.zip ? Uint8Array.from(res.zip).buffer : new TextEncoder().encode(JSON.stringify(data)).buffer;
+    }
+    requests.push({url,status:res.code,reason:res.body?.code,fields:Object.keys(body).sort(),headers});
+    const response={status:res.code,headers,data};
+    if(res.code>=400)throw {response};
+    return response;
+  };
+  state.offer=JSON.parse(JSON.stringify((await server.run('/status')).body));
+  assert.deepEqual(state.offer,{available:true,licence:'personal',price:150});
+  state.canPay=vm.runInNewContext('offerReady(offer)',state);
+  state.licence=state.offer.licence;
+  state.accepted=false;
+  await state.pay();
+  assert.equal(server.created,0);
+  state.accepted=true;
+  await Promise.all([state.pay(),state.pay()]);
+  assert.equal(server.created,1);
+  assert.equal(sdk.length,1);
+  assert.equal(sdk[0].amount,15000);
+  assert.equal(sdk[0].currency,'INR');
+  assert.equal(sdk[0].order_id,server.row.orderId);
+  assert.equal(server.row.licence,'personal');
+  const first=state.readSession();
+  assert.equal(first.reference,server.row.reference);
+  assert.equal(crypto.createHash('sha256').update(first.token).digest('hex'),server.row._id);
+
+  // A failed UPI attempt may close without a dismissal callback.
+  server.attempts=[{...server.payment,id:'pay_timeout',status:'failed',captured:false}];
+  sdk[0]['payment.failed']({error:{reason:'payment_timed_out'}});
+  state.session=state.readSession();
+  await state.pay();
+  assert.equal(sdk.length,1);
+  await state.recheck();
+  assert.equal(requests.at(-1).reason,'PAYMENT_REQUIRED');
+  assert.equal(files.length,0);
+  await state.pay();
+  assert.equal(sdk.length,2);
+  assert.equal(sdk[1].order_id,sdk[0].order_id);
+  assert.equal(state.readSession().token,first.token);
+
+  // A signed callback alone cannot release the ZIP before bank capture.
+  const proof={razorpay_order_id:server.row.orderId,razorpay_payment_id:server.payment.id,
+    razorpay_signature:crypto.createHmac('sha256',server.env.RAZORPAY_KEY_SECRET)
+      .update([server.row.orderId,server.payment.id].join('|')).digest('hex')};
+  Object.assign(server.payment,{status:'authorized',captured:false});
+  server.attempts.push(server.payment);
+  await sdk[1].handler({...proof,email:'never-forward@example.invalid'});
+  assert.deepEqual(requests.at(-1).fields,[...Object.keys(proof),'token'].sort());
+  assert.equal(requests.at(-1).reason,'PAYMENT_PENDING');
+  assert.equal(server.row.status,'pending');
+  assert.equal(state.readSession().hold,true);
+  assert.equal(files.length,0);
+  Object.assign(server.payment,{status:'captured',captured:true});
+  const invalid=await server.run('/download',{token:first.token,...proof,razorpay_signature:'0'.repeat(64)});
+  assert.equal(invalid.code,400);
+  assert.equal(invalid.zip,undefined);
+  assert.equal(server.row.status,'pending');
+
+  // Recover using the same tab after capture, then verify the exact delivered bytes.
+  state.session=state.readSession();
+  await state.recheck();
+  assert.equal(requests.at(-1).status,200);
+  assert.deepEqual(requests.at(-1).fields,['token']);
+  assert.equal(requests.at(-1).headers['content-type'],'application/zip');
+  assert.match(requests.at(-1).headers['cache-control'],/private, no-store/);
+  assert.equal(server.row.status,'paid');
+  assert.equal(files.length,1);
+  assert.equal(files[0].size,16755579);
+  assert.equal(crypto.createHash('sha256').update(Buffer.from(await files[0].arrayBuffer())).digest('hex'),digest);
+  assert.equal(state.readSession().delivered,true);
+  assert.ok(!JSON.stringify([...storage]).includes(proof.razorpay_signature));
+  assert.ok(!JSON.stringify([...storage]).includes('never-forward'));
+  const other=await server.run('/download',{token:'c'.repeat(64)});
+  assert.equal(other.code,404);
+  assert.equal(other.zip,undefined);
+
+  server.payment.amount_refunded=100;
+  await state.recheck();
+  assert.equal(requests.at(-1).reason,'REVIEW');
+  assert.equal(files.length,1);
+  assert.equal(server.created,1);
+  assert.equal(sdk.length,2);
+  assert.deepEqual(events,[['stl_order'],['stl_payment_failed'],['stl_delivered']]);
+});
