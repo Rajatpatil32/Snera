@@ -1,5 +1,8 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
+import digitalRegions from '../data/digitalRegions.json';
+
+const regionalPages = new Set(Object.values(digitalRegions).map(route => 'https://snera.in'+route));
 
 export default function SEOHead({
   title = 'SNERA',
@@ -67,9 +70,9 @@ export default function SEOHead({
       <meta name="twitter:image"       content={image} />
       <meta name="twitter:image:alt"   content={ogTitle} />
 
-      {/* hreflang — per-page, matches canonical */}
-      <link rel="alternate" hreflang="en-IN"    href={canonical} />
-      <link rel="alternate" hreflang="x-default" href={canonical} />
+      {/* Regional pairs use the same XML sitemap across the Store and Studio. */}
+      {!regionalPages.has(canonical) && <link rel="alternate" hreflang="en-IN" href={canonical} />}
+      {!regionalPages.has(canonical) && <link rel="alternate" hreflang="x-default" href={canonical} />}
 
       {/* All structured data comes from the useSEO hook via the schemas prop */}
       {schemas.map((s, i) => (

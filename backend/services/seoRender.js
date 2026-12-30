@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 89; // Video publication timestamps and mobile download guidance.
+const SNAPSHOT_VERSION = 90; // Stable direct links to STL answers and kit cover priority.
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -393,9 +393,25 @@ function renderStudioProduct(item) {
       '<h2>Compare other NFC products</h2><p>'+nfcAlternatives(item.path)+' · <a href="'+nfc.path+'">Explore the NFC studio</a></p>'
   };
 }
+function renderStlAnswers(page) {
+  return page.questions.map(([q,a]) => {
+    const id = esc(page.answerIds[q]);
+    const hi = /[\u0900-\u097f]/.test(q);
+    return '<div id="'+id+'"'+(hi?' lang="hi"':'')+'><h3>'+esc(q)+'</h3><p>'+esc(a)+'</p>'+
+      '<a href="#'+id+'">'+(hi?'इस जवाब का लिंक':'Link to this answer')+'</a></div>';
+  }).join('');
+}
+
+function stlFaqSchema(page) {
+  const url = seo.absUrl(page.path);
+  return {'@context':'https://schema.org','@type':'FAQPage',mainEntity:page.questions.map(([name,text])=>({
+    '@type':'Question',name,url:url+'#'+page.answerIds[name],acceptedAnswer:{'@type':'Answer',text}
+  }))};
+}
+
 function renderChalisaDetails(kit) {
   const gallery = kit.gallery.map(({src,alt},i) =>
-    '<img '+(i ? 'loading="lazy" ' : '')+'width="1280" height="720" style="max-width:100%;height:auto" src="'+esc(src)+'" alt="'+esc(alt)+'"/>').join('');
+    '<img '+(i ? 'loading="lazy" ' : 'fetchpriority="high" ')+'width="1280" height="720" style="max-width:100%;height:auto" src="'+esc(src)+'" alt="'+esc(alt)+'"/>').join('');
   const stars = '<span aria-hidden="true" style="color:#925900">'+'★'.repeat(kit.customerPrint.stars)+'</span>';
   return '<p><strong>₹'+kit.price+' · Digital ZIP only · No shipping</strong></p>'+
     '<p><a href="#customer-print" aria-label="Watch the buyer’s print. This buyer rated the STL kit '+kit.customerPrint.stars+' out of 5.">'+stars+' Watch the buyer’s print</a></p>'+
@@ -415,7 +431,7 @@ function renderChalisaDetails(kit) {
     '<p>'+esc(kit.customerPrint.note)+'</p><p><a href="#kit-previews">See the ZIP previews</a></p>'+
     printVideo(printDemos.book)+'<p><a href="#buy">Back to the ₹'+kit.price+' kit</a></p></section>'+
     '<h2>Printing, licence and download help</h2>'+
-    kit.questions.map(([q,a])=>'<div'+(/[\u0900-\u097f]/.test(q)?' lang="hi"':'')+'><h3>'+esc(q)+'</h3><p>'+esc(a)+'</p></div>').join('')+
+    renderStlAnswers(kit)+
     '<p><a href="mailto:contact@snera.in">Email SNERA</a> · <a href="/stl-files#sample">Try the free 5 mm ring STL</a></p>';
 }
 
@@ -426,9 +442,7 @@ function chalisaSchemas(kit) {
       image:kit.gallery.map(item=>seo.absUrl(item.src)),description:kit.description,category:'Digital 3D printing files',
       brand:{'@type':'Brand',name:seo.BRAND},offers:{'@type':'Offer',url,price:kit.price,priceCurrency:'INR',...kit.offerTerms,
         seller:{'@type':'Organization',name:seo.BRAND,'@id':seo.ORG_ID}}},
-    {'@context':'https://schema.org','@type':'FAQPage',mainEntity:kit.questions.map(([name,text])=>({
-      '@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}
-    }))},
+    stlFaqSchema(kit),
     videoSchema(printDemos.book)
   ];
 }
@@ -467,7 +481,7 @@ const STATIC_PAGES = [
     '<h2>'+esc(entry.heading)+'</h2><p>'+esc(entry.guide)+'</p>' + entry.examples.map(([name,tip,draft]) =>
       '<h3>'+esc(name)+'</h3><p>'+esc(tip)+'</p><a href="https://wa.me/919407104122?text='+encodeURIComponent(entry.message+'\n'+draft)+'">Request on WhatsApp</a>').join('') +
     (entry===stl ? '<h2>STL design for print businesses</h2><p>3D printing shops, makers and resellers: ask for a quote for repeated designs, commercial print permissions or quantity-based modelling work.</p><p><a href="https://wa.me/919407104122?text='+encodeURIComponent('Hi SNERA! I run a 3D printing or design business. Please discuss STL modelling, commercial print permissions and repeat orders.')+'">Discuss business orders on WhatsApp</a></p>' : '') +
-    '<h2>Before you request a file</h2>' + entry.questions.map(([q,a]) => '<div'+(/[\u0900-\u097f]/.test(q)?' lang="hi"':'')+'><h3>'+esc(q)+'</h3><p>'+esc(a)+'</p></div>').join('') +
+    '<h2>Before you request a file</h2>' + renderStlAnswers(entry) +
     '<p><a href="/collection/gifts">Gifts and keychains</a></p>' })),
   {
     path: '/about', h1: 'About SNERA', title: 'About SNERA | Personalised Gifts, Phone Cases & Apparel',
@@ -725,7 +739,11 @@ function buildManifest(products, collections, blogs = []) {
     pages.push({
       path: pg.path,
       ...(isKit && {images:pg.gallery.map(item=>seo.absUrl(item.src))}),
-      ...((isStl || isKit) && {lastmod:isKit || pg.path===stl.path || pg.path==='/stl-files/keychains'?"2026-12-30T00:00:00Z":"2026-12-29T00:00:00Z", stlQuestions:pg.questions.map(([question])=>question)}),
+      ...((isStl || isKit) && {
+        lastmod:'2026-12-30T00:00:00Z',
+        stlQuestions:pg.questions.map(([question])=>question),
+        stlAnswerLinks:pg.questions.map(([question])=>[question,pg.answerIds[question]])
+      }),
       ...(isNfc && {
         lastmod:'2026-12-28T00:00:00Z',
         images:(isCard ? [pg.image] : [nfc.image,...nfc.products.map(p=>p.image)]).map(image=>seo.absUrl(image)),
@@ -736,6 +754,7 @@ function buildManifest(products, collections, blogs = []) {
         og: isKit ? {type:'product',image:seo.absUrl(pg.image),imageAlt:pg.gallery[0].alt} :
           pg.image ? {image: seo.absUrl(pg.image), imageAlt: pg.h1} : {},
         extraMeta: isKit ? [
+          '<link rel="preload" as="image" href="'+esc(seo.absUrl(pg.gallery[0].src))+'" fetchpriority="high" />',
           '<meta property="product:price:amount" content="'+pg.price+'" />',
           '<meta property="product:price:currency" content="INR" />',
           '<meta property="product:brand" content="SNERA" />'
@@ -747,9 +766,7 @@ function buildManifest(products, collections, blogs = []) {
           ...(pg.path===stl.path ? [videoSchema(printDemos.book),videoSchema(printDemos.printer)] : []),
           {'@context':'https://schema.org','@type':'Service',name:pg.h1,url:seo.absUrl(pg.path),description:pg.description,
             '@id':seo.absUrl(pg.path)+'#service',serviceType:'Custom STL file design for 3D printing',areaServed:'India',provider:{'@type':'Organization',name:'SNERA','@id':seo.ORG_ID}},
-          {'@context':'https://schema.org','@type':'FAQPage',mainEntity:pg.questions.map(([name,text])=>({
-            '@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}
-          }))}
+          stlFaqSchema(pg)
         ] : []), seo.breadcrumbJsonLd(staticCrumbs(pg)), {
           '@context': 'https://schema.org',
           '@type': pg.path === '/about' ? 'AboutPage' : pg.path === '/contact' ? 'ContactPage' : 'WebPage',

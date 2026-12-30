@@ -12,26 +12,33 @@
     greetings:'/custom-greetings',
     'wedding-websites':'/invitations/weddings.html'
   };
-  const known = code => Object.prototype.hasOwnProperty.call(markets, code);
+  const known = code => typeof code === 'string' && Object.prototype.hasOwnProperty.call(markets, code);
   const digital = d.documentElement.getAttribute('data-snera-digital');
   const url = slug => '/digital/' + slug;
   const params = () => new URLSearchParams(loc.search);
-  function saved() {
+  function saved(area) {
     try {
-      const code = w.localStorage.getItem(key);
+      const code = w[area].getItem(key);
       if (known(code)) return code;
     } catch (_) { /* Storage may be disabled. */ }
-    try {
-      const code = w.sessionStorage.getItem(key);
-      if (known(code)) return code;
-    } catch (_) { /* Use the current navigation only. */ }
     return '';
   }
+  function store(area, code) {
+    try {
+      w[area].setItem(key, code);
+      return saved(area) === code;
+    } catch (_) { return false; }
+  }
+  // A shared preference only seeds new tabs. Switching elsewhere should never
+  // tear down an active checkout, invitation editor or quote in this tab.
+  const tab = saved('sessionStorage');
+  let selection = tab || saved('localStorage');
+  let temporary = !tab && !!selection && !store('sessionStorage', selection);
   function remember(code) {
-    for (const name of ['localStorage','sessionStorage']) {
-      try { w[name].setItem(key, code); } catch (_) { /* optional */ }
-    }
-    return saved() === code;
+    selection = code;
+    // If the tab cannot persist the choice, carry it on safe catalogue links.
+    temporary = !store('sessionStorage', code);
+    store('localStorage', code);
   }
   function device() {
     let zone = '';
@@ -43,15 +50,21 @@
     return zone && zone.includes('/') && !zone.startsWith('Etc/') ? 'WORLD' : '';
   }
   const hint = device();
-  const initial = params().get('market');
-  let temporary = known(initial) && !remember(initial) ? initial : '';
-  if (known(initial) && !temporary && w.history && w.history.replaceState) {
+  const country = () => selection || hint;
+  let lastQuery;
+  function applyMarketQuery() {
+    if (lastQuery === loc.search) return;
+    lastQuery = loc.search;
     const query = params();
-    query.delete('market');
-    const search = query.toString();
+    const requested = query.get('market');
+    if (!known(requested)) return;
+    remember(requested);
+    if (temporary || !w.history || !w.history.replaceState) return;
+    // Leave unrelated query fields byte-for-byte intact, including signed links.
+    const search = loc.search.slice(1).split('&').filter(pair=>!new URLSearchParams(pair).has('market')).join('&');
     try { w.history.replaceState(w.history.state,'',loc.pathname + (search ? '?' + search : '') + loc.hash); } catch (_) {}
+    lastQuery = loc.search;
   }
-  const country = () => temporary || saved() || hint;
   const path = () => loc.pathname.toLowerCase().replace(/\.html$/,'').replace(/\/+$/,'') || '/';
   function item(p) {
     if (/^\/(wedding-websites|invitations\/weddings)(\/|$)/.test(p)) return 'wedding-websites';
@@ -88,7 +101,7 @@
   }
   function setMarket(code) {
     if (!known(code)) return;
-    temporary = remember(code) ? '' : code;
+    remember(code);
     const slug = digital || item(path());
     const suffix = temporary ? '?market=' + code : '';
     if (code === 'IN') {
@@ -131,10 +144,23 @@
     if (box.showModal) box.showModal();
     else { box.open = true; box.style.position='fixed'; box.style.inset='0'; box.style.zIndex='2147483647'; }
   }
+  let pending = '';
+  function redirect(target) {
+    if (pending === target) return;
+    pending = target;
+    d.documentElement.style.visibility = 'hidden';
+    loc.replace(target);
+    w.setTimeout(()=>{
+      if (pending !== target) return;
+      pending = '';
+      d.documentElement.style.visibility = '';
+    }, 8000);
+  }
   function check() {
+    applyMarketQuery();
     const code = country(), p = path();
     if (digital) {
-      if (code === 'IN') loc.replace(domestic[digital] + (temporary ? '?market=IN' : ''));
+      if (code === 'IN') redirect(domestic[digital] + (temporary ? '?market=IN' : ''));
       else show(code);
       return;
     }
@@ -144,9 +170,7 @@
     const target = url(item(p)) + (temporary ? '?market=' + code : '');
     // An out-of-date SPA fallback must never loop if an asset is missing.
     if (p === '/digital/stl-kit') return;
-    d.documentElement.style.visibility = 'hidden';
-    loc.replace(target);
-    w.setTimeout(()=>{ d.documentElement.style.visibility=''; }, 8000);
+    redirect(target);
   }
   w.SneraMarket = Object.freeze({check,setMarket,
     isInternational:()=>!!country() && country() !== 'IN'});
@@ -155,8 +179,10 @@
   w.addEventListener('hashchange',check);
   w.addEventListener('pageshow',e=>{
     if (!e.persisted) return;
+    // On a history restore, pick up changes made on another page of this tab.
+    if (!temporary) selection = saved('sessionStorage') || selection;
+    pending = '';
     d.documentElement.style.visibility = '';
     check();
   });
-  w.addEventListener('storage',e=>{ if (e.key===key && !recovery(path())) check(); });
 })(window, document);

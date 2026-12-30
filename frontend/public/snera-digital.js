@@ -14,73 +14,83 @@
     {
       slug: 'stl-kit', nav: 'STL kit', category: 'STL + 3MF download',
       title: 'Hanuman Chalisa Mini Book STL',
-      intro: 'Print your own mini book with a hinged cover and five sliding plates. The ZIP includes both nozzle editions, six Hindi inserts and an assembly guide.',
+      intro: 'Download the STL and 3MF files to 3D print a Hanuman Chalisa mini book with a hinged cover and five sliding plates. The ZIP includes six Hindi inserts to print on paper.',
       detail: 'Personal licence · 0.4 mm and 0.2 mm editions',
       photos: [
-        ['/demos/chalisa-model-v1.jpg', 'Cover', 'Digital preview of the closed Hanuman Chalisa mini book with its raised portrait'],
-        ['/demos/chalisa-slides-v1.jpg', 'Sliding plates', 'Open mini book with two Hindi inserts on the sliding plates']
+        ['/demos/chalisa-model-v1.jpg', 'Cover', 'Digital preview of the closed Hanuman Chalisa mini book with its raised portrait', 1280, 720],
+        ['/demos/chalisa-slides-v1.jpg', 'Sliding plates', 'Open mini book with two Hindi inserts on the sliding plates', 1280, 720]
       ],
       ratio: 'wide',
       followup: 'the licence and how I’ll receive the ZIP',
       questions: [
-        ['What files are included?', 'Each nozzle edition has 13 STL parts, four main 3MF layouts and a rail fit test. The download also includes six printable Hindi inserts and an illustrated assembly guide.'],
-        ['How do I check the fit?', 'Print the included test rail first. Check that the slider moves smoothly before printing the other parts. Fit depends on your printer, filament and settings.'],
-        ['Can I sell prints?', 'The personal licence lets you print for yourself and give finished prints as gifts. Selling prints requires separate permission. You may not share or resell the files.']
+        ['What comes in the ZIP?', 'Each nozzle edition includes 13 STL parts, four main 3MF layouts, a rail test and an illustrated guide. You’ll need a 3D printer, filament, paper and adhesive. No parcel is shipped.', 'answer-zip-contents'],
+        ['How big is the finished mini book?', 'At full scale the closed book measures about 69.5 × 67.2 × 25.1 mm, including the latch and pins. Leave another 190 mm to extend all five plates.', 'answer-mini-book-size'],
+        ['Which nozzle size should I use?', 'Choose 0.4 mm for bolder lettering or 0.2 mm for a finer portrait. Use parts from the same edition. Print the test rail first and check that it slides back smoothly.', 'answer-nozzle-sizes'],
+        ['Can I give the book as a gift or sell prints?', 'You can print for yourself and give finished books as gifts under the personal licence. Selling prints requires separate permission. You may not share or resell the files.', 'answer-personal-licence']
       ]
     },
     {
       slug: 'invitations', nav: 'Invitations', category: 'Invitation Studio',
       title: 'Personalised Video Invitation',
-      intro: 'Choose your occasion and ask us about a personalised HD invitation with your names, event date and venue. We’ll help you find a design to share with your guests.',
-      detail: 'HD MP4 video · Share by message or email',
-      photos: [['/demos/invitation-cover-v1.webp', 'Invitation themes', 'Floral, palace and pastel video invitation themes']],
+      intro: 'Invite guests by WhatsApp with an HD MP4 video featuring your names, event date and venue. Choose an occasion to ask for matching designs.',
+      detail: 'Personalised invitation · Share by message or email',
+      photos: [['/demos/invitation-cover-v1.webp', 'Invitation themes', 'Floral, palace and pastel video invitation themes', 1000, 1000]],
       label: 'Occasion', options: ['Wedding', 'Birthday', 'Baby shower'],
       followup: 'available designs and the delivery time for an HD MP4',
       questions: [
-        ['What details should I share?', 'Start with the occasion, language and preferred delivery date. Confirm the design with our team before sharing your event details or photos.'],
-        ['Can I see a preview?', 'Ask for a sample on WhatsApp and confirm the preview and revision process with SNERA before you order.']
+        ['What do I need for an invitation quote?', 'Start with the occasion, preferred language and date you need the video. You can choose a design before sharing personal photos or the exact address.', 'answer-invitation-quote'],
+        ['Can I send a save the date before booking a venue?', 'Yes. Use your names, confirmed date and city. Add “Venue details to follow” where the address would go.', 'answer-save-the-date'],
+        ['Can I include several wedding events?', 'Yes. List the time and venue for each event, such as the mehndi, sangeet and reception. Ask which designs can fit your schedule.', 'answer-wedding-events'],
+        ['What should I check in the preview?', 'Check spellings, dates, local times and addresses on your phone. Ask how to request any changes before the final MP4 is prepared.', 'answer-video-preview']
       ]
     },
     {
       slug: 'wedding-websites', nav: 'Wedding websites', category: 'Invitation Studio',
       title: 'Wedding Website',
-      intro: 'Share a personalised wedding website with your guests. Keep the schedule, venue directions and RSVP form together in a single link.',
+      intro: 'Send guests one link for your wedding schedule, venue directions and RSVP form. Guests can open it on their phones and reply in a browser.',
       detail: 'Hosted invitation · Online RSVP',
-      photos: [['/wedding-collection.webp', 'Wedding themes', 'Three illustrated wedding themes with couples in festive settings']],
+      photos: [['/wedding-collection.webp', 'Wedding themes', 'Three illustrated wedding themes with couples in festive settings', 950, 475]],
       ratio: 'wide',
       followup: 'the hosting period and RSVP features',
       questions: [
-        ['How will my guests receive it?', 'You’ll receive a website link to share with guests. They can open it in a browser to see the event details and respond.'],
-        ['Is a video included?', 'A wedding website and a video invitation are separate digital products. Ask for a combined quote if you’d like both.']
+        ['How do wedding RSVPs work?', 'Guests enter their name and answer yes or no for the whole invitation. You can review replies in My websites. Ask guests separately if you need a headcount for each event.', 'answer-wedding-rsvp'],
+        ['Can I list ceremonies at different venues?', 'The map shows the main venue. Choose a design with editable event notes to add the other addresses. Confirm each local time and time zone with SNERA.', 'answer-venue-directions'],
+        ['How long will our website stay online?', 'Tell us when you plan to send the link and the date of your last event. Confirm the hosting period and how long you can access replies before you order.', 'answer-hosting-period'],
+        ['Does the website include an invitation video?', 'A video invitation is a separate order. Ask for both in your WhatsApp message if you want an MP4 to send with the website link.', 'answer-invitation-video']
       ]
     },
     {
       slug: 'custom-stl', nav: 'Custom STL', category: '3D design service',
       title: 'Custom STL Design',
-      intro: 'Have a photo, sketch or part to recreate? Tell us the size and how it should work. We’ll check the requirements for a downloadable STL file that you can print locally.',
-      detail: 'Digital model · Print on your own 3D printer',
-      photos: [['/demos/stl-print-v1.jpg', 'Printing example', 'A 3D printer laying down a layer of filament']],
+      intro: 'Request a custom STL file for 3D printing from a photo, sketch or measurements. Choose a project and tell us the finished size in millimetres.',
+      detail: 'Downloadable 3D model · Print locally',
+      photos: [['/demos/stl-print-v1.jpg', 'Printing example', 'A 3D printer laying down a layer of filament', 450, 800]],
       ratio: 'crop',
       label: 'Project', options: ['Image to STL', 'Replacement part STL', 'Keychain STL', 'Other STL'],
       followup: 'the measurements you need and the design turnaround time',
       questions: [
-        ['What should I send for a quote?', 'Share a reference image and the desired dimensions in millimetres. For a fitted part, include the mating dimensions and photos from multiple angles.'],
-        ['What will I receive?', 'You’ll receive a digital STL model. Discuss tolerances, print orientation and any extra file formats with SNERA when you request a quote.']
+        ['Can you turn one photo into an STL file?', 'One clear image may be enough for a flat outline. For a 3D object, add a side view and one known measurement so we can judge depth and scale.', 'answer-photo-to-stl'],
+        ['Which measurements matter for a replacement part?', 'Mark the hole spacing, wall thickness and surfaces that need to fit. For a moving part, show where it starts and stops.', 'answer-replacement-part-measurements'],
+        ['What should I send for a logo keychain design?', 'Send a clear PNG or JPG, the finished width and the ring hole diameter. Tell us whether you want the letters raised or engraved.', 'answer-logo-keychain'],
+        ['Can I use the design for commercial printing?', 'Tell us if you plan to sell prints. We’ll check the rights for your design and confirm permitted uses in the quote. Ask separately if you need editable CAD files.', 'answer-commercial-printing']
       ]
     },
     {
       slug: 'greetings', nav: 'Greetings', category: 'Made to order',
       title: 'Custom Video Greeting',
-      intro: 'Turn a personal message into a video for a wedding, birthday or celebration. Choose a sample style for inspiration or tell us what you have in mind.',
+      intro: 'Send a personal video wish for a birthday, wedding or family celebration. Choose a sample to include its style in your WhatsApp request.',
       detail: 'Personalised video · Digital delivery',
       photos: [
-        ['/films/heritage-wedding.jpg', 'Heritage wedding', 'Heritage wedding sample with red drapery and floral details'],
-        ['/films/garden-wedding.jpg', 'Garden wedding', 'Garden wedding sample with the couple beneath illuminated trees']
+        ['/films/heritage-wedding.jpg', 'Heritage wedding', 'Heritage wedding sample with red drapery and floral details', 720, 1280],
+        ['/films/garden-wedding.jpg', 'Garden wedding', 'Garden wedding sample with the couple beneath illuminated trees', 720, 1280]
       ],
       ratio: 'tall', useStyle: true,
       followup: 'the customisation options and the turnaround time',
       questions: [
-        ['Can I request a different occasion?', 'Yes. Tell us the occasion, preferred language and date you need the video. Our team will confirm the creative options with your quote.']
+        ['What should I write in a video greeting?', 'Start with the recipient’s name, one memory or wish and a short sign-off. Let us know how you want each name spelled.', 'answer-greeting-message'],
+        ['Can I request a different occasion or style?', 'Yes. The wedding scenes are examples. For a birthday, festival or family announcement, describe the occasion and mood you have in mind.', 'answer-greeting-styles'],
+        ['Can I include a photo or my own language?', 'Tell us which language you prefer and whether you want a photo included. We’ll confirm what works with the chosen style before you send any images.', 'answer-photos-and-language'],
+        ['When should I request my greeting?', 'Share the date, local time and time zone when you plan to send it. Ask about the preview and leave time to check names and wording before delivery.', 'answer-greeting-delivery']
       ]
     }
   ];
@@ -88,6 +98,11 @@
   const escape = value => String(value).replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[c]);
+
+  const delivery = 'Our team will confirm the price, delivery date and how you’ll receive your file or link before you order. Opening WhatsApp does not place an order.';
+  const quoteHint = country => country.currency
+    ? 'Review the message and press Send in WhatsApp.'
+    : 'Include your country when you send the message in WhatsApp.';
 
   function siteLink(value) {
     const url = new URL(value, 'https://snera.in');
@@ -103,7 +118,7 @@
     const publicUrl = new URL(route, 'https://snera.in');
     publicUrl.hash = '';
     publicUrl.search = '';
-    const where = country.currency ? 'I’m in ' + (country === markets.US ? 'the ' : '') + country.title + '. ' : '';
+    const where = country.currency ? 'I’m in ' + (country.currency === 'USD' ? 'the ' : '') + country.title + '. ' : '';
     const price = country.currency ? 'the price in ' + country.currency : 'the price and currency';
     const option = item.options ? item.options[selected] : item.useStyle ? item.photos[view][1] + ' style' : '';
     const text = [
@@ -131,7 +146,13 @@
   const flag = k=>k==='WORLD'?'<svg class="snd-globe" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2 12h20"/></svg>':`<svg class="snd-flag" viewBox="0 0 36 24" aria-hidden="true"><path fill="#fff" d="M0 0h36v24H0z"/>${flagBody[k]}</svg>`;
 
   function image(photo, eager) {
-    return `<img src="${escape(photo[0])}" alt="${escape(photo[2])}" decoding="async" ${eager?'fetchpriority="high"':'loading="lazy"'}>`;
+    return `<img src="${escape(photo[0])}" alt="${escape(photo[2])}" width="${photo[3]}" height="${photo[4]}" decoding="async" ${eager?'fetchpriority="high"':'loading="lazy"'}>`;
+  }
+
+  function answerDetails(item) {
+    return item.questions.map(([q,a,id])=>
+      `<details id="${escape(id)}"><summary>${escape(q)}</summary><p>${escape(a)}</p><a class="snd-answer" href="#${escape(id)}" aria-label="Link to this answer — ${escape(q)}">Link to this answer</a></details>`
+    ).join('');
   }
 
   function customerPrint() {
@@ -148,9 +169,9 @@
     </section>`;
   }
 
-  let removeDockListeners;
+  let removeListeners;
   function render(config) {
-    if (removeDockListeners) removeDockListeners();
+    if (removeListeners) removeListeners();
     const code = ['US','CA','WORLD'].includes(config.market) ? config.market : 'WORLD';
     const country = markets[code];
     const item = items.find(entry => entry.slug === config.slug) || items[0];
@@ -216,13 +237,13 @@
               <h2>Digital delivery</h2>
               <p>Ask SNERA for ${country.currency?'a quote in '+country.currency:'a quote in your currency'} and ${item.slug==='stl-kit'?'download details':'the delivery time'}.</p>
               ${quote}
-              <p class="snd-hint">Review the message and press Send in WhatsApp.</p>
+              <p class="snd-hint">${escape(quoteHint(country))}</p>
             </div>
             <p class="snd-terms">${icon('digital')}${escape(item.detail)}</p>
             <details><summary>How digital delivery works</summary>
-              <p>Our team will confirm the price, timing and delivery method on WhatsApp before you decide. Opening the chat does not place an order.</p>
+              <p>${escape(delivery)}</p>
             </details>
-            ${item.questions.map(([q,a])=>`<details><summary>${escape(q)}</summary><p>${escape(a)}</p></details>`).join('')}
+            ${answerDetails(item)}
           </div>
         </div>
         ${item.slug==='stl-kit'?customerPrint():''}
@@ -270,9 +291,10 @@
         <div class="snd-results"></div><div class="snd-status" role="status"></div>`, 'snd-find');
       const input = one('input');
       function find() {
-        const tokens = input.value.trim().toLowerCase().split(/\s+/);
+        const tokens = input.value.trim().toLowerCase().replace(/personaliz/g,'personalis').split(/\s+/);
         const matches = items.filter(entry => {
-          const text = [entry.title,entry.category,entry.intro,entry.nav,entry.detail,...(entry.options||[])]
+          const text = [entry.title,entry.category,entry.intro,entry.nav,entry.detail,...(entry.options||[]),
+            ...entry.questions.map(([question])=>question)]
             .join(' ').toLowerCase();
           return tokens.every(token => text.includes(token));
         });
@@ -309,6 +331,17 @@
     document.body.appendChild(root);
     const nav = one('nav'), active = one('nav [aria-current="page"]');
     nav.scrollLeft = Math.max(0, active.offsetLeft - (nav.clientWidth - active.clientWidth)/2);
+    // The prerendered details are replaced on startup. Only open a known FAQ
+    // on this product, even if the URL contains markup or selector syntax.
+    function openAnswer() {
+      const hash = window.location && window.location.hash;
+      if (!hash || !item.questions.some(([, , id]) => hash === '#' + id)) return;
+      const answer = document.getElementById(hash.slice(1));
+      if (!answer) return;
+      answer.open = true;
+      answer.scrollIntoView({block:'start'});
+    }
+    openAnswer();
     if (window.addEventListener) {
       const dock = one('.snd-dock');
       const inlineQuote = one('.snd-offer .snd-quote');
@@ -318,14 +351,18 @@
         if (dock.hidden !== hide) dock.hidden = hide;
       }
       syncDock();
+      window.addEventListener('hashchange', openAnswer);
       window.addEventListener('scroll', syncDock, { passive: true });
       window.addEventListener('resize', syncDock);
-      removeDockListeners = () => {
+      removeListeners = () => {
+        window.removeEventListener('hashchange', openAnswer);
         window.removeEventListener('scroll', syncDock);
         window.removeEventListener('resize', syncDock);
       };
     }
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = {items, whatsapp, markets};
+  if (typeof module !== 'undefined' && module.exports) module.exports = {
+    items, whatsapp, markets, quoteHint, delivery, customerPrint, image, answerDetails
+  };
   else window.SneraDigital = Object.freeze({render});
 })(typeof window === 'undefined' ? null : window);

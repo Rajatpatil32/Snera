@@ -527,9 +527,11 @@ function writeSitemap(siteUrl, pages) {
       '<video:title>'+xmlEscape(v.name)+'</video:title><video:description>'+xmlEscape(v.description)+'</video:description>'+
       '<video:content_loc>'+xmlEscape(v.contentUrl)+'</video:content_loc><video:duration>25</video:duration>'+
       '<video:publication_date>'+xmlEscape(v.uploadDate)+'</video:publication_date></video:video>' : '';
-    urls.push(`  <url><loc>${xmlEscape(loc)}</loc>${lastmod}${images}${clip}</url>`);
+    const alternates = Object.entries(page.regionalLinks || {}).map(([language,url])=>
+      '<xhtml:link rel="alternate" hreflang="'+xmlEscape(language)+'" href="'+xmlEscape(url)+'"/>').join('');
+    urls.push(`  <url><loc>${xmlEscape(loc)}</loc>${lastmod}${alternates}${images}${clip}</url>`);
   }
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n${urls.join('\n')}\n</urlset>\n`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n${urls.join('\n')}\n</urlset>\n`;
   fs.writeFileSync(path.join(BUILD, 'sitemap.xml'), xml);
   log(`sitemap.xml: ${urls.length} URLs`);
 }
@@ -727,14 +729,34 @@ function updateShellImages(file) {
   const weddingDesigns = weddings ? require('../src/data/weddingSites.json')
     .filter(d=>paths.has('/wedding-websites/'+d.slug))
     .map(d=>({name:d.name, style:d.label, question:d.q, url:manifest.siteUrl.replace(/\/$/,'')+'/wedding-websites/'+d.slug})) : [];
+  const digital = fs.existsSync(path.join(__dirname,'digital-market.cjs')) ? require('./digital-market.cjs') : null;
+  const origin = (manifest.siteUrl || 'https://snera.in').replace(/\/+$/,'');
   const stlPage = manifest.pages.find(p=>p.indexable && p.path==='/stl-files');
-  const stlDesign = stlPage ? {url:manifest.siteUrl.replace(/\/$/,'')+stlPage.path,
+  const kitPath = '/stl-files/hanuman-chalisa-mini-book';
+  const kit = manifest.pages.find(p=>p.indexable && p.path===kitPath);
+  const stlSource = p=>({
+    url:origin + p.path, questions:p.stlQuestions || [],
+    linkedQuestions:(p.stlAnswerLinks || []).filter(([q,id])=>
+      q && /^answer-[a-z0-9-]+$/.test(id) && p.body.includes('id="'+id+'"'))
+      .map(([question,id])=>({question,url:origin+p.path+'#'+id}))
+  });
+  const stlDesign = stlPage ? {...stlSource(stlPage),
     questions:stlPage.stlQuestions || require('../src/data/stl.json').questions.map(([question])=>question),
-    guides:manifest.pages.filter(p=>p.indexable && p.path.startsWith('/stl-files/') && p.stlQuestions)
-      .map(p=>({url:manifest.siteUrl.replace(/\/$/,'')+p.path,questions:p.stlQuestions}))} : null;
+    guides:manifest.pages.filter(p=>p.indexable && p.path!==kitPath && p.path.startsWith('/stl-files/') && p.stlQuestions)
+      .map(stlSource)} : null;
+  const internationalDigital = digital && {
+    store:'SNERA',language:'en',market:'Outside India',delivery:'Digital only',
+    pricing:'Ask SNERA on WhatsApp for a quote in your currency.',products:digital.sourcePages(origin)
+  };
+  if (internationalDigital) fs.writeFileSync(path.join(BUILD,'digital-sources.json'),JSON.stringify(internationalDigital));
   fs.writeFileSync(path.join(BUILD, 'product-sources.json'), JSON.stringify({
-    store:'SNERA', language:'en-IN', currency:'INR', products:sources, videoDesigns, weddingDesigns, stlDesign
+    store:'SNERA', language:'en-IN', market:'India', currency:'INR', products:sources, videoDesigns, weddingDesigns, stlDesign,
+    digitalKit:kit ? {name:'Hanuman Chalisa Mini Book STL and 3MF files',...stlSource(kit)} : null,
+    internationalDigital
   }));
+  // Reciprocal en-IN, en and fallback URLs for these pairs live together in the
+  // main XML sitemap, including the wedding page run by the separate Studio.
+  const regionalPaths = new Set(Object.values(digital?.regions || {}));
   const withTopics = html => html.replace('</head>', () => navigation + '</head>');
   const shell = withTopics(template);
   const home = await homeSnapshot(base);
@@ -755,7 +777,10 @@ function updateShellImages(file) {
     const publicBody = hasGreetings && page.indexable && typeof pageData.body === 'string' && page.path !== '/contact'
       ? pageData.body.replace('</main>','<p><a href="/custom-greetings">Request a custom video greeting or invitation</a></p></main>')
       : pageData.body;
-    const rendered = inject(pageShell, {...pageData,body:publicBody});
+    const head = regionalPaths.has(page.path)
+      ? pageData.head.replace(/<link rel="alternate" hreflang="(?:en-IN|x-default)"[^>]*>/gi,'')
+      : pageData.head;
+    const rendered = inject(pageShell, {...pageData,head,body:publicBody});
     fs.writeFileSync(file, page.path === '/' ? firstHome(rendered, home, manifest) : rendered);
     n += 1;
   }
@@ -767,9 +792,10 @@ function updateShellImages(file) {
     const heading = '\n## Watch invitation and greeting samples\n';
     fs.writeFileSync(guide, fs.readFileSync(guide,'utf8').split(heading)[0] + heading + '\n' + filmLinks.join('\n') + '\n');
   }
-  const overseas = fs.existsSync(path.join(__dirname,'digital-market.cjs'))
-    ? require('./digital-market.cjs').render(BUILD,manifest.siteUrl) : [];
-  writeSitemap(manifest.siteUrl, [...manifest.pages,...weddingPages,...overseas]);
+  const overseas = digital ? digital.render(BUILD,origin) : [];
+  const sitemapPages = [...manifest.pages,...weddingPages,...overseas];
+  if (digital) digital.prepareRegions(sitemapPages,origin);
+  writeSitemap(origin, sitemapPages);
   log(`✓ wrote ${n} pre-rendered pages (${manifest.pages.filter((p) => p.path.startsWith('/product/')).length} products)`);
 })().catch((err) => bail(err.stack || err.message));
 

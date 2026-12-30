@@ -7,15 +7,16 @@ const vm = require('node:vm');
 const {render} = require('../frontend/scripts/digital-market.cjs');
 const base = path.resolve(__dirname,'../frontend/public');
 const js = fs.readFileSync(path.join(base,'snera-market.js'),'utf8');
-function visit(page, zone, values={}, digital=null, blocked=false) {
+function visit(page, zone, values={}, digital=null, blocked=false, session=values) {
   const routes=[], renders=[], handlers={}, children=[];
   const location=new URL(page,'https://snera.in');
   location.replace=location.assign=url=>routes.push(url);
-  const area={
-    getItem:key=>values[key]||null,
-    setItem:(key,value)=>{if(blocked)throw Error('Storage disabled'); values[key]=value;}
-  };
-  const window={localStorage:area,sessionStorage:area,location,
+  const area=(store, name)=>({
+    getItem:key=>store[key]||null,
+    setItem:(key,value)=>{if(blocked===true || blocked===name)throw Error('Storage disabled'); store[key]=value;}
+  });
+  const window={localStorage:area(values,'local'),sessionStorage:area(session,'session'),location,
+    history:{replaceState:(_,__,href)=>{location.href=new URL(href,location).href;}},
     Intl:{DateTimeFormat:()=>({resolvedOptions:()=>({timeZone:zone})})},
     addEventListener:(name,fn)=>{handlers[name]=fn;},setTimeout(){},
     SneraDigital:{render:data=>renders.push(data)}};
@@ -45,6 +46,74 @@ test('keep domestic navigation and send international deep links to digital prod
     assert.deepEqual(visit(url,'America/New_York',{snera_market_v1:'IN'}).routes,[]);
     assert.deepEqual(visit(url,'Asia/Kolkata',{snera_market_v1:'CA'}).routes,['/digital/'+slug]);
   }
+});
+test('a country change in a second tab cannot replace an open quote or interrupt checkout',()=>{
+  const shared={}, ca={}, india={};
+  const quote=visit('/digital/invitations?market=CA','Asia/Kolkata',shared,'invitations',false,ca);
+  assert.equal(quote.renders[0].market,'CA');
+  const pay=visit('/checkout?market=IN','Asia/Kolkata',shared,null,false,india);
+  assert.equal(shared.snera_market_v1,'IN');
+  const changeElsewhere=v=>{
+    v.handlers.storage?.({key:'snera_market_v1',newValue:shared.snera_market_v1});
+    v.handlers.hashchange();
+    v.api.check();
+    v.handlers.pageshow({persisted:true});
+  };
+  changeElsewhere(quote);
+  assert.deepEqual(quote.routes,[]);
+  assert.equal(quote.renders.length,1);
+  const kit=visit('/digital/stl-kit','Asia/Kolkata',shared,'stl-kit',false,ca);
+  assert.equal(kit.renders[0].market,'CA');
+  assert.equal(shared.snera_market_v1,'IN');
+  kit.api.setMarket('US');
+  changeElsewhere(pay);
+  assert.deepEqual(pay.routes,[]);
+  assert.equal(pay.api.isInternational(),false);
+  assert.deepEqual(visit('/checkout','Asia/Kolkata',shared,null,false,india).routes,[]);
+  quote.handlers.pageshow({persisted:true});
+  assert.equal(quote.renders.at(-1).market,'US');
+  assert.equal(quote.renders.length,2);
+  assert.equal(shared.snera_market_v1,'US');
+  // A new tab starts with the most recently chosen country. It keeps this
+  // country on further page loads, even after the shared preference changes.
+  const fresh={};
+  assert.deepEqual(visit('/shop','Asia/Kolkata',shared,null,false,fresh).routes,['/digital/stl-kit']);
+  kit.api.setMarket('IN');
+  assert.equal(visit('/digital/greetings','Asia/Kolkata',shared,'greetings',false,fresh).renders[0].market,'US');
+  assert.equal(shared.snera_market_v1,'IN');
+});
+test('deliberate URL and picker selections override saved values and repeated checks redirect only once',()=>{
+  const shared={snera_market_v1:'WORLD'}, session={snera_market_v1:'US'};
+  const kit=visit('/digital/stl-kit?mode=show%20gallery&market=CA#kit-previews','Asia/Kolkata',shared,'stl-kit',false,session);
+  assert.equal(kit.renders[0].market,'CA');
+  assert.equal(kit.location.search,'?mode=show%20gallery');
+  assert.equal(kit.location.hash,'#kit-previews');
+  kit.api.setMarket('WORLD');
+  kit.api.check();
+  assert.equal(kit.renders.at(-1).market,'WORLD');
+  assert.equal(session.snera_market_v1,'WORLD');
+  kit.location.search='?market=US';
+  kit.api.check();
+  assert.equal(kit.renders.at(-1).market,'US');
+  kit.location.search='?market=unknown';
+  kit.api.check();
+  assert.equal(session.snera_market_v1,'US');
+  const shop=visit('/shop','Asia/Kolkata',shared,null,false,session);
+  shop.api.check();
+  shop.handlers.hashchange();
+  assert.deepEqual(shop.routes,['/digital/stl-kit']);
+  const fallback=visit('/stl-files?market=CA&email=secret','Asia/Kolkata',shared,null,'session', {snera_market_v1:'IN'});
+  assert.deepEqual(fallback.routes,['/digital/custom-stl?market=CA']);
+  const localOnly=visit('/digital/stl-kit?market=CA&email=secret','Asia/Kolkata',shared,'stl-kit','session', {});
+  shared.snera_market_v1='IN';
+  localOnly.api.check();
+  assert.deepEqual(localOnly.routes,[]);
+  assert.equal(localOnly.renders[0].url('invitations'),'/digital/invitations?market=CA');
+  const privateTab={};
+  const onlyTab=visit('/digital/stl-kit?market=US','Asia/Kolkata',shared,'stl-kit','local',privateTab);
+  assert.equal(onlyTab.renders[0].market,'US');
+  assert.equal(privateTab.snera_market_v1,'US');
+  assert.equal(shared.snera_market_v1,'IN');
 });
 test('country choice, device defaults, switching back, private navigation and blocked storage',()=>{
   const values={};

@@ -3,6 +3,21 @@
   "title": "Custom STL Files for 3D Printing & Free Fit Test | SNERA",
   "h1": "Custom STL files for 3D printing",
   "description": "Download a free fit-test STL, explore the ₹150 Hanuman Chalisa mini book files or request a custom 3D print design from your photo or sketch.",
+  "answerIds": {
+    "मेरी फोटो से 3D प्रिंटिंग के लिए STL फ़ाइल कैसे बनवाऊँ?": "answer-photo-to-stl-hindi",
+    "Can I get the Hanuman Chalisa mini book as an STL file?": "answer-hanuman-chalisa-stl",
+    "How do I request an STL for a 3D car frame or keychain?": "answer-car-frame-or-keychain",
+    "Can I download free STL files here?": "answer-free-stl-download",
+    "Can I request a design that isn’t on SNERA?": "answer-custom-design-request",
+    "Can you turn a photo or sketch into an STL file?": "answer-photo-or-sketch",
+    "Can you convert a PNG or JPG logo to STL for 3D printing?": "answer-png-jpg-logo",
+    "How much does a custom STL file cost and how long will it take?": "answer-quote-and-turnaround",
+    "What do I receive?": "answer-digital-delivery",
+    "Does a physical product include the STL file?": "answer-physical-product-file",
+    "What if I need a part to fit something?": "answer-part-fit",
+    "Can I sell prints made from the file?": "answer-commercial-print-permission",
+    "What should I include for a moving part or a hinged model?": "answer-hinges-and-moving-parts"
+  },
   "questions": [
     [
       "मेरी फोटो से 3D प्रिंटिंग के लिए STL फ़ाइल कैसे बनवाऊँ?",
@@ -111,6 +126,12 @@
           "I want to model the object in my photos. Width … mm, height … mm, depth … mm. The back needs … ."
         ]
       ],
+      "answerIds": {
+        "Can I convert a JPG to STL with just one photo?": "answer-single-photo",
+        "Does a transparent PNG tell you how high to make the design?": "answer-png-relief-height",
+        "How do I send a photo for an STL quote?": "answer-send-photo-for-quote",
+        "Is this an instant image converter?": "answer-instant-conversion"
+      },
       "questions": [
         [
           "Can I convert a JPG to STL with just one photo?",
@@ -157,6 +178,12 @@
           "I need a cover … mm long by … mm wide. Screw holes are … mm apart, centre to centre. The lip depth is … mm."
         ]
       ],
+      "answerIds": {
+        "Can I request an STL when the original part is broken?": "answer-broken-original",
+        "Should I add clearance to my measurements?": "answer-part-clearance",
+        "Why did resizing my print change the hole size?": "answer-resizing-holes",
+        "Will SNERA send the replacement part?": "answer-replacement-part-delivery"
+      },
       "questions": [
         [
           "Can I request an STL when the original part is broken?",
@@ -203,6 +230,12 @@
           "I am enquiring about a mini book STL. Closed size … mm. I need … sliding plates, with … mm travel. My printer nozzle is … ."
         ]
       ],
+      "answerIds": {
+        "Can I order the STL for a keychain I found on SNERA?": "answer-request-keychain-design",
+        "What size should I give for a keychain ring?": "answer-keyring-hole-size",
+        "Can I request several names in the same design?": "answer-multiple-names",
+        "Can I sell printed keychains made from this STL?": "answer-selling-keychain-prints"
+      },
       "questions": [
         [
           "Can I order the STL for a keychain I found on SNERA?",

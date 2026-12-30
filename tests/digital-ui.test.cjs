@@ -54,11 +54,76 @@ test('every quote includes its digital product, variant and public link, excludi
         assert.ok(draft.includes(item.title) && draft.includes(option));
         if (item.useStyle) assert.ok(draft.includes(photo[1]));
         assert.ok(draft.includes(label));
+        if (market === 'WORLD') {
+          assert.doesNotMatch(draft, /\[country\]|\bUSD\b|\bCAD\b|I’m in /i);
+          assert.match(catalogue.quoteHint(catalogue.markets.WORLD), /include your country/i);
+        } else {
+          assert.ok(draft.includes(market === 'US' ? 'I’m in the United States.' : 'I’m in Canada.'));
+        }
         assert.ok(draft.includes('https://snera.in' + route(item.slug)));
         assert.doesNotMatch(draft, /private-|₹|INR|access=/i);
       }
     }
   }
+});
+
+test('digital pages use the shared delivery terms, sized media and addressable product answers', () => {
+  const ids = new Set();
+  for (const item of catalogue.items) {
+    const html = markup('WORLD', item.slug);
+    assert.ok(html.includes(catalogue.quoteHint(catalogue.markets.WORLD)));
+    assert.ok(html.includes(catalogue.delivery));
+    assert.equal(html.includes(catalogue.customerPrint()), item.slug === 'stl-kit');
+    assert.ok(html.includes(catalogue.image(item.photos[0], true)));
+    for (const photo of item.photos) {
+      const [src, , alt, width, height] = photo;
+      assert.ok(alt && width > 0 && height > 0, src);
+      assert.ok(html.includes('width="' + width + '" height="' + height + '"'));
+    }
+    for (const [question, answer, id] of item.questions) {
+      assert.match(id, /^answer-[a-z0-9]+(?:-[a-z0-9]+)*$/);
+      assert.ok(!ids.has(id), id);
+      ids.add(id);
+      assert.ok(question.endsWith('?') && answer.length > 20);
+      assert.ok(html.includes('<details id="' + id + '"><summary>'));
+    }
+  }
+  const kit = markup('US', 'stl-kit');
+  assert.match(kit, /personal licence/i);
+  assert.match(kit, /Selling prints requires separate permission/);
+  assert.match(kit, /No parcel is shipped/);
+  assert.doesNotMatch(kit, /ratingCount|reviewCount|\d+ (buyers|customers|reviews)/i);
+});
+
+test('a shared question opens after rendering and reacts only to known anchors for this product', () => {
+  const window = Object.assign(new EventTarget(), {
+    location: {hash: '#answer-nozzle-sizes'}, innerWidth: 1440, innerHeight: 900
+  });
+  const element = Object.assign(new EventTarget(), {offsetLeft:0, clientWidth:100});
+  const opened = [];
+  const document = {
+    body: {classList: {add() {}}, appendChild(node) { this.root = node; }},
+    createElement: () => ({querySelector: () => element, querySelectorAll: () => []}),
+    getElementById(id) {
+      assert.ok(this.body.root.innerHTML.includes('id="' + id + '"'));
+      return {scrollIntoView() { assert.equal(this.open, true); opened.push(id); }};
+    }
+  };
+  runInNewContext(source, {window, document, URL});
+  const render = slug => window.SneraDigital.render({market:'US', slug, url:route});
+  const change = hash => {
+    window.location.hash = hash;
+    window.dispatchEvent(new Event('hashchange'));
+  };
+  render('stl-kit');
+  change('#answer-personal-licence');
+  change('#answer-wedding-rsvp');
+  change('#answer-zip-contents"]<script>');
+  change('#customer-print');
+  render('wedding-websites');
+  change('#answer-nozzle-sizes');
+  change('#answer-wedding-rsvp');
+  assert.deepEqual(opened, ['answer-nozzle-sizes','answer-personal-licence','answer-wedding-rsvp']);
 });
 
 test('invalid product navigation destinations are rejected', () => {

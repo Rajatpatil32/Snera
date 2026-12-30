@@ -36,7 +36,7 @@ const schemas = (inStock,feedback) => [
       ...(typeof inStock==='boolean' ? {availability:'https://schema.org/'+(inStock?'InStock':'OutOfStock')} : {}),
       seller:{'@type':'Organization',name:'SNERA','@id':site+'/#organization'}}},
   {'@context':'https://schema.org','@type':'FAQPage',mainEntity:kit.questions.map(([name,text])=>({
-    '@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}
+    '@type':'Question',name,url:url+'#'+kit.answerIds[name],acceptedAnswer:{'@type':'Answer',text}
   }))},
   {'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:crumbs.map(([name,path],i)=>
     ({'@type':'ListItem',position:i+1,name,item:site+path}))},
@@ -47,7 +47,7 @@ function Preview() {
   const [index,select] = useState(0);
   const item = kit.gallery[index];
   return <figure className="ck-gallery" id="kit-previews">
-    <img width="1280" height="720" src={item.src} alt={item.alt}/>
+    <img width="1280" height="720" src={item.src} alt={item.alt} fetchpriority={index===0?'high':undefined}/>
     <figcaption>
       <div role="group" aria-label="Digital model previews">
         {kit.gallery.map((frame,i)=><button type="button" key={frame.src} aria-pressed={i===index}
@@ -69,9 +69,20 @@ export default function ChalisaKitPage() {
     return ()=>controller.abort();
   },[]);
   useEffect(()=>{
+    function revealAnswer() {
+      const id = window.location.hash.slice(1);
+      if (!Object.values(kit.answerIds).includes(id)) return false;
+      const answer = document.getElementById(id);
+      if (!answer) return false;
+      answer.open = true;
+      answer.scrollIntoView?.();
+      return true;
+    }
     const id = window.location.hash.slice(1);
-    if (['buy','contents','print-videos','customer-print','kit-previews','digital-delivery'].includes(id)) document.getElementById(id)?.scrollIntoView();
-    else window.scrollTo(0,0);
+    if (['buy','contents','print-videos','customer-print','kit-previews','digital-delivery'].includes(id)) document.getElementById(id)?.scrollIntoView?.();
+    else if (!revealAnswer()) window.scrollTo(0,0);
+    window.addEventListener('hashchange',revealAnswer);
+    return ()=>window.removeEventListener('hashchange',revealAnswer);
   },[]);
   return <article className="ap-wrap stl ck-page">
     <SEOHead title={kit.title} description={kit.description} url={url} canonical={url} image={images[0]}
@@ -144,9 +155,13 @@ export default function ChalisaKitPage() {
     </section>}
     <section className="ck-section stl-faq">
       <h2>Printing, licence and download help</h2>
-      {kit.questions.map(([q,a])=><details key={q} lang={/[\u0900-\u097f]/.test(q)?'hi':undefined}>
-        <summary>{q}</summary><p>{a}</p>
-      </details>)}
+      {kit.questions.map(([q,a])=>{
+        const id = kit.answerIds[q], hi = /[\u0900-\u097f]/.test(q);
+        return <details key={id} id={id} lang={hi?'hi':undefined} style={{scrollMarginTop:170}}>
+          <summary>{q}</summary><p>{a}</p>
+          <a className="stl-link" href={'#'+id}>{hi?'इस जवाब का लिंक':'Link to this answer'}</a>
+        </details>;
+      })}
       <div className="ck-links"><a href="#buy">Back to the ₹{kit.price} kit</a>
         <a href="mailto:contact@snera.in">Email SNERA</a><Link to="/stl-files#sample">Try the free 5 mm ring STL</Link></div>
     </section>

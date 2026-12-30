@@ -75,7 +75,9 @@ body.snd-page { margin: 0; background: #faf7f0; }
 #snd .snd-offer .snd-hint { font-size: .84rem; text-align: center; }
 #snd .snd-info .snd-terms { display: flex; align-items: flex-start; gap: .62rem; border-radius: 10px; background: var(--mint); color: var(--green); font-size: .89rem; padding: 1rem; margin: 1.35rem 0; }
 #snd .snd-terms svg { margin-top: .12rem; }
-#snd details { border-top: 1px solid var(--line); }
+#snd details { border-top: 1px solid var(--line); scroll-margin-top: 1rem; }
+#snd details:target { background: var(--mint); padding: 0 .85rem; border-radius: .65rem; }
+#snd details .snd-answer { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; }
 #snd details:last-child { border-bottom: 1px solid var(--line); }
 #snd summary { padding: 1rem 0; cursor: pointer; font-weight: 600; }
 #snd details p { margin-bottom: 1rem; color: var(--muted); }

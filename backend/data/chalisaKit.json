@@ -48,6 +48,14 @@
     ["0.2 mm", "Finer lettering and portrait", "0.08 mm"]
   ],
   "test": "Use millimetres at 100% scale. Print the rail sample STL twice or the Stop_pair 3MF once. Join the pieces as shown in the guide and slide them gently. Check for a stop near 38 mm and a smooth return before printing the book.",
+  "answerIds": {
+    "Do I get a printed keychain for ₹150?": "answer-digital-zip-or-keychain",
+    "How big is the finished mini book?": "answer-mini-book-dimensions",
+    "Which nozzle should I use?": "answer-nozzle-size",
+    "Can I sell prints of this design?": "answer-personal-print-licence",
+    "Where do I get the ZIP after payment?": "answer-download-zip-after-payment",
+    "क्या ₹150 में हनुमान चालीसा की चाबी की रिंग मिलेगी?": "answer-chalisa-digital-file-hindi"
+  },
   "questions": [
     ["Do I get a printed keychain for ₹150?", "₹150 buys digital files for 3D printing. Nothing is shipped. You’ll need a printer, filament and paper. The finished keychain is sold separately."],
     ["How big is the finished mini book?", "At 100% scale the closed model measures approximately 69.5 × 67.2 × 25.1 mm, including the latch and pins. Allow an extra 190 mm to extend all five plates."],

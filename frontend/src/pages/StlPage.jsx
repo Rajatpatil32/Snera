@@ -18,7 +18,7 @@ function PageHead({page}) {
     {'@context':'https://schema.org','@type':'Service',name:page.h1,url,description:page.description,
       '@id':url+'#service',serviceType:'Custom STL file design for 3D printing',areaServed:'India',provider:{'@type':'Organization',name:'SNERA','@id':'https://snera.in/#organization'}},
     {'@context':'https://schema.org','@type':'FAQPage',mainEntity:page.questions.map(([name,text])=>({
-      '@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}
+      '@type':'Question',name,url:url+'#'+page.answerIds[name],acceptedAnswer:{'@type':'Answer',text}
     }))},
     {'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[
       ['Home','/'], ...(page===stl ? [] : [[stl.h1,stl.path]]), [page.h1,page.path]
@@ -51,7 +51,16 @@ export default function StlPage(){
   const {state,hash,pathname} = useLocation();
   const page = pages.find(g=>g.path===pathname.toLowerCase().replace(/\/$/,'')) || stl;
   React.useEffect(()=>{
-    if (['#scale','#sample','#chalisa','#print-videos','#quote'].includes(hash)) document.getElementById(hash.slice(1))?.scrollIntoView?.();
+    const id = hash.slice(1);
+    if (Object.values(page.answerIds).includes(id)) {
+      const answer = document.getElementById(id);
+      if (answer) {
+        answer.open = true;
+        answer.scrollIntoView?.();
+      }
+    } else if (['#scale','#sample','#chalisa','#print-videos','#quote'].includes(hash)) {
+      document.getElementById(id)?.scrollIntoView?.();
+    }
   },[hash,page]);
   const slug = state?.product;
   const reference = typeof slug === 'string' && /^[a-z0-9_-]{1,180}$/i.test(slug) ? 'https://snera.in/product/'+slug : '';
@@ -185,7 +194,13 @@ export default function StlPage(){
     </section>
     {page===stl && <section className="stl-brief" style={{marginTop:32}}><h2>STL design for print businesses</h2><p>3D printing shops, makers and resellers: ask for a quote for repeated designs, commercial print permissions or quantity-based modelling work.</p><a className="stl-wa" href={whatsAppLink("Hi SNERA! I run a 3D printing or design business. Please discuss STL modelling, commercial print permissions and repeat orders.")} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Discuss business orders on WhatsApp ↗</a></section>}
     <section className="stl-faq"><h2>Before you request a file</h2>
-      {page.questions.map(([q,a])=><details key={q} lang={/[\u0900-\u097f]/.test(q)?'hi':undefined}><summary>{q}</summary><p>{a}</p></details>)}
+      {page.questions.map(([q,a])=>{
+        const id = page.answerIds[q], hi = /[\u0900-\u097f]/.test(q);
+        return <details key={id} id={id} lang={hi?'hi':undefined} style={{scrollMarginTop:170}}>
+          <summary>{q}</summary><p>{a}</p>
+          <a className="stl-link" href={'#'+id}>{hi?'इस जवाब का लिंक':'Link to this answer'}</a>
+        </details>;
+      })}
       <p>Looking for a finished product? <Link to="/collection/gifts">Shop gifts and keychains</Link>.</p>
     </section>
   </div>;

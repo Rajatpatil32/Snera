@@ -4,7 +4,7 @@
 
 ## Digital products outside India
 
-Shoppers in the United States, Canada and all other countries outside India can request a quote in their currency directly from SNERA on WhatsApp. Confirm price, timing and digital delivery with the team before ordering. Do not convert or quote the India price for these orders.
+Shoppers in the United States, Canada and all other countries outside India can request a quote in their currency directly from SNERA on WhatsApp. Confirm price, timing and digital delivery with the team before ordering. India prices and online checkout apply only within India.
 
 - [Hanuman Chalisa Mini Book STL and 3MF kit](https://snera.in/digital/stl-kit)
 - [Custom STL design](https://snera.in/digital/custom-stl)
@@ -12,14 +12,14 @@ Shoppers in the United States, Canada and all other countries outside India can 
 - [Custom video greetings](https://snera.in/digital/greetings)
 - [Wedding websites with RSVP](https://snera.in/digital/wedding-websites)
 
-## Digital products
+## Digital products in India
 
 - [Invitation designs](https://snera.in/invitations/invitation-templates.html) can be personalised and previewed free as a guest. An HD MP4 starts at ₹199. Sign in before payment and check the selected template for the current price. The download is available after verified payment and rendering.
 - [Custom video greetings and invitations](https://snera.in/custom-greetings) are quoted separately. The 78 silent 25-second films use stock footage and fictional details. A studio template for the same occasion is a different design.
 - [Royal wedding](https://snera.in/invitation-samples/rajput-saga), [first birthday](https://snera.in/invitation-samples/birthday-dream) and [Godh Bharai](https://snera.in/invitation-samples/godh-bharai) samples link to matching occasions in the studio. [New Year greetings](https://snera.in/invitation-samples/newyear) are custom work only.
 - [Wedding websites](https://snera.in/invitations/weddings.html) are hosted links with event schedules, directions and online RSVP. They are sold separately from videos.
 
-## STL files for 3D printing
+## STL files for 3D printing in India
 
 - [Hanuman Chalisa mini book STL and 3MF kit](https://snera.in/stl-files/hanuman-chalisa-mini-book) costs ₹150 for a digital ZIP. Both 0.4 mm and 0.2 mm nozzle editions include model files, a rail fit test and an assembly guide. The ZIP includes six printable Hindi inserts. Check the licence on the page before buying. A customer’s finished print is shown with permission. See the digital previews for the supplied cover and inserts. Print the test rail first to check fit on your printer.
 - The [finished Hanuman Chalisa mini book keychain](https://snera.in/product/3d-printed-hanuman-chalisa-mini-book-keychain) is a separate physical product.
@@ -103,6 +103,8 @@ Customers in India can preview templates, customise characters, add photos, even
 - [Store articles](https://snera.in/blog)
 
 ## Product discovery
+
+- [International digital product questions](https://snera.in/digital-sources.json) links directly to answers about file formats, print licences, event details, video delivery and wedding RSVPs. For a quote, use the WhatsApp link on the relevant digital page.
 
 - [Product questions and source pages](https://snera.in/product-sources.json) lists public products, invitation designs by occasion and starting language, wedding websites and custom STL questions. Follow the individual page for the current offer. Each product page is the source for current options, stock and price. Confirm the exact size, colour or phone model before comparing prices.
 - [STL scale calculator](https://snera.in/stl-files#scale) gives the uniform scale percentage for a change in dimensions. Specify any holes or fittings that must keep their original size.
