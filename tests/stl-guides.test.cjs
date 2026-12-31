@@ -57,7 +57,7 @@ test('incoming renderer adds guides when the staged API only knows the parent',a
 test('priced files and finished keychain are distinct in search, the home page and the catalogue',()=>{
   const {pages}=buildManifest([],[]);
   const body=pages.find(p=>p.path==='/stl-files').body;
-  assert.match(body,/id="chalisa">Hanuman Chalisa mini book STL · ₹150/);
+  assert.match(body,/id="chalisa">Hanuman Chalisa mini book STL · ₹250/);
   assert.match(body,/href="\/product\/3d-printed-hanuman-chalisa-mini-book-keychain"/);
   assert.match(body,/id="sample"/);
   assert.match(body,/Check the fit on your printer before printing the whole book/);
@@ -78,7 +78,7 @@ test('English and Hindi Chalisa print-file searches lead to the digital kit only
     'Hanuman Chaleesa mini book ZIP','हनुमान चालीसा मिनी बुक डाउनलोड']){
     const [path,label]=shoppingGuide(query);
     assert.equal(path,kit,query);
-    assert.match(label,/STL .*3MF .*₹150/);
+    assert.match(label,/STL .*3MF .*₹250/);
   }
   for(const query of ['Hanuman Chalisa mini book keychain','हनुमान चालीसा कीचेन','Hanuman Chalisa PDF download','3D printed Chalisa keyring']){
     assert.equal(shoppingGuide(query),null,query);

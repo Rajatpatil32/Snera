@@ -1,10 +1,10 @@
 {
   "path": "/stl-files/hanuman-chalisa-mini-book",
-  "title": "Hanuman Chalisa Mini Book STL & 3MF Files – ₹150 | SNERA",
+  "title": "Hanuman Chalisa Mini Book STL & 3MF Files – ₹250 | SNERA",
   "h1": "Hanuman Chalisa mini book STL",
-  "description": "Download the ₹150 Hanuman Chalisa mini book ZIP for 3D printing. Get STL and 3MF files for 0.4 mm and 0.2 mm nozzles, six Hindi inserts and assembly guides.",
-  "price": 150,
-  "delivery": "The ₹150 Hanuman Chalisa kit is a digital download. Delivery in India costs ₹0. The ZIP becomes available in the checkout tab as soon as payment is verified. No parcel is sent.",
+  "description": "Download the ₹250 Hanuman Chalisa mini book ZIP for 3D printing. Get STL and 3MF files for 0.4 mm and 0.2 mm nozzles, six Hindi inserts and assembly guides.",
+  "price": 250,
+  "delivery": "The ₹250 Hanuman Chalisa kit is a digital download. Delivery in India costs ₹0. The ZIP becomes available in the checkout tab as soon as payment is verified. No parcel is sent.",
   "returns": "After we deliver the ZIP, we don’t accept change-of-mind returns. If the files are missing or defective, we’ll help you get a working copy. We’ll review duplicate charges for a refund.",
   "support": "Email contact@snera.in with your order reference. Never share your UPI PIN or OTP.",
   "offerTerms": {
@@ -33,7 +33,7 @@
     "stars": 5,
     "note": "Shared with permission. The cover and inserts in this print differ from the ones in the ZIP."
   },
-  "message": "Hi SNERA! I have a question about the ₹150 Hanuman Chalisa mini book STL and 3MF download. https://snera.in/stl-files/hanuman-chalisa-mini-book",
+  "message": "Hi SNERA! I have a question about the ₹250 Hanuman Chalisa mini book STL and 3MF download. https://snera.in/stl-files/hanuman-chalisa-mini-book",
   "gallery": [
     {"label": "Cover", "src": "/demos/chalisa-model-v1.jpg", "alt": "Digital preview of the closed mini book with a raised Hanuman portrait and hinged cover"},
     {"label": "Sliding plates", "src": "/demos/chalisa-slides-v1.jpg", "alt": "Digital preview of the open book with two Hindi reading inserts side by side"}
@@ -49,19 +49,19 @@
   ],
   "test": "Use millimetres at 100% scale. Print the rail sample STL twice or the Stop_pair 3MF once. Join the pieces as shown in the guide and slide them gently. Check for a stop near 38 mm and a smooth return before printing the book.",
   "answerIds": {
-    "Do I get a printed keychain for ₹150?": "answer-digital-zip-or-keychain",
+    "Do I get a printed keychain for ₹250?": "answer-digital-zip-or-keychain",
     "How big is the finished mini book?": "answer-mini-book-dimensions",
     "Which nozzle should I use?": "answer-nozzle-size",
     "Can I sell prints of this design?": "answer-personal-print-licence",
     "Where do I get the ZIP after payment?": "answer-download-zip-after-payment",
-    "क्या ₹150 में हनुमान चालीसा की चाबी की रिंग मिलेगी?": "answer-chalisa-digital-file-hindi"
+    "क्या ₹250 में हनुमान चालीसा की चाबी की रिंग मिलेगी?": "answer-chalisa-digital-file-hindi"
   },
   "questions": [
-    ["Do I get a printed keychain for ₹150?", "₹150 buys digital files for 3D printing. Nothing is shipped. You’ll need a printer, filament and paper. The finished keychain is sold separately."],
+    ["Do I get a printed keychain for ₹250?", "₹250 buys digital files for 3D printing. Nothing is shipped. You’ll need a printer, filament and paper. The finished keychain is sold separately."],
     ["How big is the finished mini book?", "At 100% scale the closed model measures approximately 69.5 × 67.2 × 25.1 mm, including the latch and pins. Allow an extra 190 mm to extend all five plates."],
     ["Which nozzle should I use?", "Choose the 0.4 mm edition for bold details or the 0.2 mm edition for a finer portrait. Use matching parts from one edition throughout the build."],
     ["Can I sell prints of this design?", "The personal licence allows you to print for yourself and give finished prints as gifts. Selling prints requires separate permission. You may not share or resell the digital files."],
     ["Where do I get the ZIP after payment?", "Keep this tab open and save your order reference. Once Razorpay confirms payment, the ZIP downloads here. If the download doesn’t start, tap Save ZIP when it appears. If your bank debited you, do not pay again. Recheck payment in this tab or ask SNERA for help with your reference. You can recover the ZIP in this tab for up to seven days from order creation."],
-    ["क्या ₹150 में हनुमान चालीसा की चाबी की रिंग मिलेगी?", "₹150 में 3D प्रिंटिंग के लिए STL और 3MF फ़ाइलें, छह हिंदी पर्चियों की प्रिंट शीट और असेंबली गाइड मिलती हैं। तैयार कीचेन अलग से खरीदना होगा।"]
+    ["क्या ₹250 में हनुमान चालीसा की चाबी की रिंग मिलेगी?", "₹250 में 3D प्रिंटिंग के लिए STL और 3MF फ़ाइलें, छह हिंदी पर्चियों की प्रिंट शीट और असेंबली गाइड मिलती हैं। तैयार कीचेन अलग से खरीदना होगा।"]
   ]
 }

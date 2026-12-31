@@ -117,7 +117,7 @@ export default function StlPage(){
         <h1>{page.h1}</h1>
         <p>{page.intro}</p>
         {page===stl && <nav className="stl-links stl-jumps" aria-label="STL downloads">
-          <a href="#chalisa">Hanuman Chalisa STL · ₹150</a>
+          <a href="#chalisa">Hanuman Chalisa STL · ₹250</a>
           <a href="#sample">Free fit-test STL</a>
           <a href="#quote">Custom design</a>
           <a href="#print-videos">Watch demos</a>
@@ -126,7 +126,7 @@ export default function StlPage(){
           onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Get an STL quote on WhatsApp ↗</a>
         <small>{WA_LABEL} · No payment or account is needed to enquire. Attach your photos in WhatsApp and press Send.</small>
         {page.path==='/stl-files/keychains' && <p>
-          Printing a sliding mini book? <Link className="stl-link" to="/stl-files/hanuman-chalisa-mini-book">See the Hanuman Chalisa STL and 3MF kit · ₹150</Link>
+          Printing a sliding mini book? <Link className="stl-link" to="/stl-files/hanuman-chalisa-mini-book">See the Hanuman Chalisa STL and 3MF kit · ₹250</Link>
         </p>}
         {page!==stl && guides}
       </section>
@@ -135,7 +135,7 @@ export default function StlPage(){
           <img src="/demos/chalisa-model-v1.jpg" width="94" height="110" alt="Digital preview of the hinged mini book"/>
           <div>
             <strong className="stl-kicker">DIGITAL ZIP ONLY</strong>
-            <h2 id="chalisa-name">Hanuman Chalisa mini book STL · ₹150</h2>
+            <h2 id="chalisa-name">Hanuman Chalisa mini book STL · ₹250</h2>
             <Link className="stl-link" to="/product/3d-printed-hanuman-chalisa-mini-book-keychain">Shop the printed keychain</Link>
           </div>
         </div>

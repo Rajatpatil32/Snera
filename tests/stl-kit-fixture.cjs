@@ -25,14 +25,14 @@ function setup({Review}={}){
         return isZip?(s.badZip?Buffer.alloc(zip.length,1):zip):Buffer.from(s.licence);
       },close:async()=>{}};
   }}};
-  const payment={id:'pay_example',order_id:'order_example',amount:15000,currency:'INR',amount_refunded:0,status:'captured',captured:true};
+  const payment={id:'pay_example',order_id:'order_example',amount:25000,currency:'INR',amount_refunded:0,status:'captured',captured:true};
   s.payment=payment;
   const fetch=async(url,o)=>{
     assert.equal(o.method,'GET');assert.equal(o.redirect,'error');assert.match(url,/^https:\/\/api\.razorpay\.com\/v1\//);
     if(!s.access)return {ok:false};
     if(url.endsWith('/orders/order_example')) return {ok:true,json:async()=>({
-      id:'order_example',receipt:s.row.reference,amount:15000,currency:'INR',attempts:s.attempts.length,
-      amount_paid:0,amount_due:15000,status:s.attempts.length?'attempted':'created',...s.remote
+      id:'order_example',receipt:s.row.reference,amount:25000,currency:'INR',attempts:s.attempts.length,
+      amount_paid:0,amount_due:25000,status:s.attempts.length?'attempted':'created',...s.remote
     })};
     return {ok:true,json:async()=>url.endsWith('/payments')?{items:s.attempts,count:s.attempts.length}:payment};
   };
@@ -44,7 +44,7 @@ function setup({Review}={}){
       assert.equal(options.key_id,env.RAZORPAY_KEY_ID);
       assert.equal(options.key_secret,env.RAZORPAY_KEY_SECRET);
       this.orders={create:async({amount,currency,receipt})=>{
-        s.created++;assert.equal(amount,15000);assert.equal(currency,'INR');
+        s.created++;assert.equal(amount,25000);assert.equal(currency,'INR');
         assert.match(receipt,/^STL-[A-F0-9]{24}$/);
         if(s.failOrder)throw Error('private');
         return {id:'order_example',currency,amount,amount_due:amount,amount_paid:0,status:'created',receipt};

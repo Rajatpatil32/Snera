@@ -22,7 +22,7 @@ function shoppingGuide(value, topics = [], spotlight = []) {
   const digitalModel = /\b(?:digital|download|zip)\b|डिजिटल|डाउनलोड/.test(q) &&
     /\b(?:mini book|key ?chain|3d model|3d print|printable)\b|कीचेन|मिनी बुक|3डी/.test(q);
   if (chalisa && (printFile || digitalModel)) {
-    return ['/stl-files/hanuman-chalisa-mini-book','Hanuman Chalisa mini book STL & 3MF download · ₹150'];
+    return ['/stl-files/hanuman-chalisa-mini-book','Hanuman Chalisa mini book STL & 3MF download · ₹250'];
   }
   if (printFile) {
     if (/\b(?:replacement|spare|knob|spacer)\b|पुर्जा/.test(q)) return ['/stl-files/replacement-parts', 'Measure a replacement part for an STL quote'];

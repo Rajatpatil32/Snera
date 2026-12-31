@@ -41,6 +41,6 @@ export default function PrintDemos({bookOnly=false}) {
       className={'sn-print-demos'+(bookOnly?' sn-print-book':'')}>
     <Clip clip={demos.book} onPlay={play}/>
     {!bookOnly && <Clip clip={demos.printer} onPlay={play}/>}
-    {!bookOnly && <p className="sn-print-note">The first video shows a customer’s finished mini book. The second shows a separate print in progress. The ₹150 ZIP contains digital files only. Check the digital previews for the supplied design.</p>}
+    {!bookOnly && <p className="sn-print-note">The first video shows a customer’s finished mini book. The second shows a separate print in progress. The ₹250 ZIP contains digital files only. Check the digital previews for the supplied design.</p>}
   </section>;
 }

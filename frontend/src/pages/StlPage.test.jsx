@@ -7,7 +7,7 @@ import stl from '../data/stl.json';
 import API from '../utils/api';
 import {trackGrowth} from '../utils/growth';
 
-jest.mock('../utils/api',()=>({get:jest.fn(async()=>({data:{available:false,price:150,licence:null}})),post:jest.fn()}));
+jest.mock('../utils/api',()=>({get:jest.fn(async()=>({data:{available:false,price:250,licence:null}})),post:jest.fn()}));
 jest.mock('../utils/growth',()=>({trackGrowth:jest.fn()}));
 const pages=[stl,...stl.guides];
 function setup(path,state){
@@ -110,17 +110,17 @@ test('both real demos are optional, have preview images and play one at a time',
 });
 
 test('the catalogue offers the digital ZIP independently of the physical product and the custom quote',async()=>{
-  API.get.mockResolvedValueOnce({data:{available:true,price:150,licence:'personal'}});
+  API.get.mockResolvedValueOnce({data:{available:true,price:250,licence:'personal'}});
   setup(stl.path);
-  const buy=await screen.findByRole('button',{name:'Buy STL kit · ₹150'});
-  const kit=screen.getByRole('article',{name:'Hanuman Chalisa mini book STL · ₹150'});
+  const buy=await screen.findByRole('button',{name:'Buy STL kit · ₹250'});
+  const kit=screen.getByRole('article',{name:'Hanuman Chalisa mini book STL · ₹250'});
   expect(kit).toHaveAttribute('id','chalisa');
   expect(kit).toContainElement(buy);
   expect(kit).toHaveTextContent('six printable Hindi inserts');
   expect(kit).toHaveTextContent('Check the fit on your printer before printing the whole book');
   expect(kit).toHaveTextContent('Personal licence');
   expect(kit).toHaveTextContent('Selling prints requires separate permission');
-  expect(screen.getByRole('link',{name:'Hanuman Chalisa STL · ₹150'})).toHaveAttribute('href','#chalisa');
+  expect(screen.getByRole('link',{name:'Hanuman Chalisa STL · ₹250'})).toHaveAttribute('href','#chalisa');
   expect(screen.getByRole('link',{name:'Custom design'})).toHaveAttribute('href','#quote');
   expect(screen.getByRole('link',{name:'File list, print settings and licence'})).toHaveAttribute('href','/stl-files/hanuman-chalisa-mini-book');
   expect(screen.getByRole('link',{name:'Shop the printed keychain'})).toHaveAttribute('href','/product/3d-printed-hanuman-chalisa-mini-book-keychain');
@@ -132,7 +132,7 @@ test('the catalogue offers the digital ZIP independently of the physical product
 });
 
 test('the digital order button stays hidden while the kit is unavailable',async()=>{
-  API.get.mockResolvedValueOnce({data:{available:false,price:150,licence:null}});
+  API.get.mockResolvedValueOnce({data:{available:false,price:250,licence:null}});
   setup(stl.path);
   await screen.findByText(/Online purchase is currently unavailable/);
   expect(screen.queryByRole('button',{name:/Buy STL kit/})).toBeNull();

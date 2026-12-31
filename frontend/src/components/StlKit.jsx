@@ -14,7 +14,7 @@ const TERMS = {
   'commercial-print': 'You may print for personal use, give prints as gifts and sell finished physical prints.',
 };
 const knownLicence = value => Object.prototype.hasOwnProperty.call(TERMS, value);
-const offerReady = data => data?.available === true && data.price === 150 && knownLicence(data.licence);
+const offerReady = data => data?.available === true && data.price === 250 && knownLicence(data.licence);
 const requiresCheck = session => !!(session?.signed || session?.delivered || session?.hold);
 
 function readSession() {
@@ -42,7 +42,7 @@ function newSession(licence) {
 }
 
 function checkOrder(order, session) {
-  return order?.amount === 15000 && typeof order.paid === 'boolean' &&
+  return (order?.amount === 25000 || (order?.amount === 15000 && session.orderId === order.orderId && !!session.reference)) && typeof order.paid === 'boolean' &&
     /^STL-[A-F0-9]{24}$/.test(order.reference) && /^order_[A-Za-z0-9]{1,64}$/.test(order.orderId) &&
     (order.paid || /^rzp_live_[A-Za-z0-9]+$/.test(order.key)) &&
     (!session.reference || session.reference === order.reference) &&
@@ -258,7 +258,7 @@ export default function StlKit({onAvailability} = {}) {
       attempt.current = marker;
       setBusy('Complete payment in Razorpay. After UPI approval, return here. If nothing changes, reload this same tab and tap Recheck payment. Do not pay again.');
       const gateway = new window.Razorpay({
-        key:data.key, amount:15000, currency:'INR', order_id:data.orderId, name:'SNERA',
+        key:data.key, amount:data.amount, currency:'INR', order_id:data.orderId, name:'SNERA',
         retry:{enabled:false},
         description:'Hanuman Chalisa mini book · STL download',
         handler:proof => {
@@ -326,7 +326,7 @@ export default function StlKit({onAvailability} = {}) {
         {session.delivered ? 'Download again' : 'Recheck payment & download'}
       </button>}
       {canPay && <button type="button" disabled={!accepted || !!busy} onClick={pay}>
-        {session?.reference ? 'Retry same order · ₹150' : 'Buy STL kit · ₹150'}
+        {session?.reference ? 'Retry original order' : 'Buy STL kit · ₹250'}
       </button>}
     </div>
     {saveUrl && !expired && <small>Download didn’t start? Tap Save ZIP within 90 seconds to save the copy already on this device.</small>}

@@ -12,7 +12,7 @@ const router = express.Router();
 const root = '/var/lib/snera-downloads/chalisa';
 const digest = '30d62819214ebf1ca5f457d8c21f867a42552fe17730543dbd5d8e2150ebe2f2';
 const bytes = 16755579;
-const price = 150, amount = price * 100;
+const price = 250, amount = price * 100;
 const lifetime = 7 * 86400000;
 const licences = ['personal', 'commercial-print'];
 const sha = data => crypto.createHash('sha256').update(data).digest('hex');
@@ -107,7 +107,7 @@ function parse(req,keys) {
 function inspect(row) {
   if (!row) stop('NOT_FOUND');
   if (!(row.createdAt instanceof Date) || !Number.isFinite(+row.createdAt) || +row.createdAt>Date.now() ||
-      !licences.includes(row.licence) || row.amount!==amount || row.digest!==digest ||
+      !licences.includes(row.licence) || ![15000,amount].includes(row.amount) || row.digest!==digest ||
       (row.refunded!=null && row.refunded!==0)) stop('REVIEW');
   if (Date.now()-row.createdAt>=lifetime) stop('EXPIRED');
   if (row.status==='creating' && Date.now()-row.createdAt<60000) stop('BUSY');
@@ -117,6 +117,7 @@ function inspect(row) {
 // A missing capture in the attempts list alone is inconclusive. The order and
 // its attempts may update at different times when a bank returns a late result.
 async function confirmUnpaid(row,count) {
+  const amount = row.amount;
   const remote=await get('orders/'+row.orderId);
   if (!live(remote) || remote.id!==row.orderId || remote.receipt!==row.reference ||
       remote.amount!==amount || remote.currency!=='INR') stop('REVIEW');
@@ -127,6 +128,7 @@ async function confirmUnpaid(row,count) {
 // A browser key allows checking just its own provider order, never arbitrary IDs.
 // Recheck even previously paid downloads so a full or partial refund blocks access.
 async function confirm(row,proof) {
+  const amount = row.amount;
   let pid=row.paymentId;
   if (proof) {
     const {razorpay_payment_id:p,razorpay_order_id:o,razorpay_signature:s}=proof;
@@ -145,7 +147,7 @@ async function confirm(row,proof) {
     if (attempts.length>1) stop('REVIEW');
     pid=attempts[0].id;
   }
-  const state=await capturedPaymentState({total:price,payment:{method:'razorpay',razorpayOrderId:row.orderId}},pid);
+  const state=await capturedPaymentState({total:amount / 100,payment:{method:'razorpay',razorpayOrderId:row.orderId}},pid);
   if (state==='pending') stop('PAYMENT_PENDING');
   if (state!=='captured') stop('REVIEW');
   const updates=await orders().updateOne({_id:row._id,orderId:row.orderId,status:'pending',amount,digest,licence:row.licence},
@@ -223,7 +225,7 @@ router.post('/order',limit({limit:10}),guard,parseBody,protect(async(req,res)=>{
       stop('REVIEW');
     }
   }
-  res.json({key:process.env.RAZORPAY_KEY_ID,orderId:row.orderId,reference:row.reference,amount,paid});
+  res.json({key:process.env.RAZORPAY_KEY_ID,orderId:row.orderId,reference:row.reference,amount:row.amount,paid});
 }));
 router.post('/download',limit({limit:20}),guard,parseBody,protect(async(req,res)=>{
   const fields=['razorpay_order_id','razorpay_payment_id','razorpay_signature'];

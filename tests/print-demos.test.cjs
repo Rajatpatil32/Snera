@@ -16,7 +16,7 @@ test('the physical mini book links to the separate digital kit and the STL catal
   const stl=page('/stl-files');
   const book=page('/product/'+demos.slug);
   assert.match(stl.body,/separate print in progress/);
-  assert.match(stl.body,/₹150 ZIP contains digital files only/);
+  assert.match(stl.body,/₹250 ZIP contains digital files only/);
   assert.match(stl.body,/first video shows a customer’s finished mini book/);
   assert.doesNotMatch(stl.body+book.body,/★★★★★|Buyer’s rating for the STL kit/);
   assert.match(stl.body,/id="print-videos"/);

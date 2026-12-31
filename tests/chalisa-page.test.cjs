@@ -19,10 +19,10 @@ test('one crawlable kit URL links the catalogue and the physical listing without
   assert.ok(page.head.includes('rel="canonical" href="'+url+'"'));
   assert.ok(page.head.includes('property="og:url" content="'+url+'"'));
   assert.ok(page.head.includes('property="og:type" content="product"'));
-  assert.ok(page.head.includes('property="product:price:amount" content="150"'));
+  assert.ok(page.head.includes('property="product:price:amount" content="250"'));
   assert.equal(page.body.match(/<h1>/g).length,1);
   assert.ok(page.body.includes('<h1>'+kit.h1+'</h1>'));
-  assert.ok(page.body.includes('₹150 · Digital ZIP only'));
+  assert.ok(page.body.includes('₹250 · Digital ZIP only'));
   assert.ok(page.body.includes('href="/stl-files"'));
   assert.ok(page.body.includes('href="/product/3d-printed-hanuman-chalisa-mini-book-keychain"'));
   assert.ok(page.body.includes(esc(kit.notice)));
@@ -32,14 +32,14 @@ test('one crawlable kit URL links the catalogue and the physical listing without
   assert.ok(read('../backend/routes/sitemap.js').includes("require('../data/chalisaKit.json').path"));
 });
 
-test('one ₹150 INR offer, two preview images, an accurate video and matching visible answers',()=>{
+test('one ₹250 INR offer, two preview images, an accurate video and matching visible answers',()=>{
   assert.equal(byType('Product').length,1);
   assert.equal(byType('Service').length,0);
   const product=byType('Product')[0];
   assert.equal(product.name,kit.h1);
   assert.equal(product['@id'],byType('WebPage')[0].mainEntity['@id']);
   assert.equal(product.offers.url,url);
-  assert.equal(product.offers.price,150);
+  assert.equal(product.offers.price,250);
   assert.equal(product.offers.priceCurrency,'INR');
   assert.deepEqual(product.image,page.images);
   assert.equal(product.image.length,2);
@@ -71,13 +71,13 @@ test('the rendered offer reports only the availability confirmed by the kit stat
   const effect=ctl.match(/onAvailability\?\.\(([^;]+)\);/)[1];
   for (const [offer,expected] of [
     [null,undefined],[{},undefined],
-    [{available:false,licence:null,price:150},'OutOfStock'],
+    [{available:false,licence:null,price:250},'OutOfStock'],
     [{available:true,licence:'personal',price:151},'OutOfStock'],
-    [{available:true,licence:'personal',price:150},'InStock']
+    [{available:true,licence:'personal',price:250},'InStock']
   ]) {
     const result=vm.runInNewContext(ready+body+'\nschemas('+effect+')[0].offers',{kit,offer,stl:{},printVideoSchemas:()=>[]});
     assert.equal(result.availability,expected && 'https://schema.org/'+expected);
-    assert.equal(result.price,150);
+    assert.equal(result.price,250);
     assert.equal(result.url,url);
   }
 });

@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.resolve(__dirname, '../frontend/src/componen
 const helpers = source.slice(source.indexOf('const STORAGE ='), source.indexOf('export default function StlKit'));
 const flow = source.slice(source.indexOf('  function remember(next)'), source.indexOf('  return <div className="stl-kit">'));
 const reference = 'STL-' + 'A'.repeat(24);
-const order = {orderId:'order_A123',key:'rzp_live_A123',amount:15000,paid:false,reference};
+const order = {orderId:'order_A123',key:'rzp_live_A123',amount:25000,paid:false,reference};
 const payload = new Uint8Array(16755579);
 payload.set([80,75,3,4]);
 const zip = {status:200, headers:{'content-type':'application/zip'}, data:payload.buffer};
@@ -68,9 +68,9 @@ function fixture() {
 test('requires a known licence, exact price, valid provider order, and durable token before payment',async()=>{
   const {state,calls,sdk}=fixture();
   for(const licence of ['personal','commercial-print']) assert.equal(vm.runInNewContext(
-    'offerReady({available:true,licence:"'+licence+'",price:150})',state),true);
-  for(const value of [{available:true,price:149,licence:'personal'},{available:true,price:150,licence:'unknown'},
-    {available:false,price:150,licence:'personal'}]) assert.equal(vm.runInNewContext('offerReady('+JSON.stringify(value)+')',state),false);
+    'offerReady({available:true,licence:"'+licence+'",price:250})',state),true);
+  for(const value of [{available:true,price:149,licence:'personal'},{available:true,price:250,licence:'unknown'},
+    {available:false,price:250,licence:'personal'}]) assert.equal(vm.runInNewContext('offerReady('+JSON.stringify(value)+')',state),false);
   for(const overrides of [{key:'rzp_test_test'},{amount:1},{orderId:''},{reference:'bad'}]){
     assert.equal(state.checkOrder({...order,...overrides},{}),false);
   }
@@ -292,7 +292,7 @@ test('an already paid order downloads without a popup, rejecting JSON and trunca
 // Set SNERA_TEST_KIT to the owner's private ZIP path for the cross-layer test.
 // No archive, production credentials, network calls or real checkout are needed
 // in regular CI. The fixture checks the supplied file with real SHA-256.
-test('₹150 personal kit from browser through signed capture to the exact ZIP and refund denial', {
+test('₹250 personal kit from browser through signed capture to the exact ZIP and refund denial', {
   skip: process.env.SNERA_TEST_KIT ? false : 'Requires the private kit via SNERA_TEST_KIT',
 }, async()=>{
   const crypto=require('node:crypto');
@@ -315,7 +315,7 @@ test('₹150 personal kit from browser through signed capture to the exact ZIP a
     return response;
   };
   state.offer=JSON.parse(JSON.stringify((await server.run('/status')).body));
-  assert.deepEqual(state.offer,{available:true,licence:'personal',price:150});
+  assert.deepEqual(state.offer,{available:true,licence:'personal',price:250});
   state.canPay=vm.runInNewContext('offerReady(offer)',state);
   state.licence=state.offer.licence;
   state.accepted=false;
@@ -325,7 +325,7 @@ test('₹150 personal kit from browser through signed capture to the exact ZIP a
   await Promise.all([state.pay(),state.pay()]);
   assert.equal(server.created,1);
   assert.equal(sdk.length,1);
-  assert.equal(sdk[0].amount,15000);
+  assert.equal(sdk[0].amount,25000);
   assert.equal(sdk[0].currency,'INR');
   assert.equal(sdk[0].order_id,server.row.orderId);
   assert.equal(server.row.licence,'personal');

@@ -11,7 +11,7 @@ test('private artefacts, live authentication and explicit current licence gate c
     assert.equal((await s.run('/status')).body.available,false);
     assert.equal((await s.buy()).code,503);assert.equal(s.created,0);
   }
-  const s=setup();assert.equal((await s.run('/status')).body.price,150);
+  const s=setup();assert.equal((await s.run('/status')).body.price,250);
   s.licence='commercial-print';assert.equal((await s.buy()).body.code,'LICENCE_CHANGED');
   assert.equal((await s.run('/order',{token,licence},'https://elsewhere.example')).code,400);
   assert.equal((await s.run('/order',{token,licence,amount:1})).code,400);
@@ -20,7 +20,7 @@ test('private artefacts, live authentication and explicit current licence gate c
 test('one reservation survives concurrent callers, refresh and an ambiguous creation error',async()=>{
   const s=setup();const both=await Promise.all([s.buy(),s.buy()]);
   assert.equal(s.created,1);assert.ok(both.some(r=>r.body.orderId==='order_example'));
-  const next=await s.buy();assert.equal(next.body.amount,15000);assert.equal(next.body.paid,false);
+  const next=await s.buy();assert.equal(next.body.amount,25000);assert.equal(next.body.paid,false);
   assert.equal(s.created,1);assert.ok(!JSON.stringify(s.row).includes(token));
   const failed=setup();failed.failOrder=true;
   assert.equal((await failed.buy()).body.code,'REVIEW');assert.equal((await failed.buy()).body.code,'REVIEW');
@@ -54,7 +54,7 @@ test('token-only recovery rechecks the provider after missed callback and ignore
 
 test('a retry requires a matching unpaid order and a complete set of failed attempts',async()=>{
   const s=setup();await s.buy();
-  for (const remote of [{attempts:1},{status:'paid',amount_paid:15000,amount_due:0},{amount_due:0}]) {
+  for (const remote of [{attempts:1},{status:'paid',amount_paid:25000,amount_due:0},{amount_due:0}]) {
     s.remote=remote;
     assert.equal((await s.download()).body.code,'PAYMENT_PENDING');
     assert.equal((await s.buy()).body.code,'PAYMENT_PENDING');
@@ -98,10 +98,25 @@ test('verified kit webhook filters on exact pending or same payment and cannot r
   assert.equal(updates.length,0);
   await settle(payment);
   await settle({...payment,amount_refunded:500});
-  await settle({...payment,amount_refunded:15000,status:'refunded'});
+  await settle({...payment,amount_refunded:25000,status:'refunded'});
   assert.deepEqual(updates.map(row=>row[1].$set.status),['paid','partial_refund','refunded']);
   assert.equal(updates[0][0].orderId,'order_example');
   assert.equal(updates[0][0].$or[1].paymentId,payment.id);
   assert.equal(updates[0][0].$or.length,2);
   for (const [filter] of updates) assert.ok(filter.$or.every(item=>item.status!=='refunded'));
+});
+
+test('legacy kit orders retain their own price and cannot unlock a higher priced order',async()=>{
+  const old=setup();await old.buy();
+  old.row.amount=15000;
+  old.payment.amount=15000;
+  old.attempts=[old.payment];
+  assert.equal((await old.download()).zip,zip);
+  assert.equal(old.row.status,'paid');
+  assert.equal((await old.buy()).body.amount,15000);
+  const current=setup();await current.buy();
+  current.payment.amount=15000;
+  current.attempts=[current.payment];
+  assert.equal((await current.download()).zip,undefined);
+  assert.equal(current.row.status,'pending');
 });

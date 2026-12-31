@@ -593,7 +593,7 @@ function ProductView({ product, colour, size }) {
                   <nav aria-label="Hanuman Chalisa mini book" style={{display:'flex',flexWrap:'wrap',columnGap:18}}>
                     <a href="#print-videos" style={{display:'inline-flex',alignItems:'center',minHeight:44}}>Watch the keychain open</a>
                     <Link to="/stl-files/hanuman-chalisa-mini-book" state={{product:product.slug}} style={{display:'inline-flex',alignItems:'center',minHeight:44,fontWeight:600}}>
-                      Print your own · ₹150 STL download
+                      Print your own · ₹250 STL download
                     </Link>
                   </nav>
                 </div>
