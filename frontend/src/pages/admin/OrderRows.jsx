@@ -48,6 +48,38 @@ export default function OrderRows({ orders, ordersSearch = '', ordersQuery = '' 
         const state = { ordersSearch, ordersQuery };
         const payment = order.payment || {};
         const customer = order.customer || {};
+        if (['stl', 'invitation', 'website'].includes(order.kind)) {
+          const partial = order.digitalState === 'partial_refund';
+          return <li className="so-grid" key={order._id} style={{overflowWrap:'anywhere'}}>
+            <div className="so-number">
+              <strong>{order.orderNumber}</strong>
+              {Number.isFinite(date.getTime()) && <time className="so-muted" dateTime={date.toISOString()}>{dateFormat.format(date)}</time>}
+            </div>
+            <div className="so-items">
+              <strong>{order.items[0].name}</strong>
+              <span className="so-muted">{order.items[0].size} · Qty 1</span>
+            </div>
+            <div className="so-buyer">
+              <strong>Digital checkout</strong>
+              <span className="so-muted">{payment.method === 'subscription' ? 'Plan benefit' : 'Match by Razorpay ID'}</span>
+            </div>
+            <div className="so-amount">
+              <strong>{money(order.total)}</strong>
+              <span className={'so-pay so-pay-' + payment.status}>{partial ? 'Partial refund' : payment.status}</span>
+              {order.refundAmount > 0 && <span className="so-muted">Refunded {money(order.refundAmount)}</span>}
+              <span className="so-muted">{payment.method === 'subscription' ? 'Subscription' : 'Razorpay'}</span>
+            </div>
+            <div className="so-fulfil">
+              <strong>{['creating','needs_review'].includes(order.digitalState) ? 'Check payment' : order.status}</strong>
+              <details><summary style={{cursor:'pointer'}}>Details</summary>
+                <div>Order ID<br/>{payment.razorpayOrderId || 'Unavailable'}</div>
+                <div>Payment ID<br/>{payment.razorpayPaymentId || 'Unavailable'}</div>
+                {order.paidAt && <div>Paid on {dateFormat.format(new Date(order.paidAt))}</div>}
+                <div>No shipping required</div>
+              </details>
+            </div>
+          </li>;
+        }
         return <li className="so-grid" key={order._id}>
           <div className="so-number">
             <Link to={to} state={state}>{order.orderNumber}</Link>

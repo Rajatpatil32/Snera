@@ -87,9 +87,9 @@ export default function AdminOrdersPage() {
       <h1 className="admin-title">Orders {result?.total != null && <small>({result.total})</small>}</h1>
       <button type="button" className="so-action" disabled={!result} onClick={refresh}>Refresh</button>
     </header>
-    <p className="so-muted">Pending orders may be unopened, abandoned, failed or awaiting confirmation. Browser activity is not proof of payment. <Link to="/admin/growth">Check recent Razorpay references in Growth</Link>.</p>
+    <p className="so-muted">Search STL for digital kits or paste a Razorpay ID. Pending orders may be unopened, abandoned, failed or awaiting confirmation. Browser activity is not proof of payment. <Link to="/admin/growth">Check recent Razorpay references in Growth</Link>.</p>
     <form className="so-search" role="search" onSubmit={e => { e.preventDefault(); apply(); }}>
-      <input type="search" aria-label="Search orders" placeholder="Order, customer, product or AWB"
+      <input type="search" aria-label="Search orders" placeholder="Order, customer, STL, Razorpay ID or AWB"
         value={draft} maxLength={80} onChange={e => search(e.target.value)} autoComplete="off"/>
       <select aria-label="Payment status" value={payment} onChange={e => apply({ nextPayment: e.target.value })}>
         <option value="all">All payments</option>

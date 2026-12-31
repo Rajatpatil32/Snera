@@ -475,15 +475,14 @@ async function listOrders(req, res) {
     const term = q.trim().replace(/^#(?=SNR\d)/i, '');
     const pattern = new RegExp(term.replace(/[.*+?^$()|[\]\\]/g, '\\$&'), 'i');
     filter.$or = ['orderNumber', 'customer.name', 'customer.phone', 'customer.email',
-      'items.name', 'items.colour', 'items.size', 'trackingId'].map(field => ({ [field]: pattern }));
+      'items.name', 'items.colour', 'items.size', 'trackingId', 'payment.razorpayOrderId', 'payment.razorpayPaymentId'].map(field => ({ [field]: pattern }));
   }
   try {
-    const [orders, total] = await Promise.all([
-      Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit)
-        .select(SUMMARY_FIELDS + ' customer.phone').maxTimeMS(5000).lean(),
-      Order.countDocuments(filter).maxTimeMS(5000),
-    ]);
-    await enrichOrderImages(orders);
+    const pipeline = require('../services/adminOrders')(filter, SUMMARY_FIELDS + ' customer.phone', page, limit);
+    const [{ orders, counts }] = await Order.aggregate(pipeline).option({ maxTimeMS: 5000 });
+    const total = counts[0]?.total || 0;
+    await enrichOrderImages(orders.filter(order => !order.kind));
+    res.set('Cache-Control', 'private, no-store');
     res.json({ orders, total, page, pages: Math.ceil(total / limit) });
   } catch {
     res.status(500).json({ error: 'Could not load orders.' });
@@ -550,4 +549,3 @@ router.patch('/:id', auth, async (req, res) => {
 });
 
 module.exports = router;
-

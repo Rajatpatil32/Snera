@@ -145,11 +145,16 @@ test('admin search combines literal customer/product text with payment and statu
   let lookup;
   const expected = { _id: productId, orderNumber: 'SNR01001', customer,
     items: [{ name: 'Shirt', qty: 3, image: '/uploads/blue.webp' }] };
-  t.mock.method(Order.collection, 'find', (filter, opts) => {
-    lookup = { filter, opts };
-    return { toArray: async () => [structuredClone(expected)] };
+  t.mock.method(Order.collection, 'aggregate', pipeline => {
+    const [match, project, union, invites, facet] = pipeline;
+    assert.equal(union.$unionWith.coll, 'stlorders');
+    assert.deepEqual(union.$unionWith.pipeline.at(-1).$match, match.$match);
+    assert.equal(invites.$unionWith.coll, 'invitation_orders');
+    assert.deepEqual(invites.$unionWith.pipeline.at(-1).$match, match.$match);
+    const steps = facet.$facet.orders;
+    lookup = { filter: match.$match, opts: { projection: project.$project, skip: steps[1].$skip, limit: steps[2].$limit } };
+    return { toArray: async () => [{ orders: [structuredClone(expected)], counts: [{ total: 31 }] }] };
   });
-  t.mock.method(Order.collection, 'countDocuments', async () => 31);
   const result = await request(search, 200, { q: 'A+B [XL]', status: 'pending', payment: 'paid', page: 2, limit: 15 });
   assert.equal(result.orders[0].items[0].image, 'https://cdn.snera.in/images/blue.webp');
   assert.equal(result.pages, 3);
