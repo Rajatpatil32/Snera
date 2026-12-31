@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import kit from '../data/chalisaKit.json';
 import API from '../utils/api';
 import './GiftBanner.css';
 import { SaleBanner } from '../context/CartContext';
@@ -37,6 +38,24 @@ export default function HomePage() {
   const [bannerAlt, setBannerAlt] = useState(initial.bannerAlt || defaultAlt);
   const [featured, setFeatured] = useState(initial.featured || []);
   const [latest, setLatest] = useState(initial.latest || []);
+
+  // The separately deployed Digital Store adds its tiles after React mounts.
+  useEffect(() => {
+    const home = document.querySelector('.sn-home');
+    if (!home) return;
+    function syncPrices() {
+      const panel = home.querySelector('#ds-showcase');
+      if (!panel) return;
+      const zip = panel.querySelector('a[href="/stl-files/hanuman-chalisa-mini-book"] small');
+      const invitations = panel.querySelector('a[href="/digital-store?find=invite#catalogue"] small');
+      if (zip && zip.textContent !== '₹' + kit.price + ' · ZIP') zip.textContent = '₹' + kit.price + ' · ZIP';
+      if (invitations && invitations.textContent !== 'From ₹249') invitations.textContent = 'From ₹249';
+    }
+    syncPrices();
+    const observer = new MutationObserver(syncPrices);
+    observer.observe(home, {childList: true});
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();

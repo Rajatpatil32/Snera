@@ -15,7 +15,7 @@ const formats = [
   },
   {
     title:'Wedding video invitations', href:'/invitations/wedding-invitations.html',
-    description:'From ₹199 · Preview free, download an HD MP4.',
+    description:'From ₹249 · Preview free, download an HD MP4.',
     image:'/invitations/covers/rajput-saga.webp', width:414, height:736, position:'50% 96%',
     background:'linear-gradient(105deg, #376f60, #0c3934)',
   },
@@ -234,7 +234,7 @@ export function InvitationSpotlight() {
       <p>Add your names, photos and music. Preview for free.</p>
       <div className="sn-studio-choices">
         <a href="/collection/digital-video-invitations">Choose a design →</a>
-        <span>HD MP4 from ₹199</span>
+        <span>HD MP4 from ₹249</span>
       </div>
     </div>
     <nav aria-label="Video invitations by occasion">
