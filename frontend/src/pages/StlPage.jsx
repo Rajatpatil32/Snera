@@ -12,7 +12,7 @@ import {examples as everydayExamples} from '../data/dailyUse';
 import stl from '../data/stl.json';
 import gravity from '../data/gravityKit.json';
 import './StlPage.css';
-import './GravityKitPage.css';
+
 
 const pages = [stl, ...stl.guides];
 
@@ -39,21 +39,122 @@ function PageHead({page}) {
     imageAlt={page===stl ? stl.projects[0].alt : undefined} schemas={schemas}/>;
 }
 
-function DesignExamples(){
-  const [index,setIndex] = useState(0);
-  const project = stl.projects[index];
-  return <figure className="stl-showcase" aria-label="STL design examples">
-    <div className="stl-views" role="group" aria-label="Choose a 3D design">
-      {stl.projects.map((item,i)=><button type="button" key={item.path}
-        aria-pressed={i===index} onClick={()=>setIndex(i)}>{item.name}</button>)}
+const models = [
+  {...stl.projects[0], id:'gravity', title:'Gravity phone stand', price:gravity.price, format:'STL · V2'},
+  {...stl.projects[1], id:'pocket-5', title:'Pocket 5 cable winder', price:300, format:'STL'},
+  {...stl.projects[2], id:'chalisa', title:'Chalisa mini book', price:250, format:'STL + 3MF'},
+  {...cubeKit.gallery[0], id:'hanuman-photo-cube', title:'Folding photo cube', name:'Photo cube',
+    price:cubeKit.price, format:'STL + 3MF · V3', path:cubeKit.path}
+];
+
+function selectedModel(hash) {
+  return models.find(m=>hash==='#'+m.id)?.id || '';
+}
+
+function initialModel(hash) {
+  if (hash) return selectedModel(hash);
+  // A returning buyer should see the original kit recovery controls immediately.
+  try { return window.sessionStorage.getItem('snera_chalisa_stl_v1') ? 'chalisa' : ''; }
+  catch { return ''; }
+}
+
+function CubePreview({guide=false}) {
+  return <article id="hanuman-photo-cube" className="stl-brief stl-cube" aria-labelledby="hanuman-cube-title">
+    <ChalisaCubeV3/>
+    <div>
+      <strong className="stl-kicker">V3 · KEYCHAIN STL &amp; 3MF</strong>
+      <h2 id="hanuman-cube-title">Hanuman Chalisa folding photo cube keychain</h2>
+      <p>Remove the keyring, lift the attached lid and unfold five photo panels. Choose a folded paper insert for the simpler build or print the 11 hinged pages.</p>
+      <p>The V3 ZIP includes 16 STL files, four 3MF plates, printable inserts and an assembly guide. Start with the fit test for a 0.4 mm nozzle. Pins and a metal ring are needed. Physical print testing is pending.</p>
+      <div className="stl-actions">
+        <Link className="stl-wa" to={cubeKit.path}>Get V3 STL &amp; 3MF · ₹{cubeKit.price}</Link>
+        <Link className="stl-link" to={cubeKit.physicalPath}>Pre-order the printed cube · ₹{cubeKit.physicalPrice}</Link>
+      </div>
     </div>
-    <a href={project.path} className="stl-model" aria-label={'View the '+project.name.toLowerCase()+' STL design'}>
-      <img src={project.src} width="400" height="400" alt={project.alt} decoding="async"/>
-    </a>
-    <figcaption aria-live="polite">
-      <a href={project.path}>{project.idea} <span aria-hidden="true">↗</span></a>
-    </figcaption>
-  </figure>;
+    {guide && <PrinterDemo/>}
+  </article>;
+}
+
+function Catalogue({active,onSelect}) {
+  const selected = models.find(m=>m.id===active);
+  const close = () => {
+    onSelect('');
+    document.getElementById('preview-'+active)?.focus();
+  };
+  return <section id="catalogue" className="studio-collection" aria-labelledby="studio-files">
+    <div className="studio-heading">
+      <h2 id="studio-files">STL downloads</h2>
+      <a href="#sample" className="studio-text">Free fit-test STL <span aria-hidden="true">↓</span></a>
+    </div>
+    <div className="studio-shelf" role="group" aria-label="Choose a 3D design">
+      {models.map(m=><div className="studio-item" key={m.id}>
+        <button id={'preview-'+m.id} className="studio-product" type="button"
+          aria-label={m.name} aria-describedby={'price-'+m.id} aria-controls="studio-preview"
+          aria-pressed={active===m.id} onClick={()=>onSelect(active===m.id?'':m.id)}>
+        <span className={'studio-photo studio-photo-'+m.id}>
+          <img src={m.src} alt={m.alt} width="400" height="400" decoding="async"/>
+          <span aria-hidden="true">{active===m.id?'−':'+'}</span>
+        </span>
+        </button>
+        <a className="studio-title" href={m.path}>{m.title}</a>
+        <span className="studio-meta" id={'price-'+m.id}><b>₹{m.price}</b> {m.format}</span>
+      </div>)}
+    </div>
+    <div id="studio-preview" hidden={!selected} tabIndex={-1} role="region" aria-label="Model details">
+      <button type="button" className="studio-close" aria-label="Close model details" onClick={close}>×</button>
+      {selected?.idea && <a href={selected.path} className="studio-idea">{selected.idea}</a>}
+      {active==='gravity' && <article id="gravity" className="stl-brief studio-pair" aria-labelledby="gravity-name">
+        <img src={gravity.gallery[0].src} width="400" height="400" alt="Gravity V2 model"/>
+        <div>
+          <strong className="stl-kicker">DIGITAL ZIP · 0.4 MM</strong>
+          <h2 id="gravity-name">{gravity.h1} · ₹{gravity.price}</h2>
+          <p>Print a desk or wall stand with self-centring arms. Personal licence. Hardware required. Physical testing pending.</p>
+          <Link className="stl-wa" to={gravity.path}>View files and motion preview →</Link>
+        </div>
+      </article>}
+      {active==='pocket-5' && <article id="pocket-5" className="stl-brief studio-pair">
+        <img src={stl.projects[1].src} width="400" height="400" alt="Pocket 5 with sliding lid, locking key and two external USB-C plugs"/>
+        <div>
+          <strong className="stl-kicker">DIGITAL ZIP · PERSONAL USE</strong>
+          <h2>Pocket 5 snap-fit cable winder &amp; SIM organiser STL</h2>
+          <p>Wind a flexible 1 m USB-C cable with both plugs outside. Six PETG parts snap together without screws. Includes two fit-test files for a 0.4 mm nozzle.</p>
+          <p>CAD prototype awaiting a physical test. Digital download after payment verification. No physical delivery.</p>
+          <a className="stl-wa" href={stl.projects[1].path}>See assembly &amp; buy the STL · ₹300 ↗</a>
+        </div>
+      </article>}
+      {active==='hanuman-photo-cube' && <CubePreview/>}
+      {/* Keep checkout mounted when another preview is chosen. */}
+      <article id="chalisa" hidden={active!=='chalisa'} className="stl-brief stl-offer" aria-labelledby="chalisa-name">
+        <div className="stl-offer-head">
+          <img src="/demos/chalisa-model-v1.jpg" width="94" height="110" alt="Digital preview of the hinged mini book"/>
+          <div>
+            <strong className="stl-kicker">DIGITAL ZIP ONLY</strong>
+            <h2 id="chalisa-name">Hanuman Chalisa mini book STL · ₹250</h2>
+            <Link className="stl-link" to="/product/3d-printed-hanuman-chalisa-mini-book-keychain">Shop the printed keychain</Link>
+          </div>
+        </div>
+        <p>Print a hinged book with five sliding plates. The ZIP includes both 0.4 mm and 0.2 mm nozzle editions and six printable Hindi inserts.</p>
+        <p><strong>Test the included rail first.</strong> Check the fit on your printer before printing the whole book.</p>
+        <Link className="stl-link stl-kit-info" to="/stl-files/hanuman-chalisa-mini-book">File list, print settings and licence</Link>
+        <StlKit/>
+        <div className="stl-offer-help">
+          <a className="stl-link" href="#print-videos" onClick={()=>{
+            const videos = document.getElementById('print-videos')?.closest('details');
+            if (videos) videos.open = true;
+          }}>Watch the customer’s print</a>
+          <a className="stl-link" href={whatsAppLink("Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.")}
+            target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event("snera:whatsapp"))}>Enquire about the Hanuman Chalisa STL ↗</a>
+        </div>
+      </article>
+    </div>
+    <Link to="/stl-files/daily-use" className="studio-daily">
+      <span className="studio-stack" aria-hidden="true">
+        {[0,2,5].map(i=><img key={i} loading="lazy" src={everydayExamples[i].images[0]} width="112" height="112" alt=""/>)}
+      </span>
+      <span><b>45 everyday 3D printing ideas</b><small>AI concept previews · Request a file on WhatsApp</small></span>
+      <span aria-hidden="true">→</span>
+    </Link>
+  </section>;
 }
 
 function ScaleCalculator({onUse,disabled}) {
@@ -78,18 +179,39 @@ function ScaleCalculator({onUse,disabled}) {
 export default function StlPage(){
   const {state,hash,pathname} = useLocation();
   const page = pages.find(g=>g.path===pathname.toLowerCase().replace(/\/$/,'')) || stl;
+  const home = page===stl;
+  const [active,setActive] = useState(()=>home ? initialModel(hash) : '');
+  const [showAll,setShowAll] = useState(false);
+  const selectModel = React.useCallback(id => {
+    setActive(id);
+    if (id) window.requestAnimationFrame(()=>{
+      const preview=document.getElementById('studio-preview');
+      preview?.focus({preventScroll:true});
+      preview?.scrollIntoView?.({block:'start'});
+    });
+  },[]);
   React.useEffect(()=>{
-    const id = hash.slice(1);
-    if (Object.values(page.answerIds).includes(id)) {
-      const answer = document.getElementById(id);
-      if (answer) {
-        answer.open = true;
-        answer.scrollIntoView?.();
-      }
-    } else if (['#design-request','#catalogue','#pocket-5','#gravity','#scale','#sample','#chalisa','#hanuman-photo-cube','#print-videos','#quote'].includes(hash)) {
-      document.getElementById(id)?.scrollIntoView?.();
-    }
-  },[hash,page]);
+    const visit = fragment => {
+      const id = fragment.slice(1);
+      const model = selectedModel(fragment);
+      if (home && model) { selectModel(model); return; }
+      if (!id) return;
+      const answer = Object.values(page.answerIds).includes(id);
+      if (answer) setShowAll(true);
+      if (!answer && !['design-request','catalogue','scale','sample','print-videos','quote','hanuman-photo-cube'].includes(id)) return;
+      window.requestAnimationFrame(()=>{
+        const target = document.getElementById(id);
+        if (!target) return;
+        const disclosure = target.closest('details');
+        if (disclosure) disclosure.open = true;
+        target.scrollIntoView?.();
+      });
+    };
+    visit(hash);
+    const follow = () => visit(window.location.hash);
+    window.addEventListener('hashchange',follow);
+    return ()=>window.removeEventListener('hashchange',follow);
+  },[hash,home,page,selectModel]);
   const slug = state?.product;
   const reference = typeof slug === 'string' && /^[a-z0-9_-]{1,180}$/i.test(slug) ? 'https://snera.in/product/'+slug : '';
   const [details,setDetails] = useState(reference);
@@ -137,15 +259,17 @@ export default function StlPage(){
   const guides = <nav className="stl-links" aria-label="STL design guides">
     {pages.filter(g=>g!==page).map(g=><Link key={g.path} to={g.path} state={reference ? {product:slug} : undefined}>{g.label||'All STL requests'}</Link>)}
   </nav>;
-  return <div className="ap-wrap stl">
+  return <div className={home ? 'stl stl-home' : 'ap-wrap stl'}>
     <PageHead page={page}/>
-    {page===stl && <section id="design-request" className="stl-studio" aria-label="Custom design service">
-      <div className="stl-intro">
-        <strong className="stl-kicker">{page.tagline}</strong>
-        <h1>{page.h1}</h1>
-        <p>{page.intro}</p>
-        <div className="stl-actions">
-          <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
+    {home && <section id="design-request" className="studio-banner" aria-label="Custom design service">
+      <div className="ap-wrap">
+        <img className="studio-art" src="/demos/stl-design-studio.webp" alt="Concept illustration of a spiral vase, half wireframe and half solid model" width="1536" height="1024" fetchpriority="high"/>
+        <div className="stl-intro">
+          <strong className="studio-eyebrow">{stl.tagline}</strong>
+          <h1>Custom <span>STL files</span> <em>for 3D <span>printing</span></em></h1>
+          <p>Share your idea, sketch or photo on WhatsApp for a free design quote and delivery estimate.</p>
+          <div className="stl-actions">
+            <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
              onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>
             <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
               <path d="M3.5 16.5A9.5 9.5 0 1 1 7.5 20.5L2 22z"/>
@@ -154,27 +278,13 @@ export default function StlPage(){
             Get an STL quote on WhatsApp
           </a>
           <a className="stl-link" href="#catalogue">Browse STL files ↓</a>
+          </div>
         </div>
-        <small>{WA_LABEL} · Free quote · No payment or account is needed to enquire.</small>
-        {guides}
       </div>
-      <DesignExamples/>
     </section>}
-    {page===stl && <section id="catalogue" className="stl-directory" aria-label="STL catalogue">
-      <h2>STL files and 3D printing ideas</h2>
-      <nav className="stl-links stl-jumps" aria-label="STL downloads">
-          <Link to="/stl-files/daily-use">45 daily use designs · See how they work</Link>
-          <Link to={gravity.path}>Gravity phone holder V2 STL · ₹{gravity.price}</Link>
-          <a href="#hanuman-photo-cube">Photo cube V3 · ₹{cubeKit.price}</a>
-          <a href="#chalisa">Chalisa mini book · ₹250</a>
-          <a href="#hanuman-photo-cube">Hanuman Chalisa cube STL · Enquire</a>
-          <a href="#sample">Free fit-test STL</a>
-          <a href="/stl-files/pocket-5-cable-winder">Pocket 5 cable winder STL · ₹300</a>
-          <a href="#quote">Custom design</a>
-          <a href="#print-videos">Watch demos</a>
-        </nav>
-    </section>}
-    <div className={page===stl ? 'stl-grid stl-catalogue' : 'stl-grid'}>
+    <div className={home ? 'ap-wrap studio-body' : ''}>
+      {home && <Catalogue active={active} onSelect={selectModel}/>}
+      <div className={home ? 'studio-request' : 'stl-grid'} id="quote">
       {page!==stl && <section className="stl-intro">
         <strong className="stl-kicker">SNERA / 3D DESIGN</strong>
         <h1>{page.h1}</h1>
@@ -187,66 +297,22 @@ export default function StlPage(){
         </p>}
         {guides}
       </section>}
-      {page===stl && <article className="stl-brief stl-everyday" aria-labelledby="day-designs">
-        <img src="/daily-use/03-life.webp" width="400" height="400" alt="AI concept preview of a milk packet holder with a side handle"/>
-        <div>
-          <strong className="stl-kicker">45 AI concept previews</strong>
-          <h2 id="day-designs">Everyday 3D printing ideas</h2>
-          <p>Browse kitchen organisers, cable winders, desk tools and more. Watch an animated demo or explore the 360° view. Ask for an STL file or a printed product on WhatsApp.</p>
-          <ul>
-            {everydayExamples.map(row=><li key={row.id}><Link className="stl-link" to={row.path}>{row.phrase}</Link></li>)}
-          </ul>
-          <Link className="stl-link" to="/stl-files/daily-use">Browse all 45 designs →</Link>
-        </div>
-      </article>}
-      {page===stl && <article id="gravity" className="stl-brief gravity-card" aria-labelledby="gravity-name">
-        <img src={gravity.gallery[0].src} width="400" height="400" alt={gravity.gallery[0].alt}/>
-        <div>
-          <strong className="stl-kicker">DIGITAL ZIP · 0.4 MM</strong>
-          <h2 id="gravity-name">{gravity.h1} · ₹{gravity.price}</h2>
-          <p>Print a desk or wall stand with self-centring arms. Personal licence. Hardware required. Physical testing pending.</p>
-          <Link to={gravity.path}>View files and motion preview →</Link>
-        </div>
-      </article>}
-      {(page===stl || page.path==='/stl-files/keychains') && (
-          <article id="hanuman-photo-cube" className="stl-brief" aria-labelledby="hanuman-cube-title"
-            style={{scrollMarginTop:160,background:'#fff8ee',border:'1px solid #e6d5bd'}}>
-            <strong className="stl-kicker">V3 · KEYCHAIN STL &amp; 3MF</strong>
-            <h2 id="hanuman-cube-title">Hanuman Chalisa folding photo cube keychain</h2>
-            <ChalisaCubeV3/>
-            <p>Remove the keyring, lift the attached lid and unfold five photo panels. Choose a folded paper insert for the simpler build or print the 11 hinged pages shown above.</p>
-            <p>The V3 ZIP includes 16 STL files, four 3MF plates, printable inserts and an assembly guide. Start with the fit test for a 0.4 mm nozzle. Pins and a metal ring are needed. Physical print testing is pending.</p>
-            <div className="stl-actions">
-              <Link className="stl-wa" to={cubeKit.path}>Get V3 STL &amp; 3MF · ₹{cubeKit.price}</Link>
-              <Link className="stl-link" to={cubeKit.physicalPath}>Pre-order the printed cube · ₹{cubeKit.physicalPrice}</Link>
-            </div>
-            {page!==stl && <PrinterDemo/>}
-          </article>
-        )}
-      {page===stl && <article id="chalisa" className="stl-brief stl-offer" aria-labelledby="chalisa-name">
-        <div className="stl-offer-head">
-          <img src="/demos/chalisa-model-v1.jpg" width="94" height="110" alt="Digital preview of the hinged mini book"/>
-          <div>
-            <strong className="stl-kicker">DIGITAL ZIP ONLY</strong>
-            <h2 id="chalisa-name">Hanuman Chalisa mini book STL · ₹250</h2>
-            <Link className="stl-link" to="/product/3d-printed-hanuman-chalisa-mini-book-keychain">Shop the printed keychain</Link>
-          </div>
-        </div>
-        <p>Print a hinged book with five sliding plates. The ZIP includes both 0.4 mm and 0.2 mm nozzle editions and six printable Hindi inserts.</p>
-        <p><strong>Test the included rail first.</strong> Check the fit on your printer before printing the whole book.</p>
-        <Link className="stl-link stl-kit-info" to="/stl-files/hanuman-chalisa-mini-book">File list, print settings and licence</Link>
-        <StlKit/>
-        <div className="stl-offer-help">
-          <a className="stl-link" href="#print-videos">Watch the customer’s print</a>
-          <a className="stl-link" href={whatsAppLink("Hi SNERA! I am interested in the Hanuman Chalisa mini book digital STL file. Please confirm the available nozzle versions, price and licence.")}
-            target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event("snera:whatsapp"))}>Enquire about the Hanuman Chalisa STL ↗</a>
-        </div>
-      </article>}
-      <section id="quote" className="stl-brief stl-quote-form">
+      {page.path==='/stl-files/keychains' && <CubePreview guide/>}
+      {home && <div className="studio-process">
+        <strong className="studio-eyebrow">Custom design</strong>
         <h2>What would you like to make?</h2>
-        {page===stl ? <ol className="stl-process">{stl.steps.map(([title,tip])=>
-          <li key={title}><strong>{title}</strong> {tip}</li>)}</ol>
-          : <p>Request a free custom quote. We’ll confirm the price, file format and estimated delivery before you decide.</p>}
+        <ol>{stl.steps.map(([title,tip])=><li key={title}><strong>{title}</strong><p>{tip}</p></li>)}</ol>
+        {guides}
+      </div>}
+      <section className="stl-brief stl-quote-form" aria-label="Request a custom design">
+        {!home && <><h2>What would you like to make?</h2><p>Request a free custom quote. We’ll confirm the price, file format and estimated delivery before you decide.</p></>}
+        {home && <>
+          <h3>Start with an example</h3>
+          <div className="studio-chips">
+            {stl.examples.map(([name,tip,draft],i)=><button type="button" key={name} disabled={busy} onClick={()=>addToBrief(draft)}
+              aria-label={'Use this example: '+name} title={tip}>{['Keychain','Spare part','Car stand','Photo to STL'][i]}</button>)}
+          </div>
+        </>}
         <label htmlFor="stl-design">Describe your idea or paste a product link</label>
         <textarea id="stl-design" maxLength={800} rows={3} readOnly={busy} value={details}
           onChange={e=>{setDetails(e.target.value);setStatus('');}}
@@ -265,26 +331,29 @@ export default function StlPage(){
         <div role="status">{status==='sent'?'Enquiry received. We’ll reply by email.':status==='invalid'?'Please enter your name and design details.':status==='error'?'We couldn’t confirm delivery. Your details are still here. Check your email address or try WhatsApp.':''}</div>
         </form></details>
       </section>
-      {page===stl && <article id="sample" className="stl-brief stl-sample">
-        <h2>Free 5 mm fit-test ring</h2>
-        <p>Print a 20 mm ring with a 5 mm nominal opening and a thickness of 3 mm. Check the hole against your own hardware before ordering a custom file.</p>
-        <a className="stl-wa" href="/downloads/snera-5mm-fit-test.stl" download onClick={()=>trackGrowth('stl_download')}>Download free STL ↗</a>
-        <small>₹0 · No sign-in · Free to print and modify. Digitally checked only. Use this ring for fit checks only. <a className="stl-link" href="/downloads/snera-5mm-fit-test-license.txt">Free sample licence</a></small>
-      </article>}
-      {page===stl && <PrintDemos/>}
-    </div>
-    {page===stl && <article id="pocket-5" className="stl-brief" style={{marginBlock:24,display:'flex',alignItems:'center',flexWrap:'wrap',gap:22}}>
-      <a href="/stl-files/pocket-5-cable-winder" style={{maxWidth:'100%'}}><img src="/demos/pocket5-snap/closed.webp" width="220" height="220" loading="lazy" decoding="async" style={{borderRadius:16,display:'block',maxWidth:'100%',height:'auto'}} alt="Pocket 5 with sliding lid, printed locking key and two external USB-C plugs"/></a>
-      <div style={{flex:'1 1 280px'}}>
-        <strong className="stl-kicker">DIGITAL ZIP · PERSONAL USE · ₹300</strong>
-        <h2>Pocket 5 snap-fit cable winder &amp; SIM organiser STL</h2>
-        <p>Wind a flexible 1 m USB-C cable with both plugs outside. Six PETG parts snap together without screws. Includes two fit-test files for a 0.4 mm nozzle.</p>
-        <p>CAD prototype awaiting a physical test. Digital download after payment verification. No physical delivery.</p>
-        <a className="stl-wa" href="/stl-files/pocket-5-cable-winder">See assembly &amp; buy the STL · ₹300 ↗</a>
       </div>
-    </article>}
-    {page===stl ? <ScaleCalculator disabled={busy || details.length>680} onUse={addToBrief}/> :
-      <p><Link className="stl-link" to="/stl-files#scale">Calculate the scale for a 3D print</Link></p>}
+      {home ? <div className="studio-support">
+        <div>
+          <h2>Printing resources</h2>
+          <article id="sample">
+            <h3>Free 5 mm fit-test ring</h3>
+            <p>Try a 20 mm ring with a 5 mm opening and 3 mm thickness. Check the fit against your hardware before ordering a file.</p>
+            <a className="studio-text" href="/downloads/snera-5mm-fit-test.stl" download onClick={()=>trackGrowth('stl_download')}>Download free STL ↓</a>
+            <small>₹0 · No sign-in · Free to print and modify. Digitally checked only. For fit checks only. <a className="stl-link" href="/downloads/snera-5mm-fit-test-license.txt">Free sample licence</a></small>
+          </article>
+          <details><summary>Scale calculator</summary><ScaleCalculator disabled={busy || details.length>680} onUse={addToBrief}/></details>
+          <details><summary>Watch 3D printing demos</summary><PrintDemos/></details>
+          <details><summary>Explore everyday designs</summary>
+            <ul className="studio-related">
+              {everydayExamples.map(row=><li key={row.id}><Link className="stl-link" to={row.path}>{row.phrase}</Link></li>)}
+            </ul>
+          </details>
+          <p className="studio-business"><a className="studio-text" href={whatsAppLink("Hi SNERA! I run a 3D printing or design business. Please discuss STL modelling, commercial print permissions and repeat orders.")} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Discuss business orders on WhatsApp ↗</a></p>
+          <small>No payment or account is needed to enquire.</small>
+        </div>
+        <Questions page={page} expanded={showAll} onExpand={()=>setShowAll(true)}/>
+      </div> : <>
+        <p><Link className="stl-link" to="/stl-files#scale">Calculate the scale for a 3D print</Link></p>
     <section className="stl-examples">
       <h2>{page.heading}</h2>
       <p>{page.guide}</p>
@@ -296,16 +365,27 @@ export default function StlPage(){
            onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Request on WhatsApp ↗</a>
       </article>)}</div>
     </section>
-    {page===stl && <section className="stl-brief" style={{marginTop:32}}><h2>STL design for print businesses</h2><p>3D printing shops, makers and resellers: ask for a quote for repeated designs, commercial print permissions or quantity-based modelling work.</p><a className="stl-wa" href={whatsAppLink("Hi SNERA! I run a 3D printing or design business. Please discuss STL modelling, commercial print permissions and repeat orders.")} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Discuss business orders on WhatsApp ↗</a></section>}
-    <section className="stl-faq"><h2>Before you request a file</h2>
-      {page.questions.map(([q,a])=>{
+        <Questions page={page} expanded/>
+      </>}
+    </div>
+  </div>;
+}
+
+function Questions({page,expanded,onExpand}) {
+  const main = page===stl;
+  const priority = ['answer-photo-or-sketch','answer-quote-and-turnaround','answer-digital-delivery','answer-part-fit','answer-photo-to-stl-hindi'];
+  const featured = priority.map(id=>page.questions.findIndex(([q])=>page.answerIds[q]===id)).filter(i=>i>=0);
+  const order = main ? [...featured,...page.questions.map((_,i)=>i).filter(i=>!featured.includes(i))] : page.questions.map((_,i)=>i);
+  return <section className="stl-faq"><h2>{main?'Common questions':'Before you request a file'}</h2>
+      {order.map((i,index)=>{
+        const [q,a] = page.questions[i];
         const id = page.answerIds[q], hi = /[\u0900-\u097f]/.test(q);
-        return <details key={id} id={id} lang={hi?'hi':undefined} style={{scrollMarginTop:170}}>
+        return <details hidden={!expanded && index>=featured.length} key={id} id={id} lang={hi?'hi':undefined} style={{scrollMarginTop:170}}>
           <summary>{q}</summary><p>{a}</p>
           <a className="stl-link" href={'#'+id}>{hi?'इस जवाब का लिंक':'Link to this answer'}</a>
         </details>;
       })}
-      <p>Looking for a finished product? <Link to="/collection/gifts">Shop gifts and keychains</Link>.</p>
-    </section>
-  </div>;
+      {!expanded && <button className="studio-more" type="button" onClick={onExpand}>Show all {order.length} questions ↓</button>}
+      {!main && <p>Looking for a finished product? <Link to="/collection/gifts">Shop gifts and keychains</Link>.</p>}
+    </section>;
 }

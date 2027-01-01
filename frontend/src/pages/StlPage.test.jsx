@@ -60,6 +60,7 @@ test('the email alternative keeps the guide and draft available after a failed d
 
 test('STL quote and model enquiry target the standard SNERA support number',()=>{
   setup(stl.path);
+  fireEvent.click(screen.getByRole('button',{name:'Mini book'}));
   for (const name of [/Get an STL quote on WhatsApp/,/Enquire about the Hanuman Chalisa STL/]) {
     const url=new URL(screen.getByRole('link',{name}).href);
     expect(url.origin).toBe('https://wa.me');
@@ -92,6 +93,7 @@ test('the free fit-test STL needs no registration or payment',()=>{
 
 test('both real demos are optional, have preview images and play one at a time',()=>{
   setup(stl.path);
+  fireEvent.click(screen.getByText('Watch 3D printing demos'));
   const book=screen.getByLabelText('Hanuman Chalisa mini book keychain demonstration');
   const printer=screen.getByLabelText('A 3D printer laying down filament');
   for (const clip of [book,printer]) {
@@ -112,6 +114,7 @@ test('both real demos are optional, have preview images and play one at a time',
 test('the catalogue offers the digital ZIP independently of the physical product and the custom quote',async()=>{
   API.get.mockResolvedValueOnce({data:{available:true,price:250,licence:'personal'}});
   setup(stl.path);
+  fireEvent.click(screen.getByRole('button',{name:'Mini book'}));
   const buy=await screen.findByRole('button',{name:'Buy STL kit · ₹250'});
   const kit=screen.getByRole('article',{name:'Hanuman Chalisa mini book STL · ₹250'});
   expect(kit).toHaveAttribute('id','chalisa');
@@ -120,8 +123,8 @@ test('the catalogue offers the digital ZIP independently of the physical product
   expect(kit).toHaveTextContent('Check the fit on your printer before printing the whole book');
   expect(kit).toHaveTextContent('Personal licence');
   expect(kit).toHaveTextContent('Selling prints requires separate permission');
-  expect(screen.getByRole('link',{name:'Hanuman Chalisa STL · ₹250'})).toHaveAttribute('href','#chalisa');
-  expect(screen.getByRole('link',{name:'Custom design'})).toHaveAttribute('href','#quote');
+  expect(screen.getByRole('button',{name:'Mini book'})).toHaveAttribute('aria-pressed','true');
+  expect(document.getElementById('quote')).toContainElement(brief());
   expect(screen.getByRole('link',{name:'File list, print settings and licence'})).toHaveAttribute('href','/stl-files/hanuman-chalisa-mini-book');
   expect(screen.getByRole('link',{name:'Shop the printed keychain'})).toHaveAttribute('href','/product/3d-printed-hanuman-chalisa-mini-book-keychain');
   expect(buy.closest('form')).toBeNull();
@@ -134,6 +137,7 @@ test('the catalogue offers the digital ZIP independently of the physical product
 test('the digital order button stays hidden while the kit is unavailable',async()=>{
   API.get.mockResolvedValueOnce({data:{available:false,price:250,licence:null}});
   setup(stl.path);
+  fireEvent.click(screen.getByRole('button',{name:'Mini book'}));
   await screen.findByText(/Online purchase is currently unavailable/);
   expect(screen.queryByRole('button',{name:/Buy STL kit/})).toBeNull();
   expect(screen.getByRole('link',{name:/Enquire about the Hanuman Chalisa STL/})).toBeInTheDocument();
@@ -162,4 +166,30 @@ test('custom design comes before browsing and the model previews keep a single e
     expect(screen.getByRole('link',{name:/Open this brief/})).toHaveAttribute('href',quote.href);
   }
   expect(API.post).not.toHaveBeenCalled();
+});
+
+test('the studio exposes all four product URLs and opens just the chosen preview',async()=>{
+  setup(stl.path);
+  await screen.findByText(/Online purchase is currently unavailable/);
+  const panel=document.getElementById('studio-preview');
+  expect(panel).not.toBeVisible();
+  const cards=document.querySelectorAll('#catalogue .studio-title');
+  expect(Array.from(cards,a=>a.getAttribute('href'))).toEqual([
+    ...stl.projects.map(project=>project.path),'/stl-files/hanuman-chalisa-photo-cube'
+  ]);
+  const cube=screen.getByRole('button',{name:'Photo cube'});
+  fireEvent.click(cube);
+  expect(panel).toBeVisible();
+  expect(screen.getByRole('link',{name:/Get V3 STL/})).toHaveAttribute('href',cards[3].getAttribute('href'));
+  expect(document.getElementById('chalisa')).not.toBeVisible();
+  fireEvent.click(screen.getByRole('button',{name:'Close model details'}));
+  expect(panel).not.toBeVisible();
+  expect(cube).toHaveFocus();
+});
+
+test('more answers stay available without expanding the whole page on first visit',()=>{
+  setup(stl.path);
+  expect(document.querySelectorAll('.stl-faq details:not([hidden])')).toHaveLength(5);
+  fireEvent.click(screen.getByRole('button',{name:/Show all .* questions/}));
+  expect(document.querySelectorAll('.stl-faq details:not([hidden])')).toHaveLength(stl.questions.length);
 });
