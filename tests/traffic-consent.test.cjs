@@ -9,6 +9,9 @@ const read = file=>readFileSync(resolve(__dirname,'..',file),'utf8');
 const clone = value=>JSON.parse(JSON.stringify(value));
 const kinds = rows=>rows.map(row=>row.kind);
 const kitPath = '/stl-files/hanuman-chalisa-mini-book';
+const gravityPath = '/stl-files/gravity-phone-holder-v2';
+const dailyPaths = require('../frontend/src/data/dailyPaths.json');
+const apiPaths = require('../backend/data/dailyPaths.json');
 const failures = ['checkout_validation_failed','order_create_failed','gateway_unavailable',
   'payment_failed','payment_closed','payment_review','payment_retry','enquiry_failed'];
 
@@ -21,7 +24,7 @@ function storage() {
 async function browser(pathname, {full=true, traffic=true, privacy={}}={}) {
   const requests=[], growth=[], google=[];
   const ctx=vm.createContext({
-    navigator:privacy, document:{referrer:'https://www.google.co.in/search?q=private_search'},
+    dailyPaths, navigator:privacy, document:{referrer:'https://www.google.co.in/search?q=private_search'},
     window:{dispatchEvent(){},crypto:webcrypto,location:{pathname,origin:'https://snera.in',
       search:'?utm_source=instagram&order=private_order&email=buyer@example.invalid&phone=919876543210',hash:'#private_hash'}},
     localStorage:storage(),sessionStorage:storage(),Event,AbortController,URL,URLSearchParams,
@@ -60,6 +63,7 @@ function receivers() {
   const {parseEvent}=load('backend/services/growthTracking.js',{'../models/GrowthEvent':model});
   const router={get(){},post(path,...handlers){if(path==='/store-traffic/events') receive=handlers.at(-1);}};
   load('backend/routes/storeTraffic.js',{mongoose,express:{Router:()=>router,json(){}},
+    '../data/dailyPaths.json':apiPaths,
     '../models/Admin':{},'../middleware/auth':()=>{},'../middleware/requestLimit':()=>()=>{}});
   return {parseEvent,saved,async submit(body,extra={}){
     let status;
@@ -138,6 +142,76 @@ test('STL guides and NFC routes retain only known public paths',async()=>{
   }
 });
 
+test('public daily-use routes and Gravity count as STL with either store consent mode',async()=>{
+  assert.deepEqual(dailyPaths,apiPaths);
+  assert.equal(dailyPaths[0],'/stl-files/daily-use');
+  assert.equal(new Set(dailyPaths).size,46);
+  for (const path of dailyPaths) assert.match(path,/^\/stl-files\/daily-use(?:-[a-z0-9]+)*$/);
+  for (const full of [false,true]) {
+    const b=await browser(dailyPaths[0],{full});
+    b.ctx.trackGrowth('visit');
+    assert.equal(b.requests.length,0);
+    b.ctx.setGrowthChoice('allow');
+    const paths=[...dailyPaths,gravityPath];
+    for (const path of paths) {
+      b.ctx.window.location.pathname=path+'/';
+      b.ctx.trackGrowth('visit');
+      b.ctx.trackGrowth('whatsapp',undefined,'sensitive');
+    }
+    const pairs=paths.flatMap(path=>[['visit',path,true],['whatsapp',path,true]]);
+    assert.deepEqual(b.events().map(e=>[e.kind,e.digital,e.stl]),pairs);
+    assert.equal(new Set(b.events().map(e=>e.session)).size,1);
+    assert.equal(b.google.length,0);
+    assert.equal(b.growth.length,full?pairs.length:0);
+    assert.ok(b.growth.every(e=>e.path==='/stl-files'));
+    const r=await roundTrip(b);
+    const event=b.events()[2];
+    for(const change of [{stl:false},{channel:undefined},{product:'private'},{kind:'stl_order'},
+      {kind:'payment_verified'},{kind:'preview'},{kind:'stl_download'},{digital:dailyPaths[1]+'?message=private'},
+      {digital:dailyPaths[1]+'#private'},{digital:dailyPaths[1]+'/private'},{digital:'/stl-files/daily-use-unlisted'}])
+      assert.equal(await r.submit({...event,...change}),400);
+  }
+  const legacy=await browser(dailyPaths[1],{full:false});
+  legacy.ctx.localStorage.setItem('snera_traffic_v1','allow');
+  legacy.ctx.trackGrowth('visit');
+  legacy.ctx.trackGrowth('whatsapp');
+  assert.ok(legacy.events().every(e=>e.stl===true && !e.channel && !e.digital));
+  await roundTrip(legacy);
+});
+
+test('Google gets only consented public STL pages and approved events, never chat or payment data',async()=>{
+  const b=await browser(dailyPaths[0],{full:false});
+  const events=[];
+  b.ctx.capture=(...args)=>events.push(args);
+  vm.runInContext(read('frontend/src/utils/shopAnalytics.js').replace(/^export /gm,''),b.ctx);
+  vm.runInContext('startFrame = () => { active = {loaded:true,tag:capture,pending:[],frame:{remove(){}}}; };',b.ctx);
+  b.ctx.setGrowthChoice('allow',true);
+  for (const suffix of ['_steps','_digital_google']) {
+    const key='snera_traffic_v1'+suffix;
+    b.ctx.localStorage.removeItem(key);
+    b.ctx.trackGrowth('visit');
+    b.ctx.localStorage.setItem(key,'yes');
+  }
+  const paths=[...dailyPaths,gravityPath];
+  for (const path of paths) {
+    b.ctx.window.location.pathname=path;
+    for(const kind of ['visit','whatsapp','payment_verified']) b.ctx.trackGrowth(kind);
+  }
+  const expected=paths.flatMap(path=>['page_view','whatsapp_click'].map(name=>[name,'https://snera.in'+path]));
+  assert.deepEqual(events.map(([,name,fields])=>[name,fields.page_location]),expected);
+  for (const path of [dailyPaths[1]+'/private','/stl-files/daily-use-unlisted',gravityPath+'-private']) {
+    b.ctx.window.location.pathname=path;
+    b.ctx.trackGrowth('visit');
+    const event=b.events().at(-1);
+    assert.ok(!event.digital&&!event.stl);
+  }
+  b.ctx.window.location.pathname=dailyPaths[0];
+  b.ctx.setGrowthChoice('decline');
+  b.ctx.trackGrowth('whatsapp');
+  assert.equal(events.length,expected.length);
+  assert.doesNotMatch(JSON.stringify(events),/private|buyer@|919876543210|unlisted/);
+});
+
 test('checkout errors are observed separately from purchases, without gateway or form payloads',async()=>{
   const b=await browser('/checkout');
   b.ctx.setGrowthChoice('allow');
@@ -182,7 +256,7 @@ test('only the free STL link click counts, separately from a visit, enquiry or p
 
 
 test('paid kit events stay separate from free clicks, store payments and Growth',async()=>{
-  for(const [path,full] of [['/stl-files',true],[kitPath,true],[kitPath,false]]){
+  for(const [path,full] of [['/stl-files',true],[kitPath,true],[kitPath,false],[gravityPath,true],[gravityPath,false]]){
     const b=await browser(path,{full});
     b.ctx.setGrowthChoice('allow');
     for (const event of ['stl_order','stl_payment_failed','stl_delivered']) b.ctx.trackGrowth(event);

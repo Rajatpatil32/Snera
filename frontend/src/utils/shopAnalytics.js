@@ -40,10 +40,13 @@ function publicSource() {
   return {};
 }
 
-function permittedPath(kind, steps, digitalConsent) {
+function permittedPath(kind, steps, digitalConsent, isDailyPage) {
   const { origin, pathname } = window.location;
   if (origin !== 'https://snera.in') return false;
-  if (/^\/stl-files\/hanuman-chalisa-mini-book\/?$/.test(pathname)) {
+  // The standalone analytics module has no catalogue. Only the storefront
+  // supplies its public route check, which is repeated after an async load.
+  if (/^\/stl-files\/(?:hanuman-chalisa-mini-book|gravity-phone-holder-v2)\/?$/.test(pathname) ||
+      isDailyPage?.(pathname.replace(/\/$/, ''))) {
     return steps && digitalConsent && ['visit','whatsapp','enquiry'].includes(kind);
   }
   // Only public invitation samples have a Google option. The separately hosted
@@ -149,11 +152,11 @@ function startFrame(config, allowed, onStatus, pending = [], retried = false) {
   document.body.appendChild(frame);
 }
 
-export function shopEvent(kind, productId, includeSource = false, steps = false, digitalConsent = false, stillAllowed, onStatus) {
+export function shopEvent(kind, productId, includeSource = false, steps = false, digitalConsent = false, stillAllowed, onStatus, isDailyPage) {
   if (!Object.prototype.hasOwnProperty.call(events, kind)) return;
   if (Object.prototype.hasOwnProperty.call(recoveryEvents,kind) && (!steps || !/^\/checkout\/?$/.test(window.location.pathname))) return;
   if (!steps && ['checkout','enquiry','payment_attempt','payment_verified'].includes(kind)) return;
-  const allowed = () => permittedPath(kind, steps, digitalConsent) && stillAllowed?.();
+  const allowed = () => permittedPath(kind, steps, digitalConsent, isDailyPage) && stillAllowed?.();
   if (!allowed()) return stopAnalytics();
   const { origin, pathname } = window.location;
   const fields = { page_location: origin + pathname, page_referrer: '', page_title: 'SNERA ' + (pathname.split('/')[1] || 'home') };

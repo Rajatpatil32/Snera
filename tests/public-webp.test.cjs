@@ -16,11 +16,14 @@ for (const name of ['frontend', 'invitations']) {
     assert.ok(images.length);
     for (const file of images) {
       // Existing video posters are JPEGs. Product photography stays WebP.
-      const poster = name === 'frontend' && /^(?:car-frames|films\/[a-z0-9-]+)\.jpg$/.test(file);
+      const poster = name === 'frontend' && /^(?:car-frames|films\/[a-z0-9-]+|demos\/(?:chalisa-in-hand-v1|stl-print-v1))\.jpg$/.test(file);
+      // Legacy STL close-ups and the animated assembly guide have fixed file formats.
+      const detail = name === 'frontend' && /^demos\/chalisa-(?:model|slides)-v1\.jpg$/.test(file);
+      const motion = name === 'frontend' && file==='demos/pocket5-snap/assembly.gif';
       if (poster) assert.ok(fs.existsSync(path.join(root, file.replace(/\.jpg$/, '.mp4'))), file);
-      else assert.match(file, /\.webp$/i);
+      else if (!detail && !motion) assert.match(file, /\.webp$/i);
       const image = sharp(path.join(root, file));
-      assert.equal((await image.metadata()).format, poster ? 'jpeg' : 'webp', file);
+      assert.equal((await image.metadata()).format, motion ? 'gif' : (poster || detail) ? 'jpeg' : 'webp', file);
       await image.resize(8, 8).raw().toBuffer();
     }
     if (name === 'invitations') {

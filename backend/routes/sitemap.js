@@ -135,6 +135,7 @@ function staticSitemap() {
     { loc: '/personalised-nfc', priority: '0.8', changefreq: 'monthly' },
     ...['stl-kit','custom-stl','invitations','greetings','wedding-websites'].map(slug =>
       ({loc:'/digital/'+slug, priority:'0.8', changefreq:'monthly'})),
+    ...require('../data/dailyPaths.json').map(loc => ({loc, priority:'0.7', changefreq:'monthly'})),
     { loc: '/stl-files',      priority: '0.8', changefreq: 'monthly' },
     { loc: require('../data/gravityKit.json').path, priority: '0.8', changefreq: 'monthly' },
     { loc: require('../data/chalisaKit.json').path, priority: '0.8', changefreq: 'monthly' },

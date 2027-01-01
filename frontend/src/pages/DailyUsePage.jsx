@@ -1,0 +1,108 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {trackGrowth} from '../utils/growth';
+import SEOHead from '../components/SEOHead';
+import { whatsAppLink } from '../utils/whatsapp';
+import { hub, categories, items, draft, related, details, matches } from '../data/dailyUse';
+import './DailyUsePage.css';
+
+function Card({row,priority}) {
+  return <Link className="day-card" to={row.path}>
+    <div><img src={row.images[0]} loading={priority?'eager':'lazy'} decoding="async" width="800" height="800" alt={row.name+' 3D concept'}/>
+      <span>360°</span></div>
+    <small>{row.category} · Concept preview</small>
+    <h3>{row.name}</h3>
+    <strong>See design &amp; enquire <span aria-hidden="true">→</span></strong>
+  </Link>;
+}
+
+function Gallery({india,initial}) {
+  const [search,change] = useState(initial);
+  const [group,choose] = useState('All');
+  const visible=items.filter(row=>(group==='All'||row.category===group) && matches(row,search));
+  const clear=()=>{change('');choose('All');};
+  return <div className="day-hub">
+    <small>SNERA · Design studio</small>
+    <h1>Everyday 3D designs</h1>
+    <p>Choose a concept to see three views and a 360° video.</p>
+    <p>Ask about {india?'an STL file or a printed item':'an STL file'} on WhatsApp.</p>
+    <div className="day-filter">
+      <input type="search" value={search} onChange={e=>change(e.target.value.slice(0,70))} maxLength="70"
+        aria-label="Search daily use designs" placeholder="Find a cable winder, soap dish…"/>
+      <div role="group" aria-label="Filter by use">
+        {categories.map(c=><button key={c} aria-pressed={group===c} onClick={()=>choose(c)}>{c}</button>)}
+      </div>
+    </div>
+    <div className="day-found"><h2 aria-live="polite">{visible.length} {visible.length===1?'design':'designs'}</h2>
+      {(search||group!=='All')&&<button onClick={clear}>Clear filters</button>}</div>
+    {visible.length?<div className="day-grid">{visible.map((row,i)=><Card key={row.path} row={row} priority={i<4}/>)}</div>:
+      <p>Try another name or <a href={india?'/stl-files#quote':'/digital/custom-stl'}>request a custom design</a>.</p>}
+  </div>;
+}
+
+function Views({item}) {
+  const [view,select]=useState(0);
+  const player=useRef(null);
+  const set=i=>{
+    select(i);
+    if (i===3) player.current.play()?.catch(()=>{});
+    else player.current.pause();
+  };
+  const names=['Front','Side','Back','Video'];
+  return <section className="day-views" aria-label="3D concept gallery">
+    <div className="day-media">
+      <img hidden={view===3} className="day-main-image" src={item.images[view===3?0:view]} alt={item.name+' concept, '+names[view===3?0:view]+' view'} width="800" height="800"/>
+      <video ref={player} hidden={view!==3} width="480" height="480" poster={item.images[0]} src={item.video}
+        controls muted loop playsInline preload="none" aria-label={item.name+' silent 360 degree concept video'}/>
+    </div>
+    <div className="day-rail" role="group" aria-label="Select a view">
+      {names.map((name,i)=><button key={name} type="button" data-view={name.toLowerCase()} onClick={()=>set(i)} aria-pressed={i===view}>
+        {i<3?<img src={item.images[i]} width="50" height="50" alt=""/>:<span aria-hidden="true">▶</span>}
+        {i===3?'360° video':name}</button>)}
+    </div>
+  </section>;
+}
+
+function Detail({item,india}) {
+  const measure= item.fit.replace(/^(The|Your|Whether) /,word=>word.toLowerCase());
+  return <article className="day-detail">
+    <div className="day-two">
+      <div className="day-name">
+        <small>{item.category} · Concept preview</small>
+        <h1>{item.name}</h1>
+      </div>
+      <Views item={item}/>
+      <div className="day-info">
+
+        <p>{item.use}</p>
+        <div className="day-note"><b>Available by enquiry</b>
+          <p>The STL still needs to be designed and print-tested.</p>
+        </div>
+        <div className="day-enquire">
+          {(india?['stl','print']:['stl']).map(kind=><a key={kind} data-request={kind} href={whatsAppLink(draft(item,kind==='print'))}
+            onClick={()=>trackGrowth('whatsapp')} target="_blank" rel="noopener noreferrer">
+            {kind==='stl'?'Ask for the STL file':'Ask for the printed product'} <span>WhatsApp ↗</span></a>)}
+        </div>
+        <p className="day-sub">We’ll confirm feasibility, price and timing before payment. {india?'Printed items are for delivery in India.':'Digital files only in your region.'}</p>
+        <h2>What should I measure?</h2>
+        <p>Share {measure}</p><p>{item.note}</p>
+        <p className="day-sub">For a file quote, include your printer and nozzle size. Ask about the licence if you plan to sell prints.</p>
+      </div>
+    </div>
+    <h2>More {item.category.toLowerCase()} designs</h2>
+    <div className="day-grid day-next">{related(item).map(row=><Card key={row.path} row={row}/>)}</div>
+    <Link className="day-back" to={hub}>Browse all 45 designs →</Link>
+  </article>;
+}
+
+export default function DailyUsePage(){
+  const {pathname,state}=useLocation();
+  const item=items.find(row=>row.path===pathname.toLowerCase().replace(/\/$/,'')), meta=details(item);
+  const india=window.SneraMarket?.isIndia?.()===true;
+  useEffect(()=>{window.scrollTo(0,0);},[pathname]);
+  return <div className="ap-wrap day-page">
+    <SEOHead title={meta.title} description={meta.description} image={meta.image} url={meta.url} canonical={meta.url} schemas={meta.schemas}/>
+    <nav aria-label="Breadcrumb"><a href={india?'/stl-files':'/digital/custom-stl'}>STL files</a> / {item?<Link to={hub}>Daily use designs</Link>:'Daily use designs'}</nav>
+    {item?<Detail key={item.id} item={item} india={india}/>:<Gallery india={india} initial={typeof state?.daily==='string'?state.daily.slice(0,70):''}/>}
+  </div>;
+}

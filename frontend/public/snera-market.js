@@ -171,6 +171,7 @@
     }
     // The standalone Pocket 5 page handles its own India checkout, order recovery and overseas quotes.
     if (p === '/stl-files/pocket-5-cable-winder') return;
+    if (code && /^\/stl-files\/daily-use(?:-[a-z0-9-]+)?$/.test(p)) return;
     if (recovery(p) || code === 'IN') return;
     if (!code) { choose(); return; }
     // Never forward a search, order ID, customer fields, hash or invitation link.
@@ -180,6 +181,7 @@
     redirect(target);
   }
   w.SneraMarket = Object.freeze({check,setMarket,
+    isIndia:()=>country()==='IN',
     isInternational:()=>!!country() && country() !== 'IN'});
   check();
   if (d.readyState === 'loading' && !digital && !country()) d.addEventListener('DOMContentLoaded',check,{once:true});

@@ -119,6 +119,7 @@ export default function StlPage(){
         <h1>{page.h1}</h1>
         <p>{page.intro}</p>
         {page===stl && <nav className="stl-links stl-jumps" aria-label="STL downloads">
+          <Link to="/stl-files/daily-use">45 daily use designs · Watch in 360°</Link>
           <Link to={gravity.path}>Gravity phone holder V2 STL · ₹{gravity.price}</Link>
           <a href="#chalisa">Hanuman Chalisa STL · ₹250</a>
           <a href="#sample">Free fit-test STL</a>
@@ -134,6 +135,15 @@ export default function StlPage(){
         </p>}
         {page!==stl && guides}
       </section>
+      {page===stl && <article className="stl-brief gravity-card" aria-labelledby="day-designs">
+        <img src="/daily-use/03.webp" width="400" height="400" alt="Milk packet holder concept with a side handle"/>
+        <div>
+          <strong className="stl-kicker">45 CONCEPT PREVIEWS</strong>
+          <h2 id="day-designs">Daily use designs</h2>
+          <p>Browse kitchen organisers, cable winders, desk tools and more. See each in 360° and ask for an STL file or a printed product on WhatsApp.</p>
+          <Link to="/stl-files/daily-use">Browse all 45 designs →</Link>
+        </div>
+      </article>}
       {page===stl && <article id="gravity" className="stl-brief gravity-card" aria-labelledby="gravity-name">
         <img src={gravity.gallery[0].src} width="400" height="400" alt={gravity.gallery[0].alt}/>
         <div>

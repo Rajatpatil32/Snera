@@ -1,6 +1,7 @@
 import { shopEvent, stopAnalytics } from './shopAnalytics';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import API from './api';
+import dailyPaths from '../data/dailyPaths.json';
 
 let CHOICE = 'snera_measurement_v1';
 let SESSION = 'snera_measurement_tab_v1';
@@ -16,6 +17,8 @@ let configRequest;
 const PAGES = new Set(['shop', 'product', 'checkout', 'order-success', 'track-order', 'contact',
   'custom', 'collection', 'blog', 'about', 'privacy-policy', 'refund-policy',
   'shipping-policy', 'terms', 'size-guide', 'care-guide', 'stl-files', 'personalised-nfc', 'build-your-nfc-pack']);
+// Product concepts have public catalogue paths, but no shop SKU or checkout.
+const isDailyPage = path => path.startsWith('/stl-files/daily-use') && dailyPaths.includes(path);
 
 function eligible() {
   return process.env.REACT_APP_GROWTH_ENABLED !== 'false' &&
@@ -190,14 +193,15 @@ function emit(session, kind, productId, productSlug, digitalSource) {
     const controller = new AbortController();
     requests.add(controller);
     const path = window.location.pathname.toLowerCase().replace(/\/$/, '');
-    const stl = /^\/stl-files(?:\/(?:image-to-stl|replacement-parts|keychains|hanuman-chalisa-mini-book))?$/.test(path);
+    const stl = isDailyPage(path) ||
+      /^\/stl-files(?:\/(?:image-to-stl|replacement-parts|keychains|hanuman-chalisa-mini-book|gravity-phone-holder-v2))?$/.test(path);
     const data = { consent: true, eventId: randomId(), session: session.id, kind, stl };
     if (detailed()) {
       const nfc = /^\/personalised-nfc(?:\/(?:multi-link-social-card|business-card|google-review-stand))?$/.test(path);
       if (stl || nfc || ['/build-your-nfc-pack','/product/personalized-video-invitation','/collection/digital-video-invitations'].includes(path)) data.digital = path;
       if (kind === 'enquiry' && digitalSource === '/custom-greetings' && localStorage.getItem(CHOICE + '_journey') === 'yes') data.digital = digitalSource;
       const slug = productSlug || window.location.pathname.match(/^\/product\/([a-z0-9_-]+)\/?$/i)?.[1];
-      if (typeof slug === 'string' && /^[a-z0-9_-]{1,200}$/i.test(slug)) data.product = slug;
+      if (!stl && typeof slug === 'string' && /^[a-z0-9_-]{1,200}$/i.test(slug)) data.product = slug;
       data.channel = session.assistant ? 'ai_assistant' : session.channel || 'direct';
     }
     fetch(API.getUri({url:'/store-traffic/events'}), {
@@ -239,7 +243,7 @@ export function trackGrowth(kind, productId, productSlug, digitalSource) {
       // Consent can change in another tab while the measurement document loads.
       shopEvent(kind, productId, source, steps, digital, () =>
         googleAllowed() && (!source || localStorage.getItem(CHOICE + '_google') === 'with-source') &&
-        (!steps || detailed()) && (!digital || localStorage.getItem(CHOICE + '_digital_google') === 'yes'), tagStatus);
+        (!steps || detailed()) && (!digital || localStorage.getItem(CHOICE + '_digital_google') === 'yes'), tagStatus, isDailyPage);
     }
   } catch { stopAnalytics(); if (kind === 'preview') return; }
   // Observations are opt-in. No gateway details or identifiers enter the traffic report.

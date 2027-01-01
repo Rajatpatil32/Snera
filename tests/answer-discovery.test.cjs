@@ -47,12 +47,14 @@ test('machine directory links point to visible questions and exclude noindex ite
   const source=fs.readFileSync(require.resolve('../frontend/scripts/prerender.js'),'utf8');
   let data;
   require('node:vm').runInNewContext(source.slice(source.indexOf('  const sources = manifest.pages'),source.indexOf('  const withTopics =')),{
-    manifest:m,weddings:false,videoDesigns:[],BUILD:'.',path:require('node:path'),fs:{writeFileSync:(_,s)=>{data=JSON.parse(s)}}
+    manifest:m,weddings:false,videoDesigns:[],BUILD:'.',__dirname:'.',path:require('node:path'),
+    fs:{existsSync:()=>false,writeFileSync:(p,s)=>{if (p.endsWith('product-sources.json')) data=JSON.parse(s)}}
   });
   const stl=require('../backend/data/stl.json');
   assert.equal(data.stlDesign.url,m.siteUrl+stl.path);
   assert.deepEqual(data.stlDesign.guides,stl.guides.map(g=>({
-    url:m.siteUrl+g.path,questions:g.questions.map(([q])=>q)
+    url:m.siteUrl+g.path,questions:g.questions.map(([q])=>q),
+    linkedQuestions:g.questions.map(([question])=>({question,url:m.siteUrl+g.path+'#'+g.answerIds[question]}))
   })));
   assert.equal(data.products.length,1);
   assert.equal(data.products[0].questions.length,page.answerLinks.length);

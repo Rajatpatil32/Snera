@@ -1,3 +1,4 @@
+import dailyPaths from './data/dailyPaths.json';
 import SneraLoader from './components/SneraLoader';
 import { ProductPreview, ProductPreviewProvider } from './components/ProductPreview';
 import './styles/approved-store.css';
@@ -30,6 +31,7 @@ const TermsPage = lazy(() => import('./pages/TermsPage'));
 const PackPage = lazy(() => import('./pages/PackPage'));
 const MultiLinkCardPage = lazy(() => import('./pages/MultiLinkCardPage'));
 const PersonalisedNfcPage = lazy(() => import('./pages/PersonalisedNfcPage'));
+const DailyUsePage = lazy(() => import('./pages/DailyUsePage'));
 const GravityKitPage = lazy(() => import('./pages/GravityKitPage'));
 const ChalisaKitPage = lazy(() => import('./pages/ChalisaKitPage'));
 const StlPage = lazy(() => import('./pages/StlPage'));
@@ -106,6 +108,13 @@ function StoreLayout() {
     window.SneraMarket?.check();
   }, [pathname,search]);
   useCheckoutActivity();
+  if (window.SneraMarket?.isInternational() && dailyPaths.includes(pathname.toLowerCase().replace(/\/$/,''))) {
+    return <NfcRouteProvider><div className="approved-store">
+      <header className="ap-wrap" style={{padding:'1rem'}}><a href="/digital/custom-stl">SNERA · Digital shop</a></header>
+      {process.env.REACT_APP_GROWTH_ENABLED !== 'false' && <GrowthConsent/>}
+      <main><Suspense fallback={<SneraLoader label="Loading designs…"/>}><Outlet /></Suspense></main>
+    </div></NfcRouteProvider>;
+  }
   // Keep existing order access available without the domestic catalogue navigation.
   if (window.SneraMarket?.isInternational() && /^\/(track-order|order-success)\/?$/.test(pathname)) {
     return <NfcRouteProvider><div className="approved-store">
@@ -158,6 +167,7 @@ export default function App({ productPreview }) {
                   <Route path="/personalised-nfc" element={<PersonalisedNfcPage/>}/>
                   <Route path="/build-your-nfc-pack" element={<PackPage key="nfc" nfc/>}/>
                   <Route path="/build-your-bag-charm-pack" element={<PackPage key="charms"/>}/>
+                  {dailyPaths.map(path=><Route key={path} path={path} element={<DailyUsePage/>}/>)}
                   <Route path="/stl-files" element={<StlPage/>}/>
                   <Route path="/stl-files/image-to-stl" element={<StlPage/>}/>
                   <Route path="/stl-files/replacement-parts" element={<StlPage/>}/>

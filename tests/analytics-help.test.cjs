@@ -41,6 +41,8 @@ test('late consent controls collapse an automatic invitation but leave the NFC s
   nfc.timer();
   assert.equal(nfc.expanded(),'true');
   const root=nfc.toggle.getRootNode();
-  assert.equal(root.querySelector('a').pathname,'/918602086006');
+  const contacts=readFileSync(require.resolve('../frontend/src/utils/whatsapp.js'),'utf8');
+  const tech=contacts.match(/NFC_TECH_NUMBER = '(\d+)'/)[1];
+  assert.equal(root.querySelector('a').pathname,'/'+tech);
   assert(root.querySelector('section').hasAttribute('data-nfc-prompt'));
 });

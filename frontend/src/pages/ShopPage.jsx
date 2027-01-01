@@ -1,4 +1,5 @@
 import { collectionLabel } from '../utils/collectionLabel';
+import {items as everyday,hub as dailyHub,matches as matchDaily} from '../data/dailyUse';
 import SneraLoader from '../components/SneraLoader';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -97,6 +98,8 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
   const filtered = catParam !== 'All' || genderParam !== 'All' || Boolean(query);
   const collection = collections.find(c => c.name === catParam && c.slug);
   // Use the same destination for the primary result and the shopping guide.
+  const dailyMatches = page===1 && genderParam==='All' && !budget && ['All','Gifts'].includes(catParam) && query.trim().length>1
+    ? everyday.filter(item=>matchDaily(item,query)) : [];
   const digitalMatch = stlSearch ? guide : !nfcSearch && page === 1 && query && [
     [/3d model(?:ling)?\b|3d print(?:able)? files?/i, '/stl-files','Request a custom STL file from a photo or sketch'],
     [/rsvp|wedding (?:web)?site|wedding link/i,'/invitations/weddings.html','Preview wedding websites with RSVP'],
@@ -214,6 +217,15 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
 
         {/* Products grid */}
         <div className="container sect">
+          {page === 1 && (!filtered || dailyMatches.length>0 || (!query && !budget && catParam==='Gifts')) &&
+            <aside style={{marginBottom:20,padding:14,borderRadius:14,background:'#f3efe5'}}>
+              <Link to={dailyHub} state={{daily:query}} style={{display:'flex',alignItems:'center',gap:16,color:'#163f33'}}>
+                <img alt="" width="72" height="72" style={{borderRadius:10}} src={(dailyMatches[0]||everyday[8]).images[0]}/>
+                <div><strong>{dailyMatches.length?dailyMatches.length+' matching daily use '+(dailyMatches.length===1?'design':'designs'):'45 daily use 3D designs'}</strong>
+                  <div>View 360° concepts and ask about STL files or printed items →</div></div>
+              </Link>
+              {dailyMatches.slice(0,5).map(row=><Link key={row.path} to={row.path} style={{display:'inline-block',padding:'9px 15px 3px 0',textDecoration:'underline'}}>{row.name}</Link>)}
+            </aside>}
           {digitalMatch && <a className="ap-btn" style={{display:'inline-flex',maxWidth:'100%',whiteSpace:'normal',marginBottom:16}} href={digitalMatch[0]}>{digitalMatch[1]} →</a>}
           {searchDesigns ? <>
             {digitalMatch?.[0] !== '/collection/digital-video-invitations' &&
@@ -237,7 +249,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
             </div>
           ) : products.length === 0 ? (
             <div style={{textAlign:'center',padding:'2rem 0',color:'var(--stone2)'}}>
-              <p style={{fontFamily:'var(--sans)',fontSize:'1.5rem',fontWeight:600,marginBottom:'1rem'}}>{digitalMatch || searchDesigns ? 'Explore the digital options above.' : page > pages ? 'This page is no longer available.' : 'No products match your filters.'}</p>
+              <p style={{fontFamily:'var(--sans)',fontSize:'1.5rem',fontWeight:600,marginBottom:'1rem'}}>{dailyMatches.length ? 'No products match for immediate checkout. See the designs above to request a quote.' : digitalMatch || searchDesigns ? 'Explore the digital options above.' : page > pages ? 'This page is no longer available.' : 'No products match your filters.'}</p>
               <p style={{fontSize:'.88rem'}}>Try adjusting your filters or <Link to="/shop" style={{ textDecoration: 'underline' }}>browse all products</Link>.</p>
               {query.trim() && page === 1 && <a className="ap-btn" style={{marginTop:18}}
                 href={whatsAppLink('Hi SNERA, can you help me find a product or discuss a custom design?')}

@@ -21,6 +21,7 @@ Shoppers in the United States, Canada and all other countries outside India can 
 
 ## STL files for 3D printing in India
 
+- [Daily use designs](https://snera.in/stl-files/daily-use) features 45 3D concepts with 360° videos. Ask about STL design on WhatsApp. Printed product enquiries are available in India. File availability, pricing and delivery must be confirmed before purchase.
 - [Gravity phone holder V2 STL and 3MF files](https://snera.in/stl-files/gravity-phone-holder-v2) cost ₹300 for a personal-use ZIP. Desk and wall layouts use a 0.4 mm nozzle. Six bearings, two steel axle pins, fasteners and assembly are required. The videos show simulated motion. Physical testing is pending.
 - [Assembled Gravity V2 phone holder for a desk](https://snera.in/product/self-centring-gravity-phone-holder-v2) is a separate physical pre-order in India at ₹1,199 before offers. Confirm case dimensions, fit and dispatch with SNERA before payment. No download is included.
 

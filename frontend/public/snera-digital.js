@@ -157,7 +157,9 @@
         '<p>Personal-use digital files for a 0.4 mm nozzle. Hardware and assembly required. Physical testing is pending.</p>'+
         '<p><a class="snd-answer" href="/gravity-v2/preview.mp4">Watch the V2 simulation</a> · '+
         '<a class="snd-answer" target="_blank" rel="noopener noreferrer" href="'+escape(whatsapp({title:'Gravity phone holder V2 STL and 3MF files',followup:'the personal licence and file delivery'},markets.WORLD,0,0,'/digital/custom-stl'))+'">Ask for the V2 file price on WhatsApp</a></p>' : '';
-    return gravity + project + item.questions.map(([q,a,id])=>
+    const everyday = item.slug === 'custom-stl'
+      ? '<p><a class="snd-answer" href="/stl-files/daily-use">Explore 45 daily use STL concepts and ask for a file quote</a></p>' : '';
+    return everyday + gravity + project + item.questions.map(([q,a,id])=>
       `<details id="${escape(id)}"><summary>${escape(q)}</summary><p>${escape(a)}</p><a class="snd-answer" href="#${escape(id)}" aria-label="Link to this answer — ${escape(q)}">Link to this answer</a></details>`
     ).join('');
   }

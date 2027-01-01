@@ -175,6 +175,7 @@ test('store API accepts only the public international quote paths and visit or W
   const router={get(){},post(route,...handlers){if(route==='/store-traffic/events')receive=handlers.at(-1);}};
   const deps={express:{Router:()=>router,json(){}},mongoose:{Schema:class{},model:()=>({
     createCollection:async()=>{},createIndexes:async()=>{},create:async value=>records.push(value)})},
+    '../data/dailyPaths.json':require('../backend/data/dailyPaths.json'),
     '../middleware/auth':()=>{},'../middleware/requestLimit':()=>()=>{},'../models/Admin':{}};
   vm.runInNewContext(read('backend/routes/storeTraffic.js'),{process:{env:{NODE_ENV:'production'}},module:{},require:k=>deps[k]});
   async function submit(body,headers={}) {

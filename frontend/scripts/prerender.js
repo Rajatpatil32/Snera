@@ -171,7 +171,7 @@ function inject(shell, page) {
   const html = source.replace('</head>', () => `    ${markTags(page.head)}\n      <noscript><style>#boot-loader{display:none!important}</style></noscript>\n  </head>`);
   // A slow or failed script should never obscure a real product with a
   // full-screen loader. The React app can adopt this same article on boot.
-  if (nfcPage || page.path === '/stl-files/hanuman-chalisa-mini-book' || page.path === '/stl-files/gravity-phone-holder-v2' || /^\/(product|collection|blog|custom)\/[a-z0-9_-]+$/i.test(page.path)) {
+  if (nfcPage || page.path.startsWith('/stl-files/daily-use') || page.path === '/stl-files/hanuman-chalisa-mini-book' || page.path === '/stl-files/gravity-phone-holder-v2' || /^\/(product|collection|blog|custom)\/[a-z0-9_-]+$/i.test(page.path)) {
     return html.replace(LOADER, () => '<div id="root"><div class="snera-product-preview">' + page.body + '</div>');
   }
   return html.replace(LOADER, (m) => m + page.body);
@@ -699,6 +699,8 @@ function updateShellImages(file) {
   const hasGreetings = fs.existsSync(outFile('/custom-greetings'));
   if (hasGreetings) weddingPages.push({path:'/custom-greetings',indexable:true,lastmod:'2026-12-28'});
   if (hasGreetings) weddingPages.push(...watchPages(manifest.siteUrl.replace(/\/$/,'')));
+  const dailyModule=path.join(__dirname,'daily-use.cjs');
+  if(fs.existsSync(dailyModule)) require(dailyModule).add(manifest,BUILD);
   const paths = new Set(weddingPages.map(p=>p.path));
   for (const page of manifest.pages) {
     if (!/^\/(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*)?$/.test(page.path) || paths.has(page.path)) throw Error(`Invalid or duplicate page path: ${page.path}`);
@@ -760,6 +762,8 @@ function updateShellImages(file) {
   };
   if (internationalDigital) fs.writeFileSync(path.join(BUILD,'digital-sources.json'),JSON.stringify(internationalDigital));
   fs.writeFileSync(path.join(BUILD, 'product-sources.json'), JSON.stringify({
+    dailyDesigns:manifest.pages.filter(p=>p.path.startsWith('/stl-files/daily-use-') && p.video)
+      .map(p=>({url:origin+p.path, name:p.video.name, video:p.video.contentUrl, status:'Design concept. Enquiries only.'})),
     store:'SNERA', language:'en-IN', market:'India', currency:'INR', products:sources, videoDesigns, weddingDesigns, stlDesign,
     gravityKit:gravityKit ? {name:'Gravity phone holder V2 STL and 3MF', ...stlSource(gravityKit), price:gravityKit.kitPrice,
       format:'Personal-use digital ZIP', status:'CAD prototype, hardware and assembly required'} : null,

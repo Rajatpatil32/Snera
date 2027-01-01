@@ -110,7 +110,7 @@ test('homepage leads with editable invitations and keeps quote films and NFC dis
   const studio = screen.getByRole('region', {name:'Personalised video invitations'});
   expect(within(studio).getByRole('link',{name:/Choose a design/})).toHaveAttribute('href','/collection/digital-video-invitations');
   expect(studio).toHaveTextContent(/Preview for free/);
-  expect(studio).toHaveTextContent(/HD MP4 from ₹199/);
+  expect(studio).toHaveTextContent(/HD MP4 from ₹249/);
   const nav = within(studio).getByRole('navigation');
   expect(within(nav).getAllByRole('link').map(a => a.getAttribute('href'))).toEqual([
     '/invitations/wedding-invitations.html', '/invitations/birthday-invitations.html', '/invitations/baby-shower-invitations.html',
