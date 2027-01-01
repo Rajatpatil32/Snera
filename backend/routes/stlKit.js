@@ -118,7 +118,7 @@ function parse(req,keys) {
 function inspect(row) {
   if (!row) stop('NOT_FOUND');
   if (!(row.createdAt instanceof Date) || !Number.isFinite(+row.createdAt) || +row.createdAt>Date.now() ||
-      !licences.includes(row.licence) || !(gravity ? [amount] : [15000,amount]).includes(row.amount) || (row.kit || 'chalisa') !== (gravity ? 'gravity-v2' : 'chalisa') || row.digest!==digest ||
+      !licences.includes(row.licence) || !(gravity ? [14900,amount] : [15000,amount]).includes(row.amount) || (row.kit || 'chalisa') !== (gravity ? 'gravity-v2' : 'chalisa') || row.digest!==digest ||
       (row.refunded!=null && row.refunded!==0)) stop('REVIEW');
   if (Date.now()-row.createdAt>=lifetime) stop('EXPIRED');
   if (row.status==='creating' && Date.now()-row.createdAt<60000) stop('BUSY');

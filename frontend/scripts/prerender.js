@@ -761,7 +761,7 @@ function updateShellImages(file) {
   if (internationalDigital) fs.writeFileSync(path.join(BUILD,'digital-sources.json'),JSON.stringify(internationalDigital));
   fs.writeFileSync(path.join(BUILD, 'product-sources.json'), JSON.stringify({
     store:'SNERA', language:'en-IN', market:'India', currency:'INR', products:sources, videoDesigns, weddingDesigns, stlDesign,
-    gravityKit:gravityKit ? {name:'Gravity phone holder V2 STL and 3MF', ...stlSource(gravityKit), price:149,
+    gravityKit:gravityKit ? {name:'Gravity phone holder V2 STL and 3MF', ...stlSource(gravityKit), price:gravityKit.kitPrice,
       format:'Personal-use digital ZIP', status:'CAD prototype, hardware and assembly required'} : null,
     cableWinder:{name:'Pocket 5 cable winder and SIM card organiser STL',url:origin+pocket5.path,
       format:'Digital files', status:'CAD prototype', pricing:'Ask SNERA on WhatsApp for a quote.'},

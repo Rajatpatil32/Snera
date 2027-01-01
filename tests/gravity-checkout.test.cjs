@@ -30,7 +30,7 @@ function setup() {
   const env = {RAZORPAY_KEY_ID:'rzp_live_fixture', RAZORPAY_KEY_SECRET:crypto.randomBytes(32).toString('hex')};
   const s = {
     asset:Buffer.from(zip), created:0, attempts:[], reads:0, requests:[],
-    payment:{id:'pay_example', order_id:'order_example', amount:14900, currency:'INR',
+    payment:{id:'pay_example', order_id:'order_example', amount:30000, currency:'INR',
       amount_refunded:0, status:'captured', captured:true},
   };
   const matches = q => s.row && Object.entries(q).every(([key,v]) => s.row[key] === v);
@@ -65,8 +65,8 @@ function setup() {
     if (path === 'orders/order_example/payments')
       return {ok:true, json:async () => ({items:s.attempts, count:s.attempts.length})};
     if (path === 'orders/order_example') return {ok:true, json:async () => ({
-      id:'order_example', receipt:s.row.reference, amount:14900, currency:'INR', attempts:s.attempts.length,
-      amount_paid:0, amount_due:14900, status:s.attempts.length ? 'attempted' : 'created', ...s.remote,
+      id:'order_example', receipt:s.row.reference, amount:30000, currency:'INR', attempts:s.attempts.length,
+      amount_paid:0, amount_due:30000, status:s.attempts.length ? 'attempted' : 'created', ...s.remote,
     })};
     assert.equal(path, 'payments/pay_example');
     return {ok:true, json:async () => structuredClone(s.payment)};
@@ -75,7 +75,7 @@ function setup() {
     constructor() {
       this.orders = {create:async ({amount,currency,receipt}) => {
         s.created++;
-        assert.equal(amount, 14900);
+        assert.equal(amount, 30000);
         assert.equal(currency, 'INR');
         assert.match(receipt, /^STL-[A-F0-9]{24}$/);
         return {id:'order_example', currency, amount, amount_due:amount, amount_paid:0,
@@ -98,7 +98,7 @@ function setup() {
     '../models/StoreReview':{}, '../services/stlReviews':{}, '../middleware/requestLimit':() => pass,
     '../services/payment':payment,
   });
-  s.gravity = s.chalisa.forGravity({price:149, digest, bytes:zip.length, async read(files) {
+  s.gravity = s.chalisa.forGravity({price:require('../backend/data/gravityKit.json').price, digest, bytes:zip.length, async read(files) {
     assert.equal(files, assets);
     s.reads++;
     s.duringRead?.();
@@ -125,7 +125,7 @@ function setup() {
   s.proof = {razorpay_order_id:'order_example', razorpay_payment_id:'pay_example',
     razorpay_signature:crypto.createHmac('sha256',env.RAZORPAY_KEY_SECRET).update('order_example|pay_example').digest('hex')};
   s.seedPaid = () => {
-    s.row = {_id:sha(token), kit:'gravity-v2', digest, amount:14900, licence:'personal',
+    s.row = {_id:sha(token), kit:'gravity-v2', digest, amount:30000, licence:'personal',
       createdAt:new Date(), orderId:'order_example', paymentId:'pay_example', status:'paid'};
   };
   return s;
@@ -137,6 +137,33 @@ function denied(res, status, code) {
   assert.equal(res.zip, undefined);
   assert.equal(res.headers['Content-Disposition'], undefined);
 }
+test('V2 preserves verified legacy receipts without accepting a discounted capture on a new order', async () => {
+  const old = setup();
+  old.seedPaid();
+  old.row.amount = old.payment.amount = 14900;
+  delivered(await old.download());
+  old.row.amount = 15000;
+  denied(await old.download(),409,'REVIEW');
+  const fresh = setup();
+  await fresh.buy();
+  fresh.payment.amount = 14900;
+  denied(await fresh.download(fresh.proof),409,'REVIEW');
+});
+
+test('V2 capture and refund settlement use the matching order, amount and kit', async () => {
+  const updates = [];
+  const fake = {connection:{collection:name=>({updateOne:(query,op)=>updates.push({name,query,op})})}};
+  const env = { module:{}, require:name=>{assert.equal(name,'mongoose');return fake;} };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../backend/services/stlSettlement.js'),'utf8'),env);
+  for (const amount of [14900,30000,29999,30001]) for(const refund of [0,amount]) {
+    await env.module.exports({...setup().payment,amount,created_at:Math.floor(Date.now()/1000),amount_refunded:refund});
+  }
+  assert.equal(updates.length,4);
+  assert.deepEqual(updates.map(x=>x.query.amount),[14900,14900,30000,30000]);
+  assert.deepEqual(updates.map(x=>x.op.$set.status),['paid','refunded','paid','refunded']);
+  assert.ok(updates.every(x=>x.name==='stlorders' && x.query.kit==='gravity-v2' && x.query.orderId==='order_example'));
+});
+
 function delivered(res) {
   assert.equal(res.code, 200);
   assert.deepEqual(res.zip, zip);
@@ -149,12 +176,13 @@ function delivered(res) {
 
 test('Gravity offers a personal licence, stores a hashed key and releases the ZIP after verified capture', async () => {
   const s = setup();
-  assert.deepEqual((await s.run('/status')).body, {available:true, licence:'personal', price:149});
+  assert.deepEqual(require('../frontend/src/data/gravityKit.json'),require('../backend/data/gravityKit.json'));
+  assert.deepEqual((await s.run('/status')).body, {available:true, licence:'personal', price:300});
   assert.deepEqual(Object.keys(s.gravity.handlers).sort(), ['GET /status','POST /download','POST /order']);
   assert.ok(s.chalisa.handlers['POST /reviews']);
   const order = await s.buy();
   assert.equal(order.code, 200);
-  assert.equal(order.body.amount, 14900);
+  assert.equal(order.body.amount, 30000);
   assert.equal(order.body.paid, false);
   assert.equal(s.row._id, sha(token));
   assert.equal(s.row.kit, 'gravity-v2');
@@ -174,7 +202,7 @@ test('Unpaid retries reuse the order and a late capture can recover without a ca
   denied(await s.download(), 402, 'PAYMENT_REQUIRED');
   assert.equal((await s.buy()).body.paid, false);
   assert.equal(s.created, 1);
-  s.remote = {amount_paid:14900, amount_due:0, status:'paid'};
+  s.remote = {amount_paid:30000, amount_due:0, status:'paid'};
   denied(await s.download(), 409, 'PAYMENT_PENDING');
   s.attempts = [s.payment];
   delivered(await s.download());
@@ -225,7 +253,7 @@ test('Paid downloads recheck full/partial refunds, payment identity, amount, cur
   s.seedPaid();
   delivered(await s.download());
   const good = {...s.payment};
-  for (const patch of [{amount_refunded:1}, {amount_refunded:14900,status:'refunded'}, {refund_status:'partial'},
+  for (const patch of [{amount_refunded:1}, {amount_refunded:30000,status:'refunded'}, {refund_status:'partial'},
     {order_id:'order_other'}, {id:'pay_other'}, {currency:'USD'}, {amount:149}, {test:true}, {captured:false}]) {
     s.payment = {...good,...patch};
     denied(await s.download(), 409, 'REVIEW');
@@ -237,7 +265,7 @@ test('Paid downloads recheck full/partial refunds, payment identity, amount, cur
 test('A refund arriving while the private asset is read stops final delivery', async () => {
   const s = setup();
   s.seedPaid();
-  s.duringRead = () => { s.row.refunded=14900; };
+  s.duringRead = () => { s.row.refunded=30000; };
   denied(await s.download(), 409, 'REVIEW');
   assert.equal(s.reads, 1);
 });
@@ -246,7 +274,7 @@ test('Missing, truncated and altered ZIPs block both checkout and already-paid d
   for (const asset of [null,zip.subarray(1),Buffer.alloc(zip.length,1)]) {
     const s = setup();
     s.asset = asset;
-    assert.deepEqual((await s.run('/status')).body, {available:false, licence:null, price:149});
+    assert.deepEqual((await s.run('/status')).body, {available:false, licence:null, price:300});
     denied(await s.buy(), 503, 'UNAVAILABLE');
     assert.equal(s.created, 0);
     assert.equal(s.row, undefined);

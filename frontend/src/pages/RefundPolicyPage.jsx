@@ -1,3 +1,4 @@
+import gravityKit from '../data/gravityKit.json';
 import React, { useEffect } from 'react';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
@@ -50,7 +51,7 @@ export default function RefundPolicyPage() {
           <h2>STL and 3MF digital kits</h2>
           <p>{kit.returns}</p>
           <p>{kit.support}</p>
-          <a href={kit.path}>Hanuman Chalisa kit · ₹{kit.price}</a> · <a href="/stl-files/gravity-phone-holder-v2">Gravity phone holder V2 · ₹149</a>
+          <a href={kit.path}>Hanuman Chalisa kit · ₹{kit.price}</a> · <a href="/stl-files/gravity-phone-holder-v2">Gravity phone holder V2 · ₹{gravityKit.price}</a>
         </section>
         <div style={{
           background: 'var(--off)', border: '1px solid var(--sand)', padding: '1.75rem',

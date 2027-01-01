@@ -75,8 +75,8 @@ test('strict store build publishes regional URLs, consistent answer links and lo
   const kit=read(regions['stl-kit']+'.html');
   assert.match(kit,/₹250/);
   assert.equal(india.gravityKit.url,site+'/stl-files/gravity-phone-holder-v2');
-  assert.equal(india.gravityKit.price,149);
-  assert.match(read('/stl-files/gravity-phone-holder-v2.html'),/₹149/);
+  assert.equal(india.gravityKit.price,300);
+  assert.match(read('/stl-files/gravity-phone-holder-v2.html'),/₹300/);
   assert.match(kit,/product:price:currency" content="INR"/);
   assert.doesNotMatch(kit,/hreflang="x-default"/);
   const titles=new Set();

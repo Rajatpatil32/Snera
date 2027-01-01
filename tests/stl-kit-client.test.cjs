@@ -13,6 +13,16 @@ const payload = new Uint8Array(16755579);
 payload.set([80,75,3,4]);
 const zip = {status:200, headers:{'content-type':'application/zip'}, data:payload.buffer};
 
+test('V2 only honours the previous rate on the matching saved order', () => {
+  const ctx = {gravityKit:require('../frontend/src/data/gravityKit.json')};
+  vm.runInNewContext(helpers.replace('const gravity=false;', 'const gravity=true;'),ctx);
+  const current = {...order,amount:30000}, earlier = {...order,amount:14900};
+  assert.equal(ctx.checkOrder(current,{}),true);
+  assert.equal(ctx.checkOrder(earlier,{}),false);
+  assert.equal(ctx.checkOrder(earlier,{reference,orderId:order.orderId}),true);
+  assert.equal(ctx.checkOrder(earlier,{reference,orderId:'order_wrong'}),false);
+});
+
 function fixture() {
   const calls = [], events = [], sdk = [], files = [], storage = new Map();
   const objects=new Map(), timers=new Map();

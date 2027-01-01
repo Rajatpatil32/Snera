@@ -79,7 +79,7 @@ test('native collection, product and paid files links render together without ge
   assert.ok(page.indexable && listing.body.includes(page.path));
   assert.match(page.head, /schema.org\/PreOrder/);
   assert.match(page.body, /₹1,199/);
-  assert.match(page.body, /₹149/);
+  assert.match(page.body, /₹300/);
   assert.match(page.body, /Prototype pre-order/);
   assert.match(page.body, /href="\/stl-files\/gravity-phone-holder-v2"/);
   assert.doesNotMatch(page.body, /this frame ready|exact spelling/i);

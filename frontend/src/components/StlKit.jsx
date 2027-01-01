@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import API from '../utils/api';
 import { trackGrowth } from '../utils/growth';
+import gravityKit from '../data/gravityKit.json';
 import './StlKit.css';
 
 // A separate closure keeps payment recovery and download names isolated by kit.
@@ -10,7 +11,7 @@ const WEEK = 7 * 86400000;
 // Same immutable release as backend/routes/stlKit.js, which verifies its SHA-256.
 const KIT_BYTES = gravity ? 3804320 : 16755579;
 const base = gravity ? '/stl-kit/gravity-v2' : '/stl-kit';
-const price = gravity ? 149 : 250;
+const price = gravity ? gravityKit.price : 250;
 const ZIP_NAME = gravity ? 'SNERA-Gravity-V2.zip' : 'SNERA-Hanuman-Chalisa-STL-Kit.zip';
 const SAVE_MS = 90000;
 const TERMS = {
@@ -46,7 +47,7 @@ function newSession(licence) {
 }
 
 function checkOrder(order, session) {
-  return (order?.amount === price * 100 || (!gravity && order?.amount === 15000 && session.orderId === order.orderId && !!session.reference)) && typeof order.paid === 'boolean' &&
+  return (order?.amount === price * 100 || (order?.amount === (gravity ? 14900 : 15000) && session.orderId === order.orderId && !!session.reference)) && typeof order.paid === 'boolean' &&
     /^STL-[A-F0-9]{24}$/.test(order.reference) && /^order_[A-Za-z0-9]{1,64}$/.test(order.orderId) &&
     (order.paid || /^rzp_live_[A-Za-z0-9]+$/.test(order.key)) &&
     (!session.reference || session.reference === order.reference) &&
@@ -330,7 +331,7 @@ function StlKit({onAvailability} = {}) {
         {session.delivered ? 'Download again' : 'Recheck payment & download'}
       </button>}
       {canPay && <button type="button" disabled={!accepted || !!busy} onClick={pay}>
-        {session?.reference ? 'Retry original order' : (gravity ? 'Buy V2 files · ₹149' : 'Buy STL kit · ₹250')}
+        {session?.reference ? 'Retry original order' : (gravity ? 'Buy V2 files · ₹' + price : 'Buy STL kit · ₹250')}
       </button>}
     </div>
     {saveUrl && !expired && <small>Download didn’t start? Tap Save ZIP within 90 seconds to save the copy already on this device.</small>}

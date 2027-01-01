@@ -122,7 +122,7 @@ test('the signed webhook is independently routable with valid config and analyti
     const app={post:(...args)=>calls.push(args),use:(...args)=>calls.push(args),get(){},set(){},listen(){}};
     const express=Object.assign(()=>app,{raw:opts=>({raw:opts}),json:()=> 'json',urlencoded:()=>{},static:()=>{}});
     const handler=()=>{};
-    const deps={express,cors:()=>{},path:require('node:path'),mongoose:{connect:()=>new Promise(()=>{})},
+    const deps={'./routes/stlKit':{forGravity:()=>()=>{}},express,cors:()=>{},path:require('node:path'),mongoose:{connect:()=>new Promise(()=>{})},
       './services/runtime':{isVps:true},'./services/growth/access':{enabled:()=>growth},
       './services/growth/payments':{paymentReadiness:()=>({webhook:ready}),webhook:handler},
       './middleware/requestLimit':opts=>opts};

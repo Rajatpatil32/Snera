@@ -75,7 +75,7 @@ test('the rendered offer reports only the availability confirmed by the kit stat
     [{available:true,licence:'personal',price:151},'OutOfStock'],
     [{available:true,licence:'personal',price:250},'InStock']
   ]) {
-    const result=vm.runInNewContext(ready+body+'\nschemas('+effect+')[0].offers',{kit,offer,stl:{},printVideoSchemas:()=>[]});
+    const result=vm.runInNewContext(ready+body+'\nschemas('+effect+')[0].offers',{kit,offer,price:kit.price,gravity:false,stl:{},printVideoSchemas:()=>[]});
     assert.equal(result.availability,expected && 'https://schema.org/'+expected);
     assert.equal(result.price,250);
     assert.equal(result.url,url);

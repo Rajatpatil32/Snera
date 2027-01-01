@@ -4,6 +4,7 @@ import PrintDemos, { bookSlug, printVideoSchemas } from '../components/PrintDemo
 import ProductAnswers from '../components/ProductAnswers';
 import SneraLoader from '../components/SneraLoader';
 import { ProductPreview } from '../components/ProductPreview';
+import gravityKit from '../data/gravityKit.json';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, Navigate, useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import API, { fmt, getImageUrl } from '../utils/api';
@@ -605,7 +606,7 @@ function ProductView({ product, colour, size }) {
                     sm?.preOrderAdvice || 'Check phone fit and dispatch timing before paying. The images are CAD previews.'}</p>
                   <Link to="/stl-files/gravity-phone-holder-v2" state={{product:product.slug}}
                     style={{display:'inline-flex',alignItems:'center',minHeight:44,textDecoration:'underline',fontWeight:600}}>
-                    Print your own · ₹149 STL and 3MF download
+                    Print your own · ₹{gravityKit.price} STL and 3MF download
                   </Link>
                 </div>
               ) : <p style={{fontSize:14,lineHeight:1.55,marginBlock:10,color:'var(--ink)'}}>

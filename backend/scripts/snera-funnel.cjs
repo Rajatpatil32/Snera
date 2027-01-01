@@ -126,7 +126,7 @@ async function orders(db,range,asOf,tables,linked,candidates,proofs) {
     if (++out.kit.orders>10000) throw new Error('limit');
     const status=['creating','pending','paid','needs_review','refunded','partial_refund'].includes(row.status)?row.status:'other';
     bump(out.kit.byStatus,status);
-    if (['pending','paid'].includes(status) && id(row.orderId) && row.amount===15000)
+    if (['pending','paid'].includes(status) && id(row.orderId) && [14900,15000,25000,30000].includes(row.amount))
       candidates.push({scope:'kit',provider:row.orderId,amount:row.amount,paid:status==='paid',at:row.createdAt});
   }
   const invitationRows=db.collection('invitation_orders').find({createdAt:range,...liveOnly},{

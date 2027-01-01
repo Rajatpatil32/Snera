@@ -1,10 +1,10 @@
 {
   "path": "/stl-files/gravity-phone-holder-v2",
   "sku": "SNERA-GRAVITY-V2-STL",
-  "title": "Gravity Phone Holder V2 STL & 3MF Files – ₹149 | SNERA",
+  "title": "Gravity Phone Holder V2 STL & 3MF Files – ₹300 | SNERA",
   "h1": "Self-centring gravity phone holder V2 STL",
-  "description": "Download the ₹149 gravity phone holder V2 STL and 3MF kit for a 0.4 mm nozzle. Includes desk and wall options. Hardware required. Physical testing pending.",
-  "price": 149,
+  "description": "Download the ₹300 gravity phone holder V2 STL and 3MF kit for a 0.4 mm nozzle. Includes desk and wall options. Hardware required. Physical testing pending.",
+  "price": 300,
   "physicalPath": "/product/self-centring-gravity-phone-holder-v2",
   "physicalPrice": 1199,
   "delivery": "Digital delivery is free. Save the ZIP in the checkout tab after payment is verified. No physical items are shipped.",
@@ -48,7 +48,7 @@
   },
   "intro": "Build a phone stand that uses the weight of your phone to bring the arms together. Two wheels let the phone move towards the centre. Lift straight up to release it.",
   "notice": "Prototype files. Physical print, load and wear tests are pending. Try the fit gauges and a dummy before using a phone.",
-  "message": "Hi SNERA! I have a question about the ₹149 Gravity Holder V2 STL and 3MF download. https://snera.in/stl-files/gravity-phone-holder-v2",
+  "message": "Hi SNERA! I have a question about the ₹300 Gravity Holder V2 STL and 3MF download. https://snera.in/stl-files/gravity-phone-holder-v2",
   "gallery": [
     {
       "label": "Desk stand",
@@ -81,7 +81,7 @@
     ]
   ],
   "answerIds": {
-    "What does ₹149 include?": "answer-digital-files",
+    "What does ₹300 include?": "answer-digital-files",
     "How does the self-centring phone stand work?": "answer-gravity-mechanism",
     "Will my phone and case fit?": "answer-phone-fit",
     "Can I sell the prints?": "answer-personal-licence",
@@ -89,7 +89,7 @@
   },
   "questions": [
     [
-      "What does ₹149 include?",
+      "What does ₹300 include?",
       "You get a ZIP of STL and 3MF files, fit gauges, instructions and a mechanism preview. You supply the printer, filament and hardware. The assembled holder is a separate pre-order."
     ],
     [

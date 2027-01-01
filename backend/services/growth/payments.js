@@ -212,7 +212,7 @@ async function webhook(req, res) {
     const order = await Order.findOne({ 'payment.method': 'razorpay', 'payment.razorpayOrderId': payment.order_id })
       .select(fields).lean();
     if (order) await record(order, payment, 'webhook', hash);
-    else if (payment.currency==='INR' && payment.amount===15000) {
+    else if (payment.currency==='INR') {
       // Only a signed, independently retrieved capture can update the kit ledger.
       await require('../stlSettlement')(payment);
     }

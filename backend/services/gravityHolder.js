@@ -51,7 +51,7 @@ function guide(product, seo) {
   seo.buyerTip = {
     q: 'What comes with the V2 desk holder?',
     a: 'You receive one assembled desk holder with its bearings, pins and fasteners. The phone and digital print files are excluded.',
-    href: '/stl-files/gravity-phone-holder-v2', label: 'Print your own V2 · ₹149 STL and 3MF download'
+    href: '/stl-files/gravity-phone-holder-v2', label: 'Print your own V2 · ₹' + require('../data/gravityKit.json').price + ' STL and 3MF download'
   };
   seo.preOrderAdvice = 'Prototype pre-order. The images are CAD previews. Physical fit, load and wear checks are pending. Confirm phone fit and dispatch timing before paying.';
   seo.enquiry = { label: 'Check phone fit on WhatsApp', message: 'Hi SNERA, could you check whether my phone and case fit the V2 desk holder and confirm dispatch timing?\n' + seo.url };

@@ -1,3 +1,4 @@
+import gravityKit from '../data/gravityKit.json';
 import React, { useEffect } from 'react';
 import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
@@ -48,7 +49,7 @@ export default function ShippingPolicyPage() {
         <section id="digital-kit" style={{scrollMarginTop:160,marginBottom:32,lineHeight:1.65}}>
           <h2>STL and 3MF digital kits</h2>
           <p>{kit.delivery}</p>
-          <a href={kit.path}>Hanuman Chalisa kit · ₹{kit.price}</a> · <a href="/stl-files/gravity-phone-holder-v2">Gravity phone holder V2 · ₹149</a>
+          <a href={kit.path}>Hanuman Chalisa kit · ₹{kit.price}</a> · <a href="/stl-files/gravity-phone-holder-v2">Gravity phone holder V2 · ₹{gravityKit.price}</a>
         </section>
         <h2>Physical deliveries</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '1px', background: 'var(--sand)', border: '1px solid var(--sand)', marginBottom: '2.5rem' }}>
