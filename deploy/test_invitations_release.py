@@ -37,6 +37,7 @@ class InvitationsReleaseTests(unittest.TestCase):
         self.mock('start',lambda *a:None)
         self.mock('stop',lambda *a,**kw:None)
         self.mock('stage',self.stage)
+        self.mock('release_parent',lambda *a,**kw:None)
 
     def mock(self,key,value):
         context = patch.object(runner,key,value)
@@ -129,6 +130,36 @@ class InvitationsReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'Reconcile live-only changes'):
             runner.compare_baseline('sha','main')
         self.assert_old()
+
+    def test_explicit_digest_only_allows_old_helpers(self):
+        target = runner.inventory(self.live)
+        target['tests/fixture.txt'] = 'new-test'
+        target['deploy/new.sh'] = 'new-helper'
+        self.mock('checkout_source',lambda *a:target)
+        self.assertEqual(runner.compare_baseline('sha','main',self.old_digest),self.old_digest)
+
+    def test_even_approved_digest_refuses_runtime_difference(self):
+        target = runner.inventory(self.live)
+        target['server/fixture.txt'] = 'different'
+        self.mock('checkout_source',lambda *a:target)
+        with self.assertRaisesRegex(RuntimeError,'Unreviewed runtime divergence'):
+            runner.compare_baseline('sha','main',self.old_digest)
+
+    def test_explicit_digest_rejects_extra_live_source(self):
+        target = runner.inventory(self.live)
+        del target['tests/fixture.txt']
+        self.mock('checkout_source',lambda *a:target)
+        with self.assertRaisesRegex(RuntimeError,'Reconcile live-only changes'):
+            runner.compare_baseline('sha','main',self.old_digest)
+
+    def test_market_script_only_difference(self):
+        source = b'<head>\n<script src="/snera-market.js"></script><title>Wedding</title>'
+        old = b'<head><title>Wedding</title>'
+        import hashlib
+        with patch.object(runner.sp,'check_output',return_value=source):
+            self.assertTrue(runner.market_only_difference('sha','public/weddings.html',hashlib.sha256(old).hexdigest()))
+            self.assertFalse(runner.market_only_difference('sha','public/weddings.html','unrelated'))
+            self.assertFalse(runner.market_only_difference('sha','public/other.html',hashlib.sha256(old).hexdigest()))
 
     def test_two_failed_builds_stop_retry(self):
         runner.write(runner.FAILED, {'sha':'new-sha','attempts':2})
