@@ -247,7 +247,10 @@ function Field({ label, name, value, onChange, type = 'text', required, placehol
 }
 
 // ─── Customised gifts: instructions per item ──────────────────────────────────
+// The existing bag keeps the product name and ID but does not persist the slug.
+const isGravityHolder = item => item.category === 'Gifts' && item.name === 'Self-Centring Gravity Phone Holder V2';
 export function CustomisationRow({ item, error, onChange }) {
+  const gravity = isGravityHolder(item);
   if (item.pack) return <div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',padding:12}}>
     <strong>{item.name} · {item.size} · {item.pack.finish}</strong><p>{item.customisation}</p>
   </div>;
@@ -280,7 +283,7 @@ export function CustomisationRow({ item, error, onChange }) {
         </button>
       )}
       <label htmlFor={`cust-${item.key}`} style={{ fontSize: '.6rem', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--stone)', display: 'block', marginBottom: '.3rem' }}>
-        How should we customise this? *
+        {gravity ? 'Phone model and dimensions with case (mm) *' : 'How should we customise this? *'}
       </label>
       <textarea
         id={`cust-${item.key}`}
@@ -290,12 +293,12 @@ export function CustomisationRow({ item, error, onChange }) {
         maxLength={1000}
         value={text}
         onChange={e => onChange(item.key, e.target.value, later)}
-        placeholder="e.g. Name: Asha · Text: “Best Mom” · Colours: pink & gold · Occasion: birthday on 12 Dec"
+        placeholder={gravity ? 'Phone model, width × height × thickness in mm, including camera bump' : 'e.g. Name: Asha · Text: “Best Mom” · Colours: pink & gold · Occasion: birthday on 12 Dec'}
         style={{ width: '100%', border: '1px solid var(--sand)', padding: '.6rem .7rem', fontFamily: 'var(--sans)', fontSize: '.78rem', color: 'var(--ink)', background: 'var(--white)', outline: 'none', resize: 'vertical' }}
       />
       <label style={{ display: 'flex', gap: '.5rem', alignItems: 'flex-start', marginTop: '.6rem', fontSize: '.72rem', color: 'var(--stone2)', cursor: 'pointer' }}>
         <input type="checkbox" checked={later} onChange={e => onChange(item.key, text, e.target.checked)} style={{ marginTop: 2 }}/>
-        I’ll send my design or photo on WhatsApp after placing the order
+        {gravity ? 'I’ll share my phone dimensions later on WhatsApp' : 'I’ll send my design or photo on WhatsApp after placing the order'}
       </label>
       {error && <p id={`cust-${item.key}-error`} role="alert" style={{ color: '#b3261e', fontSize: '.72rem', margin: '.5rem 0 0' }}>{error}</p>}
     </div>
@@ -826,9 +829,10 @@ export default function CheckoutPage() {
                 {giftItems.length > 0 && (
                   <div>
                     <div style={{ paddingBottom: '.75rem', borderBottom: '1px solid var(--sand)', marginBottom: '1.1rem' }}>
-                      <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: '1.4rem' }}>Customise your gift{giftItems.length > 1 ? 's' : ''}</h2>
+                      <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 300, fontSize: '1.4rem' }}>{giftItems.every(isGravityHolder) ? 'Phone fit for your V2 pre-order' : giftItems.some(isGravityHolder) ? 'Phone fit and gift details' : 'Customise your gift'+(giftItems.length > 1 ? 's' : '')}</h2>
                       <p style={{ fontSize: '.7rem', color: 'var(--stone2)', marginTop: '.25rem' }}>
-                        Tell us the name, text, photo or design you want. We’ll share a preview on WhatsApp before printing.
+                        {giftItems.some(isGravityHolder) && <>The V2 stand is a physical pre-order. The images are CAD previews. Testing is pending. Confirm fit and dispatch timing with SNERA before paying. </>}
+                        {!giftItems.every(isGravityHolder) && <>Tell us the name, text, photo or design you want. We’ll share a preview on WhatsApp before printing.</>}
                       </p>
                     </div>
                     {giftItems.map(item => (
