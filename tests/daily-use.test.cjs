@@ -19,7 +19,15 @@ test('45 quote-only concepts have complete, distinct galleries, individual messa
     assert.equal(p.path,item.path);
     assert.ok(set.pages[0].body.includes('href="'+item.path+'"'));
     assert.equal(m.video.durationSeconds,5);
-    assert.equal(p.images.length,3);
+    const stem='/daily-use/'+String(item.id).padStart(2,'0');
+    assert.deepEqual(item.images,['-life','','-side','-back'].map(s=>stem+s+'.webp'));
+    assert.deepEqual(p.images,item.images.map(src=>set.siteUrl+src));
+    assert.equal(m.image,p.images[0]);
+    assert.ok(p.head.includes('property="og:image" content="'+m.image+'"'));
+    assert.equal(m.video.thumbnailUrl,p.images[1]);
+    assert.ok(p.body.includes('AI concept preview'));
+    assert.ok(p.body.includes('poster="'+item.images[1]+'"'));
+    assert.ok(set.pages[0].body.includes('src="'+item.images[0]+'"'));
     assert.equal(related(item).length,3);
     assert.ok(p.head.includes('rel="canonical" href="'+item.url+'"'));
     assert.ok(p.head.includes('"@type":"VideoObject"'));
@@ -38,7 +46,7 @@ test('45 quote-only concepts have complete, distinct galleries, individual messa
     }
     assert.ok(matches(item,item.name));
   }
-  assert.equal(media.size,180);
+  assert.equal(media.size,225);
 });
 test('daily use searches accept common buying phrases',()=>{
   assert.ok(!items.some(item=>matches(item,'लग्न')));

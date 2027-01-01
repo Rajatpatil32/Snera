@@ -222,7 +222,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
               <Link to={dailyHub} state={{daily:query}} style={{display:'flex',alignItems:'center',gap:16,color:'#163f33'}}>
                 <img alt="" width="72" height="72" style={{borderRadius:10}} src={(dailyMatches[0]||everyday[8]).images[0]}/>
                 <div><strong>{dailyMatches.length?dailyMatches.length+' matching daily use '+(dailyMatches.length===1?'design':'designs'):'45 daily use 3D designs'}</strong>
-                  <div>View 360° concepts and ask about STL files or printed items →</div></div>
+                  <div>See AI concept previews and 360° models. Ask about STL files or printed items →</div></div>
               </Link>
               {dailyMatches.slice(0,5).map(row=><Link key={row.path} to={row.path} style={{display:'inline-block',padding:'9px 15px 3px 0',textDecoration:'underline'}}>{row.name}</Link>)}
             </aside>}

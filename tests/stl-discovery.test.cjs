@@ -14,7 +14,10 @@ test('STL content matches crawlable HTML and every keychain has an indexable can
   assert.ok(data.some(s=>s['@type']==='Service'));
   assert.equal(data.find(s=>s['@type']==='FAQPage').mainEntity.length,stl.questions.length);
   for(const [q] of stl.questions) assert.ok(page.body.includes(q));
-  assert.match(pages.find(p=>p.path==='/collection/gifts').head,/3D Printed Keychains/);
+  const gifts=pages.find(p=>p.path==='/collection/gifts');
+  assert.ok(gifts.indexable);
+  assert.ok(gifts.head.includes('<title>Personalised Gifts &amp; Keychains Online in India | SNERA</title>'));
+  assert.ok(gifts.body.includes('<h1>Personalised gifts and keychains</h1>'));
   for(const item of items){
     const p=pages.find(p=>p.path==='/product/'+item.slug);
     assert.ok(p.indexable && p.head.includes('href="https://snera.in'+p.path+'"'));

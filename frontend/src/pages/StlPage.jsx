@@ -136,9 +136,9 @@ export default function StlPage(){
         {page!==stl && guides}
       </section>
       {page===stl && <article className="stl-brief gravity-card" aria-labelledby="day-designs">
-        <img src="/daily-use/03.webp" width="400" height="400" alt="Milk packet holder concept with a side handle"/>
+        <img src="/daily-use/03-life.webp" width="400" height="400" alt="AI concept preview of a milk packet holder with a side handle"/>
         <div>
-          <strong className="stl-kicker">45 CONCEPT PREVIEWS</strong>
+          <strong className="stl-kicker">45 AI concept previews</strong>
           <h2 id="day-designs">Daily use designs</h2>
           <p>Browse kitchen organisers, cable winders, desk tools and more. See each in 360° and ask for an STL file or a printed product on WhatsApp.</p>
           <Link to="/stl-files/daily-use">Browse all 45 designs →</Link>

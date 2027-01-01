@@ -3,14 +3,16 @@ import { Link, useLocation } from 'react-router-dom';
 import {trackGrowth} from '../utils/growth';
 import SEOHead from '../components/SEOHead';
 import { whatsAppLink } from '../utils/whatsapp';
-import { hub, categories, items, draft, related, details, matches } from '../data/dailyUse';
+import { hub, categories, items, views, draft, related, details, matches } from '../data/dailyUse';
 import './DailyUsePage.css';
+
+const gallery = [...views,{id:'video',label:'360° video'}];
 
 function Card({row,priority}) {
   return <Link className="day-card" to={row.path}>
-    <div><img src={row.images[0]} loading={priority?'eager':'lazy'} decoding="async" width="800" height="800" alt={row.name+' 3D concept'}/>
+    <div><img src={row.images[0]} loading={priority?'eager':'lazy'} decoding="async" width="800" height="800" alt={row.name+' · '+views[0].alt}/>
       <span>360°</span></div>
-    <small>{row.category} · Concept preview</small>
+    <small>{row.category} · AI concept preview</small>
     <h3>{row.name}</h3>
     <strong>See design &amp; enquire <span aria-hidden="true">→</span></strong>
   </Link>;
@@ -24,7 +26,7 @@ function Gallery({india,initial}) {
   return <div className="day-hub">
     <small>SNERA · Design studio</small>
     <h1>Everyday 3D designs</h1>
-    <p>Choose a concept to see three views and a 360° video.</p>
+    <p>See each design in use with an AI concept preview, then explore three model views and a 360° video.</p>
     <p>Ask about {india?'an STL file or a printed item':'an STL file'} on WhatsApp.</p>
     <div className="day-filter">
       <input type="search" value={search} onChange={e=>change(e.target.value.slice(0,70))} maxLength="70"
@@ -43,23 +45,25 @@ function Gallery({india,initial}) {
 function Views({item}) {
   const [view,select]=useState(0);
   const player=useRef(null);
+  const playingVideo=gallery[view].id==='video';
+  const imageIndex=playingVideo?0:view;
   const set=i=>{
     select(i);
-    if (i===3) player.current.play()?.catch(()=>{});
+    if (gallery[i].id==='video') player.current.play()?.catch(()=>{});
     else player.current.pause();
   };
-  const names=['Front','Side','Back','Video'];
   return <section className="day-views" aria-label="3D concept gallery">
     <div className="day-media">
-      <img hidden={view===3} className="day-main-image" src={item.images[view===3?0:view]} alt={item.name+' concept, '+names[view===3?0:view]+' view'} width="800" height="800"/>
-      <video ref={player} hidden={view!==3} width="480" height="480" poster={item.images[0]} src={item.video}
+      <img hidden={playingVideo} className="day-main-image" src={item.images[imageIndex]} alt={item.name+' · '+views[imageIndex].alt} width="800" height="800"/>
+      <video ref={player} hidden={!playingVideo} width="480" height="480" poster={item.poster} src={item.video}
         controls muted loop playsInline preload="none" aria-label={item.name+' silent 360 degree concept video'}/>
     </div>
     <div className="day-rail" role="group" aria-label="Select a view">
-      {names.map((name,i)=><button key={name} type="button" data-view={name.toLowerCase()} onClick={()=>set(i)} aria-pressed={i===view}>
-        {i<3?<img src={item.images[i]} width="50" height="50" alt=""/>:<span aria-hidden="true">▶</span>}
-        {i===3?'360° video':name}</button>)}
+      {gallery.map(({id,label},i)=><button key={id} type="button" data-view={id} onClick={()=>set(i)} aria-pressed={i===view}>
+        {id==='video'?<span aria-hidden="true">▶</span>:<img src={item.images[i]} width="50" height="50" alt=""/>}
+        {label}</button>)}
     </div>
+    <p className="day-caption">The first image is an AI visualisation. We haven’t printed or tested this design yet.</p>
   </section>;
 }
 
@@ -68,7 +72,7 @@ function Detail({item,india}) {
   return <article className="day-detail">
     <div className="day-two">
       <div className="day-name">
-        <small>{item.category} · Concept preview</small>
+        <small>{item.category} · AI concept preview</small>
         <h1>{item.name}</h1>
       </div>
       <Views item={item}/>
@@ -76,7 +80,7 @@ function Detail({item,india}) {
 
         <p>{item.use}</p>
         <div className="day-note"><b>Available by enquiry</b>
-          <p>The STL still needs to be designed and print-tested.</p>
+          <p>The STL file still needs to be created.</p>
         </div>
         <div className="day-enquire">
           {(india?['stl','print']:['stl']).map(kind=><a key={kind} data-request={kind} href={whatsAppLink(draft(item,kind==='print'))}
