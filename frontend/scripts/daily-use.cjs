@@ -9,8 +9,8 @@ function add(manifest,build) {
   const jump='<p><a href="'+hub+'">Explore 45 daily use 3D designs and request an STL quote</a></p>';
   for(const p of manifest.pages) if(['/shop','/stl-files'].includes(p.path))p.body=p.body.replace('</main>',jump+'</main>');
   for(const row of [null,...items]){
-    const m=details(row),images=(row?row.images:items.slice(0,5).map(i=>i.images[0])).map(p=>site+p);
-    if(row) for(const media of [...row.images,row.video]){
+    const m=details(row),images=(row?[...row.images,row.demo]:items.slice(0,5).map(i=>i.images[0])).map(p=>site+p);
+    if(row) for(const media of [...row.images,row.video,row.demo]){
       const f=join(build,media);
       if(!existsSync(f)||!statSync(f).size)throw Error('Missing daily use preview '+media);
     }
@@ -24,7 +24,8 @@ function add(manifest,build) {
     const body='<main style="padding:1rem;max-width:66rem;margin:auto"><nav><a href="/stl-files">STL files</a> / '+(row?'<a href="'+hub+'">Daily use designs</a>':'Daily use designs')+'</nav>'+
       (row?'<p>AI concept preview</p><h1>'+escape(row.name)+'</h1><section aria-label="Concept preview gallery">'+
       '<img width="520" height="520" style="width:520px;max-width:100%;height:auto" alt="'+alt+'" src="'+row.images[0]+'">'+
-      '<p>The first image is an AI visualisation. We haven’t printed or tested this design yet.</p>'+
+      '<p><a href="'+row.demo+'">How it works (6 sec GIF)</a> · '+escape(row.action)+'.</p>'+
+      '<p>The first image is an AI visualisation. The demo simulates the design. We haven’t printed or tested this design yet.</p>'+
       '<div>'+row.images.slice(1).map((src,i)=>'<a href="'+src+'"><img src="'+src+'" width="130" height="130" style="width:130px;max-width:32%;height:auto" loading="lazy" alt="'+escape(row.name+' · '+views[i+1].alt)+'"></a>').join('')+'</div>'+
       '<video preload="none" playsinline controls muted width="480" style="max-width:100%" aria-label="360 degree concept preview" src="'+row.video+'" poster="'+row.poster+'"></video></section>'+
       '<p>'+escape(row.use)+'</p><p>The STL file still needs to be created. Contact SNERA to check feasibility, price and timing before you order.</p>'+
@@ -32,7 +33,7 @@ function add(manifest,build) {
       '<h2>What should I measure?</h2><p>'+escape(row.fit)+' '+escape(row.note)+'</p>'+
       '<h2>More designs</h2><ul>'+related(row).map(anchor).join('')+'</ul>':
       '<h1>Everyday 3D designs</h1><p>'+desc+' These designs still need printing and testing.</p><ul>'+items.map(anchor).join('')+'</ul>')+'</main>';
-    manifest.pages.push({path:m.path,indexable:true,lastmod:'2027-01-01',head,body,images,video:m.video});
+    manifest.pages.push({path:m.path,indexable:true,lastmod:'2027-01-01',head,body,images,video:m.video,demo:row?site+row.demo:undefined});
   }
 }
 module.exports={add};

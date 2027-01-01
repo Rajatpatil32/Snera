@@ -29,6 +29,13 @@
 .day-info h2{font-size:20px;margin:23px 0 6px}
 .day-media{overflow:hidden;border-radius:17px;background:#efece4}
 .day-media>[hidden]{display:none}
+.day-demo-controls{display:flex;align-items:center;gap:14px;margin:12px 0 0;color:#52635b;font-size:14px}
+.day-demo-controls button{flex:1;display:flex;justify-content:center;align-items:center;gap:9px;background:var(--pine);color:white;border-color:var(--pine);font-weight:700;font-size:16px}
+.day-demo-controls button[aria-pressed=true]{background:#e5f0e8;color:var(--pine)}
+.day-demo-controls button:not([aria-pressed=true]):hover{background:#215b49}
+.day-demo-controls>a,.day-demo-controls>span{min-width:80px;text-align:center}
+.day-demo-controls a{display:grid;align-items:center;min-height:44px;color:var(--pine);text-underline-offset:3px;text-decoration:underline}
+.day-views .day-action{color:var(--pine);font-size:15px;margin:8px 0}
 .day-rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
 .day-rail button{display:grid;place-items:center;gap:4px;font-size:13px;padding:6px 0}
 .day-rail img,.day-rail span{border-radius:5px;display:grid;place-items:center;width:47px;height:47px}

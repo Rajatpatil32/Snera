@@ -119,7 +119,7 @@ export default function StlPage(){
         <h1>{page.h1}</h1>
         <p>{page.intro}</p>
         {page===stl && <nav className="stl-links stl-jumps" aria-label="STL downloads">
-          <Link to="/stl-files/daily-use">45 daily use designs · Watch in 360°</Link>
+          <Link to="/stl-files/daily-use">45 daily use designs · See how they work</Link>
           <Link to={gravity.path}>Gravity phone holder V2 STL · ₹{gravity.price}</Link>
           <a href="#chalisa">Hanuman Chalisa STL · ₹250</a>
           <a href="#sample">Free fit-test STL</a>
@@ -140,7 +140,7 @@ export default function StlPage(){
         <div>
           <strong className="stl-kicker">45 AI concept previews</strong>
           <h2 id="day-designs">Daily use designs</h2>
-          <p>Browse kitchen organisers, cable winders, desk tools and more. See each in 360° and ask for an STL file or a printed product on WhatsApp.</p>
+          <p>Browse kitchen organisers, cable winders, desk tools and more. Watch an animated demo or explore the 360° view. Ask for an STL file or a printed product on WhatsApp.</p>
           <Link to="/stl-files/daily-use">Browse all 45 designs →</Link>
         </div>
       </article>}

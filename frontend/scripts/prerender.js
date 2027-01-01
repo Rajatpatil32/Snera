@@ -761,7 +761,7 @@ function updateShellImages(file) {
   if (internationalDigital) fs.writeFileSync(path.join(BUILD,'digital-sources.json'),JSON.stringify(internationalDigital));
   fs.writeFileSync(path.join(BUILD, 'product-sources.json'), JSON.stringify({
     dailyDesigns:manifest.pages.filter(p=>p.path.startsWith('/stl-files/daily-use-') && p.video)
-      .map(p=>({url:origin+p.path, name:p.video.name, video:p.video.contentUrl, status:'Design concept. Enquiries only.'})),
+      .map(p=>({url:origin+p.path, name:p.video.name, demo:p.demo, video:p.video.contentUrl, status:'Design concept. Enquiries only.'})),
     store:'SNERA', language:'en-IN', market:'India', currency:'INR', products:sources, videoDesigns, weddingDesigns, stlDesign,
     gravityKit:gravityKit ? {name:'Gravity phone holder V2 STL and 3MF', ...stlSource(gravityKit), price:gravityKit.kitPrice,
       format:'Personal-use digital ZIP', status:'CAD prototype, hardware and assembly required'} : null,

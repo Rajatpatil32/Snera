@@ -19,11 +19,19 @@ for (const name of ['frontend', 'invitations']) {
       const poster = name === 'frontend' && /^(?:car-frames|films\/[a-z0-9-]+|demos\/(?:chalisa-in-hand-v1|stl-print-v1))\.jpg$/.test(file);
       // Legacy STL close-ups and the animated assembly guide have fixed file formats.
       const detail = name === 'frontend' && /^demos\/chalisa-(?:model|slides)-v1\.jpg$/.test(file);
-      const motion = name === 'frontend' && file==='demos/pocket5-snap/assembly.gif';
+      const demo = name === 'frontend' && /^daily-use\/(?:0[1-9]|[1-3]\d|4[0-5])-demo\.gif$/.test(file);
+      const motion = demo || (name === 'frontend' && file==='demos/pocket5-snap/assembly.gif');
       if (poster) assert.ok(fs.existsSync(path.join(root, file.replace(/\.jpg$/, '.mp4'))), file);
       else if (!detail && !motion) assert.match(file, /\.webp$/i);
       const image = sharp(path.join(root, file));
-      assert.equal((await image.metadata()).format, motion ? 'gif' : (poster || detail) ? 'jpeg' : 'webp', file);
+      const meta = await image.metadata();
+      assert.equal(meta.format, motion ? 'gif' : (poster || detail) ? 'jpeg' : 'webp', file);
+      if (demo) {
+        assert.equal(meta.pages, 75, file);
+        assert.equal(meta.delay.reduce((a,b)=>a+b,0), 6000, file);
+        assert.equal(meta.loop, 0, file);
+        assert.equal(meta.width, meta.height, file);
+      }
       await image.resize(8, 8).raw().toBuffer();
     }
     if (name === 'invitations') {
