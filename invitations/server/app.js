@@ -2,6 +2,7 @@
 const express=require('express');const path=require('node:path');const fs=require('node:fs/promises');const crypto=require('node:crypto');const bcrypt=require('bcryptjs');
 const {collection:c}=require('./db');const v=require('./validation');const auth=require('./auth');const o=require('./orders');const {gateway:makeGateway}=require('./payment');
 const catalog=require('./catalog.json');
+const release=require('./release').readRelease();
 const now=()=>new Date(), uuid=()=>crypto.randomUUID(), wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 const safeTemplate=t=>({id:t.id,name:t.name,category:t.category,art:t.art,style:t.style,language:t.language,names:t.names,bg:t.bg,txt:t.txt,duration:require('./scenes').duration(t),pricePaise:t.pricePaise,active:t.active});
 const projectView=p=>({id:p._id,templateId:p.templateId,...p.data,updated:+p.updatedAt});
@@ -21,7 +22,7 @@ function createApp(db,config,gateway=makeGateway(config)){
   res.set('X-Robots-Tag','noindex').set('X-Frame-Options','SAMEORIGIN').set('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; media-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'");
   next();
  });
- app.get('/api/health',wrap(async(req,res)=>{await db.command({ping:1});res.json({status:'ok',service:'SNERA Invitations',checkoutEnabled:gateway.available})}));
+ app.get('/api/health',wrap(async(req,res)=>{await db.command({ping:1});res.json({status:'ok',service:'SNERA Invitations',checkoutEnabled:gateway.available,...(release?{release}:{})})}));
  app.get('/api/music/bollywood',wrap(async(req,res)=>{
   const data=await require('./chart').chart();
   if(!data)return res.status(503).json({error:'Music chart unavailable'});
@@ -78,3 +79,4 @@ function createApp(db,config,gateway=makeGateway(config)){
  return app
 }
 module.exports={createApp};
+
