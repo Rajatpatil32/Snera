@@ -60,6 +60,17 @@ if (growth.enabled()) {
 }
 const storeTraffic = require('./routes/storeTraffic');
 app.use('/api', storeTraffic.router);
+// Expose only the public packaging key while staging the Pocket 5 file.
+app.get('/api/stl-kit/pocket5-snap/status', requestLimit({limit:60}), async (_req,res) => {
+  res.set('Cache-Control','no-store');
+  try {
+    if (isVps && mongoose.connection.readyState === 1) {
+      const publicKey = await require('./services/pocket5Asset').publicKey(mongoose.connection.collection('stlassets'));
+      if (publicKey) return res.json({available:false,publicKey});
+    }
+  } catch { /* No download until the package has been verified. */ }
+  return res.status(503).json({available:false});
+});
 const stlKit = require('./routes/stlKit');
 app.use('/api/stl-kit/gravity-v2', stlKit.forGravity(require('./services/gravityAsset')));
 app.use('/api/stl-kit', stlKit);
@@ -154,6 +165,8 @@ const mongoOptions = isVps ? { autoIndex: false, autoCreate: false, serverSelect
 mongoose.connect(mongoUri, mongoOptions)
   .then(() => {
     console.log('✓ MongoDB connected');
+    if (isVps) require('./services/pocket5Asset').prepare(mongoose.connection.collection('stlassets'))
+      .catch(() => console.error('Pocket 5 asset preparation paused'));
     require('./services/adminAlerts').start();
     if (isVps) require('./services/gravityHolder').publish(
       require('./models/Product'), require('./models/Collection'), mongoose.connection.collection('catalogue_migrations')
