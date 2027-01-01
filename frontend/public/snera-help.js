@@ -389,6 +389,9 @@
     route = page;
     setExpanded(false);
     updateLink();
+    // The STL landing page already leads with a WhatsApp quote. Keep the
+    // floating launcher available without covering the preview as React loads.
+    if (/^\/stl-files\/?$/i.test(location.pathname)) return;
     if (inlineKitHelp() || document.getElementById('design-request') || location.hash === '#design-request' || document.getElementById('snera-occasion-strip') || sensitive() || privateRoute() || alreadyShown()) return;
     show = setTimeout(() => {
       if (!onNfcPage() && document.querySelector(analyticsChoices)) return;

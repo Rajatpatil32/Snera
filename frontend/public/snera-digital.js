@@ -62,7 +62,7 @@
     {
       slug: 'custom-stl', nav: 'Custom STL', category: '3D design service',
       title: 'Custom STL Design',
-      intro: 'Request a custom STL file for 3D printing from a photo, sketch or measurements. Choose a project and tell us the finished size in millimetres.',
+      intro: 'Your idea. Our 3D design skills. Describe what you want to print or send a sketch or photo on WhatsApp. Include any sizes you know in millimetres for a custom STL quote.',
       detail: 'Downloadable 3D model · Print locally',
       photos: [['/demos/stl-print-v1.jpg', 'Printing example', 'A 3D printer laying down a layer of filament', 450, 800]],
       ratio: 'crop',

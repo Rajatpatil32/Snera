@@ -1,14 +1,14 @@
 {
   "path": "/stl-files",
-  "title": "Custom STL Files for 3D Printing & Free Fit Test | SNERA",
+  "title": "STL Files for 3D Printing & Custom STL Design | SNERA",
   "h1": "Custom STL files for 3D printing",
-  "description": "Download a free fit-test STL, explore the ₹250 Hanuman Chalisa mini book files or request a custom 3D print design from your photo or sketch.",
+  "description": "Need a custom STL file for 3D printing? Send SNERA a photo, sketch or idea on WhatsApp for a free quote. Browse STL and 3MF downloads or try a free test print.",
   "answerIds": {
     "मेरी फोटो से 3D प्रिंटिंग के लिए STL फ़ाइल कैसे बनवाऊँ?": "answer-photo-to-stl-hindi",
     "Can I get the Hanuman Chalisa mini book as an STL file?": "answer-hanuman-chalisa-stl",
     "How do I request an STL for a 3D car frame or keychain?": "answer-car-frame-or-keychain",
     "Can I download free STL files here?": "answer-free-stl-download",
-    "Can I request a design that isn’t on SNERA?": "answer-custom-design-request",
+    "Can someone make an STL file for me if I have no 3D model?": "answer-custom-design-request",
     "Can you turn a photo or sketch into an STL file?": "answer-photo-or-sketch",
     "Can you convert a PNG or JPG logo to STL for 3D printing?": "answer-png-jpg-logo",
     "How much does a custom STL file cost and how long will it take?": "answer-quote-and-turnaround",
@@ -21,7 +21,7 @@
   "questions": [
     [
       "मेरी फोटो से 3D प्रिंटिंग के लिए STL फ़ाइल कैसे बनवाऊँ?",
-      "ईमेल अनुरोध में बताइए कि क्या बनाना है और उसका आकार कितने मिलीमीटर हो। WhatsApp पर सामने और साइड की साफ़ तस्वीरें भेज सकते हैं। हम पहले कीमत और समय बताएँगे। इसमें प्रिंट किया हुआ सामान शामिल नहीं है।"
+      "WhatsApp पर बताइए कि आप क्या प्रिंट करना चाहते हैं। अगर आपके पास फोटो या स्केच है तो भेजें। जितना आकार पता है, वह मिलीमीटर में लिखें। हम डिजिटल STL फ़ाइल बनाने की कीमत और समय पहले बताएँगे। प्रिंट किया हुआ सामान अलग से ऑर्डर करना होगा।"
     ],
     [
       "Can I get the Hanuman Chalisa mini book as an STL file?",
@@ -36,8 +36,8 @@
       "Download our free 5 mm fit-test ring from the STL model catalogue without signing in. For a different size, a specific fit or your own artwork, send the reference and measurements for a custom quote."
     ],
     [
-      "Can I request a design that isn’t on SNERA?",
-      "Yes. Share a public link, describe your idea or send a photo or sketch on WhatsApp. Include the size in millimetres and how you plan to use the part."
+      "Can someone make an STL file for me if I have no 3D model?",
+      "Yes. SNERA designs custom STL files, including ideas outside our catalogue. Start on WhatsApp with what you want to make and how you’ll use it. For example, if you need a desk cable clip, tell us how many cables it should hold and how thick the desk is. We’ll ask for any missing measurements before quoting."
     ],
     [
       "Can you turn a photo or sketch into an STL file?",
@@ -72,8 +72,8 @@
       "Send a sketch of the open and closed positions. Mark which parts must stay fixed, how far the moving piece should travel and where it must stop. Include the dimensions of any existing pin or fastener. Mention whether you want separate printable components or an assembled model. If you have already tested a print, share which surfaces rubbed or failed to meet and how the part was oriented. This helps us assess the request before quoting."
     ]
   ],
-  "intro": "Need a digital file to print yourself? Send a photo, sketch or link and the size in millimetres. We quote the design cost and delivery time before starting. A printed item is a separate order.",
-  "message": "Hi SNERA! I need a custom STL file for 3D printing. Can you quote the price and delivery time?",
+  "intro": "Send your idea, photo or sketch on WhatsApp. We’ll check what’s possible and quote the price and delivery time for a custom 3D model you can print.",
+  "message": "Hi SNERA! I’d like a custom STL file for 3D printing. Could you review my idea and quote the price and delivery time?",
   "examples": [
     [
       "Logo or name keychain STL",
@@ -254,6 +254,44 @@
           "Mention the intended use and the source of any artwork. Confirm the permitted use of the design with SNERA before placing the order."
         ]
       ]
+    }
+  ],
+  "tagline": "Your idea. Our 3D design skills.",
+  "steps": [
+    [
+      "Share your idea",
+      "Describe the job your model should do. A rough sketch, photo or product link helps."
+    ],
+    [
+      "Check the fit",
+      "Include any sizes you know in millimetres. For a lid or clip, show the edge it fits over."
+    ],
+    [
+      "Get a free quote",
+      "We’ll confirm the cost, file format and delivery time before you order. A physical print is separate."
+    ]
+  ],
+  "projects": [
+    {
+      "name": "Phone stand",
+      "idea": "A stand that centres your phone as you set it down",
+      "path": "/stl-files/gravity-phone-holder-v2",
+      "src": "/gravity-v2/holder.webp",
+      "alt": "CAD preview of the gravity phone stand with two pivoting arms"
+    },
+    {
+      "name": "Cable winder",
+      "idea": "A pocket organiser that winds a cable and stores SIM cards",
+      "path": "/stl-files/pocket-5-cable-winder",
+      "src": "/demos/pocket5-snap/closed.webp",
+      "alt": "Pocket 5 cable winder model with two USB-C ends outside the case"
+    },
+    {
+      "name": "Mini book",
+      "idea": "A keychain that opens into a miniature book with sliding pages",
+      "path": "/stl-files/hanuman-chalisa-mini-book",
+      "src": "/demos/chalisa-model-v1.jpg",
+      "alt": "3D model of the hinged Hanuman Chalisa mini book keychain"
     }
   ]
 }

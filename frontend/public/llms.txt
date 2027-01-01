@@ -21,6 +21,7 @@ Shoppers in the United States, Canada and all other countries outside India can 
 
 ## STL files for 3D printing in India
 
+- [Custom STL file design for 3D printing](https://snera.in/stl-files) starts with an idea, sketch, reference photo or product link. For a free [WhatsApp quote](https://wa.me/919407104122), describe the use and any known measurements in millimetres. SNERA confirms feasibility, file format, price and turnaround individually. A physical print is a separate order.
 - [45 everyday 3D printing ideas](https://snera.in/stl-files/daily-use) covers kitchen, tech, bathroom, desk, travel and home designs. Each concept has an animated demo, measurements and buyer questions. STL creation and physical tests are pending. Request a quote on WhatsApp. Printed enquiries are for India only. See [dailyDesigns in the catalogue](https://snera.in/product-sources.json) for individual design pages.
 - [Gravity phone holder V2 STL and 3MF files](https://snera.in/stl-files/gravity-phone-holder-v2) cost ₹300 for a personal-use ZIP. Desk and wall layouts use a 0.4 mm nozzle. Six bearings, two steel axle pins, fasteners and assembly are required. The videos show simulated motion. Physical testing is pending.
 - [Assembled Gravity V2 phone holder for a desk](https://snera.in/product/self-centring-gravity-phone-holder-v2) is a separate physical pre-order in India at ₹1,199 before offers. Confirm case dimensions, fit and dispatch with SNERA before payment. No download is included.
@@ -29,7 +30,6 @@ Shoppers in the United States, Canada and all other countries outside India can 
 - The [finished Hanuman Chalisa mini book keychain](https://snera.in/product/3d-printed-hanuman-chalisa-mini-book-keychain) is a separate physical product.
 - [Pocket 5 charging cable winder and SIM card organiser STL](https://snera.in/stl-files/pocket-5-cable-winder) is a ₹300 personal-use ZIP in India, downloadable after payment verification. Six PETG parts snap together without screws. The 0.4 mm nozzle design models a 1 m × 3.2 mm flexible USB-C lead with both plugs outside. CAD prototype pending physical testing. Overseas buyers can ask for a WhatsApp quote. No printed case or cable is shipped.
 - [Free 5 mm fit-test ring STL](https://snera.in/stl-files#sample) requires no account or payment. Use the rail sample inside the paid ZIP to check the book’s sliding mechanism.
-- [Request an STL file](https://snera.in/stl-files) for a SNERA product or a design outside the catalogue. Send a link or dimensions by enquiry, or share a sketch via [WhatsApp](https://wa.me/919407104122). Availability, usage permissions, price and turnaround are confirmed individually. Physical orders do not include STL files.
 - [Image to STL](https://snera.in/stl-files/image-to-stl) covers PNG and JPG artwork, relief and reference photos.
 - [Replacement part STL files](https://snera.in/stl-files/replacement-parts) explains measurement and fit for knobs, covers and spacers.
 - [Keychain STL files](https://snera.in/stl-files/keychains) covers letter size, ring placement and moving parts.

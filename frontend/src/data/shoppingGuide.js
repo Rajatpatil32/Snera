@@ -28,7 +28,10 @@ function shoppingGuide(value, topics = [], spotlight = []) {
       !/\b(?:pdf|download|file|digital|lyrics)\b|डाउनलोड|डिजिटल/.test(q)) {
     return item('3d-printed-hanuman-chalisa-mini-book-keychain');
   }
-  if (printFile) {
+  // Requests for a printable model may not mention the file extension.
+  const modelRequest = /\b(?:3 ?d print(?:ing|able)? (?:files?|models?)|custom 3 ?d model(?:ling|ing)?|3 ?d model(?:s)? for (?:3 ?d )?printing)\b/.test(q)
+    || /(?:3|३)डी प्रिंटिंग (?:की |के लिए )?(?:फाइल|फ़ाइल|मॉडल)/.test(q);
+  if (printFile || modelRequest) {
     if (/\b(?:replacement|spare|knob|spacer)\b|पुर्जा/.test(q)) return ['/stl-files/replacement-parts', 'Measure a replacement part for an STL quote'];
     if (/\b(?:key ?chains?|key ?rings?)\b|कीचेन/.test(q)) return ['/stl-files/keychains', 'Plan a printable keychain and request an STL file'];
     if (/\b(?:png|jpe?g|images?|photos?|logo|sketch)\b|फोटो|तस्वीर/.test(q)) return ['/stl-files/image-to-stl', 'Turn a photo, sketch or logo into a custom STL'];

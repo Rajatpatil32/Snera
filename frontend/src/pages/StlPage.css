@@ -42,8 +42,7 @@
 .stl [role="alert"]{color:#942011}
 .stl h1,.stl h2,.stl h3,.stl a{overflow-wrap:anywhere}
 
-.stl-catalogue{gap:24px clamp(24px,4vw,60px);grid-template-areas:"intro offer" "quote offer" "quote videos" "sample videos"}
-.stl-catalogue>.stl-intro{grid-area:intro}
+.stl-catalogue{gap:24px clamp(24px,4vw,60px)}
 .stl-catalogue>.stl-offer{grid-area:offer;background:#fbf7ee;border:1px solid #e3d6bc}
 .stl-catalogue>.stl-quote-form{grid-area:quote}
 .stl-catalogue>.stl-sample{grid-area:sample}
@@ -61,14 +60,12 @@
 .stl-offer-help a,.stl-kit-info{display:inline-flex;align-items:center;min-height:44px}
 .stl-kit-info{font-weight:600}
 @media(max-width:760px){
-  .stl-catalogue{grid-template-areas:"intro" "offer" "quote" "sample" "videos"}
-  .stl-catalogue>.stl-intro .stl-wa{margin-top:4px}
   .stl-catalogue>.stl-offer{font-size:.95rem}
   .stl-jumps{justify-content:space-between}
 }
 
 /* Give the daily designs their own row beside the STL catalogue sections. */
-.stl .stl-grid.stl-catalogue{grid-template-areas:"intro gravity" "daily daily" "quote offer" "quote videos" "sample videos"}
+.stl .stl-grid.stl-catalogue{grid-template-areas:"daily daily" "quote gravity" "quote offer" "cube offer" "cube videos" "sample videos"}
 .stl-catalogue>.stl-everyday{grid-area:daily;display:grid;grid-template-columns:minmax(120px,24%) 1fr;gap:clamp(16px,3vw,40px);align-items:center;background:#f0f5ef}
 .stl-everyday img{display:block;border-radius:12px;width:100%;height:auto}
 .stl-everyday ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1rem;list-style:none;padding:0;margin:0 0 14px}
@@ -76,8 +73,64 @@
 .stl-everyday h2{margin:4px 0 8px}
 .stl-everyday p{max-width:80ch}
 @media(max-width:760px){
-  .stl .stl-grid.stl-catalogue{grid-template-areas:"intro" "daily" "gravity" "offer" "quote" "sample" "videos"}
+  .stl .stl-grid.stl-catalogue{grid-template-areas:"daily" "gravity" "cube" "offer" "quote" "sample" "videos"}
   .stl-catalogue>.stl-everyday{grid-template-columns:minmax(0,1fr)}
   .stl-everyday img{width:min(180px,65%);justify-self:center}
   .stl-everyday li a{font-size:14px;line-height:1.35}
+}
+
+/* Custom design sits above downloads on the STL landing page. */
+.stl-studio{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:clamp(24px,5vw,80px);padding-block:clamp(28px,3.8vw,60px)}
+.stl-studio .stl-kicker{font-size:clamp(.96rem,1.4vw,1.17rem);letter-spacing:.02em;font-weight:600}
+.stl-studio h1{margin:14px 0 20px;line-height:1.02;letter-spacing:-.04em;color:#143e32;font-size:clamp(2.5rem,4.65vw,4.3rem);text-wrap:balance}
+.stl-studio p{font-size:clamp(1rem,1.35vw,1.15rem);max-width:52ch;line-height:1.55}
+.stl-actions,.stl-actions a{display:flex;align-items:center;justify-content:center}
+.stl-actions{justify-content:flex-start;flex-wrap:wrap;gap:4px 22px;margin:22px 0 8px}
+.stl-actions .stl-wa{margin:0;gap:10px;min-height:50px;padding:13px 22px;font-size:1rem;line-height:1.35}
+.stl-actions .stl-wa:hover{background:#0c513b;text-decoration:none}
+.stl-actions svg{flex:none}
+.stl-actions .stl-link{min-height:44px;font-weight:600}
+.stl-studio .stl-links{gap:0 18px;margin:18px 0 0;padding-top:8px;border-top:1px solid #d6d6c9}
+.stl-studio .stl-links a{padding:0;font-weight:500;text-decoration:none}
+.stl-studio .stl-links a:hover{text-decoration:underline}
+.stl-showcase{position:relative;isolation:isolate;overflow:hidden;background:#f9f7f1;border:1px solid #e3ded4;border-radius:24px;display:flex;flex-direction:column;align-items:stretch;margin:0}
+.stl-model{display:flex;align-items:center;justify-content:center;max-width:100%;height:clamp(300px,27vw,385px);background:#f9f7f1;overflow:hidden}
+.stl-model img{height:100%;width:auto;max-width:100%;object-fit:contain;display:block;border-radius:18px}
+.stl-views{display:flex;gap:4px;align-items:center;justify-content:center;padding:14px 8px}
+.stl .stl-views button{color:#29483d;background:none;margin:0;font-size:.94rem;line-height:1.3;min-height:44px;padding:9px clamp(10px,1.2vw,18px);border:1px solid transparent;border-radius:28px}
+.stl .stl-views button[aria-pressed=true]{background:#1a493c;color:#fff;border-color:#1a493c}
+.stl .stl-views button:hover{border-color:#9eaba0}
+.stl-showcase figcaption{background:#f9f7f1}
+.stl-showcase figcaption a{display:flex;align-items:center;justify-content:space-between;gap:14px;color:#173e33;padding:13px 22px;min-height:74px;line-height:1.35;font-size:1.04rem;font-weight:500}
+.stl-showcase figcaption span{font-size:1.4rem}
+.stl-showcase a:focus-visible{outline-offset:-4px}
+.stl-directory{border-top:1px solid #d3d3c6;padding:28px 0 12px;scroll-margin-top:165px}
+.stl-directory h2{font-size:clamp(1.45rem,2.1vw,1.95rem);letter-spacing:-.025em}
+.stl-directory .stl-jumps{gap:3px 21px;margin:0 0 10px;align-items:center}
+.stl-directory .stl-jumps a:first-child{flex:0 1 auto;padding:9px 16px;border-radius:24px;background:#19483a;font-weight:500}
+.stl-catalogue>#hanuman-photo-cube{grid-area:cube}
+.stl .stl-process{padding:0;margin:12px 0;list-style:none;counter-reset:step}
+.stl-process li{position:relative;counter-increment:step;padding:0 0 14px 42px}
+.stl-process li:before{content:counter(step);position:absolute;top:1px;left:0;width:29px;line-height:29px;border-radius:50%;text-align:center;background:#e1ebe2;color:#174937;font-weight:600}
+.stl-process strong{display:block;color:#143e32}
+@media(max-width:940px){
+ .stl-studio{grid-template-columns:1fr 1fr;gap:18px}
+ .stl-actions{gap:0 14px}
+ .stl .stl-views button{font-size:.85rem;padding-inline:9px}
+}
+@media(max-width:760px){
+ .stl-studio{grid-template-columns:minmax(0,1fr);padding:20px 0 28px}
+ .stl-studio h1{font-size:clamp(1.95rem,8.6vw,2.55rem);margin:8px 0 12px;line-height:1.05}
+ .stl-studio p{margin:0;line-height:1.45}
+ .stl-actions{margin:15px 0 0}
+ .stl-actions .stl-wa{padding:12px 14px;flex-grow:1}
+ .stl-actions .stl-link{flex-grow:1;font-size:.96rem}
+ .stl-studio .stl-links{margin-top:12px;gap:0 12px;justify-content:space-between}
+ .stl-studio .stl-links a{font-size:.91rem}
+ .stl-views{gap:0;padding:10px 4px}
+ .stl-model{height:clamp(236px,72vw,310px)}
+ .stl-showcase figcaption a{font-size:1rem;min-height:68px;padding:13px 16px}
+ .stl-directory{scroll-margin-top:160px;padding-top:22px}
+ .stl-directory .stl-jumps{justify-content:flex-start;gap:0 16px}
+ .stl-directory .stl-jumps a:first-child{flex-basis:100%}
 }

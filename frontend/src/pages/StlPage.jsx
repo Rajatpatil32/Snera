@@ -17,7 +17,12 @@ const pages = [stl, ...stl.guides];
 function PageHead({page}) {
   const url = 'https://snera.in' + page.path;
   const schemas = [
-    ...(page===stl ? printVideoSchemas() : []),
+    ...(page===stl ? [...printVideoSchemas(), {
+      '@context':'https://schema.org','@type':'ItemList',name:'STL design examples',
+      itemListElement:stl.projects.map((project,i)=>({
+        '@type':'ListItem',position:i+1,name:project.name,url:'https://snera.in'+project.path
+      }))
+    }] : []),
     {'@context':'https://schema.org','@type':'Service',name:page.h1,url,description:page.description,
       '@id':url+'#service',serviceType:'Custom STL file design for 3D printing',areaServed:'India',provider:{'@type':'Organization',name:'SNERA','@id':'https://snera.in/#organization'}},
     {'@context':'https://schema.org','@type':'FAQPage',mainEntity:page.questions.map(([name,text])=>({
@@ -28,7 +33,25 @@ function PageHead({page}) {
     ].map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:'https://snera.in'+path}))}
   ];
   return <SEOHead title={page.title} description={page.description} url={url} canonical={url}
-    image={page===stl ? 'https://snera.in/demos/stl-print-v1.jpg' : undefined} schemas={schemas}/>;
+    image={page===stl ? 'https://snera.in'+stl.projects[0].src : undefined}
+    imageAlt={page===stl ? stl.projects[0].alt : undefined} schemas={schemas}/>;
+}
+
+function DesignExamples(){
+  const [index,setIndex] = useState(0);
+  const project = stl.projects[index];
+  return <figure className="stl-showcase" aria-label="STL design examples">
+    <div className="stl-views" role="group" aria-label="Choose a 3D design">
+      {stl.projects.map((item,i)=><button type="button" key={item.path}
+        aria-pressed={i===index} onClick={()=>setIndex(i)}>{item.name}</button>)}
+    </div>
+    <a href={project.path} className="stl-model" aria-label={'View the '+project.name.toLowerCase()+' STL design'}>
+      <img src={project.src} width="400" height="400" alt={project.alt} decoding="async"/>
+    </a>
+    <figcaption aria-live="polite">
+      <a href={project.path}>{project.idea} <span aria-hidden="true">↗</span></a>
+    </figcaption>
+  </figure>;
 }
 
 function ScaleCalculator({onUse,disabled}) {
@@ -61,7 +84,7 @@ export default function StlPage(){
         answer.open = true;
         answer.scrollIntoView?.();
       }
-    } else if (['#gravity','#scale','#sample','#chalisa','#hanuman-photo-cube','#print-videos','#quote'].includes(hash)) {
+    } else if (['#design-request','#catalogue','#pocket-5','#gravity','#scale','#sample','#chalisa','#hanuman-photo-cube','#print-videos','#quote'].includes(hash)) {
       document.getElementById(id)?.scrollIntoView?.();
     }
   },[hash,page]);
@@ -114,12 +137,30 @@ export default function StlPage(){
   </nav>;
   return <div className="ap-wrap stl">
     <PageHead page={page}/>
-    <div className={page===stl ? 'stl-grid stl-catalogue' : 'stl-grid'}>
-      <section className="stl-intro">
-        <strong className="stl-kicker">SNERA / 3D DESIGN</strong>
+    {page===stl && <section id="design-request" className="stl-studio" aria-label="Custom design service">
+      <div className="stl-intro">
+        <strong className="stl-kicker">{page.tagline}</strong>
         <h1>{page.h1}</h1>
         <p>{page.intro}</p>
-        {page===stl && <nav className="stl-links stl-jumps" aria-label="STL downloads">
+        <div className="stl-actions">
+          <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
+             onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+              <path d="M3.5 16.5A9.5 9.5 0 1 1 7.5 20.5L2 22z"/>
+              <path fill="currentColor" stroke="none" d="M8 6.8c.45-.25 1-.18 1.2.28l1.03 2.15c.28.64-.7 1.1-1 1.75.73 1.58 2.03 2.73 3.66 3.4l1.03-1.18c.22-.23.49-.24.78-.1l2.12 1c.53.27.4 1.04.17 1.62-.41 1.04-1.74 1.8-3.08 1.5-3.55-.78-6.79-4.1-7.36-7.24-.24-1.37.48-2.63 1.45-3.18Z"/>
+            </svg>
+            Get an STL quote on WhatsApp
+          </a>
+          <a className="stl-link" href="#catalogue">Browse STL files ↓</a>
+        </div>
+        <small>{WA_LABEL} · Free quote · No payment or account is needed to enquire.</small>
+        {guides}
+      </div>
+      <DesignExamples/>
+    </section>}
+    {page===stl && <section id="catalogue" className="stl-directory" aria-label="STL catalogue">
+      <h2>STL files and 3D printing ideas</h2>
+      <nav className="stl-links stl-jumps" aria-label="STL downloads">
           <Link to="/stl-files/daily-use">45 daily use designs · See how they work</Link>
           <Link to={gravity.path}>Gravity phone holder V2 STL · ₹{gravity.price}</Link>
           <a href="#chalisa">Hanuman Chalisa STL · ₹250</a>
@@ -128,16 +169,45 @@ export default function StlPage(){
           <a href="/stl-files/pocket-5-cable-winder">Pocket 5 cable winder STL · ₹300</a>
           <a href="#quote">Custom design</a>
           <a href="#print-videos">Watch demos</a>
-        </nav>}
+        </nav>
+    </section>}
+    <div className={page===stl ? 'stl-grid stl-catalogue' : 'stl-grid'}>
+      {page!==stl && <section className="stl-intro">
+        <strong className="stl-kicker">SNERA / 3D DESIGN</strong>
+        <h1>{page.h1}</h1>
+        <p>{page.intro}</p>
         <a className="stl-wa" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
           onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Get an STL quote on WhatsApp ↗</a>
         <small>{WA_LABEL} · No payment or account is needed to enquire. Attach your photos in WhatsApp and press Send.</small>
         {page.path==='/stl-files/keychains' && <p>
           Printing a sliding mini book? <Link className="stl-link" to="/stl-files/hanuman-chalisa-mini-book">See the Hanuman Chalisa STL and 3MF kit · ₹250</Link>
         </p>}
-        {(page===stl || page.path==='/stl-files/keychains') && (
+        {guides}
+      </section>}
+      {page===stl && <article className="stl-brief stl-everyday" aria-labelledby="day-designs">
+        <img src="/daily-use/03-life.webp" width="400" height="400" alt="AI concept preview of a milk packet holder with a side handle"/>
+        <div>
+          <strong className="stl-kicker">45 AI concept previews</strong>
+          <h2 id="day-designs">Everyday 3D printing ideas</h2>
+          <p>Browse kitchen organisers, cable winders, desk tools and more. Watch an animated demo or explore the 360° view. Ask for an STL file or a printed product on WhatsApp.</p>
+          <ul>
+            {everydayExamples.map(row=><li key={row.id}><Link className="stl-link" to={row.path}>{row.phrase}</Link></li>)}
+          </ul>
+          <Link className="stl-link" to="/stl-files/daily-use">Browse all 45 designs →</Link>
+        </div>
+      </article>}
+      {page===stl && <article id="gravity" className="stl-brief gravity-card" aria-labelledby="gravity-name">
+        <img src={gravity.gallery[0].src} width="400" height="400" alt={gravity.gallery[0].alt}/>
+        <div>
+          <strong className="stl-kicker">DIGITAL ZIP · 0.4 MM</strong>
+          <h2 id="gravity-name">{gravity.h1} · ₹{gravity.price}</h2>
+          <p>Print a desk or wall stand with self-centring arms. Personal licence. Hardware required. Physical testing pending.</p>
+          <Link to={gravity.path}>View files and motion preview →</Link>
+        </div>
+      </article>}
+      {(page===stl || page.path==='/stl-files/keychains') && (
           <article id="hanuman-photo-cube" className="stl-brief" aria-labelledby="hanuman-cube-title"
-            style={{scrollMarginTop:160,marginTop:24,background:'#fff8ee',border:'1px solid #e6d5bd'}}>
+            style={{scrollMarginTop:160,background:'#fff8ee',border:'1px solid #e6d5bd'}}>
             <strong className="stl-kicker">KEYCHAIN STL · PROTOTYPE</strong>
             <h2 id="hanuman-cube-title">Hanuman Chalisa folding photo cube keychain STL</h2>
             <svg viewBox="0 0 340 144" role="img" aria-label="Five picture panels open to the left of the folding Hanuman Chalisa pages"
@@ -163,29 +233,6 @@ export default function StlPage(){
               target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Ask about the photo cube STL on WhatsApp ↗</a>
           </article>
         )}
-        {page!==stl && guides}
-      </section>
-      {page===stl && <article className="stl-brief stl-everyday" aria-labelledby="day-designs">
-        <img src="/daily-use/03-life.webp" width="400" height="400" alt="AI concept preview of a milk packet holder with a side handle"/>
-        <div>
-          <strong className="stl-kicker">45 AI concept previews</strong>
-          <h2 id="day-designs">Everyday 3D printing ideas</h2>
-          <p>Browse kitchen organisers, cable winders, desk tools and more. Watch an animated demo or explore the 360° view. Ask for an STL file or a printed product on WhatsApp.</p>
-          <ul>
-            {everydayExamples.map(row=><li key={row.id}><Link className="stl-link" to={row.path}>{row.phrase}</Link></li>)}
-          </ul>
-          <Link className="stl-link" to="/stl-files/daily-use">Browse all 45 designs →</Link>
-        </div>
-      </article>}
-      {page===stl && <article id="gravity" className="stl-brief gravity-card" aria-labelledby="gravity-name">
-        <img src={gravity.gallery[0].src} width="400" height="400" alt={gravity.gallery[0].alt}/>
-        <div>
-          <strong className="stl-kicker">DIGITAL ZIP · 0.4 MM</strong>
-          <h2 id="gravity-name">{gravity.h1} · ₹{gravity.price}</h2>
-          <p>Print a desk or wall stand with self-centring arms. Personal licence. Hardware required. Physical testing pending.</p>
-          <Link to={gravity.path}>View files and motion preview →</Link>
-        </div>
-      </article>}
       {page===stl && <article id="chalisa" className="stl-brief stl-offer" aria-labelledby="chalisa-name">
         <div className="stl-offer-head">
           <img src="/demos/chalisa-model-v1.jpg" width="94" height="110" alt="Digital preview of the hinged mini book"/>
@@ -207,16 +254,18 @@ export default function StlPage(){
       </article>}
       <section id="quote" className="stl-brief stl-quote-form">
         <h2>What would you like to make?</h2>
-        <p>Request a free custom quote. We’ll confirm the price, file format and estimated delivery before you decide.</p>
+        {page===stl ? <ol className="stl-process">{stl.steps.map(([title,tip])=>
+          <li key={title}><strong>{title}</strong> {tip}</li>)}</ol>
+          : <p>Request a free custom quote. We’ll confirm the price, file format and estimated delivery before you decide.</p>}
         <label htmlFor="stl-design">Describe your idea or paste a product link</label>
         <textarea id="stl-design" maxLength={800} rows={3} readOnly={busy} value={details}
           onChange={e=>{setDetails(e.target.value);setStatus('');}}
           placeholder={page===stl ? "A name keychain, 60 mm wide, with a 5 mm hole for the ring…" : page.examples[0][2]}/>
         {status==='tooLong' && <small role="alert">Shorten your brief to fit this example within 800 characters. Your original text is still here.</small>}
-        {details.trim() && <a className="stl-wa stl-quote" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
-          onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Open this brief in WhatsApp ↗</a>}
-        <small>Required for email enquiries. For WhatsApp, you can add details and photos in the chat.</small>
-        <details open><summary style={{cursor:'pointer',paddingBlock:12}}>Prefer an email reply? Request a quote by email</summary>
+        {(page===stl || details.trim()) && <a className="stl-wa stl-quote" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer"
+          onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>{details.trim() ? 'Open this brief in WhatsApp ↗' : 'Start a WhatsApp chat ↗'}</a>}
+        <small>Attach photos in WhatsApp before you press Send.</small>
+        <details open={page!==stl}><summary style={{cursor:'pointer',paddingBlock:12}}>Prefer an email reply? Request a quote by email</summary>
         <p>These contact details are only for the optional email enquiry, not for WhatsApp.</p>
         <form onSubmit={submit} onChange={()=>{if(!busy)setStatus('');}}>
         <label>Your name<input required name="name" autoComplete="name" minLength={2} maxLength={80} readOnly={busy}/></label>
@@ -225,7 +274,6 @@ export default function StlPage(){
         <button disabled={busy} type="submit">{busy?'Sending…':'Send STL enquiry'}</button>
         <div role="status">{status==='sent'?'Enquiry received. We’ll reply by email.':status==='invalid'?'Please enter your name and design details.':status==='error'?'We couldn’t confirm delivery. Your details are still here. Check your email address or try WhatsApp.':''}</div>
         </form></details>
-        {page===stl && guides}
       </section>
       {page===stl && <article id="sample" className="stl-brief stl-sample">
         <h2>Free 5 mm fit-test ring</h2>

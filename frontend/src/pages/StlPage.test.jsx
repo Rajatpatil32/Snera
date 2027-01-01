@@ -140,3 +140,26 @@ test('the digital order button stays hidden while the kit is unavailable',async(
   expect(screen.getByRole('link',{name:/Download free STL/})).toHaveAttribute('download');
   expect(API.post).not.toHaveBeenCalled();
 });
+
+test('custom design comes before browsing and the model previews keep a single editable WhatsApp brief',async()=>{
+  setup(stl.path);
+  await screen.findByText(/Online purchase is currently unavailable/);
+  const quote=screen.getByRole('link',{name:/Get an STL quote on WhatsApp/});
+  const browse=screen.getByRole('link',{name:/Browse STL files/});
+  expect(quote.compareDocumentPosition(browse) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(browse).toHaveAttribute('href','#catalogue');
+  expect(document.getElementById('catalogue')).toBeInTheDocument();
+  expect(screen.getByText(stl.tagline)).toBeVisible();
+  const design='Cable clip for a 22 mm desk with 3 leads';
+  fireEvent.change(brief(),{target:{value:design}});
+  for(const project of stl.projects) {
+    const button=screen.getByRole('button',{name:project.name});
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-pressed','true');
+    expect(screen.getByAltText(project.alt)).toHaveAttribute('src',project.src);
+    expect(screen.getByText(project.idea)).toHaveAttribute('href',project.path);
+    expect(new URL(quote.href).searchParams.get('text')).toBe(stl.message+'\n'+design);
+    expect(screen.getByRole('link',{name:/Open this brief/})).toHaveAttribute('href',quote.href);
+  }
+  expect(API.post).not.toHaveBeenCalled();
+});

@@ -65,6 +65,9 @@ test('strict store build publishes regional URLs, consistent answer links and lo
   assert.equal(india.currency,'INR');
   assert.doesNotMatch(JSON.stringify(outside),/₹|\bINR\b|customerCount|ratingCount|phone cases|checkout|\?market=/i);
   assert.equal(india.stlDesign.guides.length,3);
+  assert.equal(india.stlDesign.quoteUrl,site+"/stl-files#quote");
+  assert.equal(india.stlDesign.examples.length,3);
+  assert.ok(india.stlDesign.summary.includes("WhatsApp"));
   assert.equal(india.digitalKit.url,site+regions['stl-kit']);
   const allIndia=[india.digitalKit,india.stlDesign,...india.stlDesign.guides];
   for(const row of allIndia) {

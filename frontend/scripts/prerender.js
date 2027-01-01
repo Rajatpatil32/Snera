@@ -750,7 +750,7 @@ function updateShellImages(file) {
     images:['closed.webp','open.webp','inside.webp','dial.webp','assembly.gif'].map(view=>origin+'/demos/pocket5-snap/'+view)
   };
   const gravityKit = manifest.pages.find(p=>p.indexable && p.path==='/stl-files/gravity-phone-holder-v2');
-  const stlDesign = stlPage ? {...stlSource(stlPage),
+  const stlDesign = stlPage ? {...stlSource(stlPage), ...stlPage.stlService,
     questions:stlPage.stlQuestions || require('../src/data/stl.json').questions.map(([question])=>question),
     guides:manifest.pages.filter(p=>p.indexable && p.path!==kitPath && p!==gravityKit && p.path.startsWith('/stl-files/') && p.stlQuestions)
       .map(stlSource)} : null;
