@@ -184,3 +184,29 @@ test('five independent canonical pages, no domestic offer markup, static fallbac
   assert.equal(read('snera-help.js').split(js).length,2);
   new vm.Script(read('snera-help.js'));
 });
+test('All daily designs remain readable in an unknown region and survive market changes',()=>{
+  for (const page of require('../frontend/src/data/dailyPaths.json')){
+    const unknown=visit(page,'UTC');
+    assert.deepEqual(unknown.routes,[]);
+    assert.equal(unknown.api.isIndia(),false);
+    assert.equal(unknown.children.length,0);
+    unknown.api.setMarket('IN');
+    assert.deepEqual(unknown.routes,[page]);
+    const domestic=visit(page+'?q=desk#details','Asia/Kolkata');
+    domestic.api.setMarket('US');
+    assert.deepEqual(domestic.routes,[page]);
+    const blocked=visit(page+'?q=desk','America/New_York',{},null,true);
+    blocked.api.setMarket('IN');
+    assert.deepEqual(blocked.routes,[page+'?market=IN']);
+  }
+});
+test('A restored daily page refreshes its print options only after a change to or from India',()=>{
+  const page=require('../frontend/src/data/dailyPaths.json')[1];
+  for (const [initial,next,refresh] of [['IN','US',true],['US','IN',true],['IN','IN',false],['CA','US',false]]){
+    const tab={snera_market_v1:initial};
+    const v=visit(page,'UTC',{},null,false,tab);
+    v.api.setMarket(next);
+    v.handlers.pageshow({persisted:true});
+    assert.deepEqual(v.routes,refresh?[page,page]:[page]);
+  }
+});

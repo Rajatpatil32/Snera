@@ -16,7 +16,7 @@ const items = source.map((item,i) => {
     demo:stem+'-demo.gif',action:actions[i+1]};
 });
 const categories = ['All',...new Set(items.map(i=>i.category))];
-const examples=[3,11,18,24,31,43].map(id=>items[id-1]);
+const examples=[12,11,23,16,19,28,8,43].map(id=>items[id-1]);
 const hubHeading='45 everyday 3D printing ideas';
 const guide=[
   ['Can I download these STL files now?', 'These are design concepts. Choose a design, watch the demo and share your measurements. SNERA will check whether the file can be made and quote the price and delivery time before payment.'],
@@ -24,21 +24,43 @@ const guide=[
   ['Can I request a gift or a personalised version?', 'Mention the occasion, the colour or lettering you have in mind, your budget and the date you need it. We’ll check what fits the design and confirm the cost and timing.']
 ];
 const fold=text=>text.normalize('NFC').toLowerCase().replace(/izer/g,'iser').replace(/jewelry/g,'jewellery')
-  .replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
+  .replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()
+  .replace(/\b(ear|head) (phones?|buds?)\b/g,'$1$2');
 const filler=new Set('stl file files 3d printed print printable for a the an and custom printing design designs how to where can i buy get order price cost in india online please with of my near me snera'.split(' '));
-const vocabulary=items.map(row=>fold([row.name,row.category,row.terms,row.phrase,row.aliases].join(' ')));
+// Keep complete product words distinct (e.g. phone vs headphone, pen vs open).
+const singular=word=>({__proto__:null,batteries:'battery',shelves:'shelf',boxes:'box',accessories:'accessory',glasses:'glasses',sunglasses:'sunglasses'})[word]
+  || (word.length>3 && /[^s]s$/.test(word)?word.slice(0,-1):word);
+const terms=text=>fold(text).split(' ').filter(w=>w&&!filler.has(w)).map(singular);
+const vocabulary=items.map(row=>{
+  const names=[row.name,row.phrase,row.primary].map(label=>terms(label).join(' '));
+  const tokens=new Set(terms([row.name,row.phrase,row.primary,row.category,row.terms,row.aliases].join(' ')));
+  return {names,tokens};
+});
+function relevance(item,query,words) {
+  if(!words.length)return !query.trim() || /\b(?:stl|3d)\b/i.test(query)?1:0;
+  const {names,tokens}=vocabulary[item.id-1], phrase=words.join(' ');
+  if(names[0]===phrase || names[1]===phrase)return 5;
+  if(names[2]===phrase)return 4;
+  if(!words.every(word=>tokens.has(word)))return 0;
+  if(names.some(n=>(' '+n+' ').includes(' '+phrase+' ')))return 3;
+  return words.every(word=>names.some(n=>n.split(' ').includes(word)))?2:1;
+}
 function matches(item,query) {
-  const normal=fold(query),terms=normal.split(' ').filter(Boolean);
-  const words=terms.filter(word=>!filler.has(word));
-  if(!words.length) return !query.trim() || terms.some(word=>['3d','stl'].includes(word));
-  const text=vocabulary[item.id-1];
-  return words.every(word=>text.includes(word) || (word.length>3&&word.endsWith('s')&&text.includes(word.slice(0,-1))));
+  return relevance(item,query,terms(query))>0;
 }
 function findDesigns(query,group='All'){
-  const normal=fold(query);
-  const score=row=>[row.name,row.phrase].some(s=>fold(s)===normal)?2:fold(row.name).includes(normal)?1:0;
-  const rows=items.filter(row=>(group==='All'||row.category===group)&&matches(row,query));
-  return normal?rows.sort((a,b)=>score(b)-score(a)):rows;
+  const words=terms(query);
+  const groupItems=items.filter(row=>group==='All'||row.category===group);
+  const ranked=groupItems
+    .map(row=>({row,score:relevance(row,query,words)})).filter(x=>x.score>0)
+    .sort((a,b)=>b.score-a.score||a.row.id-b.row.id).map(x=>x.row);
+  // Support a word still being typed without adding partial matches to completed searches.
+  const tail=words[words.length-1];
+  if(ranked.length || !tail || tail.length<3)return ranked;
+  return groupItems.filter(row=>{
+    const {tokens}=vocabulary[row.id-1];
+    return words.slice(0,-1).every(w=>tokens.has(w)) && [...tokens].some(w=>w.startsWith(tail));
+  });
 }
 function related(item) {
   const selected=item.related.map(id=>items[id-1]);

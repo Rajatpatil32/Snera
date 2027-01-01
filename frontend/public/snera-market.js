@@ -104,11 +104,18 @@
     } catch (_) { /* Missing recovery state */ }
     return false;
   }
+  let dailyIndia;
+  const dailyPage=p=>/^\/stl-files\/daily-use(?:-[a-z0-9-]+)?$/.test(p);
   function setMarket(code) {
     if (!known(code)) return;
     remember(code);
     const slug = digital || item(path());
     const suffix = temporary ? '?market=' + code : '';
+    // Keep the current design and re-render its regional enquiry options.
+    if (!digital && dailyPage(path())) {
+      loc.assign(path() + suffix);
+      return;
+    }
     if (code === 'IN') {
       if (digital) loc.assign(domestic[slug] + suffix);
       else {
@@ -171,7 +178,8 @@
     }
     // The standalone Pocket 5 page handles its own India checkout, order recovery and overseas quotes.
     if (p === '/stl-files/pocket-5-cable-winder') return;
-    if (code && /^\/stl-files\/daily-use(?:-[a-z0-9-]+)?$/.test(p)) return;
+    // The shared concept pages default to file enquiries if the region is unknown.
+    if (dailyPage(p)) { dailyIndia = code === 'IN'; return; }
     if (recovery(p) || code === 'IN') return;
     if (!code) { choose(); return; }
     // Never forward a search, order ID, customer fields, hash or invitation link.
@@ -192,6 +200,11 @@
     if (!temporary) selection = saved('sessionStorage') || selection;
     pending = '';
     d.documentElement.style.visibility = '';
+    // Restoring a cached page also restores its previous enquiry controls.
+    if (dailyPage(path()) && dailyIndia !== (country() === 'IN')) {
+      loc.replace(path() + (temporary && selection ? '?market=' + selection : ''));
+      return;
+    }
     check();
   });
 })(window, document);

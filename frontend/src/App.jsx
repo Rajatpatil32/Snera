@@ -108,9 +108,12 @@ function StoreLayout() {
     window.SneraMarket?.check();
   }, [pathname,search]);
   useCheckoutActivity();
-  if (window.SneraMarket?.isInternational() && dailyPaths.includes(pathname.toLowerCase().replace(/\/$/,''))) {
+  if (!window.SneraMarket?.isIndia?.() && dailyPaths.includes(pathname.toLowerCase().replace(/\/$/,''))) {
     return <NfcRouteProvider><div className="approved-store">
-      <header className="ap-wrap" style={{padding:'1rem'}}><a href="/digital/custom-stl">SNERA · Digital shop</a></header>
+      <header className="ap-wrap" style={{padding:'1rem',display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:12}}>
+        <a href="/digital/custom-stl">SNERA · Digital shop</a>
+        <button type="button" style={{minHeight:44,color:'#163f33',textDecoration:'underline'}} onClick={()=>window.SneraMarket?.setMarket('IN')}>Shopping in India?</button>
+      </header>
       {process.env.REACT_APP_GROWTH_ENABLED !== 'false' && <GrowthConsent/>}
       <main><Suspense fallback={<SneraLoader label="Loading designs…"/>}><Outlet /></Suspense></main>
     </div></NfcRouteProvider>;

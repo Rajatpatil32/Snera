@@ -49,6 +49,7 @@ function setup(t) {
     'mongoose':{Schema:class { index(){} }, models:{}, model:()=>({})},
     '../services/payment':payment,
     '../services/paymentActivity':require('../backend/services/paymentActivity'),
+    '../services/courierTracking':require('../backend/services/courierTracking'),
     '../services/checkoutReminders':{cancel:async()=>{},warn:()=>{}},
     '../services/adminAlerts':{notify:()=>state.alerts++},
     '../services/email':{sendOrderConfirmation:async()=>state.emails++},
@@ -145,11 +146,32 @@ test('track only shows an online payment state after matching checkout contact, 
   const denied=await s.track('wrong@example.invalid');
   assert.equal(denied.code,404);
   assert.equal(denied.data.onlinePaymentStatus,undefined);
+  assert.equal(denied.data.courierTrackingUrl,undefined);
   const result=await s.track('test@example.invalid');
   assert.equal(result.code,200);
   assert.equal(result.headers['Cache-Control'],'no-store');
   assert.equal(result.data.onlinePaymentStatus,'paid');
+  assert.equal(result.data.courierTrackingUrl,null);
   assert.doesNotMatch(JSON.stringify(result.data),/pay_fixture|order_fixture|9876543210|test@example/);
   s.order.payment.method='cod';
   assert.equal((await s.track('+91 98765 43210')).data.onlinePaymentStatus,undefined);
+});
+
+test('track returns the courier link only to a matching contact and ignores an unrelated URL',async t=>{
+  const s=setup(t);
+  Object.assign(s.order,{
+    customer:{name:'Test',email:'test@example.invalid',phone:'9876543210'},
+    status:'shipped',items:[],courier:'Delhivery',trackingId:'TEST-123',
+    trackingUrl:'https://example.invalid/tracking'
+  });
+  s.order.payment.status='paid';
+  const denied=await s.track('wrong@example.invalid');
+  assert.equal(denied.code,404);
+  assert.equal(denied.data.courierTrackingUrl,undefined);
+  const result=await s.track('test@example.invalid');
+  assert.equal(result.code,200);
+  assert.equal(result.data.courierTrackingUrl,'https://www.delhivery.com/track/package/TEST-123');
+  assert.doesNotMatch(JSON.stringify(result.data),/example\.invalid|9876543210|order_fixture/);
+  assert.equal(s.emails,0);
+  assert.equal(s.alerts,0);
 });

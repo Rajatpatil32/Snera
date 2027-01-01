@@ -98,3 +98,24 @@ test('Everyday designs expose their own search answer, preview and next choices 
   for (const [q,id] of [['doodh ki thaili',3],['fridge drawer',5],['केबल रील',9],['buy soap dish in India',18],['chashma holder',30],['coin sorter',36],['travel clothes hanger',43]])
     assert.ok(findDesigns(q).some(x=>x.id===id),q);
 });
+test('Each everyday product leads for its buyer phrase and is reachable from another design',()=>{
+  const {findDesigns}=require('../frontend/src/data/dailyUse');
+  const inbound=new Set(items.flatMap(i=>related(i).map(r=>r.id)));
+  assert.equal(new Set(items.map(i=>i.primary)).size,items.length);
+  for (const item of items) {
+    assert.ok(inbound.has(item.id),item.name);
+    for (const term of [item.primary,item.primary.replace('organiser','organizer')+' STL price India']) {
+      assert.equal(findDesigns(term)[0]?.id,item.id,term);
+      assert.equal(findDesigns(term,item.category)[0]?.id,item.id,term);
+    }
+  }
+  assert.deepEqual(findDesigns('pen dispenser').map(i=>i.id),[25]);
+  assert.deepEqual(findDesigns('phone holder').map(i=>i.id),[10,11,14]);
+  assert.equal(findDesigns('cable winders')[0]?.id,9);
+  assert.equal(findDesigns('मोबाइल स्टैंड')[0]?.id,11);
+});
+test('Daily search accepts unfinished words and split accessory names',()=>{
+  const {findDesigns}=require('../frontend/src/data/dailyUse');
+  for(const [term,id] of [['lapt',12],['laptop sta',12],['fridge draw',5],['cable win',9],['ear buds',13],['ear phones',13],['head phone holder',15],['glass holder',30]])
+    assert.equal(findDesigns(term)[0]?.id,id,term);
+});

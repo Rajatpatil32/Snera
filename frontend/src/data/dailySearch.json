@@ -1,14 +1,15 @@
 {
   "1": {
     "phrase": "Bag Sealing Clip with Pour Spout",
-    "aliases": "packet sealer cereal bag clip screw cap pourer pouch lock namkeen packet band karne ki clip पैकेट क्लिप",
+    "aliases": "packet sealer cereal bag clip screw cap pourer pouch lock namkeen packet band karne ki clip पैकेट क्लिप pouch pour spout sealer kitchen food storage",
     "question": "How wide should the spout be for rice or cereal?",
     "answer": "Tell us which ingredient you pour and how big the largest pieces are. A narrow opening that works for rice may catch larger cereal flakes.",
     "related": [
       8,
       5
     ],
-    "summary": "Seal a cereal or namkeen packet and pour through a screw cap. See the bag clip demo and share your packet width for a custom STL quote."
+    "summary": "Seal a cereal or namkeen packet and pour through a screw cap. See the bag clip demo and share your packet width for a custom STL quote.",
+    "primary": "bag sealing clip"
   },
   "2": {
     "phrase": "Rotating Tea Bag Dispenser",
@@ -19,29 +20,32 @@
       8,
       3
     ],
-    "summary": "Choose a tea flavour and pull the lowest sachet from a rotating dispenser. Share the size of your wrapped tea bags for a custom STL quote."
+    "summary": "Choose a tea flavour and pull the lowest sachet from a rotating dispenser. Share the size of your wrapped tea bags for a custom STL quote.",
+    "primary": "tea bag dispenser"
   },
   "3": {
     "phrase": "Milk Packet Holder with Handle",
-    "aliases": "milk pouch pitcher milk bag holder pouring jug doodh ki thaili ka holder दूध की थैली",
+    "aliases": "milk pouch pitcher milk bag holder pouring jug doodh ki thaili ka holder दूध की थैली milk packet stand doodh packet container",
     "question": "Can I use one holder for half-litre and one-litre milk packets?",
     "answer": "A smaller pouch can slip down inside a taller sleeve. Send a photo of the two filled packets side by side so we can check whether one size could support both.",
     "related": [
       5,
       2
     ],
-    "summary": "See how a handled jug supports a milk pouch while pouring. Ask about a custom STL for your 500 ml or one-litre packet."
+    "summary": "See how a handled jug supports a milk pouch while pouring. Ask about a custom STL for your 500 ml or one-litre packet.",
+    "primary": "milk packet holder"
   },
   "4": {
     "phrase": "Sink Sponge Holder with Drip Tray",
-    "aliases": "sink caddy dishwashing sponge stand scrub pad drainer bartan scrubber holder बर्तन स्क्रबर स्टैंड",
+    "aliases": "sink caddy dishwashing sponge stand scrub pad drainer bartan scrubber holder बर्तन स्क्रबर स्टैंड scrubber rack kitchen wash basin sponge stand",
     "question": "Does water flow straight into the sink?",
     "answer": "The tray in this design collects runoff under the sponge. If you prefer drainage into the sink, share a side view of the sink rim so we can assess a sloped outlet.",
     "related": [
       7,
       18
     ],
-    "summary": "Keep a wet scrubber off the counter with a sink sponge holder and sliding drip tray. Check your sink space and request a custom STL design."
+    "summary": "Keep a wet scrubber off the counter with a sink sponge holder and sliding drip tray. Check your sink space and request a custom STL design.",
+    "primary": "sponge holder"
   },
   "5": {
     "phrase": "Under-Shelf Fridge Drawer",
@@ -52,7 +56,8 @@
       3,
       1
     ],
-    "summary": "Use the space below a fridge shelf for a pull-out drawer. Check the shelf edge and door clearance before requesting a custom STL quote."
+    "summary": "Use the space below a fridge shelf for a pull-out drawer. Check the shelf edge and door clearance before requesting a custom STL quote.",
+    "primary": "fridge drawer"
   },
   "6": {
     "phrase": "Adjustable Pot Lid Organiser",
@@ -63,7 +68,8 @@
       8,
       41
     ],
-    "summary": "Store pan lids upright on an adjustable rack. See how the dividers move and share your lid sizes for a kitchen organiser STL quote."
+    "summary": "Store pan lids upright on an adjustable rack. See how the dividers move and share your lid sizes for a kitchen organiser STL quote.",
+    "primary": "pot lid organiser"
   },
   "7": {
     "phrase": "Garbage Bag Roll Dispenser",
@@ -74,117 +80,128 @@
       4,
       38
     ],
-    "summary": "Pull a bin liner from a garbage bag roll and tear it at the perforation. See the dispenser demo and request an STL to suit your roll."
+    "summary": "Pull a bin liner from a garbage bag roll and tear it at the perforation. See the dispenser demo and request an STL to suit your roll.",
+    "primary": "garbage bag dispenser"
   },
   "8": {
     "phrase": "Rotating Spice Packet Organiser",
-    "aliases": "spice sachet rack seasoning packets masala pouch holder turntable masala packet stand मसाला पैकेट स्टैंड",
+    "aliases": "spice sachet rack seasoning packets masala pouch holder turntable masala packet stand मसाला पैकेट स्टैंड masala rack spice packets kitchen storage",
     "question": "Will small masala sachets disappear behind larger packets?",
     "answer": "We can plan lower pockets for small sachets and taller ones for refill packs. Share a photo of the packets standing together so we can see where their labels begin.",
     "related": [
       1,
       2
     ],
-    "summary": "Sort masala packets in a rotating spice rack. See how each pocket works and send your sachet sizes for a custom STL design quote."
+    "summary": "Sort masala packets in a rotating spice rack. See how each pocket works and send your sachet sizes for a custom STL design quote.",
+    "primary": "spice rack"
   },
   "9": {
     "phrase": "Manual Charging Cable Winder",
-    "aliases": "USB cable reel retractable cable organiser phone charging wire spool charger cable lapetne wala केबल रील",
+    "aliases": "USB cable reel retractable cable organiser phone charging wire spool charger cable lapetne wala केबल रील winding charger wire organiser phone cable management",
     "question": "Does the cable rewind automatically when I let go?",
     "answer": "You turn the dial to take up slack. If you need a specific length left at either end, tell us how far the phone and charger will sit from the reel.",
     "related": [
       13,
       34
     ],
-    "summary": "Wind both ends of a USB charging cable with a manual dial. See the reel in action and ask for a custom STL based on cable and plug size."
+    "summary": "Wind both ends of a USB charging cable with a manual dial. See the reel in action and ask for a custom STL based on cable and plug size.",
+    "primary": "cable winder"
   },
   "10": {
     "phrase": "Wall-Mounted Phone Charging Holder",
-    "aliases": "mobile wall stand phone cradle beside plug socket shelf mobile charging holder मोबाइल चार्जिंग होल्डर",
+    "aliases": "mobile wall stand phone cradle beside plug socket shelf mobile charging holder मोबाइल चार्जिंग होल्डर charging point wall phone holder",
     "question": "Can I mount the holder without drilling into the wall?",
     "answer": "Tell us whether the wall is tiled, painted or textured and whether drilling is allowed. The mounting method and its ability to support your phone still need checking.",
     "related": [
       9,
       14
     ],
-    "summary": "Keep a phone close to a wall socket while charging. Explore the cradle design and share your case and adapter sizes for an STL quote."
+    "summary": "Keep a phone close to a wall socket while charging. Explore the cradle design and share your case and adapter sizes for an STL quote.",
+    "primary": "phone charging holder"
   },
   "11": {
     "phrase": "Foldable Phone Stand for Desk",
-    "aliases": "folding mobile holder portable desktop phone stand video call stand mobile rakhne ka stand मोबाइल स्टैंड mobile ka stand holder",
+    "aliases": "folding mobile holder portable desktop phone stand video call stand mobile rakhne ka stand मोबाइल स्टैंड mobile ka stand holder study table office online classes student mobile phone holder",
     "question": "Can the stand fold flat enough for my travel pouch?",
     "answer": "Share the inside depth of your pouch and the width of its opening. The folded hinge and front ledge determine how much space the stand will need.",
     "related": [
       12,
       34
     ],
-    "summary": "Unfold a desk stand for video calls or reading on your phone. Check the ledge and charging port position before requesting a custom STL."
+    "summary": "Unfold a desk stand for video calls or reading on your phone. Check the ledge and charging port position before requesting a custom STL.",
+    "primary": "mobile stand"
   },
   "12": {
     "phrase": "Height-Adjustable Laptop Stand",
-    "aliases": "notebook computer riser laptop desk holder adjustable height lift laptop uthane ka stand लैपटॉप स्टैंड",
+    "aliases": "notebook computer riser laptop desk holder adjustable height lift laptop uthane ka stand लैपटॉप स्टैंड office study table work from home laptop stand desk adjustable height",
     "question": "How do I choose a height for video calls?",
     "answer": "Measure how far your camera sits below your preferred eye line with the laptop open on the desk. Share that difference and whether you use a separate keyboard so we can plan the lift.",
     "related": [
       11,
       15
     ],
-    "summary": "Explore a height-adjustable laptop riser for a desk setup. Share your laptop size, vent positions and preferred height for an STL quote."
+    "summary": "Explore a height-adjustable laptop riser for a desk setup. Share your laptop size, vent positions and preferred height for an STL quote.",
+    "primary": "laptop stand"
   },
   "13": {
     "phrase": "Wired Earphone Cable Winder",
-    "aliases": "earbud cord wrap earphone wire holder tangle organiser earphones cable tidy earphone ki taar ईयरफोन होल्डर",
+    "aliases": "earbud cord wrap earphone wire holder tangle organiser earphones cable tidy earphone ki taar ईयरफोन होल्डर headphones wired earbuds holder",
     "question": "Where would the microphone and volume buttons sit when I wrap the cable?",
     "answer": "Measure from the nearest earbud to the inline controls and share their length. We can plan a straight section for the controls so they avoid the bends.",
     "related": [
       9,
       34
     ],
-    "summary": "Wrap wired earphones around a compact spool and tuck in both earbuds. Check where the inline controls sit before requesting an STL design."
+    "summary": "Wrap wired earphones around a compact spool and tuck in both earbuds. Check where the inline controls sit before requesting an STL design.",
+    "primary": "earphone holder"
   },
   "14": {
     "phrase": "Multi-Device Charging Organiser",
-    "aliases": "phone tablet watch holder charging stand station dock desk cable management mobile charging stand चार्जिंग स्टेशन",
+    "aliases": "phone tablet watch holder charging stand station dock desk cable management mobile charging stand चार्जिंग स्टेशन charging station desktop home office",
     "question": "Can this charging stand power my phone and watch from one plug?",
     "answer": "The stand itself supplies no power. If you already use a multiport charger, share its dimensions and a photo of your watch puck so we can plan the cable routes.",
     "related": [
       9,
       27
     ],
-    "summary": "Plan one charging stand for your phone, tablet, watch and earbuds. See the cable layout and request a custom organiser STL for your devices."
+    "summary": "Plan one charging stand for your phone, tablet, watch and earbuds. See the cable layout and request a custom organiser STL for your devices.",
+    "primary": "charging station organiser"
   },
   "15": {
     "phrase": "Under-Desk Headphone Holder",
-    "aliases": "desk edge headset hanger clamp bracket gaming headphone hook table ke niche headphone stand हेडफोन हुक",
+    "aliases": "desk edge headset hanger clamp bracket gaming headphone hook table ke niche headphone stand हेडफोन हुक gaming desk hook for headphones",
     "question": "Where should I put the hook so my chair clears the headphones?",
     "answer": "Sit at the desk and slide the chair in as usual. Measure the gap beside the armrest and compare it with the width of the earcups hanging together.",
     "related": [
       12,
       26
     ],
-    "summary": "Hang a headset under your desk without crowding your chair. See the hook concept and check desk thickness and earcup clearance for an STL quote."
+    "summary": "Hang a headset under your desk without crowding your chair. See the hook concept and check desk thickness and earcup clearance for an STL quote.",
+    "primary": "headphone holder"
   },
   "16": {
     "phrase": "Wall-Mounted TV and AC Remote Holder",
-    "aliases": "wall mount remote holder stand television air conditioner DTH remote caddy रिमोट होल्डर",
+    "aliases": "wall mount remote holder stand television air conditioner DTH remote caddy रिमोट होल्डर television wall remote control rack living room",
     "question": "Can I leave silicone covers on my remotes?",
     "answer": "Measure each remote with its cover on, including raised corners. A textured sleeve may need extra room to slide out of its pocket.",
     "related": [
       10,
       14
     ],
-    "summary": "Keep TV and AC remotes in separate wall pockets. See how they slide in and share their sizes with covers on for a custom STL quote."
+    "summary": "Keep TV and AC remotes in separate wall pockets. See how they slide in and share their sizes with covers on for a custom STL quote.",
+    "primary": "remote holder"
   },
   "17": {
     "phrase": "Toothpaste Tube Squeezer with Crank",
-    "aliases": "rolling tube wringer toothpaste key roller toothpaste tube press टूथपेस्ट रोलर toothpaste nikalne wali machine",
+    "aliases": "rolling tube wringer toothpaste key roller toothpaste tube press टूथपेस्ट रोलर toothpaste nikalne wali machine tooth paste tube roller key bathroom",
     "question": "Can I use the same roller for a cream tube?",
     "answer": "A soft cream tube may suit the same winding action. Send a photo of both flattened ends side by side so we can check whether one slot could take both.",
     "related": [
       19,
       32
     ],
-    "summary": "Turn a crank to roll the toothpaste tube from its sealed end. See the squeezer demo and share the tube width for a custom STL quote."
+    "summary": "Turn a crank to roll the toothpaste tube from its sealed end. See the squeezer demo and share the tube width for a custom STL quote.",
+    "primary": "toothpaste squeezer"
   },
   "18": {
     "phrase": "Self-Draining Soap Dish with Spout",
@@ -195,18 +212,20 @@
       19,
       20
     ],
-    "summary": "See how water runs between the ribs of a soap dish and out through a spout. Check the basin rim height before requesting a custom STL."
+    "summary": "See how water runs between the ribs of a soap dish and out through a spout. Check the basin rim height before requesting a custom STL.",
+    "primary": "soap holder"
   },
   "19": {
     "phrase": "Toothbrush Holder with Drip Tray",
-    "aliases": "toothbrush stand draining brush holder toothpaste family bathroom organiser brush stand ब्रश होल्डर",
+    "aliases": "toothbrush stand draining brush holder toothpaste family bathroom organiser brush stand ब्रश होल्डर tooth brush holder kids family bathroom",
     "question": "How can I keep the brush heads from touching?",
     "answer": "Stand the brushes side by side with a small gap between the heads. Measure the distance between the centres of the handles so we can plan the cup spacing.",
     "related": [
       17,
       18
     ],
-    "summary": "Plan a family toothbrush stand with separate cups and a shared drip tray. Send handle sizes and brush count for a custom STL quote."
+    "summary": "Plan a family toothbrush stand with separate cups and a shared drip tray. Send handle sizes and brush count for a custom STL quote.",
+    "primary": "toothbrush holder"
   },
   "20": {
     "phrase": "Wall-Mounted Shaving Razor Holder",
@@ -217,7 +236,8 @@
       18,
       21
     ],
-    "summary": "Hang a shaving razor by its head above the sink. Check neck width and pivot clearance before requesting a wall holder STL design."
+    "summary": "Hang a shaving razor by its head above the sink. Check neck width and pivot clearance before requesting a wall holder STL design.",
+    "primary": "razor holder"
   },
   "21": {
     "phrase": "Upside-Down Shampoo Bottle Holder",
@@ -228,7 +248,8 @@
       18,
       20
     ],
-    "summary": "Stand a capped shampoo bottle upside down to collect the last few drops. Check cap shape and bottle height for a custom holder STL quote."
+    "summary": "Stand a capped shampoo bottle upside down to collect the last few drops. Check cap shape and bottle height for a custom holder STL quote.",
+    "primary": "shampoo bottle holder"
   },
   "22": {
     "phrase": "Hair Clip and Hair Tie Organiser",
@@ -239,73 +260,80 @@
       33,
       44
     ],
-    "summary": "Keep claw clips and hair ties on separate arms of a dressing table organiser. See the demo and request a custom STL for your collection."
+    "summary": "Keep claw clips and hair ties on separate arms of a dressing table organiser. See the demo and request a custom STL for your collection.",
+    "primary": "hair clip organiser"
   },
   "23": {
     "phrase": "Desk Organiser with Sliding Note Tray",
-    "aliases": "expandable desk organizer stationery holder pen stand sliding tray sticky notes office study table पेन स्टैंड",
+    "aliases": "expandable desk organizer stationery holder pen stand sliding tray sticky notes office study table पेन स्टैंड study desk student work from home office stationery gift",
     "question": "Can the tray slide out on the left of my keyboard?",
     "answer": "If you use a mouse on the right, request a left-opening version. A top-down photo of your keyboard and mouse mat helps us check the layout.",
     "related": [
       26,
-      27
+      28
     ],
-    "summary": "Make room for sticky notes with a sliding tray next to a pen cup. Check your keyboard layout and request a custom desk organiser STL."
+    "summary": "Make room for sticky notes with a sliding tray next to a pen cup. Check your keyboard layout and request a custom desk organiser STL.",
+    "primary": "desk organiser"
   },
   "24": {
     "phrase": "Book Page Holder with Thumb Ring",
-    "aliases": "thumb book holder reading ring page opener spreader one handed reading bookworm gift किताब होल्डर",
+    "aliases": "thumb book holder reading ring page opener spreader one handed reading bookworm gift किताब होल्डर book lovers reader gift novel",
     "question": "Can I hold a paperback open with one hand?",
     "answer": "The idea is to rest the wings across both pages while your fingers support the cover. A stiff spine may still need a second hand, especially near the first or last chapter.",
     "related": [
       11,
       23
     ],
-    "summary": "Hold a paperback open with a thumb ring and sliding wings. See the page holder demo and share your thumb and book sizes for an STL quote."
+    "summary": "Hold a paperback open with a thumb ring and sliding wings. See the page holder demo and share your thumb and book sizes for an STL quote.",
+    "primary": "book page holder"
   },
   "25": {
     "phrase": "One-Handed Desk Pen Dispenser",
-    "aliases": "ballpoint pen dispenser pen holder mechanical pen stand pen tray office counter पेन डिस्पेंसर",
+    "aliases": "ballpoint pen dispenser pen holder mechanical pen stand pen tray office counter पेन डिस्पेंसर ball pen holder",
     "question": "Can I mix capped and retractable pens in one stack?",
     "answer": "A wide cap can tilt the stack and catch at the gate. For a shared office counter, choose one pen model or ask about separate channels for different shapes.",
     "related": [
       23,
-      26
+      28
     ],
-    "summary": "See a lever release one pen at a time into a desk tray. Share pen length, barrel width and clip size for a custom dispenser STL design."
+    "summary": "See a lever release one pen at a time into a desk tray. Share pen length, barrel width and clip size for a custom dispenser STL design.",
+    "primary": "pen dispenser"
   },
   "26": {
     "phrase": "Sliding Under-Desk Storage Drawer",
-    "aliases": "hidden under desk drawer pull out tray pencil drawer table stationery organiser underdesk टेबल दराज desk ke niche drawer",
+    "aliases": "hidden under desk drawer pull out tray pencil drawer table stationery organiser underdesk टेबल दराज desk ke niche drawer home office study table stationery pullout",
     "question": "Can I add a drawer without drilling into my desk?",
     "answer": "A no-drill mount needs a separate check. Share the underside finish and the approximate weight of the contents before choosing how to attach the runners.",
     "related": [
       23,
       41
     ],
-    "summary": "Slide a stationery drawer under your desk to clear the writing surface. Check the mounting space and request a custom drawer STL quote."
+    "summary": "Slide a stationery drawer under your desk to clear the writing surface. Check the mounting space and request a custom drawer STL quote.",
+    "primary": "under desk drawer"
   },
   "27": {
     "phrase": "Adjustable Desk Cable Clips",
-    "aliases": "cable management cord holder wire organizer snap clips USB charger cable tidy तार क्लिप",
+    "aliases": "cable management cord holder wire organizer snap clips USB charger cable tidy तार क्लिप workstation table computer cord clips",
     "question": "Does the USB plug have to fit through the clip?",
     "answer": "The clip opens so you can lay the cable in from above. Measure the flexible section where the clip would close, away from the thicker sleeve next to the plug.",
     "related": [
       9,
       14
     ],
-    "summary": "Snap charging cables into adjustable desk clips without threading the plugs through. Share cable sizes and desk details for an STL quote."
+    "summary": "Snap charging cables into adjustable desk clips without threading the plugs through. Share cable sizes and desk details for an STL quote.",
+    "primary": "cable clips"
   },
   "28": {
     "phrase": "Perpetual Flip Desk Calendar",
-    "aliases": "reusable tabletop date flipper manual number cards table calendar office gift personalised desk calendar टेबल कैलेंडर",
+    "aliases": "reusable tabletop date flipper manual number cards table calendar office gift personalised desk calendar टेबल कैलेंडर perpetual calendar nameplate name desk gift office new year",
     "question": "Can I add a name to the calendar for a desk gift?",
     "answer": "Ask about placing a short name on the base, clear of the moving cards. Send the exact spelling and preferred script so we can check the space and quote the lettering.",
     "related": [
       23,
       25
     ],
-    "summary": "Flip reusable number cards on a desk calendar. See the date change and ask about adding a name to a custom calendar STL for a desk gift."
+    "summary": "Flip reusable number cards on a desk calendar. See the date change and ask about adding a name to a custom calendar STL for a desk gift.",
+    "primary": "perpetual calendar"
   },
   "29": {
     "phrase": "Car Headrest Hook for Bags",
@@ -316,18 +344,20 @@
       30,
       31
     ],
-    "summary": "Hang a light bag behind a parked car seat with a headrest hook. Check the exposed post size and clearance for a custom STL request."
+    "summary": "Hang a light bag behind a parked car seat with a headrest hook. Check the exposed post size and clearance for a custom STL request.",
+    "primary": "car headrest hook"
   },
   "30": {
     "phrase": "Car Sun Visor Sunglasses Clip",
-    "aliases": "car visor glasses holder spectacle clip sunglass hanger eyewear goggles chashma holder चश्मा होल्डर",
+    "aliases": "car visor glasses holder spectacle clip sunglass hanger eyewear goggles chashma holder चश्मा होल्डर glass holder",
     "question": "Can this hold prescription glasses with nose pads?",
     "answer": "Raised nose pads can get in the way of the bridge support. Send a close-up of the folded frame from above and below so we can check for clearance around the pads and lenses.",
     "related": [
       29,
       31
     ],
-    "summary": "Keep folded glasses in a car sun visor clip. See the opening action and check frame, bridge and visor sizes before asking for an STL quote."
+    "summary": "Keep folded glasses in a car sun visor clip. See the opening action and check frame, bridge and visor sizes before asking for an STL quote.",
+    "primary": "car sunglasses holder"
   },
   "31": {
     "phrase": "Car Cup Holder Expander for Wide Bottles",
@@ -338,7 +368,8 @@
       29,
       30
     ],
-    "summary": "Explore a cup holder insert for a wider water bottle. Compare the car recess and bottle base dimensions before requesting a custom STL."
+    "summary": "Explore a cup holder insert for a wider water bottle. Compare the car recess and bottle base dimensions before requesting a custom STL.",
+    "primary": "car cup holder expander"
   },
   "32": {
     "phrase": "Toothbrush and Toothpaste Travel Case",
@@ -349,29 +380,32 @@
       19,
       34
     ],
-    "summary": "Pack a toothbrush and travel toothpaste in separate slots. See how the lid closes and share your brush length for a travel case STL quote."
+    "summary": "Pack a toothbrush and travel toothpaste in separate slots. See how the lid closes and share your brush length for a travel case STL quote.",
+    "primary": "toothbrush case"
   },
   "33": {
     "phrase": "Travel Jewellery Box for Rings and Studs",
-    "aliases": "mini jewellery organiser jewelry case compact earring storage gift bridal travel box ज्वेलरी बॉक्स",
+    "aliases": "mini jewellery organiser jewelry case compact earring storage gift bridal travel box ज्वेलरी बॉक्स jewellery gift earrings organiser wedding bridesmaid",
     "question": "Will the lid close over a raised ring setting?",
     "answer": "Measure how far the tallest stone sits above the band. That height helps us plan clearance between the ring rolls and the inside of the lid.",
     "related": [
       22,
       32
     ],
-    "summary": "Plan a compact travel jewellery box with ring slots and an earring tray. Check raised stone clearance and ask about a custom STL design."
+    "summary": "Plan a compact travel jewellery box with ring slots and an earring tray. Check raised stone clearance and ask about a custom STL design.",
+    "primary": "travel jewellery box"
   },
   "34": {
     "phrase": "USB Cable Travel Organiser Case",
-    "aliases": "charging cords travel pouch cable storage usb c wire holder dual data cables केबल बॉक्स cord wrap",
+    "aliases": "charging cords travel pouch cable storage usb c wire holder dual data cables केबल बॉक्स cord wrap travel charger wire storage",
     "question": "Can I pack a charger plug with the cables?",
     "answer": "The two compartments are for coiled leads. A wall charger would need its own recess, so include the dimensions of the plug with its pins in your request.",
     "related": [
       9,
       13
     ],
-    "summary": "Store two coiled USB leads under swivel straps in a travel cable case. Share coil and connector sizes to request a custom STL quote."
+    "summary": "Store two coiled USB leads under swivel straps in a travel cable case. Share coil and connector sizes to request a custom STL quote.",
+    "primary": "travel cable organiser"
   },
   "35": {
     "phrase": "Shopping Bag Handle Grip",
@@ -382,18 +416,20 @@
       45,
       29
     ],
-    "summary": "Gather shopping bag handles in one broad grip. Compare the single grip with a two-hook bag carrier before requesting a custom STL."
+    "summary": "Gather shopping bag handles in one broad grip. Compare the single grip with a two-hook bag carrier before requesting a custom STL.",
+    "primary": "shopping bag handle"
   },
   "36": {
     "phrase": "Coin Sorting Piggy Bank",
-    "aliases": "indian rupee coins sorter money box savings bank coin separator सिक्का गुल्लक",
+    "aliases": "indian rupee coins sorter money box savings bank coin separator सिक्का गुल्लक money piggy bank India INR coin sorting",
     "question": "Can this piggy bank sort Indian rupee coins?",
     "answer": "We need to compare the sizes of the coin versions you use. A size-based slot cannot reliably separate two denominations with the same diameter, so we would check your mix before quoting.",
     "related": [
       41,
       23
     ],
-    "summary": "See how a coin sorting piggy bank uses different slot widths. Share the Indian rupee coins or other currency you use for a custom STL quote."
+    "summary": "See how a coin sorting piggy bank uses different slot widths. Share the Indian rupee coins or other currency you use for a custom STL quote.",
+    "primary": "coin sorter"
   },
   "37": {
     "phrase": "Gravity Battery Dispenser for AA or AAA",
@@ -404,7 +440,8 @@
       16,
       41
     ],
-    "summary": "See how the next battery rolls into reach after you remove one. Ask for an AA or AAA dispenser STL with a channel sized for your cells."
+    "summary": "See how the next battery rolls into reach after you remove one. Ask for an AA or AAA dispenser STL with a channel sized for your cells.",
+    "primary": "battery dispenser"
   },
   "38": {
     "phrase": "Hand-Crank Plastic Bag Roll Dispenser",
@@ -415,7 +452,8 @@
       7,
       1
     ],
-    "summary": "Turn the handle to feed a plastic bag roll, then tear along the dotted line. Check the roll width and perforation spacing for an STL quote."
+    "summary": "Turn the handle to feed a plastic bag roll, then tear along the dotted line. Check the roll width and perforation spacing for an STL quote.",
+    "primary": "plastic bag dispenser"
   },
   "39": {
     "phrase": "Rotating Belt Hanger for Wardrobes",
@@ -426,18 +464,20 @@
       43,
       22
     ],
-    "summary": "Find a belt by turning a circular wardrobe hanger. See the individual hooks and share rail and buckle sizes for a custom STL quote."
+    "summary": "Find a belt by turning a circular wardrobe hanger. See the individual hooks and share rail and buckle sizes for a custom STL quote.",
+    "primary": "belt hanger"
   },
   "40": {
     "phrase": "One-Handed Tissue Box Holder",
-    "aliases": "desktop tissue paper holder pop up facial tissues refillable dispenser napkin box टिश्यू बॉक्स",
+    "aliases": "desktop tissue paper holder pop up facial tissues refillable dispenser napkin box टिश्यू बॉक्स box tissue paper holder",
     "question": "Why does the next tissue sometimes stay inside the box?",
     "answer": "Interfolded tissues pull the next sheet up as you take one. With a stack of loose napkins, you may need to reach into the opening for each sheet.",
     "related": [
       23,
       41
     ],
-    "summary": "Pull a tissue through the fitted lid and see the next sheet rise. Check your interfolded refill size before asking for a tissue box STL."
+    "summary": "Pull a tissue through the fitted lid and see the next sheet rise. Check your interfolded refill size before asking for a tissue box STL.",
+    "primary": "tissue dispenser"
   },
   "41": {
     "phrase": "Adjustable Drawer Dividers",
@@ -448,29 +488,32 @@
       23,
       26
     ],
-    "summary": "Divide a drawer into sections for pens, cutlery or small tools. Plan around your longest item and ask for an adjustable divider STL."
+    "summary": "Divide a drawer into sections for pens, cutlery or small tools. Plan around your longest item and ask for an adjustable divider STL.",
+    "primary": "drawer dividers"
   },
   "42": {
     "phrase": "Folding Pocket Key Organiser",
-    "aliases": "compact key holder folding keychain swivel keys key case pocket edc चाबी होल्डर",
+    "aliases": "compact key holder folding keychain swivel keys key case pocket edc चाबी होल्डर key chain house keys compact pocket",
     "question": "Can a car remote fold into this key organiser?",
     "answer": "The pivot is intended for flat keys. A thick remote may need an external loop, so mention the remote separately when you request a quote.",
     "related": [
       29,
       34
     ],
-    "summary": "Fold flat keys between two plates and swing out one key at a time. Check the key lengths and pivot holes for a pocket organiser STL quote."
+    "summary": "Fold flat keys between two plates and swing out one key at a time. Check the key lengths and pivot holes for a pocket organiser STL quote.",
+    "primary": "key organiser"
   },
   "43": {
     "phrase": "Foldable Travel Clothes Hanger",
-    "aliases": "compact folding hanger portable clothes coat shirt suitcase packing collapsible कपड़े हैंगर",
+    "aliases": "compact folding hanger portable clothes coat shirt suitcase packing collapsible कपड़े हैंगर folding travel wardrobe clothes hanger",
     "question": "Will the folded hanger fit in my suitcase side pocket?",
     "answer": "Measure the pocket opening as well as its depth. The centre hook and folded joints may be wider than the arms, so include the narrowest part of the opening.",
     "related": [
       39,
       34
     ],
-    "summary": "Fold a clothes hanger at the shoulders to pack it for travel. Share your suitcase pocket size and hanger width for a custom STL design."
+    "summary": "Fold a clothes hanger at the shoulders to pack it for travel. Share your suitcase pocket size and hanger width for a custom STL design.",
+    "primary": "foldable hanger"
   },
   "44": {
     "phrase": "Desk Rubber Band Dispenser",
@@ -481,17 +524,19 @@
       22,
       25
     ],
-    "summary": "Pick a rubber band from a desk dispenser with a side opening. Check the size of your elastic bands before requesting a custom STL."
+    "summary": "Pick a rubber band from a desk dispenser with a side opening. Check the size of your elastic bands before requesting a custom STL.",
+    "primary": "rubber band dispenser"
   },
   "45": {
     "phrase": "Adjustable Dual-Hook Grocery Bag Carrier",
-    "aliases": "two hook shopping bag carrier handle multi bag holder double hooks hand grip किराना बैग हैंडल",
+    "aliases": "two hook shopping bag carrier handle multi bag holder double hooks hand grip किराना बैग हैंडल grocery carry bag holder dual hook",
     "question": "What can I adjust on the grocery bag carrier?",
     "answer": "The two hooks slide along the bar to change the gap between groups of bag handles. If you prefer holding all the loops together, see the single shopping bag grip.",
     "related": [
       35,
       29
     ],
-    "summary": "Separate grocery bags on two sliding hooks. See the adjustable carrier and compare it with a single shopping bag grip for an STL quote."
+    "summary": "Separate grocery bags on two sliding hooks. See the adjustable carrier and compare it with a single shopping bag grip for an STL quote.",
+    "primary": "grocery bag carrier"
   }
 }

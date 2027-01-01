@@ -107,6 +107,8 @@ function Detail({item,india}) {
             {kind==='stl'?'Ask for the STL file':'Ask for the printed product'} <span>WhatsApp ↗</span></a>)}
         </div>
         <p className="day-sub">We’ll confirm feasibility, price and timing before payment. {india?'Printed items are for delivery in India.':'Digital files only in your region.'}</p>
+        {india&&item.id===9&&<p className="day-sub">Looking for a file to print now? <a href="/stl-files/pocket-5-cable-winder">Pocket 5 is a separate USB-C cable winder kit with SIM storage.</a></p>}
+        {india&&item.id===11&&<p className="day-sub">Prefer a self-centring grip? <Link to="/stl-files/gravity-phone-holder-v2">See the separate Gravity V2 phone holder STL kit.</Link></p>}
         <Answers item={item}/>
         <p className="day-sub">For a file quote, include your printer and nozzle size. Ask about the licence if you plan to sell prints.</p>
       </div>
