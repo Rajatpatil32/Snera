@@ -64,6 +64,7 @@ function setup(t) {
   const deps={
     express:{Router:()=>router}, mongoose:{Schema:class{index(){}},models:{},model:()=>({})},
     '../models/Order':Order, '../models/GrowthReceipt':{exists:async()=>state.receipt},
+    '../services/courierTracking':require('../backend/services/courierTracking'),
     '../services/paymentActivity':require('../backend/services/paymentActivity'),
     '../services/payment':{...payment,createRazorpayOrder:async(value,receipt)=>{
       state.creates++;
