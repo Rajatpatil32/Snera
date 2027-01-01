@@ -169,7 +169,7 @@
       else show(code);
       return;
     }
-    // This standalone STL enquiry offers digital files and WhatsApp quotes in all regions.
+    // The standalone Pocket 5 page handles its own India checkout, order recovery and overseas quotes.
     if (p === '/stl-files/pocket-5-cable-winder') return;
     if (recovery(p) || code === 'IN') return;
     if (!code) { choose(); return; }

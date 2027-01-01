@@ -104,6 +104,14 @@ function setup() {
     s.duringRead?.();
     return s.asset;
   }});
+  // Use identical bytes for both mocked assets. Equal digests and prices must
+  // still not allow an order for either product to unlock its sibling.
+  s.pocket = s.chalisa.forPocket5({price:300, digest, bytes:zip.length, async read(files) {
+    assert.equal(files, assets);
+    s.reads++;
+    s.duringRead?.();
+    return s.asset;
+  }});
   s.run = async (path, body, {router=s.gravity, origin='https://snera.in', query={}}={}) => {
     const req = {body, query, get:() => origin, is:() => true};
     const res = {code:200, headers:{}, status(n) { this.code=n; return this; },
@@ -161,13 +169,19 @@ test('V2 capture and refund settlement use the matching order, amount and kit', 
   assert.equal(updates.length,4);
   assert.deepEqual(updates.map(x=>x.query.amount),[14900,14900,30000,30000]);
   assert.deepEqual(updates.map(x=>x.op.$set.status),['paid','refunded','paid','refunded']);
-  assert.ok(updates.every(x=>x.name==='stlorders' && x.query.kit==='gravity-v2' && x.query.orderId==='order_example'));
+  for (const {name,query,op} of updates) {
+    assert.equal(name, 'stlorders');
+    assert.equal(query.orderId, 'order_example');
+    if (query.amount === 14900) assert.equal(query.kit, 'gravity-v2');
+    else assert.deepEqual(Array.from(query.kit.$in), ['gravity-v2','pocket5-snap']);
+    assert.equal(Object.hasOwn(op.$set, 'kit'), false);
+  }
 });
 
-function delivered(res) {
+function delivered(res, file='SNERA-Gravity-V2.zip') {
   assert.equal(res.code, 200);
   assert.deepEqual(res.zip, zip);
-  assert.equal(res.headers['Content-Disposition'], 'attachment; filename="SNERA-Gravity-V2.zip"');
+  assert.equal(res.headers['Content-Disposition'], 'attachment; filename="'+file+'"');
   assert.equal(res.headers['Content-Type'], 'application/zip');
   assert.equal(res.headers['Content-Length'], String(zip.length));
   assert.equal(res.headers['Cache-Control'], 'private, no-store');
@@ -292,4 +306,76 @@ test('A mismatched gateway order cannot be reused or silently re-created', async
   assert.equal(s.row.status, 'needs_review');
   denied(await s.buy(), 409, 'REVIEW');
   assert.equal(s.created, 1);
+});
+
+const pocketFile = 'SNERA-Pocket5-Snap-04mm.zip';
+test('Pocket 5 opens at ₹300 for a personal licence, checks capture and reuses its order after payment', async () => {
+  const s = setup();
+  const run = (path, body) => s.run(path, body, {router:s.pocket});
+  assert.deepEqual((await run('/status')).body, {available:true, licence:'personal', price:300});
+  assert.deepEqual(Object.keys(s.pocket.handlers).sort(), ['GET /status','POST /download','POST /order']);
+  for (const extra of [{amount:30000},{licence:'commercial-print'},{kit:'gravity-v2'}])
+    denied(await run('/order', {...purchase,...extra}), 400, 'INVALID');
+  const first = await run('/order', purchase);
+  assert.equal(first.body.amount, 30000);
+  assert.equal(first.body.paid, false);
+  assert.equal(s.row._id, sha(token));
+  assert.equal(s.row.kit, 'pocket5-snap');
+  assert.equal(s.row.digest, digest);
+  denied(await run('/download', {token}), 402, 'PAYMENT_REQUIRED');
+  denied(await run('/download', {token,...s.proof,razorpay_signature:'0'.repeat(64)}), 400, 'INVALID');
+  const good = {...s.payment};
+  s.payment = {...good, status:'authorized', captured:false};
+  denied(await run('/download', {token,...s.proof}), 409, 'PAYMENT_PENDING');
+  for (const extra of [{amount:14900},{amount:29999},{order_id:'order_other'},{currency:'USD'},{test:true}]) {
+    s.payment = {...good,...extra};
+    denied(await run('/download', {token,...s.proof}), 409, 'REVIEW');
+  }
+  s.payment = good;
+  delivered(await run('/download', {token,...s.proof}), pocketFile);
+  assert.equal(s.row.status, 'paid');
+  assert.equal(s.row.paymentId, s.payment.id);
+  assert.equal((await run('/order', purchase)).body.paid, true);
+  delivered(await run('/download', {token}), pocketFile);
+  assert.equal(s.created, 1);
+  for (const amount_refunded of [1,30000]) {
+    s.payment = {...good, amount_refunded};
+    denied(await run('/download', {token}), 409, 'REVIEW');
+  }
+});
+
+test('Equal-priced kits never share a purchase, download or legacy recovery key', async () => {
+  for (const kit of ['gravity-v2','pocket5-snap']) {
+    const s = setup();
+    s.seedPaid();
+    s.row.kit = kit;
+    const other = kit === 'gravity-v2' ? s.pocket : s.gravity;
+    denied(await s.run('/download', {token}, {router:other}), 409, 'REVIEW');
+    assert.equal(s.reads, 0);
+    assert.deepEqual(s.requests, []);
+    denied(await s.run('/order', purchase, {router:other}), 409, 'REVIEW');
+    assert.equal(s.created, 0);
+    assert.equal(s.row.kit, kit);
+    s.row.kit = 'pocket5-snap';
+    for (const amount of [14900,15000,25000,29999,30001]) {
+      s.row.amount = s.payment.amount = amount;
+      denied(await s.run('/download', {token}, {router:s.pocket}), 409, 'REVIEW');
+    }
+  }
+});
+
+test('Pocket 5 blocks an unavailable archive and can recover a delayed capture in the original session', async () => {
+  const s = setup();
+  const run = (path, body) => s.run(path, body, {router:s.pocket});
+  s.asset = Buffer.alloc(zip.length, 1);
+  assert.deepEqual((await run('/status')).body, {available:false, licence:null, price:300});
+  denied(await run('/order', purchase), 503, 'UNAVAILABLE');
+  assert.equal(s.created, 0);
+  s.asset = Buffer.from(zip);
+  await run('/order', purchase);
+  s.attempts = [s.payment];
+  delivered(await run('/download', {token}), pocketFile);
+  assert.equal(s.created, 1);
+  s.row.createdAt = new Date(Date.now() - 7*86400000);
+  denied(await run('/download', {token}), 410, 'EXPIRED');
 });

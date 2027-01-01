@@ -525,7 +525,7 @@ function writeSitemap(siteUrl, pages) {
     const v = page.video;
     const clip = v ? '<video:video><video:thumbnail_loc>'+xmlEscape(v.thumbnailUrl)+'</video:thumbnail_loc>'+
       '<video:title>'+xmlEscape(v.name)+'</video:title><video:description>'+xmlEscape(v.description)+'</video:description>'+
-      '<video:content_loc>'+xmlEscape(v.contentUrl)+'</video:content_loc><video:duration>25</video:duration>'+
+      '<video:content_loc>'+xmlEscape(v.contentUrl)+'</video:content_loc><video:duration>'+(Number.isSafeInteger(v.durationSeconds) && v.durationSeconds>0 ? v.durationSeconds : 25)+'</video:duration>'+
       '<video:publication_date>'+xmlEscape(v.uploadDate)+'</video:publication_date></video:video>' : '';
     const alternates = Object.entries(page.regionalLinks || {}).map(([language,url])=>
       '<xhtml:link rel="alternate" hreflang="'+xmlEscape(language)+'" href="'+xmlEscape(url)+'"/>').join('');
@@ -740,14 +740,14 @@ function updateShellImages(file) {
       q && /^answer-[a-z0-9-]+$/.test(id) && p.body.includes('id="'+id+'"'))
       .map(([question,id])=>({question,url:origin+p.path+'#'+id}))
   });
-  // A standalone enquiry page ships with the storefront public assets.
+  // Pocket 5 has a standalone canonical page and its own digital checkout.
   const pocket5 = {
     path:'/stl-files/pocket-5-cable-winder', indexable:true, lastmod:'2027-01-01',
-    images:['closed','open','inside','dial'].map(view=>origin+'/demos/pocket5/'+view+'.webp'),
-    video:{name:'How the Pocket 5 cable reel and SIM tray work',
-      description:'A 1 m cable winds by hand with the lid closed and both plugs accessible.',
-      contentUrl:origin+'/demos/pocket5/demo.mp4',thumbnailUrl:origin+'/demos/pocket5/inside.webp',
-      uploadDate:'2027-01-01T11:30:00+05:30'}
+    images:['closed.webp','open.webp','inside.webp','dial.webp','assembly.gif'].map(view=>origin+'/demos/pocket5-snap/'+view),
+    video:{durationSeconds:35,name:'How to assemble and wind the Pocket 5 snap-fit cable reel',
+      description:'Fit the four clips, slide the lid, lock the tray and wind a 1 m charging cable with both plugs outside.',
+      contentUrl:origin+'/demos/pocket5-snap/demo.mp4',thumbnailUrl:origin+'/demos/pocket5-snap/inside.webp',
+      uploadDate:'2027-01-01T12:45:00+05:30'}
   };
   const gravityKit = manifest.pages.find(p=>p.indexable && p.path==='/stl-files/gravity-phone-holder-v2');
   const stlDesign = stlPage ? {...stlSource(stlPage),
@@ -764,7 +764,10 @@ function updateShellImages(file) {
     gravityKit:gravityKit ? {name:'Gravity phone holder V2 STL and 3MF', ...stlSource(gravityKit), price:gravityKit.kitPrice,
       format:'Personal-use digital ZIP', status:'CAD prototype, hardware and assembly required'} : null,
     cableWinder:{name:'Pocket 5 cable winder and SIM card organiser STL',url:origin+pocket5.path,
-      format:'Digital files', status:'CAD prototype', pricing:'Ask SNERA on WhatsApp for a quote.'},
+      format:'Personal-use ZIP with six STL parts, two fit samples and instructions', price:300, currency:'INR',
+      status:'Snap-fit CAD prototype, physical test pending', delivery:'Download after verified payment in India',
+      image:pocket5.images[0], images:pocket5.images, video:pocket5.video.contentUrl, nozzle:'0.4 mm', material:'PETG',
+      cable:'1 m flexible 3.2 mm USB-C lead. Both plugs stay outside.'},
     digitalKit:kit ? {name:'Hanuman Chalisa Mini Book STL and 3MF files',...stlSource(kit)} : null,
     internationalDigital
   }));

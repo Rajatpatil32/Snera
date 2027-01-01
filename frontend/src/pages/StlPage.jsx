@@ -122,7 +122,7 @@ export default function StlPage(){
           <Link to={gravity.path}>Gravity phone holder V2 STL · ₹{gravity.price}</Link>
           <a href="#chalisa">Hanuman Chalisa STL · ₹250</a>
           <a href="#sample">Free fit-test STL</a>
-          <a href="/stl-files/pocket-5-cable-winder">Pocket 5 cable winder STL</a>
+          <a href="/stl-files/pocket-5-cable-winder">Pocket 5 cable winder STL · ₹300</a>
           <a href="#quote">Custom design</a>
           <a href="#print-videos">Watch demos</a>
         </nav>}
@@ -193,13 +193,13 @@ export default function StlPage(){
       {page===stl && <PrintDemos/>}
     </div>
     {page===stl && <article id="pocket-5" className="stl-brief" style={{marginBlock:24,display:'flex',alignItems:'center',flexWrap:'wrap',gap:22}}>
-      <a href="/stl-files/pocket-5-cable-winder" style={{maxWidth:'100%'}}><img src="/demos/pocket5/closed.webp" width="220" height="220" loading="lazy" decoding="async" style={{borderRadius:16,display:'block',maxWidth:'100%',height:'auto'}} alt="Pocket 5 closed with a USB-C plug on each side"/></a>
+      <a href="/stl-files/pocket-5-cable-winder" style={{maxWidth:'100%'}}><img src="/demos/pocket5-snap/closed.webp" width="220" height="220" loading="lazy" decoding="async" style={{borderRadius:16,display:'block',maxWidth:'100%',height:'auto'}} alt="Pocket 5 with sliding lid, printed locking key and two external USB-C plugs"/></a>
       <div style={{flex:'1 1 280px'}}>
-        <strong className="stl-kicker">DIGITAL STL · CAD PROTOTYPE</strong>
-        <h2>Pocket 5 cable winder &amp; SIM card organiser</h2>
-        <p>Turn the dial to wind a 1 m charging cable. Both plugs stay outside while your nano SIM and microSD card sit in a separate tray. Check your cable size before printing.</p>
-        <p><a className="stl-link" href="/stl-files/pocket-5-cable-winder">See all four views, the winding demo and print settings</a></p>
-        <a className="stl-wa" href={whatsAppLink("Hi SNERA, please share the price, fit, licence and delivery time for the Pocket 5 cable winder STL. https://snera.in/stl-files/pocket-5-cable-winder")} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Ask for the Pocket 5 STL on WhatsApp ↗</a>
+        <strong className="stl-kicker">DIGITAL ZIP · PERSONAL USE · ₹300</strong>
+        <h2>Pocket 5 snap-fit cable winder &amp; SIM organiser STL</h2>
+        <p>Wind a flexible 1 m USB-C cable with both plugs outside. Six PETG parts snap together without screws. Includes two fit-test files for a 0.4 mm nozzle.</p>
+        <p>CAD prototype awaiting a physical test. Digital download after payment verification. No physical delivery.</p>
+        <a className="stl-wa" href="/stl-files/pocket-5-cable-winder">See assembly &amp; buy the STL · ₹300 ↗</a>
       </div>
     </article>}
     {page===stl ? <ScaleCalculator disabled={busy || details.length>680} onUse={addToBrief}/> :

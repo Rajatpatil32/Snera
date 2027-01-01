@@ -10,14 +10,17 @@ const { createRazorpayOrder, verifyPaymentSignature, capturedPaymentState } = re
 
 // Each mounted kit closes over its own trusted release, offer and download.
 // Existing Chalisa purchases keep their original URLs, terms and recovery keys.
-function createKit(gravity = null) {
+function createKit(kit, filename, asset = null) {
 const router = express.Router();
 const root = '/var/lib/snera-downloads/chalisa';
-const digest = gravity ? gravity.digest : '30d62819214ebf1ca5f457d8c21f867a42552fe17730543dbd5d8e2150ebe2f2';
-const bytes = gravity ? gravity.bytes : 16755579;
-const price = gravity ? gravity.price : 250, amount = price * 100;
+const digest = asset ? asset.digest : '30d62819214ebf1ca5f457d8c21f867a42552fe17730543dbd5d8e2150ebe2f2';
+const bytes = asset ? asset.bytes : 16755579;
+const price = asset ? asset.price : 250, amount = price * 100;
+// Only the originating kit may recover a legacy receipt. Pocket 5 starts at ₹300.
+const amounts = kit === 'chalisa' ? [15000,amount] : kit === 'gravity-v2' ? [14900,amount] : [amount];
+const kitFilter = asset ? {kit} : {};
 const lifetime = 7 * 86400000;
-const licences = gravity ? ['personal'] : ['personal', 'commercial-print'];
+const licences = asset ? ['personal'] : ['personal', 'commercial-print'];
 const sha = data => crypto.createHash('sha256').update(data).digest('hex');
 const validOrder = id => typeof id === 'string' && /^order_[a-zA-Z0-9]{1,64}$/.test(id);
 const validPayment = id => typeof id === 'string' && /^pay_[a-zA-Z0-9]{1,64}$/.test(id);
@@ -49,10 +52,10 @@ function protect(fn) {
 // the same file handle protects against renames during publication or rollback.
 let cached;
 async function read(privateZip) {
-  if (gravity) {
+  if (asset) {
     if (!privateZip) return 'personal';
     if (cached) return cached;
-    const zip = await gravity.read(mongoose.connection.collection('stlassets'));
+    const zip = await asset.read(mongoose.connection.collection('stlassets'));
     if (!Buffer.isBuffer(zip) || zip.length !== bytes || sha(zip)!==digest) stop('UNAVAILABLE');
     cached=zip;
     return zip;
@@ -118,7 +121,7 @@ function parse(req,keys) {
 function inspect(row) {
   if (!row) stop('NOT_FOUND');
   if (!(row.createdAt instanceof Date) || !Number.isFinite(+row.createdAt) || +row.createdAt>Date.now() ||
-      !licences.includes(row.licence) || !(gravity ? [14900,amount] : [15000,amount]).includes(row.amount) || (row.kit || 'chalisa') !== (gravity ? 'gravity-v2' : 'chalisa') || row.digest!==digest ||
+      !licences.includes(row.licence) || !amounts.includes(row.amount) || (row.kit ?? 'chalisa') !== kit || row.digest!==digest ||
       (row.refunded!=null && row.refunded!==0)) stop('REVIEW');
   if (Date.now()-row.createdAt>=lifetime) stop('EXPIRED');
   if (row.status==='creating' && Date.now()-row.createdAt<60000) stop('BUSY');
@@ -161,9 +164,9 @@ async function confirm(row,proof) {
   const state=await capturedPaymentState({total:amount / 100,payment:{method:'razorpay',razorpayOrderId:row.orderId}},pid);
   if (state==='pending') stop('PAYMENT_PENDING');
   if (state!=='captured') stop('REVIEW');
-  const updates=await orders().updateOne({_id:row._id,orderId:row.orderId,status:'pending',amount,digest,licence:row.licence},
+  const updates=await orders().updateOne({_id:row._id,orderId:row.orderId,status:'pending',amount,digest,...kitFilter,licence:row.licence},
     {$set:{status:'paid',paymentId:pid,paidAt:new Date()}});
-  if (!updates.modifiedCount && !await orders().findOne({_id:row._id,orderId:row.orderId,status:'paid',paymentId:pid,amount,digest,licence:row.licence})) stop('REVIEW');
+  if (!updates.modifiedCount && !await orders().findOne({_id:row._id,orderId:row.orderId,status:'paid',paymentId:pid,amount,digest,...kitFilter,licence:row.licence})) stop('REVIEW');
   return pid;
 }
 
@@ -179,11 +182,11 @@ function guard(req,res,next){
   return next();
 }
 const parseBody=express.json({limit:'1kb',inflate:false,strict:true});
-if (!gravity) router.get('/reviews',limit({limit:90}),protect(async(_req,res)=>{
+if (!asset) router.get('/reviews',limit({limit:90}),protect(async(_req,res)=>{
   if(mongoose.connection.readyState!==1)stop('UNAVAILABLE');
   return res.json(await stlReviews.approved(Review));
 }));
-if (!gravity) router.post('/reviews',limit({limit:12}),guard,parseBody,protect(async(req,res)=>{
+if (!asset) router.post('/reviews',limit({limit:12}),guard,parseBody,protect(async(req,res)=>{
   const _id=parse(req,['author','stars','text','consent']);
   const review=stlReviews.submission(req.body);
   if(!review)stop('INVALID');
@@ -193,7 +196,7 @@ if (!gravity) router.post('/reviews',limit({limit:12}),guard,parseBody,protect(a
   const paymentId=await confirm(row);
   if(!paymentId)stop('PAYMENT_REQUIRED');
   // A refund may have arrived while the gateway confirmation was in flight.
-  const current=await orders().findOne({_id,orderId:row.orderId,status:'paid',paymentId,licence:row.licence});
+  const current=await orders().findOne({_id,orderId:row.orderId,status:'paid',paymentId,...kitFilter,licence:row.licence});
   if(!current)stop('REVIEW');
   inspect(current);
   if(stlReviews.containsIdentifier(review,[req.body.token,_id,current.reference,current.orderId,paymentId]))stop('INVALID');
@@ -222,7 +225,7 @@ router.post('/order',limit({limit:10}),guard,parseBody,protect(async(req,res)=>{
     // Reserve before calling Razorpay. An ambiguous response stays under review
     // for support instead of opening a second payment on a network retry.
     const reference='STL-'+crypto.randomBytes(12).toString('hex').toUpperCase();
-    row={_id,reference,amount,digest,licence,...(gravity && {kit:'gravity-v2'}),status:'creating',createdAt:new Date()};
+    row={_id,reference,amount,digest,licence,...kitFilter,status:'creating',createdAt:new Date()};
     try { await orders().insertOne(row); } catch(e) { if(e.code===11000)stop('BUSY');throw e; }
     try {
       const r=await createRazorpayOrder(price,reference);
@@ -249,15 +252,19 @@ router.post('/download',limit({limit:20}),guard,parseBody,protect(async(req,res)
   if (!paymentId) stop('PAYMENT_REQUIRED');
   const zip=await read(true);
   // A refund webhook may have arrived while the private ZIP was being checked.
-  const current=await orders().findOne({_id,orderId:row.orderId,status:'paid',paymentId,licence:row.licence});
+  const current=await orders().findOne({_id,orderId:row.orderId,status:'paid',paymentId,...kitFilter,licence:row.licence});
   if (!current) stop('REVIEW');
   inspect(current);
-  res.set({'Content-Type':'application/zip','Content-Disposition':gravity?'attachment; filename="SNERA-Gravity-V2.zip"':'attachment; filename="SNERA-Hanuman-Chalisa-STL-Kit.zip"',
+  res.set({'Content-Type':'application/zip','Content-Disposition':`attachment; filename="${filename}"`,
     'Content-Length':String(zip.length),'X-Robots-Tag':'noindex, nofollow'});
   res.end(zip);
 }));
 router.use((_err,_req,res,_next)=>failure(res,'INVALID'));
 return router;
 }
-module.exports=createKit();
-module.exports.forGravity = createKit;
+module.exports = createKit('chalisa', 'SNERA-Hanuman-Chalisa-STL-Kit.zip');
+module.exports.forGravity = asset => createKit('gravity-v2', 'SNERA-Gravity-V2.zip', asset);
+module.exports.forPocket5 = asset => {
+  if (asset?.price !== 300 || typeof asset.read !== 'function') throw Error('Invalid Pocket 5 release');
+  return createKit('pocket5-snap', 'SNERA-Pocket5-Snap-04mm.zip', asset);
+};

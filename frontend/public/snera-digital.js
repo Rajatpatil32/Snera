@@ -151,7 +151,7 @@
 
   function answerDetails(item) {
     const project = item.slug === 'custom-stl'
-      ? '<p><a class="snd-answer" href="/stl-files/pocket-5-cable-winder">Pocket 5 cable winder STL · See the 1 m reel and request a quote</a></p>' : '';
+      ? '<p><a class="snd-answer" href="/stl-files/pocket-5-cable-winder">Pocket 5 snap-fit cable winder STL · See the 1 m reel and ask for local pricing</a></p>' : '';
     const gravity = item.slug === 'custom-stl'
       ? '<h3>Gravity phone holder V2 · STL and 3MF</h3>'+
         '<p>Personal-use digital files for a 0.4 mm nozzle. Hardware and assembly required. Physical testing is pending.</p>'+

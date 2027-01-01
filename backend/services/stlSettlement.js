@@ -16,7 +16,10 @@ module.exports = async function settleKit(p) {
   // move a refunded order back into an eligible download state.
   const filter = {orderId:p.order_id, amount:p.amount, createdAt:{$lt:new Date(+paidAt+1000)},
     $or:[{status:'pending',paymentId:null},{status:'paid',paymentId:p.id}]};
-  if (p.amount===14900 || p.amount===30000) filter.kit='gravity-v2';
+  // A ₹300 capture belongs to the one row with this unique provider order ID.
+  // Its recorded kit is immutable. A ₹149 receipt belongs only to legacy V2.
+  if (p.amount===14900) filter.kit='gravity-v2';
+  if (p.amount===30000) filter.kit={$in:['gravity-v2','pocket5-snap']};
   if (p.amount_refunded) filter.$or.push({status:'partial_refund',paymentId:p.id,refunded:{$lte:p.amount_refunded}});
   await mongoose.connection.collection('stlorders').updateOne(filter,
     {$set:{status,paidAt,paymentId:p.id,refunded:p.amount_refunded}}, {maxTimeMS:5000});
