@@ -87,7 +87,8 @@ test('Everyday designs expose their own search answer, preview and next choices 
     for(const [j,[q,a]] of questions(i).entries()){
       assert.equal(schema.hasPart[j].name,q);
       assert.equal(schema.hasPart[j].acceptedAnswer.text,a);
-      assert.ok(p.body.includes(q)&&p.body.includes(a),i.name);
+      const esc = v => v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+      assert.ok(p.body.includes(esc(q))&&p.body.includes(esc(a)),i.name);
       assert.deepEqual(p.daily.questions[j],{question:q,answer:a});
     }
     assert.deepEqual(p.daily.related,schema.relatedLink);
