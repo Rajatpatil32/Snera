@@ -1,3 +1,4 @@
+import ChalisaCubeV3 from '../components/ChalisaCubeV3';
 import { trackGrowth } from '../utils/growth';
 import React, {useState, useRef} from 'react';
 import {Link, useLocation} from 'react-router-dom';
@@ -208,29 +209,13 @@ export default function StlPage(){
       {(page===stl || page.path==='/stl-files/keychains') && (
           <article id="hanuman-photo-cube" className="stl-brief" aria-labelledby="hanuman-cube-title"
             style={{scrollMarginTop:160,background:'#fff8ee',border:'1px solid #e6d5bd'}}>
-            <strong className="stl-kicker">KEYCHAIN STL · PROTOTYPE</strong>
-            <h2 id="hanuman-cube-title">Hanuman Chalisa folding photo cube keychain STL</h2>
-            <svg viewBox="0 0 340 144" role="img" aria-label="Five picture panels open to the left of the folding Hanuman Chalisa pages"
-              style={{display:'block',width:'100%',maxWidth:340,margin:'0 auto'}}>
-              <path stroke="#af762c" strokeWidth="7" d="M30 72H190 M118 28V116"/>
-              {[[10,52],[54,52],[98,52],[98,8],[98,96]].map(([x,y])=>(
-                <g key={x+'-'+y} transform={'translate('+x+' '+y+')'}>
-                  <rect width="40" height="40" rx="3" fill="#bc2727"/>
-                  <rect x="5" y="5" width="30" height="30" rx="1" fill="#ffd795"/>
-                </g>
-              ))}
-              <rect x="142" y="52" width="40" height="40" rx="3" fill="#bc2727"/>
-              {Array.from({length:11},(_,i)=>(
-                <g key={i} transform={'translate('+(182+i*13)+' '+(i%2 ? 51 : 56)+') skewY('+(i%2 ? 21 : -21)+')'}>
-                  <rect width="13" height="32" fill={i%2 ? '#ede1cc' : '#fffdf8'} stroke="#ad926a"/>
-                  <path d="M3 8H10 M3 12H10 M3 16H10 M3 20H10 M3 24H10" stroke="#916947"/>
-                </g>
-              ))}
-            </svg>
-            <p>Lift the hinged lid, lower the sides and unfold the 11 connected pages to the right. Five picture panels frame the Hanuman Chalisa. The lid stays attached.</p>
-            <p>The prototype includes seven STL designs, hinge test pieces and printable inserts. Pins and a keyring are needed. The side clips and full assembly still need a physical print test.</p>
-            <a className="stl-link" href={whatsAppLink('Hi SNERA! Is the Hanuman Chalisa folding photo cube keychain STL available for my printer? Please share the price and licence.')}
-              target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Ask about the photo cube STL on WhatsApp ↗</a>
+            <strong className="stl-kicker">V3 · KEYCHAIN STL &amp; 3MF</strong>
+            <h2 id="hanuman-cube-title">Hanuman Chalisa folding photo cube keychain</h2>
+            <ChalisaCubeV3/>
+            <p>Remove the keyring, lift the attached lid and unfold five photo panels. Choose a folded paper insert for the simpler build or print the 11 hinged pages shown above.</p>
+            <p>The V3 ZIP includes 16 STL files, four 3MF plates, printable inserts and an assembly guide. Start with the fit test for a 0.4 mm nozzle. Pins and a metal ring are needed. Physical print testing is pending.</p>
+            <a className="stl-link" href={whatsAppLink('Hi SNERA! Please share the price and licence for the Hanuman Chalisa folding photo cube V3 digital ZIP (STL and 3MF, 0.4 mm nozzle).')}
+              target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Ask about the V3 STL and 3MF files ↗</a>
           </article>
         )}
       {page===stl && <article id="chalisa" className="stl-brief stl-offer" aria-labelledby="chalisa-name">

@@ -1,3 +1,4 @@
+import ChalisaCubeV3, {cubeId, cubeSlug} from '../components/ChalisaCubeV3';
 import { collectionLabel } from '../utils/collectionLabel';
 import { CopyChoice, offerLink, OptionFinder } from '../components/ProductChoice';
 import PrintDemos, { bookSlug, printVideoSchemas } from '../components/PrintDemos';
@@ -459,6 +460,7 @@ function ProductView({ product, colour, size }) {
   const altFor = (src, fallback) => selectedPhoto && selectedPhoto === src ? `${product.name} — ${selSize} design preview` : sm?.images?.find(i => i.url === getImageUrl(src))?.alt || fallback;
 
   // SEOHead only receives the values the server already validated (never the raw canonical override).
+  const isPhotoCube = product._id === cubeId || product.slug === cubeSlug;
   const isMiniBook = product.slug === bookSlug;
   const isGravityHolder = product.slug === gravitySlug && product.category === 'Gifts';
   const preOrder = isGravityHolder && (sm?.preOrder ?? product.tags?.includes('made to order'));
@@ -819,8 +821,12 @@ function ProductView({ product, colour, size }) {
               </details>}
               <ProductEnquiry product={product} link={link} qty={qty} selection={[colourLabel(product.colorGroups?.[activeColour]?.name), selSize].filter(v => v && !/^(standard|one size|default(?: title)?|new colou?r)$/i.test(v)).join(' / ')}/>
               {isMiniBook && <PrintDemos bookOnly/>}
+              {isPhotoCube && <section aria-label="How the Hanuman photo cube opens">
+                <ChalisaCubeV3/>
+                <Link to="/stl-files#hanuman-photo-cube" style={{textDecoration:'underline'}}>Print your own cube · V3 STL and 3MF files</Link>
+              </section>}
               <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
-                {!isGravityHolder && (product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
+                {!isPhotoCube && !isGravityHolder && (product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
                   <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>{isMiniBook ? 'Request a custom STL design' : 'Request an STL file'}</Link>}
                 {faq.length > 0 && <a href="#product-faq" style={{textDecoration:'underline'}}>Find an answer</a>}
                 <Link to="/shipping-policy">Shipping policy</Link>

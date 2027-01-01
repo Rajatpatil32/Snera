@@ -78,6 +78,7 @@ app.use('/api/admin/alerts', require('./routes/adminAlerts'));
 app.use('/api/admin/growth', require('./routes/adminGrowth'));
 app.use('/api/admin/mail', require('./routes/adminMail'));
 app.use('/api/auth',     require('./routes/auth'));
+app.use('/api/products', require('./routes/chalisaCubeV3'));
 app.use('/api/products', require('./routes/products'));
 app.use('/api/orders',   require('./routes/orders'));
 app.use('/api/upload',   require('./routes/upload'));

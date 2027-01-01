@@ -1,3 +1,5 @@
+import CubeArchive from './CubeArchive';
+import {cubeId} from '../../components/ChalisaCubeV3';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import API, { getImageUrl } from '../../utils/api';
@@ -488,6 +490,7 @@ export default function AdminProductFormPage() {
           {/* ── LEFT ── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
+            {id === cubeId && <CubeArchive key={id}/>}
             {/* Basic info */}
             <div className="admin-card">
               <h3 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: '1rem', marginBottom: '1.25rem' }}>Basic Information</h3>
