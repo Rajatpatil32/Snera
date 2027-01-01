@@ -64,6 +64,23 @@ class InvitationsReleaseTests(unittest.TestCase):
         self.assertEqual(runner.read(runner.CURRENT)['digest'],self.old_digest)
         self.assertFalse(runner.PENDING.exists())
 
+    def test_service_owned_runtime_check_drops_privileges(self):
+        node=self.root/'node'
+        node.write_text('mock')
+        node.chmod(0o755)
+        import os
+        user=SimpleNamespace(pw_uid=os.getuid(),pw_gid=os.getgid(),pw_dir='/nonsecret-home')
+        with patch.object(runner.pwd,'getpwnam',return_value=user), patch.object(runner,'output',return_value='24') as invoke:
+            self.assertEqual(runner.node_major(node),24)
+            self.assertEqual(invoke.call_args.kwargs['user'],user.pw_uid)
+            self.assertEqual(invoke.call_args.kwargs['group'],user.pw_gid)
+            self.assertEqual(invoke.call_args.kwargs['extra_groups'],())
+            self.assertEqual(invoke.call_args.kwargs['env']['PATH'],'/usr/bin:/bin')
+            node.chmod(0o777)
+            with self.assertRaisesRegex(RuntimeError,'unsafe Node runtime'):
+                runner.node_major(node)
+            self.assertEqual(invoke.call_count,1)
+
     def test_promotes_invitation_only_and_rolls_back(self):
         runner.poll()
         self.assertEqual((self.live/'server/fixture.txt').read_text(),'new')
