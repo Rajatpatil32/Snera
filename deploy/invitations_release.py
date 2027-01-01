@@ -5,6 +5,8 @@ import hashlib
 import importlib.util
 import json
 import os
+import pwd
+import grp
 from pathlib import Path
 import re
 import shutil
@@ -25,7 +27,8 @@ CURRENT = STATE / 'invitations-active.json'
 PENDING = STATE / 'invitations-pending.json'
 FAILED = STATE / 'invitations-failed.json'
 PREVIOUS = STATE / 'invitations-previous.json'
-BACKUPS = ROOT / 'backups'
+# Dedicated release parent, not the Store's snera-owned backup directory.
+BACKUPS = Path('/var/www/snera-invitations-releases')
 DATA = Path('/var/lib/snera-invitations')
 ENV = Path('/etc/snera-invitations.env')
 UNITS = Path('/etc/systemd/system')
@@ -111,10 +114,14 @@ def preflight():
     require(os.geteuid() == 0, 'The one-time enrollment requires authorized VPS root access.')
     require(STATE.is_dir() and STATE.resolve() == STATE and STATE.stat().st_uid == 0
             and not STATE.stat().st_mode & 0o077, 'Missing protected release state directory.')
-    for p in (ROOT, LIVE, BACKUPS, DATA):
+    for p in (ROOT.parent, ROOT, LIVE, DATA):
         require(p.is_dir() and p.resolve() == p, 'Unexpected application or shared data path: ' + str(p))
-    for p in (ROOT, BACKUPS):
-        require(p.stat().st_uid == 0 and not p.stat().st_mode & 0o022, 'Unsafe release parent: ' + str(p))
+    require(ROOT.parent.stat().st_uid == 0 and not ROOT.parent.stat().st_mode & 0o022,
+            'Unsafe /var/www parent.')
+    require(ROOT.stat().st_uid in (0, pwd.getpwnam('snera').pw_uid) and not ROOT.stat().st_mode & 0o022,
+            'Unexpected SNERA application parent ownership or permissions.')
+    if BACKUPS.exists() or BACKUPS.is_symlink():
+        release_parent()
     secure_file(ENV, private=True)
     # Read only the explicit non-secret data path setting; never print environment content.
     vals = re.findall(r'(?m)^\s*INVITES_DATA_DIR\s*=\s*([^\r\n#]+)', ENV.read_text())
@@ -141,6 +148,18 @@ def preflight():
     require(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'Existing FFmpeg runtime missing.')
     require(shutil.disk_usage(ROOT).free >= 2500 * 1024**2, 'Less than 2.5 GiB free disk.')
     inventory(LIVE, live=True)
+
+def release_parent(create=False):
+    # The unprivileged service may traverse the parent, but cannot rename
+    # or replace stage/rollback entries. Never change the existing Store paths.
+    if create and not BACKUPS.exists():
+        BACKUPS.mkdir(mode=0o700)
+        shutil.chown(BACKUPS, 'root', 'snera')
+        BACKUPS.chmod(0o710)
+    require(BACKUPS.is_dir() and BACKUPS.resolve() == BACKUPS
+            and BACKUPS.stat().st_uid == 0 and BACKUPS.stat().st_gid == grp.getgrnam('snera').gr_gid
+            and stat.S_IMODE(BACKUPS.stat().st_mode) == 0o710
+            and BACKUPS.stat().st_dev == LIVE.stat().st_dev, 'Unsafe dedicated invitations release parent.')
 
 def inventory(root, live=False):
     """Hash tracked application sources, never shared data, env, or node_modules."""
@@ -278,30 +297,53 @@ def promote(candidate, sha, source_tree, digest, checkout):
 def checkout_source(sha, current_main):
     require(re.fullmatch(r'[0-9a-f]{40}', sha), 'Expected a full commit SHA.')
     run('git', '--git-dir='+str(GIT), 'merge-base', '--is-ancestor', sha, current_main, timeout=30)
-    work = Path(tempfile.mkdtemp(prefix='snera-invites-', dir=BACKUPS))
+    work = Path(tempfile.mkdtemp(prefix='snera-invites-compare-'))
     try:
         return archive(sha, work)
     finally:
         shutil.rmtree(work)
 
-def compare_baseline(sha, main):
+def market_only_difference(sha, name, existing_hash):
+    if name not in ('public/index.html', 'public/weddings.html') or existing_hash is None:
+        return False
+    source = sp.check_output(['git', '--git-dir='+str(GIT), 'show', sha+':invitations/'+name], timeout=20)
+    tag = b'<script src="/snera-market.js"></script>'
+    # The verified live pages differ only by this already approved market script.
+    return source.count(tag) == 1 and any(
+        hashlib.sha256(source.replace(pattern, b'', 1)).hexdigest() == existing_hash
+        for pattern in (tag+b'\n', b'\n'+tag) if pattern in source)
+
+
+def compare_baseline(sha, main, approved_digest=None):
     target = checkout_source(sha, main)
     existing = inventory(LIVE, live=True)
+    digest = fingerprint(existing)
     changed = diff_names(target, existing)
     if changed:
         print('Live source differs from the selected Git revision (first 60 paths):', flush=True)
         for name in changed[:60]:
             print(name, flush=True)
-        raise RuntimeError('Reconcile live-only changes before enrollment; nothing deployed.')
-    return fingerprint(target)
+        # Exceptional one-time enrollment only: the operator has independently
+        # reviewed the exact live digest. All executable server source / package
+        # files and all other public assets must match. Do not allow extra files.
+        require(approved_digest == digest and set(existing) <= set(target),
+                'Reconcile live-only changes before enrollment; nothing deployed.')
+        require(all(name.startswith(('tests/', 'deploy/')) or
+                    market_only_difference(sha, name, existing.get(name)) for name in changed),
+                'Unreviewed runtime divergence; nothing deployed.')
+        print('Verified explicitly approved live baseline:', digest, flush=True)
+    elif approved_digest is not None:
+        require(approved_digest == digest, 'Approved digest no longer matches live source.')
+    return digest
 
-def enroll(sha=None):
+def enroll(sha=None, approved_digest=None):
     require(not CURRENT.exists() and not PENDING.exists(), 'Invitation automation already enrolled or recovery pending.')
     main = store.fetch()
     sha = sha or main
-    digest = compare_baseline(sha, main)
+    digest = compare_baseline(sha, main, approved_digest)
     checkout = health()
     require(running(API) and running(WORKER), 'Both existing invitation services must be running.')
+    release_parent(create=True)
     # Install only this reviewed root controller, never one fetched at runtime.
     write(SCRIPT, Path(__file__).read_text(), 0o700)
     write(UNITS / (UNIT+'.service'), SERVICE, 0o644)
@@ -312,6 +354,7 @@ def enroll(sha=None):
     print('Invitation release timer enabled at verified baseline:', sha, 'checkout:', checkout, flush=True)
 
 def poll():
+    release_parent()
     if PENDING.exists():
         restore(read(PENDING))
     state = read(CURRENT)
@@ -367,23 +410,24 @@ def main(args):
             require(args == ['poll'], 'Another Store or Invitations release is running; retry after it completes.')
             return  # Both release controllers share the same lock and cannot build concurrently.
         preflight()
-        if args and args[0] == 'plan' and len(args) in (1, 2):
+        if args and args[0] == 'plan' and len(args) in (1, 2, 3):
             main_sha = store.fetch()
-            sha = args[1] if len(args) == 2 else main_sha
-            compare_baseline(sha, main_sha)
-            print('Exact live source matches:', sha)
-        elif args and args[0] == 'enroll' and len(args) in (1, 2):
-            enroll(args[1] if len(args) == 2 else None)
+            sha = args[1] if len(args) >= 2 else main_sha
+            digest = compare_baseline(sha, main_sha, args[2] if len(args) == 3 else None)
+            print('Verified live baseline:', sha, digest)
+        elif args and args[0] == 'enroll' and len(args) in (1, 2, 3):
+            enroll(args[1] if len(args) >= 2 else None, args[2] if len(args) == 3 else None)
         elif args == ['poll']:
             poll()
         elif args == ['rollback']:
+            release_parent()
             run('systemctl', 'disable', '--now', UNIT+'.timer')
             tx = read(PENDING) or read(PREVIOUS)
             require(tx, 'No recoverable invitation release available.')
             restore(tx)
             PREVIOUS.unlink(missing_ok=True)
         else:
-            raise RuntimeError('Use plan [sha], enroll [sha], poll or rollback.')
+            raise RuntimeError('Use plan [sha [approved-live-digest]], enroll [sha [approved-live-digest]], poll or rollback.')
 
 if __name__ == '__main__':
     def interrupted(*_):
