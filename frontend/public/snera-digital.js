@@ -150,7 +150,9 @@
   }
 
   function answerDetails(item) {
-    return item.questions.map(([q,a,id])=>
+    const project = item.slug === 'custom-stl'
+      ? '<p><a class="snd-answer" href="/stl-files/pocket-5-cable-winder">Pocket 5 cable winder STL · See the 1 m reel and request a quote</a></p>' : '';
+    return project + item.questions.map(([q,a,id])=>
       `<details id="${escape(id)}"><summary>${escape(q)}</summary><p>${escape(a)}</p><a class="snd-answer" href="#${escape(id)}" aria-label="Link to this answer — ${escape(q)}">Link to this answer</a></details>`
     ).join('');
   }

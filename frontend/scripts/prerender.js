@@ -740,6 +740,15 @@ function updateShellImages(file) {
       q && /^answer-[a-z0-9-]+$/.test(id) && p.body.includes('id="'+id+'"'))
       .map(([question,id])=>({question,url:origin+p.path+'#'+id}))
   });
+  // A standalone enquiry page ships with the storefront public assets.
+  const pocket5 = {
+    path:'/stl-files/pocket-5-cable-winder', indexable:true, lastmod:'2027-01-01',
+    images:['closed','open','inside','dial'].map(view=>origin+'/demos/pocket5/'+view+'.webp'),
+    video:{name:'How the Pocket 5 cable reel and SIM tray work',
+      description:'A 1 m cable winds by hand with the lid closed and both plugs accessible.',
+      contentUrl:origin+'/demos/pocket5/demo.mp4',thumbnailUrl:origin+'/demos/pocket5/inside.webp',
+      uploadDate:'2027-01-01T11:30:00+05:30'}
+  };
   const stlDesign = stlPage ? {...stlSource(stlPage),
     questions:stlPage.stlQuestions || require('../src/data/stl.json').questions.map(([question])=>question),
     guides:manifest.pages.filter(p=>p.indexable && p.path!==kitPath && p.path.startsWith('/stl-files/') && p.stlQuestions)
@@ -751,6 +760,8 @@ function updateShellImages(file) {
   if (internationalDigital) fs.writeFileSync(path.join(BUILD,'digital-sources.json'),JSON.stringify(internationalDigital));
   fs.writeFileSync(path.join(BUILD, 'product-sources.json'), JSON.stringify({
     store:'SNERA', language:'en-IN', market:'India', currency:'INR', products:sources, videoDesigns, weddingDesigns, stlDesign,
+    cableWinder:{name:'Pocket 5 cable winder and SIM card organiser STL',url:origin+pocket5.path,
+      format:'Digital files', status:'CAD prototype', pricing:'Ask SNERA on WhatsApp for a quote.'},
     digitalKit:kit ? {name:'Hanuman Chalisa Mini Book STL and 3MF files',...stlSource(kit)} : null,
     internationalDigital
   }));
@@ -793,7 +804,7 @@ function updateShellImages(file) {
     fs.writeFileSync(guide, fs.readFileSync(guide,'utf8').split(heading)[0] + heading + '\n' + filmLinks.join('\n') + '\n');
   }
   const overseas = digital ? digital.render(BUILD,origin) : [];
-  const sitemapPages = [...manifest.pages,...weddingPages,...overseas];
+  const sitemapPages = [...manifest.pages,...weddingPages,...overseas,pocket5];
   if (digital) digital.prepareRegions(sitemapPages,origin);
   writeSitemap(origin, sitemapPages);
   log(`✓ wrote ${n} pre-rendered pages (${manifest.pages.filter((p) => p.path.startsWith('/product/')).length} products)`);

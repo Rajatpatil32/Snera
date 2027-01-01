@@ -164,6 +164,8 @@
       else show(code);
       return;
     }
+    // This standalone STL enquiry offers digital files and WhatsApp quotes in all regions.
+    if (p === '/stl-files/pocket-5-cable-winder') return;
     if (recovery(p) || code === 'IN') return;
     if (!code) { choose(); return; }
     // Never forward a search, order ID, customer fields, hash or invitation link.
