@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 // Called only from the authenticated webhook after a fresh live provider read.
 // Never send a link by webhook or return the buyer's private recovery token.
 module.exports = async function settleKit(p) {
-  if (![15000,25000].includes(p?.amount) || p.currency !== 'INR' || p.captured !== true ||
+  if (![15000,25000,14900].includes(p?.amount) || p.currency !== 'INR' || p.captured !== true ||
       !['captured','refunded'].includes(p.status) || !/^pay_[a-zA-Z0-9]{1,64}$/.test(p.id) ||
       !/^order_[a-zA-Z0-9]{1,64}$/.test(p.order_id) || p.test === true ||
       p.livemode === false || (p.mode != null && p.mode !== 'live') ||
@@ -16,6 +16,7 @@ module.exports = async function settleKit(p) {
   // move a refunded order back into an eligible download state.
   const filter = {orderId:p.order_id, amount:p.amount, createdAt:{$lt:new Date(+paidAt+1000)},
     $or:[{status:'pending',paymentId:null},{status:'paid',paymentId:p.id}]};
+  if (p.amount===14900) filter.kit='gravity-v2';
   if (p.amount_refunded) filter.$or.push({status:'partial_refund',paymentId:p.id,refunded:{$lte:p.amount_refunded}});
   await mongoose.connection.collection('stlorders').updateOne(filter,
     {$set:{status,paidAt,paymentId:p.id,refunded:p.amount_refunded}}, {maxTimeMS:5000});

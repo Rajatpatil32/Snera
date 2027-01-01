@@ -69,6 +69,7 @@ async function getClient() {
 
 // ─── Map SNERA Product → Google Merchant product ─────────────────────────────
 function mapProduct(product) {
+  if (product.slug === 'self-centring-gravity-phone-holder-v2') throw Error('The Gravity V2 pre-order has no confirmed availability date');
   product = require('./apparelGallery')(product);
   if (!product.name?.trim())  throw new Error(`Product ${product._id}: name is required`);
   if (!product.price || product.price <= 0) throw new Error(`Product ${product._id}: valid price is required`);

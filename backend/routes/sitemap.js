@@ -136,6 +136,7 @@ function staticSitemap() {
     ...['stl-kit','custom-stl','invitations','greetings','wedding-websites'].map(slug =>
       ({loc:'/digital/'+slug, priority:'0.8', changefreq:'monthly'})),
     { loc: '/stl-files',      priority: '0.8', changefreq: 'monthly' },
+    { loc: require('../data/gravityKit.json').path, priority: '0.8', changefreq: 'monthly' },
     { loc: require('../data/chalisaKit.json').path, priority: '0.8', changefreq: 'monthly' },
     { loc: '/stl-files/pocket-5-cable-winder', priority: '0.8', changefreq: 'monthly' },
     ...require('../data/stl.json').guides.map(g => ({loc:g.path, priority:'0.7', changefreq:'monthly'})),

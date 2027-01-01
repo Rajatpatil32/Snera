@@ -1,0 +1,112 @@
+{
+  "path": "/stl-files/gravity-phone-holder-v2",
+  "sku": "SNERA-GRAVITY-V2-STL",
+  "title": "Gravity Phone Holder V2 STL & 3MF Files – ₹149 | SNERA",
+  "h1": "Self-centring gravity phone holder V2 STL",
+  "description": "Download the ₹149 gravity phone holder V2 STL and 3MF kit for a 0.4 mm nozzle. Includes desk and wall options. Hardware required. Physical testing pending.",
+  "price": 149,
+  "physicalPath": "/product/self-centring-gravity-phone-holder-v2",
+  "physicalPrice": 1199,
+  "delivery": "Digital delivery is free. Save the ZIP in the checkout tab after payment is verified. No physical items are shipped.",
+  "returns": "After we deliver the ZIP, we don’t accept change-of-mind returns. If the files are missing or defective, we’ll help you get a working copy. We’ll review duplicate charges for a refund.",
+  "support": "Email contact@snera.in with your order reference. Never share your UPI PIN or OTP.",
+  "offerTerms": {
+    "availableDeliveryMethod": "http://purl.org/goodrelations/v1#DeliveryModeDirectDownload",
+    "shippingDetails": {
+      "@type": "OfferShippingDetails",
+      "shippingDestination": {
+        "@type": "DefinedRegion",
+        "addressCountry": "IN"
+      },
+      "shippingRate": {
+        "@type": "MonetaryAmount",
+        "value": 0,
+        "currency": "INR"
+      },
+      "deliveryTime": {
+        "@type": "ShippingDeliveryTime",
+        "handlingTime": {
+          "@type": "QuantitativeValue",
+          "minValue": 0,
+          "maxValue": 0,
+          "unitCode": "DAY"
+        },
+        "transitTime": {
+          "@type": "QuantitativeValue",
+          "minValue": 0,
+          "maxValue": 0,
+          "unitCode": "DAY"
+        }
+      }
+    },
+    "hasMerchantReturnPolicy": {
+      "@type": "MerchantReturnPolicy",
+      "applicableCountry": "IN",
+      "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
+      "merchantReturnLink": "https://snera.in/refund-policy#digital-kit"
+    }
+  },
+  "intro": "Build a phone stand that uses the weight of your phone to bring the arms together. Two wheels let the phone move towards the centre. Lift straight up to release it.",
+  "notice": "Prototype files. Physical print, load and wear tests are pending. Try the fit gauges and a dummy before using a phone.",
+  "message": "Hi SNERA! I have a question about the ₹149 Gravity Holder V2 STL and 3MF download. https://snera.in/stl-files/gravity-phone-holder-v2",
+  "gallery": [
+    {
+      "label": "Desk stand",
+      "src": "/gravity-v2/holder.webp",
+      "alt": "CAD render of the assembled gravity phone stand with both arms open"
+    },
+    {
+      "label": "With phone",
+      "src": "/gravity-v2/phone.webp",
+      "alt": "CAD render of the side rollers touching an upright phone above the two lower wheels"
+    },
+    {
+      "label": "Inside",
+      "src": "/gravity-v2/mechanism.webp",
+      "alt": "Cutaway CAD render with the cover removed to show both arms engaging the slider"
+    }
+  ],
+  "contents": [
+    [
+      "16 STL files · 5 3MF layouts",
+      "Includes three fit-test parts and their layout, plus optional fit corrections. Use one format for each part. Choose desk plates 01, 02 and 03 or wall plates 01, 02 and 04."
+    ],
+    [
+      "Print settings",
+      "Use a 0.4 mm nozzle, 0.20 mm layers, 4 walls and 35% lines infill in PLA. Print at 100% scale with supports off. The layouts fit a nominal 180 × 180 mm bed. Check your usable area."
+    ],
+    [
+      "Assembly and fit",
+      "Follow the illustrated guide and motion preview. Start with a 71 × 150 × 10 mm, 180 g dummy over padding. Check both arms touch, then lift vertically and check they reopen."
+    ]
+  ],
+  "answerIds": {
+    "What does ₹149 include?": "answer-digital-files",
+    "How does the self-centring phone stand work?": "answer-gravity-mechanism",
+    "Will my phone and case fit?": "answer-phone-fit",
+    "Can I sell the prints?": "answer-personal-licence",
+    "How do I get my ZIP?": "answer-download-help"
+  },
+  "questions": [
+    [
+      "What does ₹149 include?",
+      "You get a ZIP of STL and 3MF files, fit gauges, instructions and a mechanism preview. You supply the printer, filament and hardware. The assembled holder is a separate pre-order."
+    ],
+    [
+      "How does the self-centring phone stand work?",
+      "The phone’s weight lowers the tray. The first arm to touch the phone nudges it across two bottom wheels towards the centre. The counterweights swing the arms open as you lift straight up. The video shows a simulation."
+    ],
+    [
+      "Will my phone and case fit?",
+      "The design targets upright phones with straight sides and a flat base. Digital trials included widths of 47–84 mm and separate depth checks of 9–15 mm. Fit varies with buttons, camera bumps, case shape and weight. A physical print test is pending."
+    ],
+    [
+      "Can I sell the prints?",
+      "This is a personal licence. You may print for yourself. Selling finished prints requires separate permission. Do not share or resell the files."
+    ],
+    [
+      "How do I get my ZIP?",
+      "Keep your checkout tab open. After payment verification, save the ZIP from that tab. If your bank has debited you, keep the payment reference and contact us before attempting another payment."
+    ]
+  ]
+}

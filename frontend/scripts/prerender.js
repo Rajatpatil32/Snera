@@ -171,7 +171,7 @@ function inject(shell, page) {
   const html = source.replace('</head>', () => `    ${markTags(page.head)}\n      <noscript><style>#boot-loader{display:none!important}</style></noscript>\n  </head>`);
   // A slow or failed script should never obscure a real product with a
   // full-screen loader. The React app can adopt this same article on boot.
-  if (nfcPage || page.path === '/stl-files/hanuman-chalisa-mini-book' || /^\/(product|collection|blog|custom)\/[a-z0-9_-]+$/i.test(page.path)) {
+  if (nfcPage || page.path === '/stl-files/hanuman-chalisa-mini-book' || page.path === '/stl-files/gravity-phone-holder-v2' || /^\/(product|collection|blog|custom)\/[a-z0-9_-]+$/i.test(page.path)) {
     return html.replace(LOADER, () => '<div id="root"><div class="snera-product-preview">' + page.body + '</div>');
   }
   return html.replace(LOADER, (m) => m + page.body);
@@ -749,9 +749,10 @@ function updateShellImages(file) {
       contentUrl:origin+'/demos/pocket5/demo.mp4',thumbnailUrl:origin+'/demos/pocket5/inside.webp',
       uploadDate:'2027-01-01T11:30:00+05:30'}
   };
+  const gravityKit = manifest.pages.find(p=>p.indexable && p.path==='/stl-files/gravity-phone-holder-v2');
   const stlDesign = stlPage ? {...stlSource(stlPage),
     questions:stlPage.stlQuestions || require('../src/data/stl.json').questions.map(([question])=>question),
-    guides:manifest.pages.filter(p=>p.indexable && p.path!==kitPath && p.path.startsWith('/stl-files/') && p.stlQuestions)
+    guides:manifest.pages.filter(p=>p.indexable && p.path!==kitPath && p!==gravityKit && p.path.startsWith('/stl-files/') && p.stlQuestions)
       .map(stlSource)} : null;
   const internationalDigital = digital && {
     store:'SNERA',language:'en',market:'Outside India',delivery:'Digital only',
@@ -760,6 +761,8 @@ function updateShellImages(file) {
   if (internationalDigital) fs.writeFileSync(path.join(BUILD,'digital-sources.json'),JSON.stringify(internationalDigital));
   fs.writeFileSync(path.join(BUILD, 'product-sources.json'), JSON.stringify({
     store:'SNERA', language:'en-IN', market:'India', currency:'INR', products:sources, videoDesigns, weddingDesigns, stlDesign,
+    gravityKit:gravityKit ? {name:'Gravity phone holder V2 STL and 3MF', ...stlSource(gravityKit), price:149,
+      format:'Personal-use digital ZIP', status:'CAD prototype, hardware and assembly required'} : null,
     cableWinder:{name:'Pocket 5 cable winder and SIM card organiser STL',url:origin+pocket5.path,
       format:'Digital files', status:'CAD prototype', pricing:'Ask SNERA on WhatsApp for a quote.'},
     digitalKit:kit ? {name:'Hanuman Chalisa Mini Book STL and 3MF files',...stlSource(kit)} : null,

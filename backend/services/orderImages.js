@@ -14,6 +14,7 @@ const IMAGE_FIELDS = [
 // Older orders contain browser-supplied URLs. Only extract a single image
 // filename from known SNERA paths. Never send a browser to a customer URL.
 function safeImage(value) {
+  if (typeof value === 'string' && /^https:\/\/snera\.in\/gravity-v2\/(?:holder|phone|mechanism)\.webp$/.test(value)) return value;
   if (typeof value !== 'string' || value.length > 500) return null;
   if (/^https:\/\/snera\.in\/studio\/(?:motor-[0-5]|grid-[0-9]{1,2}|frame-[0-9]{1,2}-[0-9]{1,2})\.webp$/.test(value)) return value;
   const path = value.trim().split(/[?#]/, 1)[0].replace(

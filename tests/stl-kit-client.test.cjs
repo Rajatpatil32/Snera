@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const source = fs.readFileSync(path.resolve(__dirname, '../frontend/src/components/StlKit.jsx'), 'utf8');
-const helpers = source.slice(source.indexOf('const STORAGE ='), source.indexOf('export default function StlKit'));
+const helpers = 'const gravity=false;\n'+source.slice(source.indexOf('const STORAGE ='), source.indexOf('function StlKit'));
 const flow = source.slice(source.indexOf('  function remember(next)'), source.indexOf('  return <div className="stl-kit">'));
 const reference = 'STL-' + 'A'.repeat(24);
 const order = {orderId:'order_A123',key:'rzp_live_A123',amount:25000,paid:false,reference};

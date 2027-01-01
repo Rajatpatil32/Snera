@@ -47,10 +47,10 @@ export default function RefundPolicyPage() {
       <div className="container" style={{ padding: 'clamp(2.5rem,5vw,4rem) clamp(1.25rem,4vw,3rem)', maxWidth: '800px' }}>
 
         <section id="digital-kit" style={{scrollMarginTop:160,marginBottom:32,lineHeight:1.65}}>
-          <h2>Hanuman Chalisa digital kit</h2>
+          <h2>STL and 3MF digital kits</h2>
           <p>{kit.returns}</p>
           <p>{kit.support}</p>
-          <a href={kit.path}>Go to the ₹150 kit</a>
+          <a href={kit.path}>Hanuman Chalisa kit · ₹{kit.price}</a> · <a href="/stl-files/gravity-phone-holder-v2">Gravity phone holder V2 · ₹149</a>
         </section>
         <div style={{
           background: 'var(--off)', border: '1px solid var(--sand)', padding: '1.75rem',

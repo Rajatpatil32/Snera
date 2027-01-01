@@ -8,7 +8,7 @@ module.exports = function adminOrders(filter, fields, page, limit) {
     const state = kit ? '$status' : '$paymentStatus';
     const ref = kit ? '$reference' : { $concat: ['INV-', { $toString: '$_id' }] };
     const website = { $eq: ['$kind', 'website'] };
-    const product = kit ? 'Hanuman Chalisa Mini Book STL & 3MF' :
+    const product = kit ? { $cond:[{ $eq:['$kit','gravity-v2'] }, 'Gravity Phone Holder V2 STL & 3MF', 'Hanuman Chalisa Mini Book STL & 3MF'] } :
       { $concat: [{ $cond: [website, 'Wedding website', 'Video invitation'] }, ' · ', { $ifNull: ['$templateName', 'Custom'] }] };
     return { $unionWith: { coll, pipeline: [
       ...(kit ? [] : [{ $match: { paymentStatus: { $nin: ['draft', 'requested', 'quoted'] } } }]),

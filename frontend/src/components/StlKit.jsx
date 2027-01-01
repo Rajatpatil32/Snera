@@ -3,18 +3,22 @@ import API from '../utils/api';
 import { trackGrowth } from '../utils/growth';
 import './StlKit.css';
 
-const STORAGE = 'snera_chalisa_stl_v1';
+// A separate closure keeps payment recovery and download names isolated by kit.
+function createCheckout(gravity) {
+const STORAGE = gravity ? 'snera_gravity_v2_stl_v1' : 'snera_chalisa_stl_v1';
 const WEEK = 7 * 86400000;
 // Same immutable release as backend/routes/stlKit.js, which verifies its SHA-256.
-const KIT_BYTES = 16755579;
-const ZIP_NAME = 'SNERA-Hanuman-Chalisa-STL-Kit.zip';
+const KIT_BYTES = gravity ? 3804320 : 16755579;
+const base = gravity ? '/stl-kit/gravity-v2' : '/stl-kit';
+const price = gravity ? 149 : 250;
+const ZIP_NAME = gravity ? 'SNERA-Gravity-V2.zip' : 'SNERA-Hanuman-Chalisa-STL-Kit.zip';
 const SAVE_MS = 90000;
 const TERMS = {
   personal: 'Print for yourself or give finished prints as gifts. Selling prints requires separate permission.',
   'commercial-print': 'You may print for personal use, give prints as gifts and sell finished physical prints.',
 };
 const knownLicence = value => Object.prototype.hasOwnProperty.call(TERMS, value);
-const offerReady = data => data?.available === true && data.price === 250 && knownLicence(data.licence);
+const offerReady = data => data?.available === true && data.price === price && knownLicence(data.licence) && (!gravity || data.licence === 'personal');
 const requiresCheck = session => !!(session?.signed || session?.delivered || session?.hold);
 
 function readSession() {
@@ -42,7 +46,7 @@ function newSession(licence) {
 }
 
 function checkOrder(order, session) {
-  return (order?.amount === 25000 || (order?.amount === 15000 && session.orderId === order.orderId && !!session.reference)) && typeof order.paid === 'boolean' &&
+  return (order?.amount === price * 100 || (!gravity && order?.amount === 15000 && session.orderId === order.orderId && !!session.reference)) && typeof order.paid === 'boolean' &&
     /^STL-[A-F0-9]{24}$/.test(order.reference) && /^order_[A-Za-z0-9]{1,64}$/.test(order.orderId) &&
     (order.paid || /^rzp_live_[A-Za-z0-9]+$/.test(order.key)) &&
     (!session.reference || session.reference === order.reference) &&
@@ -120,7 +124,7 @@ const problems = {
   RATE_LIMIT: 'Please wait a minute before checking again.',
 };
 
-export default function StlKit({onAvailability} = {}) {
+function StlKit({onAvailability} = {}) {
   const [offer, setOffer] = useState(null);
   const [session, setSession] = useState(readSession);
   const [accepted, setAccepted] = useState(false);
@@ -146,7 +150,7 @@ export default function StlKit({onAvailability} = {}) {
     const controller = new AbortController();
     async function check() {
       try {
-        const { data } = await API.get('/stl-kit/status', {signal:controller.signal, timeout:10000});
+        const { data } = await API.get(base + '/status', {signal:controller.signal, timeout:10000});
         if (!controller.signal.aborted) setOffer(data || {});
       } catch {
         if (!controller.signal.aborted) setOffer({});
@@ -204,7 +208,7 @@ export default function StlKit({onAvailability} = {}) {
     setBusy('Checking payment and preparing ZIP…');
     try {
       // At 1 Mbps this archive alone takes more than two minutes.
-      const response = await API.post('/stl-kit/download', downloadBody(current.token, proof),
+      const response = await API.post(base + '/download', downloadBody(current.token, proof),
         {responseType:'arraybuffer', timeout:300000, onDownloadProgress:({loaded,total})=>{
           if (mounted.current && total === KIT_BYTES && loaded > 0) {
             setBusy('Receiving ZIP… ' + Math.min(100,Math.floor(loaded / total * 100)) + '%. Keep this tab open.');
@@ -244,7 +248,7 @@ export default function StlKit({onAvailability} = {}) {
       if (!current) current = newSession(licence);
       if (Date.now() - current.created >= WEEK) return finish(problems.EXPIRED);
       if (!remember(current)) return finish('This browser cannot save your download access. Enable session storage before paying.');
-      const { data } = await API.post('/stl-kit/order', {token:current.token, licence}, {timeout:20000});
+      const { data } = await API.post(base + '/order', {token:current.token, licence}, {timeout:20000});
       if (!checkOrder(data, current)) return problem({response:{data:{code:'REVIEW'}}}, current);
       const fresh = !current.reference;
       // Persist the hold before opening the modal. A reload, a closed popup or
@@ -260,7 +264,7 @@ export default function StlKit({onAvailability} = {}) {
       const gateway = new window.Razorpay({
         key:data.key, amount:data.amount, currency:'INR', order_id:data.orderId, name:'SNERA',
         retry:{enabled:false},
-        description:'Hanuman Chalisa mini book · STL download',
+        description:gravity ? 'Gravity phone holder V2 · STL and 3MF files' : 'Hanuman Chalisa mini book · STL download',
         handler:proof => {
           if (attempt.current !== marker) return;
           attempt.current = null;
@@ -326,15 +330,21 @@ export default function StlKit({onAvailability} = {}) {
         {session.delivered ? 'Download again' : 'Recheck payment & download'}
       </button>}
       {canPay && <button type="button" disabled={!accepted || !!busy} onClick={pay}>
-        {session?.reference ? 'Retry original order' : 'Buy STL kit · ₹250'}
+        {session?.reference ? 'Retry original order' : (gravity ? 'Buy V2 files · ₹149' : 'Buy STL kit · ₹250')}
       </button>}
     </div>
     {saveUrl && !expired && <small>Download didn’t start? Tap Save ZIP within 90 seconds to save the copy already on this device.</small>}
     {session && !session.delivered && !expired && <small>Already paid? Recheck above. Do not pay again. For help, share only your order reference with SNERA.</small>}
     <div role="status" aria-live="polite">{message || busy}</div>
-    {session?.delivered && !expired && <KitReview token={session.token}/>}
+    {!gravity && session?.delivered && !expired && <KitReview token={session.token}/>}
   </div>;
 }
+
+return StlKit;
+}
+const StlKit = createCheckout(false);
+export default StlKit;
+export const GravityCheckout = createCheckout(true);
 
 function KitReview({token}) {
   const [note,setNote] = useState('');

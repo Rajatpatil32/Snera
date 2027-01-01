@@ -1140,7 +1140,7 @@ function resolveCanonical(product, ctx) {
 }
 
 // ─── Structured data ─────────────────────────────────────────────────────────
-function shippingDetails(price) {
+function shippingDetails(price, preOrder) {
   return {
     '@type': 'OfferShippingDetails',
     shippingRate: {
@@ -1149,11 +1149,12 @@ function shippingDetails(price) {
       currency: CURRENCY,
     },
     shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
-    deliveryTime: {
+    // Prototype pre-orders have a confirmed shipping rate but no dispatch window.
+    ...(!preOrder && {deliveryTime: {
       '@type': 'ShippingDeliveryTime',
       handlingTime: { '@type': 'QuantitativeValue', minValue: POLICY.handlingDays.min, maxValue: POLICY.handlingDays.max, unitCode: 'DAY' },
       transitTime: { '@type': 'QuantitativeValue', minValue: POLICY.transitDays.min, maxValue: POLICY.transitDays.max, unitCode: 'DAY' },
-    },
+    }}),
   };
 }
 
@@ -1173,7 +1174,7 @@ function returnPolicy(noReturns) {
 
 // In a large group, describe each shipping rate and the returns policy once.
 // A local JSON-LD @id lets all other offers reference that same policy.
-function offerFor(url, variant, noReturns, policies, digital, madeToOrder) {
+function offerFor(url, variant, noReturns, policies, digital, madeToOrder, preOrder) {
   const { price, comparePrice, inStock } = variant;
   const share = (key, getPolicy) => {
     if (!policies) return getPolicy();
@@ -1191,13 +1192,14 @@ function offerFor(url, variant, noReturns, policies, digital, madeToOrder) {
       '@type': 'UnitPriceSpecification', priceType: 'https://schema.org/StrikethroughPrice',
       priceCurrency: CURRENCY, price: comparePrice,
     } } : {}),
-    availability: inStock ? (madeToOrder ? 'https://schema.org/OnlineOnly' : 'https://schema.org/InStock') : 'https://schema.org/OutOfStock',
+    availability: !inStock ? 'https://schema.org/OutOfStock' : preOrder ? 'https://schema.org/PreOrder'
+      : madeToOrder ? 'https://schema.org/OnlineOnly' : 'https://schema.org/InStock',
     seller: { '@id': ORG_ID },
     ...(digital ? {
       availableDeliveryMethod: 'http://purl.org/goodrelations/v1#DeliveryModeDirectDownload',
     } : {
       itemCondition: 'https://schema.org/NewCondition',
-      shippingDetails: share(price >= POLICY.freeShippingThreshold ? 'free-shipping' : 'standard-shipping', () => shippingDetails(price)),
+      shippingDetails: share(price >= POLICY.freeShippingThreshold ? 'free-shipping' : 'standard-shipping', () => shippingDetails(price, preOrder)),
       hasMerchantReturnPolicy: share('returns', () => returnPolicy(noReturns)),
     }),
   };
@@ -1270,7 +1272,7 @@ function productJsonLd(product, seo, variants = getVariants(product)) {
           seo.imageNotice || ''].filter(Boolean).join(' '),
       } : {}),
       ...(grouped && image ? { image } : {}),
-      offers: offerFor(url, v, noReturns, policies, isInvitation(product), seo.madeToOrder),
+      offers: offerFor(url, v, noReturns, policies, isInvitation(product), seo.madeToOrder, seo.preOrder),
     };
   };
   if (!grouped) {
@@ -1863,6 +1865,7 @@ function buildProductSeo(product, ctx = {}) {
     seo.madeToOrder = true;
     seo.buyerTip = {q:'Is this frame ready to ship?', a:'This frame is made to order. The image is a design preview. Confirm the finish, dimensions and dispatch timing with SNERA before ordering.'};
     if (category === 'Gifts') require('./photoGifts').guide(product, seo);
+    if (product.slug === 'self-centring-gravity-phone-holder-v2') require('./gravityHolder').guide(product, seo);
     const timing = faq.findIndex(row => row.q === 'How long does delivery take?');
     if (timing >= 0) faq.splice(timing, 1);
     faq.unshift(seo.buyerTip);

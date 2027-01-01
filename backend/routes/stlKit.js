@@ -8,13 +8,16 @@ const Review = require('../models/StoreReview');
 const stlReviews = require('../services/stlReviews');
 const { createRazorpayOrder, verifyPaymentSignature, capturedPaymentState } = require('../services/payment');
 
+// Each mounted kit closes over its own trusted release, offer and download.
+// Existing Chalisa purchases keep their original URLs, terms and recovery keys.
+function createKit(gravity = null) {
 const router = express.Router();
 const root = '/var/lib/snera-downloads/chalisa';
-const digest = '30d62819214ebf1ca5f457d8c21f867a42552fe17730543dbd5d8e2150ebe2f2';
-const bytes = 16755579;
-const price = 250, amount = price * 100;
+const digest = gravity ? gravity.digest : '30d62819214ebf1ca5f457d8c21f867a42552fe17730543dbd5d8e2150ebe2f2';
+const bytes = gravity ? gravity.bytes : 16755579;
+const price = gravity ? gravity.price : 250, amount = price * 100;
 const lifetime = 7 * 86400000;
-const licences = ['personal', 'commercial-print'];
+const licences = gravity ? ['personal'] : ['personal', 'commercial-print'];
 const sha = data => crypto.createHash('sha256').update(data).digest('hex');
 const validOrder = id => typeof id === 'string' && /^order_[a-zA-Z0-9]{1,64}$/.test(id);
 const validPayment = id => typeof id === 'string' && /^pay_[a-zA-Z0-9]{1,64}$/.test(id);
@@ -46,6 +49,14 @@ function protect(fn) {
 // the same file handle protects against renames during publication or rollback.
 let cached;
 async function read(privateZip) {
+  if (gravity) {
+    if (!privateZip) return 'personal';
+    if (cached) return cached;
+    const zip = await gravity.read(mongoose.connection.collection('stlassets'));
+    if (!Buffer.isBuffer(zip) || zip.length !== bytes || sha(zip)!==digest) stop('UNAVAILABLE');
+    cached=zip;
+    return zip;
+  }
   const handle=await fs.promises.open(root+(privateZip?'.zip':'.licence'),fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
   try {
     const s=await handle.stat();
@@ -107,7 +118,7 @@ function parse(req,keys) {
 function inspect(row) {
   if (!row) stop('NOT_FOUND');
   if (!(row.createdAt instanceof Date) || !Number.isFinite(+row.createdAt) || +row.createdAt>Date.now() ||
-      !licences.includes(row.licence) || ![15000,amount].includes(row.amount) || row.digest!==digest ||
+      !licences.includes(row.licence) || !(gravity ? [amount] : [15000,amount]).includes(row.amount) || (row.kit || 'chalisa') !== (gravity ? 'gravity-v2' : 'chalisa') || row.digest!==digest ||
       (row.refunded!=null && row.refunded!==0)) stop('REVIEW');
   if (Date.now()-row.createdAt>=lifetime) stop('EXPIRED');
   if (row.status==='creating' && Date.now()-row.createdAt<60000) stop('BUSY');
@@ -168,11 +179,11 @@ function guard(req,res,next){
   return next();
 }
 const parseBody=express.json({limit:'1kb',inflate:false,strict:true});
-router.get('/reviews',limit({limit:90}),protect(async(_req,res)=>{
+if (!gravity) router.get('/reviews',limit({limit:90}),protect(async(_req,res)=>{
   if(mongoose.connection.readyState!==1)stop('UNAVAILABLE');
   return res.json(await stlReviews.approved(Review));
 }));
-router.post('/reviews',limit({limit:12}),guard,parseBody,protect(async(req,res)=>{
+if (!gravity) router.post('/reviews',limit({limit:12}),guard,parseBody,protect(async(req,res)=>{
   const _id=parse(req,['author','stars','text','consent']);
   const review=stlReviews.submission(req.body);
   if(!review)stop('INVALID');
@@ -211,7 +222,7 @@ router.post('/order',limit({limit:10}),guard,parseBody,protect(async(req,res)=>{
     // Reserve before calling Razorpay. An ambiguous response stays under review
     // for support instead of opening a second payment on a network retry.
     const reference='STL-'+crypto.randomBytes(12).toString('hex').toUpperCase();
-    row={_id,reference,amount,digest,licence,status:'creating',createdAt:new Date()};
+    row={_id,reference,amount,digest,licence,...(gravity && {kit:'gravity-v2'}),status:'creating',createdAt:new Date()};
     try { await orders().insertOne(row); } catch(e) { if(e.code===11000)stop('BUSY');throw e; }
     try {
       const r=await createRazorpayOrder(price,reference);
@@ -241,9 +252,12 @@ router.post('/download',limit({limit:20}),guard,parseBody,protect(async(req,res)
   const current=await orders().findOne({_id,orderId:row.orderId,status:'paid',paymentId,licence:row.licence});
   if (!current) stop('REVIEW');
   inspect(current);
-  res.set({'Content-Type':'application/zip','Content-Disposition':'attachment; filename="SNERA-Hanuman-Chalisa-STL-Kit.zip"',
+  res.set({'Content-Type':'application/zip','Content-Disposition':gravity?'attachment; filename="SNERA-Gravity-V2.zip"':'attachment; filename="SNERA-Hanuman-Chalisa-STL-Kit.zip"',
     'Content-Length':String(zip.length),'X-Robots-Tag':'noindex, nofollow'});
   res.end(zip);
 }));
 router.use((_err,_req,res,_next)=>failure(res,'INVALID'));
-module.exports=router;
+return router;
+}
+module.exports=createKit();
+module.exports.forGravity = createKit;

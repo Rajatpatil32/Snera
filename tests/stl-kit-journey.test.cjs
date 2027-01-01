@@ -15,7 +15,7 @@ const end=src.indexOf('  return <div className="stl-kit">');
 assert.ok(start>0 && end>start);
 // Keep the actual hooks, offer check, consent conditions and handlers. Swap
 // only the React imports and JSX view for a small, inspectable test surface.
-const client=new vm.Script(src.slice(start,end).replace('export default function StlKit','function StlKit')+
+const client=new vm.Script('const gravity=false;\n'+src.slice(start,end)+
   'return {offer,session,busy,message,saveUrl,accepted,setAccepted,canPay,pay,recheck,guardSave};\n}',{filename:file});
 const realZip={skip:process.env.SNERA_TEST_KIT ? false : 'Set SNERA_TEST_KIT to verify the private archive'};
 const tick=()=>new Promise(resolve=>setImmediate(resolve));

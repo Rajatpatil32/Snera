@@ -152,7 +152,12 @@
   function answerDetails(item) {
     const project = item.slug === 'custom-stl'
       ? '<p><a class="snd-answer" href="/stl-files/pocket-5-cable-winder">Pocket 5 cable winder STL · See the 1 m reel and request a quote</a></p>' : '';
-    return project + item.questions.map(([q,a,id])=>
+    const gravity = item.slug === 'custom-stl'
+      ? '<h3>Gravity phone holder V2 · STL and 3MF</h3>'+
+        '<p>Personal-use digital files for a 0.4 mm nozzle. Hardware and assembly required. Physical testing is pending.</p>'+
+        '<p><a class="snd-answer" href="/gravity-v2/preview.mp4">Watch the V2 simulation</a> · '+
+        '<a class="snd-answer" target="_blank" rel="noopener noreferrer" href="'+escape(whatsapp({title:'Gravity phone holder V2 STL and 3MF files',followup:'the personal licence and file delivery'},markets.WORLD,0,0,'/digital/custom-stl'))+'">Ask for the V2 file price on WhatsApp</a></p>' : '';
+    return gravity + project + item.questions.map(([q,a,id])=>
       `<details id="${escape(id)}"><summary>${escape(q)}</summary><p>${escape(a)}</p><a class="snd-answer" href="#${escape(id)}" aria-label="Link to this answer — ${escape(q)}">Link to this answer</a></details>`
     ).join('');
   }

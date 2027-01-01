@@ -46,9 +46,9 @@ export default function ShippingPolicyPage() {
       {/* Quick info cards */}
       <div className="container" style={{ padding: 'clamp(2rem,4vw,3rem) clamp(1.25rem,4vw,3rem) 0' }}>
         <section id="digital-kit" style={{scrollMarginTop:160,marginBottom:32,lineHeight:1.65}}>
-          <h2>Hanuman Chalisa digital kit</h2>
+          <h2>STL and 3MF digital kits</h2>
           <p>{kit.delivery}</p>
-          <a href={kit.path}>Go to the ₹150 kit</a>
+          <a href={kit.path}>Hanuman Chalisa kit · ₹{kit.price}</a> · <a href="/stl-files/gravity-phone-holder-v2">Gravity phone holder V2 · ₹149</a>
         </section>
         <h2>Physical deliveries</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '1px', background: 'var(--sand)', border: '1px solid var(--sand)', marginBottom: '2.5rem' }}>

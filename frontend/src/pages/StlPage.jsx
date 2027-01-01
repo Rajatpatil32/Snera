@@ -7,7 +7,9 @@ import PrintDemos, {printVideoSchemas} from '../components/PrintDemos';
 import StlKit from '../components/StlKit';
 import SEOHead from '../components/SEOHead';
 import stl from '../data/stl.json';
+import gravity from '../data/gravityKit.json';
 import './StlPage.css';
+import './GravityKitPage.css';
 
 const pages = [stl, ...stl.guides];
 
@@ -58,7 +60,7 @@ export default function StlPage(){
         answer.open = true;
         answer.scrollIntoView?.();
       }
-    } else if (['#scale','#sample','#chalisa','#print-videos','#quote'].includes(hash)) {
+    } else if (['#gravity','#scale','#sample','#chalisa','#print-videos','#quote'].includes(hash)) {
       document.getElementById(id)?.scrollIntoView?.();
     }
   },[hash,page]);
@@ -117,6 +119,7 @@ export default function StlPage(){
         <h1>{page.h1}</h1>
         <p>{page.intro}</p>
         {page===stl && <nav className="stl-links stl-jumps" aria-label="STL downloads">
+          <Link to={gravity.path}>Gravity phone holder V2 STL · ₹{gravity.price}</Link>
           <a href="#chalisa">Hanuman Chalisa STL · ₹250</a>
           <a href="#sample">Free fit-test STL</a>
           <a href="/stl-files/pocket-5-cable-winder">Pocket 5 cable winder STL</a>
@@ -131,6 +134,15 @@ export default function StlPage(){
         </p>}
         {page!==stl && guides}
       </section>
+      {page===stl && <article id="gravity" className="stl-brief gravity-card" aria-labelledby="gravity-name">
+        <img src={gravity.gallery[0].src} width="400" height="400" alt={gravity.gallery[0].alt}/>
+        <div>
+          <strong className="stl-kicker">DIGITAL ZIP · 0.4 MM</strong>
+          <h2 id="gravity-name">{gravity.h1} · ₹{gravity.price}</h2>
+          <p>Print a desk or wall stand with self-centring arms. Personal licence. Hardware required. Physical testing pending.</p>
+          <Link to={gravity.path}>View files and motion preview →</Link>
+        </div>
+      </article>}
       {page===stl && <article id="chalisa" className="stl-brief stl-offer" aria-labelledby="chalisa-name">
         <div className="stl-offer-head">
           <img src="/demos/chalisa-model-v1.jpg" width="94" height="110" alt="Digital preview of the hinged mini book"/>

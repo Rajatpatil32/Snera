@@ -90,6 +90,11 @@
         const row = JSON.parse(w.sessionStorage.getItem('snera_pending_store_order_v1'));
         return !!row && /^SNR\d{5,16}$/.test(row.number) && recent(row.at);
       }
+      if (p === '/stl-files/gravity-phone-holder-v2') {
+        const row = JSON.parse(w.sessionStorage.getItem('snera_gravity_v2_stl_v1'));
+        return !!row && /^[a-f0-9]{64}$/.test(row.token) && row.licence==='personal' && recent(row.created) &&
+          /^STL-[A-F0-9]{24}$/.test(row.reference || '');
+      }
       if (p === domestic['stl-kit'] || p === '/stl-files') {
         const row = JSON.parse(w.sessionStorage.getItem('snera_chalisa_stl_v1'));
         return !!row && /^[a-f0-9]{64}$/.test(row.token) &&

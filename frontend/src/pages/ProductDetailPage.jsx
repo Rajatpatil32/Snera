@@ -18,6 +18,8 @@ import { UnitOffer } from '../context/CartContext';
 import { whatsAppLink, nfcWhatsAppLink, isNfcProduct } from '../utils/whatsapp';
 import { useNfcProductRoute } from '../utils/nfcRoute';
 
+const gravitySlug = 'self-centring-gravity-phone-holder-v2';
+
 function BuyerReviews({id,onCount}) {
   const [rows,setRows]=useState([]);
   useEffect(()=>{
@@ -88,6 +90,7 @@ function ProductEnquiry({ product, selection, qty = 1, link }) {
   const url = 'https://snera.in/product/' + product.slug;
   const category = String(product.category || '');
   const [label, question, hint] =
+    product.slug === gravitySlug ? ['Check phone fit', 'Can you check my phone and case dimensions and confirm the dispatch date?', 'Include your phone model and measurements with the case on. Mention side buttons near the rollers.'] :
     /\bconverter\b/i.test(product.name) ? ['Check my phone model', 'Can you confirm this style fits my current phone and explain what the kit includes?', 'For a fit check, share the exact Model Name from Settings → General → About. These kits change the look of the phone only.'] :
     tech ? ['Ask about NFC setup', 'Which phones can tap this and how do I set up my link?', 'Tell us what you want a tap to open, such as a profile or business page.'] :
     /keychain/i.test(product.name) ? ['Ask about this keychain', 'What are the dimensions and personalisation options?', 'For a gift or bulk order, mention the quantity and date you need it.'] :
@@ -455,9 +458,12 @@ function ProductView({ product, colour, size }) {
 
   // SEOHead only receives the values the server already validated (never the raw canonical override).
   const isMiniBook = product.slug === bookSlug;
+  const isGravityHolder = product.slug === gravitySlug && product.category === 'Gifts';
+  const preOrder = isGravityHolder && (sm?.preOrder ?? product.tags?.includes('made to order'));
+  const showMechanism = isGravityHolder && activeImg === 'demo';
   const headProduct = sm
-    ? { price: finalPrice, inStock: !unavailable, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og?.title, ogDescription: sm.og?.description } }
-    : { ...product, price: finalPrice, inStock: !unavailable };
+    ? { price: finalPrice, inStock: !unavailable, preOrder, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og?.title, ogDescription: sm.og?.description } }
+    : { ...product, price: finalPrice, inStock: !unavailable, preOrder };
 
   // Keep product JSON-LD in sync with the server-generated metadata.
   const schemas = useSEO({
@@ -506,12 +512,16 @@ function ProductView({ product, colour, size }) {
             {/* ── LEFT: images ── */}
             <div>
               {/* Main image */}
-              <div style={{ aspectRatio:sm?.optionImages ? '1/1' : '3/4', background:'var(--off)', overflow:'hidden', marginBottom:'.65rem', display:'flex', alignItems:'center', justifyContent:'center', position:'relative' }}>
-                {images[activeImg] ? (
+              <div style={{ aspectRatio:(sm?.optionImages || isGravityHolder) ? '1/1' : '3/4', background:'var(--off)', overflow:'hidden', marginBottom:'.65rem', display:'flex', alignItems:'center', justifyContent:'center', position:'relative' }}>
+                {showMechanism ? (
+                  <video controls playsInline preload="none" poster="/gravity-v2/phone.webp" src="/gravity-v2/preview.mp4"
+                    aria-label="CAD animation showing the V2 arms closing under the phone’s weight and opening as it lifts"
+                    style={{width:'100%',height:'100%',objectFit:'contain'}}/>
+                ) : images[activeImg] ? (
                   <img
                     src={getImageUrl(images[activeImg])}
                     alt={altFor(images[activeImg], `${product.name}${showColour ? ` — ${colourLabel(activeGroup.name)}` : ''} view ${activeImg+1}`)}
-                    width="900" height="1200"
+                    width={isGravityHolder ? 1680 : 900} height={isGravityHolder ? 1680 : 1200}
                     fetchpriority="high" loading="eager" decoding="async"
                     style={{ width:'100%', height:'100%', objectFit:'contain' }}
                   />
@@ -520,7 +530,7 @@ function ProductView({ product, colour, size }) {
                     {product.glyph || '◈'}
                   </span>
                 )}
-                {product.badge && (
+                {product.badge && !isGravityHolder && (
                   <span className={`prod-badge prod-badge-${product.badge.toLowerCase()}`} style={{ position:'absolute', top:'1rem', left:'1rem' }}>
                     {product.badge}
                   </span>
@@ -545,8 +555,9 @@ function ProductView({ product, colour, size }) {
                       key={i}
                       type="button"
                       onClick={() => setActiveImg(i)}
+                      aria-pressed={isGravityHolder ? i===activeImg : undefined}
                       style={{
-                        width:64, height:86, overflow:'hidden', padding:0,
+                        width:64, height:isGravityHolder ? 64 : 86, overflow:'hidden', padding:0,
                         border: `1px solid ${i===activeImg ? 'var(--ink)' : 'var(--sand)'}`,
                         cursor:'pointer', background:'none', transition:'border-color var(--t)',
                       }}
@@ -554,6 +565,12 @@ function ProductView({ product, colour, size }) {
                       <img src={getImageUrl(img)} alt={altFor(img, `${product.name}${showColour ? ` ${colourLabel(activeGroup.name)}` : ''} — view ${i + 1}`)} width="64" height="86" loading="lazy" decoding="async" style={{ width:'100%', height:'100%', objectFit:'contain' }}/>
                     </button>
                   ))}
+                  {isGravityHolder && <button type="button" onClick={() => setActiveImg('demo')}
+                    aria-label="Show CAD animation of the gravity mechanism" aria-pressed={showMechanism}
+                    style={{width:64,height:64,lineHeight:1.45,fontSize:13,fontWeight:600,cursor:'pointer',background:'var(--off)',
+                      border:`1px solid ${showMechanism ? 'var(--ink)' : 'var(--sand)'}`}}>
+                    <span aria-hidden="true">▶</span><br/>Demo
+                  </button>}
                 </div>
               )}
             </div>
@@ -570,6 +587,7 @@ function ProductView({ product, colour, size }) {
 
               {/* Price */}
               <div aria-live="polite" style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'.9rem' }}>
+                {isGravityHolder && <strong style={{fontSize:'.92rem'}}>Assembled desk holder{preOrder && !unavailable ? ' · Pre-order' : ''}</strong>}
                 {isMiniBook && <strong style={{fontSize:'.92rem'}}>Printed keychain</strong>}
                 <span style={{ fontSize:'1.2rem', fontWeight:500 }}>{fmt(finalPrice)}</span>
                 {finalCompare && (
@@ -581,11 +599,20 @@ function ProductView({ product, colour, size }) {
                   </span>
                 )}
               </div>
-              <p style={{fontSize:14,lineHeight:1.55,marginBlock:10,color:'var(--ink)'}}>
+              {isGravityHolder ? (
+                <div style={{background:'var(--off)',borderRadius:8,padding:'.8rem 1rem .35rem',fontSize:'.92rem',lineHeight:1.55}}>
+                  <p style={{margin:0}}>{unavailable ? 'The assembled holder is currently unavailable.' :
+                    sm?.preOrderAdvice || 'Check phone fit and dispatch timing before paying. The images are CAD previews.'}</p>
+                  <Link to="/stl-files/gravity-phone-holder-v2" state={{product:product.slug}}
+                    style={{display:'inline-flex',alignItems:'center',minHeight:44,textDecoration:'underline',fontWeight:600}}>
+                    Print your own · ₹149 STL and 3MF download
+                  </Link>
+                </div>
+              ) : <p style={{fontSize:14,lineHeight:1.55,marginBlock:10,color:'var(--ink)'}}>
                 {unavailable ? 'This selection is unavailable. Ask about another option.' :
                   sm?.madeToOrder ? 'Made to order. Ask us to confirm the design and dispatch date before paying.' :
                   sm?.faq?.find(row=>row.q==='How long does delivery take?')?.a}
-              </p>
+              </p>}
               {!unavailable && <UnitOffer price={finalPrice}/>}
               {isMiniBook && (
                 <div style={{background:'var(--off)',borderRadius:8,padding:'.75rem 1rem 0',fontSize:'.9rem',lineHeight:1.55}}>
@@ -608,7 +635,7 @@ function ProductView({ product, colour, size }) {
 
               {tip?.a && <details id={tip.anchor || 'buyer-advice'} style={{scrollMarginTop:200,background:'var(--off)',padding:'0 1rem',borderRadius:8,fontSize:'.9rem',lineHeight:1.6}}>
                 <summary style={{cursor:'pointer',fontWeight:600,paddingBlock:12}}>{tip.q}</summary>
-                <p style={{paddingBottom:14}}>{tip.a}{tip.href && <> <Link style={{textDecoration:'underline'}} to={tip.href}>{tip.label}</Link></>}</p>
+                <p style={{paddingBottom:14}}>{tip.a}{tip.href && !isGravityHolder && <> <Link style={{textDecoration:'underline'}} to={tip.href}>{tip.label}</Link></>}</p>
               </details>}
               {/* ── Colour picker ── */}
               {hasGroups && (product.colorGroups.length > 1 || !/^(default|new colou?r)$/i.test(product.colorGroups[0].name)) && (
@@ -710,13 +737,14 @@ function ProductView({ product, colour, size }) {
               )}
 
               <p role="status" style={{ fontSize:'.82rem', margin:0, color:'var(--accent)' }}>
-                {product.invalidSizes ? 'Please ask us to confirm the available sizes.' : unavailable ? (selSize ? `${selSize} is out of stock` : 'Out of stock') : sm?.madeToOrder ? 'Made to order · Design preview' : 'In stock'}
+                {product.invalidSizes ? 'Please ask us to confirm the available sizes.' : unavailable ? (selSize ? `${selSize} is out of stock` : 'Out of stock') : preOrder ? 'Pre-order · CAD preview' : sm?.madeToOrder ? 'Made to order · Design preview' : 'In stock'}
               </p>
 
               {/* Customised gifts: set expectations before the buyer reaches checkout */}
               {(sm ? sm.customisable : isGiftItem(product)) && (
                 <p style={{ fontSize:'.78rem', color:'var(--stone2)', background:'var(--off)', border:'1px solid var(--sand)', padding:'.75rem 1rem', marginBottom:'1rem', lineHeight:1.6 }}>
-                  {nfcGift ? <>Have your link ready. Open it on another phone first to check what the recipient will see. <Link to="/build-your-nfc-pack" style={{textDecoration:'underline'}}>Compare NFC packs</Link></>
+                  {isGravityHolder ? <>In the checkout customisation box, enter your phone model and its width, height and thickness in mm with the case on. Include the camera bump.</> :
+                    nfcGift ? <>Have your link ready. Open it on another phone first to check what the recipient will see. <Link to="/build-your-nfc-pack" style={{textDecoration:'underline'}}>Compare NFC packs</Link></>
                     : <>If your design needs a name, text or photo, add the details at checkout or arrange to send them on WhatsApp.</>}
                 </p>
               )}
@@ -729,7 +757,7 @@ function ProductView({ product, colour, size }) {
                   <div style={{fontSize:'.78rem'}}>Before discounts, for this selection alone. Final total at checkout.</div>
                 </div>
               )}
-              {sm?.preOrderAdvice && <p style={{fontSize:'.9rem',lineHeight:1.6,padding:'.75rem',background:'var(--off)',border:'1px solid var(--sand)',margin:0}}>{sm.preOrderAdvice}</p>}
+              {sm?.preOrderAdvice && !isGravityHolder && <p style={{fontSize:'.9rem',lineHeight:1.6,padding:'.75rem',background:'var(--off)',border:'1px solid var(--sand)',margin:0}}>{sm.preOrderAdvice}</p>}
               {/* ── Qty + Add to cart ── */}
               <div data-snera-buy="" style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'.65rem' }}>
                 <div style={{ display:'flex', alignItems:'center', border:'1px solid var(--sand)' }}>
@@ -753,7 +781,7 @@ function ProductView({ product, colour, size }) {
                     transition:'all var(--t)',
                   }}
                 >
-                  {added ? '✓ Added to Cart' : 'Add to Cart'}
+                  {added ? '✓ Added to Cart' : preOrder && !unavailable ? 'Add pre-order to cart' : 'Add to Cart'}
                 </button>
               </div>
 
@@ -762,7 +790,7 @@ function ProductView({ product, colour, size }) {
                   <Link to="/checkout" style={{fontWeight:600,textDecoration:'underline'}}>Go to checkout</Link> :
                   <button type="button" onClick={()=>addToCart(true)}
                     style={{flex:'1 1 170px',minHeight:46,padding:'10px 14px',border:'1px solid var(--ink)',fontWeight:600}}>
-                    Add &amp; check out
+                    {preOrder ? 'Pre-order & check out' : 'Add & check out'}
                   </button>)}
                 <CopyChoice key={link} url={link}/>
               </div>
@@ -790,7 +818,7 @@ function ProductView({ product, colour, size }) {
               <ProductEnquiry product={product} link={link} qty={qty} selection={[colourLabel(product.colorGroups?.[activeColour]?.name), selSize].filter(v => v && !/^(standard|one size|default(?: title)?|new colou?r)$/i.test(v)).join(' / ')}/>
               {isMiniBook && <PrintDemos bookOnly/>}
               <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
-                {(product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
+                {!isGravityHolder && (product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
                   <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>{isMiniBook ? 'Request a custom STL design' : 'Request an STL file'}</Link>}
                 {faq.length > 0 && <a href="#product-faq" style={{textDecoration:'underline'}}>Find an answer</a>}
                 <Link to="/shipping-policy">Shipping policy</Link>

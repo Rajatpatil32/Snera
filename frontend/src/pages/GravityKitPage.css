@@ -1,0 +1,16 @@
+.stl-grid.stl-catalogue{grid-template-areas:"intro gravity" "quote offer" "quote videos" "sample videos"}
+.stl-catalogue>.gravity-card{grid-area:gravity;display:grid;grid-template-columns:minmax(100px,36%) minmax(0,1fr);gap:16px;align-items:center;background:#f0f5ef;padding:clamp(16px,2vw,28px);scroll-margin-top:155px}
+.gravity-card img{width:100%;height:auto;display:block;border-radius:14px}
+.gravity-card h2{font-size:clamp(1.18rem,2vw,1.55rem);margin:6px 0}
+.gravity-card p{font-size:.96rem}
+.gravity-card a{display:inline-flex;align-items:center;min-height:44px;color:#fff;background:#124638;border-radius:10px;text-align:center;padding:10px 16px;box-sizing:border-box;text-decoration:none;font-weight:600}
+.gravity-card a:hover{background:#20241f;color:#fff}
+.gravity-page .ck-gallery [role="group"]{display:flex;flex-wrap:wrap;margin:0}
+.gravity-page .ck-gallery button{padding:8px 12px}
+.gravity-page video{display:block;width:100%;max-height:490px;object-fit:contain;background:#f6f4ee;border-radius:16px}
+.gravity-page li+li{margin-top:10px}
+.gravity-physical{margin-top:12px;border-radius:14px;background:#eff5f1;padding:14px 18px}
+.gravity-physical a{display:flex;align-items:center;min-height:44px}
+@media(max-width:1050px){.stl-catalogue>.gravity-card{grid-template-columns:1fr}.gravity-card img{max-width:205px;justify-self:center}}
+@media(max-width:900px){.gravity-page .ck-gallery img{max-height:52vh;object-fit:contain}.gravity-page .ck-gallery button{font-size:.86rem;padding:7px 10px}.gravity-page [id]{scroll-margin-top:100px}}
+@media(max-width:760px){.stl-grid.stl-catalogue{grid-template-areas:"intro" "gravity" "offer" "quote" "sample" "videos"}}
