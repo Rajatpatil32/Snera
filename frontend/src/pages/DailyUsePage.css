@@ -78,3 +78,10 @@
 }
 /* The product-specific enquiry buttons replace the generic launcher here. */
 body:has(.day-page) #snera-help{display:none!important}
+
+.day-card .day-preview{display:block;font-size:14px;color:#47584f;line-height:1.45;margin:0 0 13px}
+.day-card h3{margin-bottom:6px}
+.day-answers{border-top:1px solid var(--rule);margin:22px 0 16px}
+.day-answers h2{font-size:19px;line-height:1.28;margin:18px 0 6px}
+.day-hub .day-answers{margin-top:36px;display:grid;gap:20px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:740px){.day-hub .day-answers{display:block}.day-answers h2{font-size:18px}.day-card .day-preview{font-size:13px}}

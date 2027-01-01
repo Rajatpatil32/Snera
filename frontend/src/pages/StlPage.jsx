@@ -6,6 +6,7 @@ import {whatsAppLink, WA_LABEL} from '../utils/whatsapp';
 import PrintDemos, {printVideoSchemas} from '../components/PrintDemos';
 import StlKit from '../components/StlKit';
 import SEOHead from '../components/SEOHead';
+import {examples as everydayExamples} from '../data/dailyUse';
 import stl from '../data/stl.json';
 import gravity from '../data/gravityKit.json';
 import './StlPage.css';
@@ -135,13 +136,16 @@ export default function StlPage(){
         </p>}
         {page!==stl && guides}
       </section>
-      {page===stl && <article className="stl-brief gravity-card" aria-labelledby="day-designs">
+      {page===stl && <article className="stl-brief stl-everyday" aria-labelledby="day-designs">
         <img src="/daily-use/03-life.webp" width="400" height="400" alt="AI concept preview of a milk packet holder with a side handle"/>
         <div>
           <strong className="stl-kicker">45 AI concept previews</strong>
-          <h2 id="day-designs">Daily use designs</h2>
+          <h2 id="day-designs">Everyday 3D printing ideas</h2>
           <p>Browse kitchen organisers, cable winders, desk tools and more. Watch an animated demo or explore the 360° view. Ask for an STL file or a printed product on WhatsApp.</p>
-          <Link to="/stl-files/daily-use">Browse all 45 designs →</Link>
+          <ul>
+            {everydayExamples.map(row=><li key={row.id}><Link className="stl-link" to={row.path}>{row.phrase}</Link></li>)}
+          </ul>
+          <Link className="stl-link" to="/stl-files/daily-use">Browse all 45 designs →</Link>
         </div>
       </article>}
       {page===stl && <article id="gravity" className="stl-brief gravity-card" aria-labelledby="gravity-name">

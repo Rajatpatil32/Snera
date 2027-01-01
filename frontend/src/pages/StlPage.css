@@ -66,3 +66,18 @@
   .stl-catalogue>.stl-offer{font-size:.95rem}
   .stl-jumps{justify-content:space-between}
 }
+
+/* Give the daily designs their own row beside the STL catalogue sections. */
+.stl .stl-grid.stl-catalogue{grid-template-areas:"intro gravity" "daily daily" "quote offer" "quote videos" "sample videos"}
+.stl-catalogue>.stl-everyday{grid-area:daily;display:grid;grid-template-columns:minmax(120px,24%) 1fr;gap:clamp(16px,3vw,40px);align-items:center;background:#f0f5ef}
+.stl-everyday img{display:block;border-radius:12px;width:100%;height:auto}
+.stl-everyday ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1rem;list-style:none;padding:0;margin:0 0 14px}
+.stl-everyday li a{display:flex;min-height:44px;align-items:center;padding-block:6px;font-size:15px}
+.stl-everyday h2{margin:4px 0 8px}
+.stl-everyday p{max-width:80ch}
+@media(max-width:760px){
+  .stl .stl-grid.stl-catalogue{grid-template-areas:"intro" "daily" "gravity" "offer" "quote" "sample" "videos"}
+  .stl-catalogue>.stl-everyday{grid-template-columns:minmax(0,1fr)}
+  .stl-everyday img{width:min(180px,65%);justify-self:center}
+  .stl-everyday li a{font-size:14px;line-height:1.35}
+}

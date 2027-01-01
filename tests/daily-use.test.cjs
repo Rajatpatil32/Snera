@@ -62,3 +62,39 @@ test('daily use searches accept common buying phrases',()=>{
   for(const [id,q] of [[3,'milk packet holder STL'],[9,'USB cable winder'],[10,'phone wall charging holder'],[17,'toothpaste roller'],[18,'soap dish'],[23,'desk organizer'],[33,'jewelry box'],[35,'shopping bag grip']])
     assert.ok(matches(items[id-1],q),q);
 });
+test('Everyday designs expose their own search answer, preview and next choices without client scripts',()=>{
+  const {questions,findDesigns,examples,hubHeading}=require('../frontend/src/data/dailyUse');
+  const manifest={siteUrl:'https://snera.in',pages:[{path:'/stl-files',body:'<main></main>'}]};
+  previews.add(manifest,root);
+  const [entry,catalogue,...pages]=manifest.pages;
+  assert.ok(catalogue.body.includes(hubHeading));
+  for(const x of examples)assert.ok(entry.body.includes('href="'+x.path+'"'));
+  assert.equal(new Set(items.map(i=>i.question)).size,items.length);
+  const titles=new Set(),descs=new Set();
+  for (const i of items){
+    const p=pages[i.id-1],meta=details(i);
+    titles.add(meta.title);descs.add(meta.description);
+    assert.ok(meta.title.startsWith(i.phrase+' STL')&&meta.title.length<=60,meta.title);
+    assert.ok(meta.description.length<=160&&meta.description.includes('STL'));
+    for(const q of [i.name,i.phrase,i.phrase+' STL file India']){
+      assert.equal(findDesigns(q)[0]?.id,i.id,q);
+    }
+    const schema=meta.schemas.find(x=>x['@type']==='WebPage');
+    assert.equal(schema.mainEntity.associatedMedia.contentUrl,p.demo);
+    assert.equal(schema.mainEntity.creativeWorkStatus,'Concept');
+    assert.equal(schema.mainEntity.name,i.name);
+    assert.equal(schema.hasPart.length,2);
+    for(const [j,[q,a]] of questions(i).entries()){
+      assert.equal(schema.hasPart[j].name,q);
+      assert.equal(schema.hasPart[j].acceptedAnswer.text,a);
+      assert.ok(p.body.includes(q)&&p.body.includes(a),i.name);
+      assert.deepEqual(p.daily.questions[j],{question:q,answer:a});
+    }
+    assert.deepEqual(p.daily.related,schema.relatedLink);
+    assert.equal(new Set(schema.relatedLink).size,3);
+    for(const row of related(i))assert.ok(row.id!==i.id&&p.body.includes('href="'+row.path+'"'));
+  }
+  assert.equal(titles.size,45);assert.equal(descs.size,45);
+  for (const [q,id] of [['doodh ki thaili',3],['fridge drawer',5],['केबल रील',9],['buy soap dish in India',18],['chashma holder',30],['coin sorter',36],['travel clothes hanger',43]])
+    assert.ok(findDesigns(q).some(x=>x.id===id),q);
+});

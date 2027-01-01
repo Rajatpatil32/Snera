@@ -1,5 +1,5 @@
 import { collectionLabel } from '../utils/collectionLabel';
-import {items as everyday,hub as dailyHub,matches as matchDaily} from '../data/dailyUse';
+import {items as everyday,hub as dailyHub,findDesigns} from '../data/dailyUse';
 import SneraLoader from '../components/SneraLoader';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -99,7 +99,7 @@ function ShopCatalogue({ searchParams, setSearchParams }) {
   const collection = collections.find(c => c.name === catParam && c.slug);
   // Use the same destination for the primary result and the shopping guide.
   const dailyMatches = page===1 && genderParam==='All' && !budget && ['All','Gifts'].includes(catParam) && query.trim().length>1
-    ? everyday.filter(item=>matchDaily(item,query)) : [];
+    ? findDesigns(query) : [];
   const digitalMatch = stlSearch ? guide : !nfcSearch && page === 1 && query && [
     [/3d model(?:ling)?\b|3d print(?:able)? files?/i, '/stl-files','Request a custom STL file from a photo or sketch'],
     [/rsvp|wedding (?:web)?site|wedding link/i,'/invitations/weddings.html','Preview wedding websites with RSVP'],
