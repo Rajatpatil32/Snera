@@ -110,6 +110,20 @@ def write(path, value, mode=0o600):
 def prop(unit, name):
     return output('systemctl', 'show', unit, '-p', name, '--value', timeout=20)
 
+def node_major(node):
+    # The existing service runtime is owned by snera. Root must never execute
+    # that binary (or its npm installation) with root privileges.
+    user = pwd.getpwnam('snera')
+    require(node.is_absolute() and node.name == 'node' and node.is_file()
+            and node.resolve() == node and node.stat().st_uid in (0, user.pw_uid)
+            and not node.stat().st_mode & 0o022, 'Unexpected or unsafe Node runtime.')
+    value = output(str(node), '-p', 'Number(process.versions.node.split(".")[0])',
+                   cwd='/', env={'PATH':'/usr/bin:/bin', 'HOME':user.pw_dir, 'LANG':'C.UTF-8'},
+                   user=user.pw_uid, group=user.pw_gid, extra_groups=(), timeout=20)
+    require(value.isdigit() and int(value) >= 22, 'Node.js >=22 is required.')
+    return int(value)
+
+
 def preflight():
     require(os.geteuid() == 0, 'The one-time enrollment requires authorized VPS root access.')
     require(STATE.is_dir() and STATE.resolve() == STATE and STATE.stat().st_uid == 0
@@ -134,17 +148,13 @@ def preflight():
         m = re.search(r'(?:^|\s|\{)path=([^;\s}]+)', prop(unit, 'ExecStart'))
         require(m, 'Cannot determine the existing runtime: ' + unit)
         node = Path(m.group(1))
-        secure_file(node.resolve())
-        require(node.is_absolute() and node.name == 'node', 'Unexpected Node runtime.')
         runtimes.append(node)
     require(runtimes[0] == runtimes[1], 'Invitation API and worker use different Node runtimes.')
     node = runtimes[0]
     require((node.parent / 'npm').is_file(), 'Missing runtime npm installation.')
     # Reuse the existing pinned controller's unprivileged build function with the invitation runtime.
     store.NODE = node
-    require(output(str(node), '-p', 'Number(process.versions.node.split(".")[0])').isdigit()
-            and int(output(str(node), '-p', 'Number(process.versions.node.split(".")[0])')) >= 22,
-            'Node.js >=22 is required.')
+    node_major(node)
     require(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'Existing FFmpeg runtime missing.')
     require(shutil.disk_usage(ROOT).free >= 2500 * 1024**2, 'Less than 2.5 GiB free disk.')
     inventory(LIVE, live=True)
