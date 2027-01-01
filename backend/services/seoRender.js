@@ -14,7 +14,7 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 94; // Product metadata, gift comparisons and buyer navigation.
+const SNAPSHOT_VERSION = 95; // Match reviewed phone guidance on the first build from the public catalogue.
 const buyerRevision = '2027-01-01T07:00:00Z';
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.

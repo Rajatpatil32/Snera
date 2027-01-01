@@ -195,3 +195,30 @@ test('reviewed photo case tells buyers to confirm model and photos before paymen
   assert.equal(updated.description,'New seller metadata');
   assert.equal(updated.imageAlt,'New seller alt');
 });
+
+test('the public catalogue preserves reviewed iPhone model guidance during a release', () => {
+  const phone = {
+    "slug": "iphone-17-series-magsafe-transparent-case",
+    "name": "iPhone 17 Series MagSafe Transparent Case",
+    "category": "Phone Cases & Accessories",
+    "sizes": [
+      "iPhone 17",
+      "iPhone 17 Air",
+      "iPhone 17 Pro",
+      "iPhone 17 Pro Max"
+    ],
+    "images": [
+      "https://cdn.snera.in/images/snera_import_2a317ce00f6907d36ace24a045ba786f.webp"
+    ],
+    "price": 550,
+    "description": "Explore iPhone 17 Series MagSafe Transparent Case at SNERA. Choose the available options that suit your device or accessory needs.\n\nAvailable catalogue options: iPhone 17, iPhone 17 Air, iPhone 17 Pro, iPhone 17 Pro Max. Check the selected option before ordering.\n\n✨ Sleek. Clear. MagSafe Ready. This iPhone 17 Series transparent case is designed to keep your device slim, stylish, and fully protected – while supporting MagSafe wireless charging. Perfect blend of clarity + durability for everyday use. ✅ MagSafe compatible wireless charging ✅ Ultra-slim & lightweight design ✅ Crystal-clear anti-yellowing TPU ✅ Shockproof & scratch-resistant protection ✅ Raised edges for camera & screen safety ✅ Perfect fit for iPhone 17, 17 Pro, 17 Air & Pro Max ⚡ Give your iPhone 17 Series a minimal yet powerful shield today! 🎁 Premium Quality | 💎 Long-lasting Durability"
+  };
+  const page = buildManifest([phone], []).pages.find(p => p.path === '/product/' + phone.slug);
+  const question = 'Will one transparent case fit every iPhone 17 series model?';
+  const answer = page.answerLinks.find(([q]) => q === question);
+  assert.ok(answer);
+  assert.ok(page.body.includes('id="' + answer[1] + '"'));
+  assert.ok(page.head.includes(question));
+  const edited = buildProductSeo({...phone, description: phone.description + ' New model details.'});
+  assert.ok(!edited.faq.some(f => f.q === question));
+});

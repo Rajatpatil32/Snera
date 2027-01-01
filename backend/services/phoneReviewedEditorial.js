@@ -231,6 +231,7 @@ const entries=Object.freeze({
     "copy": "This Pitaka slim aramid fiber MagSafe case listing combines a phone-model choice with a numbered pattern choice. The gallery is a collage of ten designs, so compare their numbers, colours and patterns before selecting the corresponding option.\n\nRead Model Name in Settings → General → About and match it to the option in the selector. If the combined iPhone 13/14 label is unclear, send the exact model and design number to SNERA for a fit check. The camera opening can differ between models even when the pattern is the same. Check clearance for a magnetic wallet or charger before choosing an accessory.",
     "name": "Pitaka MagSafe Case for iPhone – Ultra Slim Aramid Fiber Cover",
     "cover": "https://cdn.snera.in/images/snera_import_2005ff57b96959114dc04d8381033836.webp",
+    "publicHash": "5685222df153bcc7d7f6f3e88f3677f35176b3e7342ba72e9824fa200e85493b",
     "hash": "8794779d42a158900a2d02642d3c26f13de7eae0eab237121c794acd3a08b873",
     "sizes": [
       "iPhone 13/14 / 1",
@@ -349,6 +350,7 @@ const entries=Object.freeze({
     "copy": "This transparent MagSafe case listing for the iPhone 17 series shows several back-cover shapes and magnetic ring designs. Choose the compatible case for your existing phone, not just the transparent finish.\n\nIn Settings → General → About, check the complete model name, then compare the camera opening and button layout with the selected option. If you plan to use a magnetic stand or charger, check the fit with that accessory rather than assuming every transparent case works with it.",
     "name": "iPhone 17 Series MagSafe Transparent Case",
     "cover": "https://cdn.snera.in/images/snera_import_2a317ce00f6907d36ace24a045ba786f.webp",
+    "publicHash": "68709f9cbcd193fd7fc832923825e6880a5cb7c52129aaa0f57b5dc9f4d76843",
     "hash": "206d0c3916c8bbbcc70af34c2859ba50828d9a733723a99cf714b29105403ec5",
     "sizes": [
       "iPhone 17",
@@ -366,8 +368,11 @@ function phoneReviewedEditorial(product, s) {
       product.name!==row.name || product.images?.[0]!==row.cover ||
       (row.second && (product.images.length!==2 || product.images[1]!==row.second)) ||
       (row.preOrderAdvice && product.images.length!==1) || product.designMode || product.colorGroups?.length ||
-      JSON.stringify(Array.from(product.sizes||[]))!==JSON.stringify(row.sizes) ||
-      createHash('sha256').update(String(product.description||'')).digest('hex')!==row.hash) return false;
+      JSON.stringify(Array.from(product.sizes||[]))!==JSON.stringify(row.sizes)) return false;
+  // A first build can read the public catalogue, which strips obsolete
+  // shipping badges. Accept only the exact reviewed text from either source.
+  const digest=createHash('sha256').update(String(product.description||'')).digest('hex');
+  if (digest!==row.hash && digest!==row.publicHash) return false;
   if (row.copy) s.longDescription=row.copy;
   else if (row.append) s.longDescription += '\n\n' + row.append;
   const answer={q:row.q,a:row.a};
