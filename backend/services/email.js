@@ -44,28 +44,7 @@ const esc = (value) => String(value ?? '').replace(/[&<>"]/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
 })[c]);
 
-// ─── Courier tracking URL builder ─────────────────────────────────────────────
-function getCourierTrackingUrl(courier, awb) {
-  if (!awb) return null;
-  const code = encodeURIComponent(awb);
-  const c = (courier || '').toLowerCase();
-  if (c.includes('blue dart') || c.includes('bluedart'))
-    return `https://www.bluedart.com/tracking?trackfor=${code}`;
-  if (c.includes('delhivery'))
-    return `https://www.delhivery.com/track/package/${code}`;
-  if (c.includes('dtdc'))
-    return `https://www.dtdc.in/tracking.asp?cno=${code}`;
-  if (c.includes('ekart'))
-    return `https://ekartlogistics.com/shipmenttrack/${code}`;
-  if (c.includes('india post') || c.includes('indiapost'))
-    return `https://www.indiapost.gov.in/vas/pages/trackconsignment.aspx?consignmentno=${code}`;
-  if (c.includes('xpressbees'))
-    return `https://www.xpressbees.com/shipment/tracking/?awb=${code}`;
-  if (c.includes('shadowfax'))
-    return `https://tracker.shadowfax.in/track?order_id=${code}`;
-  // Fallback — generic search
-  return `https://www.google.com/search?q=${encodeURIComponent(courier + ' tracking ' + awb)}`;
-}
+const { getCourierTrackingUrl } = require('./courierTracking');
 
 // ─── HTML Email Template ──────────────────────────────────────────────────────
 function buildOrderConfirmationHTML(order) {
@@ -239,11 +218,12 @@ function buildOrderConfirmationHTML(order) {
 function buildShippingHTML(order) {
   const siteUrl = process.env.FRONTEND_URL || 'https://snera.in';
   const trackUrl = `${siteUrl}/track-order?order=${encodeURIComponent(order.orderNumber)}`;
-  const courierUrl = getCourierTrackingUrl(order.courier, order.trackingId);
+  const courierUrl = getCourierTrackingUrl(order.courier, order.trackingId, order.trackingUrl);
+  const shipped = order.status === 'shipped';
 
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"/><title>Your Order Has Shipped — SNERA</title></head>
+<head><meta charset="UTF-8"/><title>Order tracking — SNERA</title></head>
 <body style="margin:0;padding:0;background:#F8F7F4;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#F8F7F4;padding:40px 20px;">
   <tr><td align="center">
@@ -256,9 +236,9 @@ function buildShippingHTML(order) {
       <tr>
         <td style="background:#FFFFFF;padding:40px;border-bottom:1px solid #F2F0EB;">
           <div style="font-size:32px;margin-bottom:12px;">🚚</div>
-          <h1 style="margin:0 0 8px;font-family:Georgia,serif;font-size:24px;font-weight:400;color:#1C1B18;">Your order is on its way!</h1>
+          <h1 style="margin:0 0 8px;font-family:Georgia,serif;font-size:24px;font-weight:400;color:#1C1B18;">${shipped ? 'Your order is on its way!' : 'Your tracking details are ready'}</h1>
           <p style="margin:0;font-size:13px;color:#7A776F;line-height:1.7;">
-            Hi <strong style="color:#1C1B18;">${esc(order.customer.name)}</strong>, your order <strong>${esc(order.orderNumber)}</strong> has been dispatched.
+            Hi <strong style="color:#1C1B18;">${esc(order.customer.name)}</strong>, here are the latest tracking details for order <strong>${esc(order.orderNumber)}</strong>.
           </p>
         </td>
       </tr>
@@ -277,7 +257,7 @@ function buildShippingHTML(order) {
             </tr>
           </table>
           <div style="margin-top:20px;text-align:center;">
-            ${courierUrl ? `<a href="${esc(courierUrl)}" style="display:inline-block;background:#8B7355;color:#FFFFFF;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:500;padding:14px 28px;text-decoration:none;margin-right:10px;">Track on ${order.courier || 'Courier'} →</a>` : ''}
+            ${courierUrl ? `<a href="${esc(courierUrl)}" style="display:inline-block;background:#8B7355;color:#FFFFFF;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:500;padding:14px 28px;text-decoration:none;margin-right:10px;">Track on ${esc(order.courier || 'Blue Dart')} →</a>` : ''}
             <a href="${esc(trackUrl)}" style="display:inline-block;background:#1C1B18;color:#FFFFFF;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:500;padding:14px 28px;text-decoration:none;">Track on SNERA →</a>
           </div>
         </td>
@@ -355,20 +335,24 @@ async function sendOrderConfirmation(order) {
   }
 }
 
-const REMINDER_CC = 'snera.store@gmail.com';
+const STORE_CC = 'snera.store@gmail.com';
 const CHECKOUT_URL = 'https://snera.in/checkout';
 
-function reminderRecipient(email) {
+function singleMailbox(email) {
   // Accept one bare mailbox, never display names, headers or recipient lists.
   if (typeof email !== 'string' || email.length > 254 || /[^!-~]/.test(email)) return false;
   const parts = email.toLowerCase().split('@');
   const [local, domain] = parts;
   if (parts.length !== 2 || local.length > 64 || !/^[a-z0-9_+%-]+(?:\.[a-z0-9_+%-]+)*$/.test(local) ||
       !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)) return false;
-  // A Gmail +tag or a different placement of dots still reaches the CC mailbox.
-  if (['gmail.com', 'googlemail.com'].includes(domain) &&
-      local.split('+')[0].replace(/\./g, '') === REMINDER_CC.split('@')[0].replace(/\./g, '')) return false;
   return true;
+}
+
+function storeMailbox(email) {
+  const [local, domain] = email.toLowerCase().split('@');
+  // A Gmail +tag or a different placement of dots still reaches the CC mailbox.
+  return ['gmail.com', 'googlemail.com'].includes(domain) &&
+      local.split('+')[0].replace(/\./g, '') === STORE_CC.split('@')[0].replace(/\./g, '');
 }
 
 // Mail clients can turn raw text into links even when the HTML is escaped.
@@ -410,7 +394,7 @@ function reminderProducts(products) {
 }
 
 async function sendCheckoutReminder({ email, kind, name, products, orderNumber } = {}) {
-  if (!reminderRecipient(email) || !['whatsapp', 'razorpay'].includes(kind) || !process.env.EMAIL_FROM) {
+  if (!singleMailbox(email) || storeMailbox(email) || !['whatsapp', 'razorpay'].includes(kind) || !process.env.EMAIL_FROM) {
     throw new Error('Invalid checkout reminder');
   }
   const subject = kind === 'whatsapp' ? 'Your WhatsApp enquiry with SNERA' : 'Need help with your SNERA checkout?';
@@ -443,41 +427,51 @@ async function sendCheckoutReminder({ email, kind, name, products, orderNumber }
       </div>
     </div></body></html>`;
   try {
-    // One submission only. A failed response may follow successful delivery.
-    if (process.env.BREVO_API_KEY) {
-      await getBrevo().sendTransacEmail({
-        sender: { email: process.env.EMAIL_FROM, name: 'SNERA' },
-        to: [{ email }], cc: [{ email: REMINDER_CC }], subject, textContent: text, htmlContent: html,
-      });
-    } else {
-      if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) throw new Error();
-      const result = await createTransporter().sendMail({
-        from: process.env.EMAIL_FROM, to: email, cc: REMINDER_CC, subject, text, html,
-      });
-      if (result?.rejected?.length || result?.pending?.length) throw new Error();
-    }
-    return true;
+    return await submitCustomerMail({ email, cc: STORE_CC, subject, text, html });
   } catch {
     throw new Error('Checkout reminder delivery unconfirmed');
   }
 }
 
-async function sendShippingNotification(order) {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    console.log('⚠ Email not configured — skipping shipping email');
-    return;
-  }
-  try {
-    const transporter = createTransporter();
-    await transporter.sendMail({
-      from: process.env.EMAIL_FROM,
-      to: order.customer.email,
-      subject: `Your order ${order.orderNumber} has shipped! 🚚 | SNERA`,
-      html: buildShippingHTML(order),
+async function submitCustomerMail({ email, cc, subject, text, html }) {
+  // One submission only. A failed response may follow successful delivery.
+  if (process.env.BREVO_API_KEY) {
+    await getBrevo().sendTransacEmail({
+      sender: { email: process.env.EMAIL_FROM, name: 'SNERA' },
+      to: [{ email }], ...(cc ? { cc: [{ email: cc }] } : {}), subject, textContent: text, htmlContent: html,
     });
-    console.log(`✓ Shipping notification email sent`);
-  } catch (err) {
-    console.error('✗ Failed to send shipping email', err.status || err.responseCode || err.code || '');
+  } else {
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) throw new Error();
+    const result = await createTransporter().sendMail({
+      from: process.env.EMAIL_FROM, to: email, ...(cc ? { cc } : {}), subject, text, html,
+    });
+    if (result?.rejected?.length || result?.pending?.length) throw new Error();
+  }
+  return true;
+}
+
+async function sendShippingNotification(order) {
+  const email = order.customer?.email?.trim();
+  const courier = order.courier || 'Blue Dart';
+  const link = getCourierTrackingUrl(courier, order.trackingId, order.trackingUrl);
+  if (!singleMailbox(email) || !link || !process.env.EMAIL_FROM) return false;
+  const track = (process.env.FRONTEND_URL || 'https://snera.in') + '/track-order?order=' + encodeURIComponent(order.orderNumber);
+  const subject = order.status === 'shipped'
+    ? `Your order ${order.orderNumber} has shipped | SNERA`
+    : `Tracking update for order ${order.orderNumber} | SNERA`;
+  const text = [
+    `Tracking details for SNERA order ${order.orderNumber}`,
+    `Courier: ${courier}`, `Tracking ID: ${order.trackingId}`,
+    `Track with the courier: ${link}`, `Track on SNERA: ${track}`,
+  ].join('\n');
+  try {
+    return await submitCustomerMail({
+      email, cc: storeMailbox(email) ? undefined : STORE_CC,
+      subject, text, html: buildShippingHTML(order),
+    });
+  } catch {
+    // Do not retry ambiguous or partially accepted submissions automatically.
+    return false;
   }
 }
 

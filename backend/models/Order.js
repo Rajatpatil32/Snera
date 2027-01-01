@@ -63,7 +63,10 @@ const orderSchema = new mongoose.Schema({
     enum: ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'],
     default: 'pending'
   },
-  trackingId:  { type: String },                 // Blue Dart tracking ID
+  trackingId:  { type: String },
+  trackingUrl: { type: String, maxlength: 2048 },
+  trackingEmailStatus: { type: String, enum: ['sending', 'sent', 'unconfirmed'] },
+  trackingEmailAttempt: { type: String, select: false },
   courier:     { type: String, default: 'Blue Dart' },
   notes:       { type: String }
 

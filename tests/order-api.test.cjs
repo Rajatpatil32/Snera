@@ -225,3 +225,111 @@ test('old WhatsApp checkout clients cannot create an order, even with a claimed 
   assert.equal(save.mock.callCount(), 0);
   assert.equal(lookup.mock.callCount(), 0);
 });
+
+function mockShipment(t, initial = {}) {
+  const record = { _id: productId, orderNumber:'SNR01001', customer, status:'processing', items:[],
+    payment:{ method:'razorpay',status:'paid' }, courier:'Delhivery', updatedAt:new Date('2026-12-01T00:00:00Z'), ...initial };
+  const sent = [];
+  const env = { BREVO_API_KEY:'', EMAIL_USER:'store@example.invalid', EMAIL_PASS:'dummy', EMAIL_FROM:'store@example.invalid' };
+  for (const [key, val] of Object.entries(env)) {
+    const old = process.env[key];
+    process.env[key] = val;
+    t.after(() => { if (old == null) delete process.env[key]; else process.env[key] = old; });
+  }
+  const transport = { async sendMail(mail) { sent.push(mail); return { rejected: [] }; } };
+  t.mock.method(deps('nodemailer'), 'createTransport', () => transport);
+  t.mock.method(Order.collection, 'findOne', async () => structuredClone(record));
+  const apply = update => {
+    Object.assign(record,update.$set);
+    for (const k of Object.keys(update.$unset || {})) delete record[k];
+  };
+  t.mock.method(Order.collection, 'findOneAndUpdate', async (filter, update) => {
+    if (+filter.updatedAt !== +record.updatedAt || filter.status !== record.status ||
+        ('trackingEmailStatus' in filter && filter.trackingEmailStatus !== (record.trackingEmailStatus ?? null))) return null;
+    apply(update);
+    return structuredClone(record);
+  });
+  t.mock.method(Order.collection, 'updateOne', async (filter, update) => {
+    assert.ok(filter.trackingEmailAttempt && filter.trackingEmailAttempt === record.trackingEmailAttempt);
+    assert.equal(update.$set.updatedAt,undefined);
+    apply(update);
+    return { matchedCount:1 };
+  });
+  const edit = (patch, expected = 200) => request('/'+productId,expected,{expectedUpdatedAt:record.updatedAt.toISOString(),...patch},'PATCH');
+  return {record,sent,transport,edit};
+}
+
+test('saving an ID, editing tracking later and opening Track Order use the same link and single CC', async t => {
+  const {record,sent,edit} = mockShipment(t);
+  await edit({trackingId:'A123', expectedUpdatedAt:'2020-01-01T00:00:00Z'},409);
+  await edit({notes:'Pack carefully'});
+  assert.equal(sent.length,0);
+  const saved = await edit({trackingId:' A123 '});
+  assert.equal(saved.trackingEmailStatus,'sent');
+  assert.equal(saved.trackingEmailAttempt,undefined);
+  assert.equal(record.trackingEmailStatus,'sent');
+  assert.equal(sent.length,1);
+  assert.equal(sent[0].to,customer.email);
+  assert.equal(sent[0].cc,'snera.store@gmail.com');
+  assert.match(sent[0].text,/package\/A123/);
+  await edit({status:'shipped'});
+  await edit({trackingId:' A123 ', notes:'Checked'});
+  assert.equal(sent.length,1);
+  const trackingUrl='https://www.delhivery.com/tracking?waybill=A123';
+  await edit({trackingUrl});
+  assert.equal(sent.length,2);
+  assert.ok(sent[1].html.includes(trackingUrl));
+  const tracked = await request('/track',200,{orderNumber:record.orderNumber,contact:customer.email});
+  assert.equal(tracked.courierTrackingUrl,trackingUrl);
+  assert.equal(tracked.trackingEmailStatus,undefined);
+  await edit({trackingUrl});
+  await edit({trackingId:'B456'});
+  assert.equal(record.trackingUrl,'');
+  assert.equal(sent.length,3);
+  assert.match(sent[2].html,/package\/B456/);
+  assert.doesNotMatch(sent[2].html,/A123/);
+  await edit({courier:'Blue Dart'});
+  assert.equal(sent.length,4);
+  assert.match(sent[3].html,/bluedart.com.*B456/);
+  await edit({trackingId:''});
+  assert.equal(sent.length,4);
+  await edit({trackingId:'LATE'});
+  assert.equal(sent.length,5);
+  await edit({status:'delivered',trackingId:'archived'});
+  assert.equal(sent.length,5);
+});
+
+test('shipping with legacy tracking, late tracking and failed submissions can be handled without duplicate sends', async t => {
+  const {record,sent,transport,edit} = mockShipment(t,{trackingId:'EXISTING'});
+  await edit({status:'shipped'});
+  assert.equal(sent.length,1);
+  await edit({status:'shipped'});
+  await edit({retryTrackingEmail:true},400);
+  assert.equal(sent.length,1);
+  for (const trackingUrl of ['javascript:alert(1)','https://delhivery.com.example.org/a','https://user@delhivery.com/a','http://delhivery.com/a']) {
+    await edit({trackingId:'NO',trackingUrl},400);
+  }
+  assert.equal(record.trackingId,'EXISTING');
+  const original=transport.sendMail;
+  transport.sendMail=async message=>{ sent.push(message);return {rejected:['snera.store@gmail.com']}; };
+  const res=await edit({trackingId:'NEW',status:'shipped'});
+  assert.equal(res.trackingEmailStatus,'unconfirmed');
+  assert.equal(record.trackingId,'NEW');
+  await edit({notes:'saved'});
+  assert.equal(sent.length,2);
+  transport.sendMail=original;
+  await edit({retryTrackingEmail:true});
+  assert.equal(record.trackingEmailStatus,'sent');
+  assert.equal(sent.length,3);
+  await edit({retryTrackingEmail:true},400);
+});
+
+test('two competing admin saves lead to one shipment notice and a stale-edit conflict', async t => {
+  const {record,sent} = mockShipment(t);
+  const body = {trackingId:'SAME',status:'shipped',expectedUpdatedAt:record.updatedAt.toISOString()};
+  const send = async () => fetch('http://127.0.0.1:'+server.address().port+'/orders/'+productId, {
+    method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)
+  }).then(res=>res.status);
+  assert.deepEqual((await Promise.all([send(),send()])).sort(),[200,409]);
+  assert.equal(sent.length,1);
+});

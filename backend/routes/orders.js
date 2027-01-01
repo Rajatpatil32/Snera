@@ -9,6 +9,8 @@ const { priceOrder, MAX_ITEMS } = require('../services/orderPricing');
 const { checkoutAttribution } = require('../services/growthTracking');
 const auth    = require('../middleware/auth');
 const { sendOrderConfirmation, sendShippingNotification } = require('../services/email');
+const { getCourierTrackingUrl, planTracking } = require('../services/courierTracking');
+const { randomUUID } = require('node:crypto');
 const { createRazorpayOrder, verifyPaymentSignature, capturedPaymentState, paymentRetryState } = require('../services/payment');
 const { enrichOrderImages } = require('../services/orderImages');
 const paymentActivity = require('../services/paymentActivity');
@@ -66,7 +68,7 @@ function matchesContact(customer, contact) {
 }
 
 const trackingFields = 'orderNumber status total payment.method payment.status payment.razorpayOrderId payment.razorpayPaymentId ' +
-  'trackingId courier items.productId items.name items.size items.qty customer.name customer.email customer.phone createdAt updatedAt';
+  'trackingId trackingUrl courier items.productId items.name items.size items.qty customer.name customer.email customer.phone createdAt updatedAt';
 async function matchedOrder(orderNumber, contact) {
   if (typeof orderNumber !== 'string' || !orderNumber.trim() || orderNumber.length > 64 ||
       typeof contact !== 'string' || !contact.trim() || contact.length > 254) return null;
@@ -420,10 +422,7 @@ router.post('/track', noStore, paymentLimit, async (req, res) => {
     if (!order) return res.status(404).json({ error: 'No order found with those details. Please check and try again.' });
     // Tracking remains available even if the provider check is inconclusive.
     const canResume = await retryState(order).catch(() => 'unavailable') === 'unpaid';
-    const { getCourierTrackingUrl } = require('../services/email');
-    const courierTrackingUrl = order.trackingId
-      ? getCourierTrackingUrl(order.courier ?? 'Blue Dart', order.trackingId)
-      : null;
+    const courierTrackingUrl = getCourierTrackingUrl(order.courier, order.trackingId, order.trackingUrl);
 
     res.set('Cache-Control', 'no-store').json({
       orderNumber:       order.orderNumber,
@@ -507,39 +506,62 @@ router.get('/:id', auth, async (req, res) => {
 router.patch('/:id', auth, async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ error: 'Invalid order ID' });
   const body = req.body || {};
-  const { expectedUpdatedAt, status } = body;
-  const limits = { status: 32, trackingId: 200, courier: 120, notes: 5000 };
+  const { expectedUpdatedAt, status, retryTrackingEmail } = body;
+  if (retryTrackingEmail !== undefined && (retryTrackingEmail !== true || !expectedUpdatedAt ||
+      Object.keys(body).some(k => !['expectedUpdatedAt', 'retryTrackingEmail'].includes(k)))) {
+    return res.status(400).json({ error: 'Retry tracking separately from order changes.' });
+  }
+  const limits = { status: 32, trackingId: 200, trackingUrl: 2048, courier: 120, notes: 5000 };
   const update = {};
   for (const [key, value] of Object.entries(body)) {
-    if (key === 'expectedUpdatedAt') continue;
+    if (key === 'expectedUpdatedAt' || key === 'retryTrackingEmail') continue;
     if (!Object.hasOwn(limits, key) || typeof value !== 'string' || value.length > limits[key]) {
       return res.status(400).json({ error: 'Invalid order update.' });
     }
     update[key] = key === 'notes' ? value : value.trim();
   }
-  if (!Object.keys(update).length || (status !== undefined && !statuses.includes(status)) ||
-      update.courier === '' || (expectedUpdatedAt !== undefined &&
+  if ((!Object.keys(update).length && !retryTrackingEmail) || (status !== undefined && !statuses.includes(status)) ||
+      update.courier === '' || /[\r\n]/.test((update.courier || '') + (update.trackingId || '')) || (expectedUpdatedAt !== undefined &&
        (typeof expectedUpdatedAt !== 'string' || !Number.isFinite(Date.parse(expectedUpdatedAt))))) {
     return res.status(400).json({ error: 'Check the order fields and try again.' });
   }
   try {
-    const prev = await Order.findById(req.params.id).select('status payment.method payment.status updatedAt').lean();
+    const prev = await Order.findById(req.params.id).select('status payment.method payment.status updatedAt trackingId trackingUrl courier trackingEmailStatus').lean();
     if (!prev) return res.status(404).json({ error: 'Order not found' });
+    const plan = planTracking(prev, update, retryTrackingEmail);
+    if (plan.error) return res.status(400).json({ error: plan.error });
     // Include the version the admin actually saw. Old clients still get a
     // compare-and-set on the read above, including the notification transition.
     const filter = { _id: req.params.id, status: prev.status,
       updatedAt: expectedUpdatedAt ? new Date(expectedUpdatedAt) : (prev.updatedAt ?? null) };
-    const order = await Order.findOneAndUpdate(filter, { $set: update }, { returnDocument: 'after', runValidators: true });
+    const write = { $set: update };
+    if (plan.send) {
+      // Only the admin write that wins the compare-and-set may submit mail.
+      filter.trackingEmailStatus = prev.trackingEmailStatus ?? null;
+      update.trackingEmailAttempt = randomUUID();
+      update.trackingEmailStatus = 'sending';
+    } else if (plan.clear) {
+      write.$unset = { trackingEmailStatus: 1, trackingEmailAttempt: 1 };
+    }
+    const order = await Order.findOneAndUpdate(filter, write, { returnDocument: 'after', runValidators: true });
     if (!order) return res.status(409).json({ error: 'Order changed. Reload before saving.' });
     if (order.status === 'cancelled' && prev.status !== order.status) notify('cancelled');
     if (order.payment?.status !== prev.payment?.status && ['paid','refunded'].includes(order.payment?.status)) notify(order.payment.status);
-    if (status === 'shipped' && prev.status !== 'shipped' && order.trackingId) {
-      sendShippingNotification(order).catch(console.error);
-    }
     if (status === 'confirmed' && prev.status === 'pending' && prev.payment?.method === 'whatsapp') {
       sendOrderConfirmation(order).catch(console.error);
     }
     const result = order.toObject();
+    delete result.trackingEmailAttempt;
+    if (plan.send) {
+      const accepted = await sendShippingNotification(order).catch(() => false);
+      result.trackingEmailStatus = accepted ? 'sent' : 'unconfirmed';
+      // A later tracking correction can finish first. Never overwrite its result.
+      await Order.updateOne(
+        { _id: order._id, trackingEmailAttempt: update.trackingEmailAttempt },
+        { $set: { trackingEmailStatus: result.trackingEmailStatus }, $unset: { trackingEmailAttempt: 1 } },
+        { timestamps: false }
+      ).catch(() => console.warn('Tracking email status could not be recorded'));
+    }
     await enrichOrderImages([result], { includeFallbacks: true });
     res.json(result);
   } catch (err) {

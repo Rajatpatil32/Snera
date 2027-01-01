@@ -7,7 +7,7 @@ import './AdminOrderDetailPage.css';
 
 import { STATUSES, money, pendingPaymentHint } from './orderDisplay';
 
-const COURIERS = ['Blue Dart', 'DTDC', 'Delhivery', 'Ekart', 'India Post'];
+const COURIERS = ['Blue Dart', 'DTDC', 'Delhivery', 'Ekart', 'India Post', 'Xpressbees', 'Shadowfax'];
 const METHODS = { cod: 'Cash on delivery', razorpay: 'Razorpay', whatsapp: 'WhatsApp' };
 
 function OrderLine({ item }) {
@@ -94,7 +94,7 @@ function Payment({ payment, order }) {
 function editable(order) {
   return {
     status: order.status, courier: order.courier || 'Blue Dart',
-    trackingId: order.trackingId || '', notes: order.notes || '',
+    trackingId: order.trackingId?.trim() || '', trackingUrl: order.trackingUrl || '', notes: order.notes || '',
   };
 }
 
@@ -103,10 +103,17 @@ function ManageOrder({ order, onUpdate, onReload }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const current = editable(order);
-  const edited = { ...draft, trackingId: draft.trackingId.trim() };
+  const edited = { ...draft, trackingId: draft.trackingId.trim(), trackingUrl: draft.trackingUrl.trim() };
+  // Never carry the previous parcel's link over to another tracking number.
+  const replaced = (current.trackingId && current.trackingId !== edited.trackingId) || current.courier !== edited.courier;
+  if (replaced && current.trackingUrl === edited.trackingUrl) edited.trackingUrl = '';
   // Saving notes alone should never reapply an old status or tracking number.
   const changes = Object.fromEntries(Object.entries(edited).filter(([key, value]) => value !== current[key]));
   const dirty = Object.keys(changes).length > 0;
+  const canNotify = !['cancelled', 'delivered'].includes(edited.status);
+  const trackingChanged = ['trackingId', 'courier', 'trackingUrl'].some(k => k in changes);
+  const willNotify = canNotify && edited.trackingId &&
+    (trackingChanged || (changes.status === 'shipped' && !order.trackingEmailStatus));
   const couriers = COURIERS.includes(current.courier) ? COURIERS : [current.courier, ...COURIERS];
 
   function change(event) {
@@ -115,17 +122,18 @@ function ManageOrder({ order, onUpdate, onReload }) {
     if (!message?.conflict) setMessage(null);
   }
 
-  async function save(event) {
+  async function save(event, retry = false) {
     event.preventDefault();
-    if (!dirty || saving || message?.conflict) return;
+    if (saving || message?.conflict || (retry ? dirty : !dirty)) return;
     setSaving(true);
     setMessage(null);
     try {
-      const body = order.updatedAt ? { ...changes, expectedUpdatedAt: order.updatedAt } : changes;
+      const body = retry ? { retryTrackingEmail: true, expectedUpdatedAt: order.updatedAt }
+        : order.updatedAt ? { ...changes, expectedUpdatedAt: order.updatedAt } : changes;
       const { data } = await API.patch(`/orders/${order._id}`, body);
       onUpdate(data);
       setDraft(editable(data));
-      setMessage({ text: 'Order updated.' });
+      setMessage({ text: retry ? 'Tracking email retry completed.' : 'Order updated.' });
     } catch (error) {
       if (error.response?.status === 409) {
         setMessage({ error: true, conflict: true, text: 'This order changed while you were editing it. Copy any notes you want to keep before reloading.' });
@@ -158,14 +166,34 @@ function ManageOrder({ order, onUpdate, onReload }) {
           <input className="form-input" name="trackingId" maxLength={200} value={draft.trackingId} onChange={change} disabled={saving}/>
         </label>
         <label className="form-group">
+          <span className="form-label">Tracking link (optional)</span>
+          <input className="form-input" name="trackingUrl" type="url" maxLength={2048}
+            aria-describedby="tracking-help" placeholder="Automatic from courier and ID"
+            value={edited.trackingUrl === '' && replaced && draft.trackingUrl === current.trackingUrl ? '' : draft.trackingUrl}
+            onChange={change} disabled={saving}/>
+        </label>
+        <small id="tracking-help">Leave blank to generate the link, or paste the selected courier’s HTTPS tracking URL.</small>
+        <label className="form-group">
           <span className="form-label">Order notes</span>
           <textarea className="form-textarea" name="notes" rows={3} maxLength={5000} value={draft.notes} onChange={change} disabled={saving}/>
         </label>
-        {changes.status === 'shipped' && (
-          <p className="od-warn">{edited.trackingId
-            ? 'Saving will trigger a shipping email to the customer.'
-            : 'Add a tracking ID before saving to trigger the shipping email.'}</p>
+        {willNotify && (
+          <p className="od-warn">Saving will trigger a shipping email to the customer with the tracking ID and link, CC snera.store@gmail.com.</p>
         )}
+        {canNotify && !edited.trackingId && (changes.status === 'shipped' || edited.trackingUrl) && (
+          <p className="od-warn">Add a tracking ID to send the tracking email.</p>
+        )}
+        {!trackingChanged && order.trackingEmailStatus === 'sent' && (
+          <p>Tracking email accepted by the mail service. Store copy goes to snera.store@gmail.com.</p>
+        )}
+        {!trackingChanged && order.trackingEmailStatus === 'unconfirmed' && (
+          <div className="od-warn" role="alert">
+            The order was saved. Email delivery is unconfirmed. Check the store inbox before retrying to avoid a duplicate.
+            {canNotify && order.updatedAt && <button className="btn" type="button"
+              onClick={event => save(event, true)} disabled={dirty || saving || message?.conflict}>Retry tracking email</button>}
+          </div>
+        )}
+        {!trackingChanged && order.trackingEmailStatus === 'sending' && <p>Tracking email pending. Reload to check its status.</p>}
         {changes.status === 'confirmed' && current.status === 'pending' && order.payment?.method === 'whatsapp' && (
           <p className="od-warn">Saving will trigger an order confirmation email to the customer.</p>
         )}

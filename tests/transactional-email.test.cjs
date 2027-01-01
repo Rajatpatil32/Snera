@@ -237,3 +237,45 @@ test('SMTP partial reminder acceptance is reported without retry', async t => {
   assert.equal(send.mock.callCount(), 1);
   assert.equal(brevo.length, 0);
 });
+
+test('shipment mail uses one visible store CC and the same tracking link in HTML and text', async t => {
+  const { smtp, brevo } = capture(t);
+  process.env.ORDER_BCC = 'unrelated@example.invalid';
+  const trackingUrl = 'https://www.delhivery.com/tracking?waybill=A123&lang=en';
+  assert.equal(await mail.sendShippingNotification({ ...order, status: 'processing', trackingId: 'A123', trackingUrl }), true);
+  const { message } = smtp[0];
+  assert.equal(message.to, order.customer.email);
+  assert.equal(message.cc, 'snera.store@gmail.com');
+  assert.equal(message.bcc, undefined);
+  assert.ok(message.html.includes(trackingUrl.replace('&','&amp;')));
+  assert.ok(message.text.includes(trackingUrl));
+  assert.ok(message.text.includes('Tracking ID: A123'));
+  assert.match(message.html, /track-order\?order=SNR01001/);
+  assert.doesNotMatch(message.html + message.subject, /has shipped|dispatched|is on its way/i);
+  process.env.BREVO_API_KEY = 'dummy';
+  process.env.EMAIL_PASS = '';
+  assert.equal(await mail.sendShippingNotification({ ...order, status: 'shipped' }), true);
+  assert.equal(brevo.length, 1);
+  const [sent] = brevo;
+  assert.deepEqual(sent.to, [{ email: order.customer.email }]);
+  assert.deepEqual(sent.cc, [{ email: 'snera.store@gmail.com' }]);
+  assert.equal(sent.bcc, undefined);
+  assert.match(sent.subject, /SNR01001 has shipped/);
+  for (const b of [sent.textContent, sent.htmlContent]) assert.ok(b.includes('/package/' + encodeURIComponent(order.trackingId)));
+  assert.equal(smtp.length, 1);
+});
+
+test('shipping rejects unsafe recipient lists, deduplicates Gmail aliases, and never retries a provider timeout', async t => {
+  const { smtp } = capture(t);
+  for (const email of ['buyer@example.invalid,other@example.invalid','buyer@example.invalid\r\nBcc: other@example.invalid']) {
+    assert.equal(await mail.sendShippingNotification({...order,customer:{email}}),false);
+  }
+  assert.equal(await mail.sendShippingNotification({...order,trackingId:''}),false);
+  assert.equal(smtp.length,0);
+  assert.equal(await mail.sendShippingNotification({...order,customer:{email:'snerastore+test@gmail.com'}}),true);
+  assert.equal(smtp[0].message.cc,undefined);
+  process.env.BREVO_API_KEY = 'dummy';
+  t.mock.method(fromBackend('sib-api-v3-sdk').ApiClient.instance, 'callApi', async () => { throw Error('timeout'); });
+  assert.equal(await mail.sendShippingNotification(order),false);
+  assert.equal(smtp.length,1);
+});

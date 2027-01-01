@@ -133,3 +133,35 @@ test('handles a missing image and signals a WhatsApp confirmation before any upd
   expect(screen.getByText(/order confirmation email/)).toBeVisible();
   expect(API.patch).not.toHaveBeenCalled();
 });
+
+test('tracking saved after dispatch warns about the store CC and displays mail acceptance', async () => {
+  const shipped = {...order,status:'shipped',trackingId:''};
+  API.get.mockResolvedValueOnce({data:shipped});
+  const trackingUrl='https://www.dtdc.com/track-your-shipment/?awb=A123';
+  API.patch.mockResolvedValueOnce({data:{...shipped,trackingId:'A123',trackingUrl,trackingEmailStatus:'sent'}});
+  openOrder();
+  fireEvent.change(await screen.findByLabelText('Tracking ID'),{target:{value:' A123 '}});
+  fireEvent.change(screen.getByLabelText('Tracking link (optional)'),{target:{value:trackingUrl}});
+  expect(screen.getByText(/CC snera.store@gmail.com/)).toBeVisible();
+  fireEvent.click(saveButton());
+  expect(await screen.findByText(/accepted by the mail service/)).toBeVisible();
+  expect(API.patch).toHaveBeenCalledWith('/orders/123',{trackingId:'A123',trackingUrl,expectedUpdatedAt:order.updatedAt});
+  fireEvent.change(screen.getByLabelText('Order notes'),{target:{value:'Notes only'}});
+  expect(screen.queryByText(/trigger a shipping email/)).toBeNull();
+});
+
+test('a corrected ID clears the previous parcel link and retry is a separate explicit action', async () => {
+  const saved = {...order,status:'shipped',trackingId:'B456',trackingUrl:'',trackingEmailStatus:'unconfirmed'};
+  API.get.mockResolvedValueOnce({data:{...order,status:'shipped',trackingUrl:'https://www.dtdc.com/track-your-shipment/?awb=1234'}});
+  API.patch.mockResolvedValueOnce({data:saved}).mockResolvedValueOnce({data:{...saved,trackingEmailStatus:'sent'}});
+  openOrder();
+  fireEvent.change(await screen.findByLabelText('Tracking ID'),{target:{value:'B456'}});
+  expect(screen.getByLabelText('Tracking link (optional)')).toHaveValue('');
+  fireEvent.click(saveButton());
+  expect(await screen.findByRole('alert')).toHaveTextContent('Email delivery is unconfirmed');
+  expect(API.patch).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button',{name:'Retry tracking email'}));
+  expect(await screen.findByText(/accepted by the mail service/)).toBeVisible();
+  expect(API.patch).toHaveBeenLastCalledWith('/orders/123',{retryTrackingEmail:true,expectedUpdatedAt:order.updatedAt});
+  expect(screen.queryByText('Retry tracking email')).toBeNull();
+});
