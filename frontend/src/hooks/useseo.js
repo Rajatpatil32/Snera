@@ -21,8 +21,23 @@ export function breadcrumbSchema(crumbs = []) {
   };
 }
 
+// Catalogue creation can precede publication (for example, a draft).
+function productDates({ createdAt, updatedAt }) {
+  const iso = value => {
+    if (!(value instanceof Date) && typeof value !== 'string') return null;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+  };
+  const created = iso(createdAt);
+  const modified = iso(updatedAt);
+  return {
+    ...(created && { dateCreated: created }),
+    ...(modified && (!created || modified >= created) && { dateModified: modified }),
+  };
+}
+
 export default function useSEO({
-  type = 'webpage', productJsonLd = null, primaryImage = null, breadcrumbs = [], pageUrl = '/',
+  type = 'webpage', product = null, productJsonLd = null, primaryImage = null, breadcrumbs = [], pageUrl = '/',
   pageName = 'SNERA', pageDescription = '', datePublished, dateModified, webPageType = 'WebPage',
 }) {
   const trail = breadcrumbSchema(breadcrumbs);
@@ -41,6 +56,7 @@ export default function useSEO({
     ...(isProduct && primaryImage?.url && { primaryImageOfPage: {
       '@type':'ImageObject', url:primaryImage.url, contentUrl:primaryImage.url, caption:primaryImage.alt,
     } }),
+    ...(isProduct && product && productDates(product)),
     ...(isProduct && datePublished && { datePublished }),
     ...(isProduct && dateModified && { dateModified }),
   };

@@ -12,15 +12,15 @@ const directory = 'invitation-templates';
 const reviewedTitles = new Map(Object.entries({
   "create-rajput-saga": [
     "Rajasthani Wedding Invitation Video – Palace of Promises | SNERA",
-    "Rajasthani Wedding Video – Palace of Promises | SNERA"
+    "Rajasthani Wedding Invitation Video in Hindi | SNERA"
   ],
   "create-heritage-wedding": [
     "Gujarati Wedding Invitation Video – Heritage Celebrations | SNERA",
-    "Gujarati Wedding Video – Heritage Celebrations | SNERA"
+    "Gujarati Wedding Invitation Video for WhatsApp | SNERA"
   ],
   "create-cradle": [
     "Cradle Ceremony Video Invitation – Welcome Little One | SNERA",
-    "Cradle Ceremony Invitation – Welcome Little One | SNERA"
+    "Cradle Ceremony Video Invitation for WhatsApp | SNERA"
   ],
   "create-half-saree": [
     "Half Saree Function Video Invitation – Blossoming Grace | SNERA",
@@ -28,7 +28,7 @@ const reviewedTitles = new Map(Object.entries({
   ],
   "create-south-indian": [
     "South Indian Wedding Invitation Video – Jasmine & Vows | SNERA",
-    "South Indian Wedding Video – Jasmine & Vows | SNERA"
+    "Telugu Wedding Invitation Video – Jasmine & Vows | SNERA"
   ],
   "birthday-invitation-wording": [
     "Birthday Invitation Messages for Kids, Teens and Adults | SNERA",
@@ -47,7 +47,24 @@ const reviewedTitles = new Map(Object.entries({
     "Indian Wedding Invitation Wording for WhatsApp | SNERA"
   ]
 }));
-function reviewedTitle(key, title) {
+// Short occasion titles should still describe what is being ordered.
+// Guard these editorial phrases against renames and changes to starting languages.
+const buyerTitles = {
+  'create-inauguration': ['Inauguration Video Invitation – New Beginnings | SNERA','English','Shop & Office Opening Invitation Video | SNERA'],
+  'create-house': ['Housewarming Video Invitation – A New Home | SNERA','English','Griha Pravesh & Housewarming Invitation Video | SNERA'],
+  'create-anniversary-gold': ['Anniversary Video Invitation – Golden Years | SNERA','English','50th Wedding Anniversary Invitation Video | SNERA'],
+  'create-naming': ['Naming Ceremony Video Invitation – Named with Love | SNERA','English','Baby Naming Ceremony Invitation Video | SNERA'],
+  'create-divine-light': ['Festivals & Pooja Video Invitation – Divine Light | SNERA','Hindi','Ganesh Puja Invitation Video in Hindi | SNERA'],
+  'create-festive-glow': ['Festivals & Pooja Video Invitation – Festive Glow | SNERA','English','Diwali Party Invitation Video in English | SNERA'],
+  'create-sakharpuda': ['Sakharpuda Invitation Video – Sweet Beginnings | SNERA','Marathi','Marathi Engagement Invitation Video – Sakharpuda | SNERA'],
+  'create-nikah': ['Urdu Wedding Invitation Video – Noor-e-Nikah | SNERA','Urdu','Nikah & Walima Invitation Video in Urdu | SNERA'],
+  'create-roka-punjabi': ['Roka Invitation Video – A New Bond | SNERA','Punjabi','Punjabi Roka Invitation Video – A New Bond | SNERA']
+};
+function reviewedTitle(key, title, language) {
+  const buyer = buyerTitles[key];
+  if (buyer && buyer[0] === title && buyer[1] === language) return buyer[2];
+  if ((key==='create-rajput-saga' && language!=='Hindi') ||
+      (key==='create-south-indian' && language!=='Telugu')) return title;
   const review = reviewedTitles.get(key);
   return review && review[0] === title ? review[1] : title;
 }
@@ -77,7 +94,22 @@ const weddingLines = {
   'south-indian':['Telugu','te-IN','మా వివాహానికి మీరు కుటుంబ సమేతంగా విచ్చేసి మమ్మల్ని ఆశీర్వదించవలసిందిగా కోరుతున్నాము.'],
   'nikah-noor':['Urdu','ur-IN','ہمارے نکاح میں اپنے اہلِ خانہ کے ساتھ تشریف لائیں اور ہمیں اپنی دعاؤں میں یاد رکھیں۔']
 };
+// Editable captions for invitations where the time or address often needs clarification.
+const captionExamples = {
+  inauguration:['Inauguration','English','Please join us for the opening of [business name] on [date] at [time]. You’ll find us at [address]. Here is the map pin for the entrance: [link].'],
+  house:['House Warming','English','We’d love to welcome you to our new home for our Griha Pravesh on [date]. The puja begins at [time], followed by lunch at [time]. Our address is [flat, building, area]. Map: [link].'],
+  naming:['Naming Ceremony','English','Please join us as we share our baby’s name on [date] at [venue]. The naming ceremony begins at [time]. Please let [host] know by [date] if you can join us.'],
+  'anniversary-gold':['Anniversary','English','[Names] are celebrating 50 years of marriage. Join us on [date] at [time] at [venue]. If you have a favourite photo or memory of them, please send it to [host] before [date].'],
+  'festive-glow':['Festivals & Pooja','English','Join us for a Diwali get-together on [date] from [time] at [address]. Please let [host] know how many of you can make it so we can plan dinner.'],
+  'divine-light':['Festivals & Pooja','Hindi','हमारे घर गणेश पूजा में आप सपरिवार आमंत्रित हैं। पूजा [तारीख] को [समय] पर शुरू होगी। पता [पूरा पता]। रास्ते के लिए [मैप लिंक] खोलें।'],
+  sakharpuda:['Sakharpuda','Marathi','[नाव] आणि [नाव] यांच्या साखरपुड्याला आपण सहकुटुंब यावे, ही नम्र विनंती. समारंभ [तारीख] रोजी [वेळ] वाजता [स्थळ] येथे आहे.']
+};
 function messageExample(t) {
+  const caption = captionExamples[t.id];
+  if (caption && caption[0] === t.category && caption[1] === t.language) {
+    const lang = ({Hindi:'hi-IN', Marathi:'mr-IN'})[t.language] || 'en-IN';
+    return `<h3>WhatsApp message to send with the video</h3><p>Replace the details in brackets and remove anything that doesn’t apply.</p><div class="wording"><blockquote lang="${lang}" dir="auto">${escape(caption[2])}</blockquote><button type="button" class="copy-example" hidden>Copy message</button></div>`;
+  }
   const sample = weddingLines[t.id];
   if(!sample || sample[0] !== t.language || !t.category.includes('Wedding')) return '';
   const [language, lang, line] = sample;
@@ -276,7 +308,7 @@ function detail(t,rows,amount,enabled) {
     ['Can I personalise this '+label.toLowerCase()+' video for WhatsApp?',
       'Yes. The '+duration(t)+'-second sample starts with '+t.language+' labels. Change the names, date, venue and photo in the editor. Check the preview, then share the downloaded video in your chat.']
   ];
-  return html({key, answers, title:reviewedTitle(key,title+' | SNERA'), desc:intro.length+suffix.length<=160?intro+suffix:intro, photo:image(t),
+  return html({key, answers, title:reviewedTitle(key,title+' | SNERA',t.language), desc:intro.length+suffix.length<=160?intro+suffix:intro, photo:image(t),
     crumbs:[['Invitation templates',base+directory+'.html'],[t.name,canonical]],
     entity:{'@type':'Product', name:heading+' video invitation', description:detailText, url:canonical,
       image:base+image(t), sku:'invite-'+t.id, category:label+' video invitations',

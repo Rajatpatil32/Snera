@@ -42,19 +42,43 @@ function section(category,count=4){const data=templates.filter(t=>t.category===c
 const landingNode=app.querySelector('.studio-landing'),landingTitle=document.title;
 const invitationAliases = {
  shaadi:'wedding', shadi:'wedding', vivah:'wedding', marriage:'wedding', weddings:'wedding',
- griha:'house', pravesh:'warming', housewarming:'house warming', nikkah:'nikah', mehendi:'mehndi',
- sagai:'engagement', bday:'birthday', birthdays:'birthday', puja:'pooja', naamkaran:'naming',
+ grih:'house', griha:'house', grah:'house', pravesh:'warming', housewarming:'house warming', nikkah:'nikah', mehendi:'mehndi',
+ sagai:'engagement', bday:'birthday', birthdays:'birthday', puja:'pooja', naamkaran:'naming', namkaran:'naming', namakaran:'naming', grihapravesh:'house warming',
+ नामकरण:'naming', गृहप्रवेश:'house warming', निकाह:'nikah', वर्षगांठ:'anniversary',
  शादी:'wedding', विवाह:'wedding', जन्मदिन:'birthday', हल्दी:'haldi', मेहंदी:'mehndi', सगाई:'engagement',
  गृह:'house', प्रवेश:'warming', पूजा:'pooja', दिवाली:'diwali', हिंदी:'hindi'
+};
+// Match the event a customer describes, even when the catalogue uses a regional name.
+// Descriptive terms stay attached to the corresponding active design and starting language.
+const invitationEvents = {
+ inauguration:['Inauguration','shop office business grand opening ceremony'],
+ 'anniversary-gold':['Anniversary','50th 50 golden wedding anniversary'],
+ anniversary:['Anniversary','wedding anniversary'],
+ naming:['Naming Ceremony','baby naming ceremony'],
+ sakharpuda:['Sakharpuda','engagement'],
+ 'gol-dhana':['Gol Dhana','engagement'],
+ 'baat-pakki':['Baat Pakki','engagement'],
+ 'godh':['Godh Bharai','baby shower'],
+ seemantham:['Seemantham','baby shower'],
+ simant:['Simant Sanskar','baby shower'],
+ 'divine-light':['Festivals & Pooja','ganesh pooja'],
+ 'festive-glow':['Festivals & Pooja','diwali'],
+ nikah:['Wedding','nikah walima'],
+ 'nikah-noor':['Muslim Wedding','nikah walima'],
+ house:['House Warming','house warming ceremony'],
+ 'birthday-dream':['Birthday','kids child children birthday party'],
+ retirement:['Retirement','farewell party']
 };
 const invitationWords = value => value.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
 function invitationMatcher(query) {
  const terms = invitationWords(query).split(' ')
-   .filter(word => word && !/^(invitations?|invites?|videos?|online|maker|create|creation|creator|make|whatsapp|for|a|an|the|on|cards?|templates?|का|की|के|लिए|निमंत्रण|वीडियो|कार्ड)$/.test(word))
+   .filter(word => word && !/^(invitations?|invites?|videos?|online|maker|create|creation|creator|make|whatsapp|for|a|an|the|on|in|with|and|photos?|music|cards?|templates?|का|की|के|लिए|निमंत्रण|वीडियो|कार्ड)$/.test(word))
    .map(word => Object.hasOwn(invitationAliases,word)?invitationAliases[word]:word);
  return t => {
    if(!terms.length)return true;
-   const words=invitationWords([t.name,t.category,t.style,t.language,t.id].join(' '));
+   const event=Object.hasOwn(invitationEvents,t.id) ? invitationEvents[t.id] : null;
+   const termsForEvent=event && event[0]===t.category ? event[1] : '';
+   const words=invitationWords([t.name,t.category,t.style,t.language,t.id,termsForEvent].join(' '));
    return terms.every(term => words.includes(term));
  };
 }

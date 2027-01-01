@@ -200,7 +200,7 @@ function customPages(renderer, pages) {
   const mod = { exports: {} };
   new Function('module', src)(mod);
   const { SEO_PAGES, SEO_GROUPS } = mod.exports;
-  const allowed = new Set(pages.filter(p => p.indexable && p.path.startsWith('/product/')).map(p => p.path.slice(9)));
+  const allowed = new Map(pages.filter(p => p.indexable && p.path.startsWith('/product/')).map(p => [p.path.slice(9), p.giftPrice]));
   return [renderer.buildHubPage(SEO_PAGES, SEO_GROUPS), ...SEO_PAGES.map((p) => renderer.buildLandingPage(p, SEO_PAGES, allowed))];
 }
 
@@ -283,7 +283,9 @@ function discoveryLinks(manifest) {
   }
   const embed = (id, rows) => `<script id="snera-${id}" type="application/json">${JSON.stringify(rows).replace(/</g, '\\u003c')}</script>`;
   const spotlight = (manifest.discovery?.spotlight || []).filter(p => allowed.has('/product/' + p.slug));
-  const gifts = [...new Set(manifest.pages.flatMap(p => p.giftSlugs || []))];
+  const picks = new Set(manifest.pages.flatMap(p => p.giftSlugs || []));
+  const gifts = manifest.pages.filter(p => p.path.startsWith('/product/') && allowed.has(p.path) && picks.has(p.path.slice(9)))
+    .map(p => [p.path.slice(9), p.giftPrice || '']);
   return embed('menu', manifest.discovery?.menu || []) + embed('topics', topics) + embed('related', related) + embed('spotlight', spotlight) + embed('gifts', gifts);
 }
 

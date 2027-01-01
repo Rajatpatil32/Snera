@@ -140,7 +140,8 @@ const entries=Object.freeze({
     "oldMeta": "BMW M8 3D Car Frame. Automotive wall decor for car enthusiasts. Shop online in India. See the product photos and available choices at SNERA.",
     "oldOg": "BMW M8 3D Car Frame. Automotive wall decor for car enthusiasts. Shop online in India. See the product photos and available choices at SNERA.",
     "alt": "Black BMW M8 against textured dark artwork in a black display frame",
-    "summary": "BMW M8 3D Car Frame. Black bmw m8 against textured dark artwork.",
+    "revision": "2027-01-01T07:00:00Z",
+    "summary": "BMW M8 3D Car Frame for Display. A black BMW M8 sits against dark textured artwork. Check the frame size before choosing a wall.",
     "copy": "The BMW M8 diecast car is positioned diagonally over a textured dark graphic with BMW lettering. It is a different model from the M4 designs, so check the front shape and proportions when selecting a gift for a BMW enthusiast.",
     "q": "Does the separate car in the photo mean two models are included?",
     "a": "The listing is for the BMW M8 3D car frame. The cover photo also shows a separate loose car beside it; confirm the contents with SNERA rather than assuming an extra miniature is included."
@@ -153,7 +154,8 @@ const entries=Object.freeze({
     "oldMeta": "Defender 3D Car Frame. Automotive wall decor for car enthusiasts. Shop online in India. See the product photos and available choices at SNERA.",
     "oldOg": "Defender 3D Car Frame. Automotive wall decor for car enthusiasts. Shop online in India. See the product photos and available choices at SNERA.",
     "alt": "Defender 110 miniature with a pale typographic backdrop in a black display frame",
-    "summary": "Defender 3D Car Frame. Defender 110 miniature with a pale typographic backdrop.",
+    "revision": "2027-01-01T07:00:00Z",
+    "summary": "Defender 3D Car Frame for Display. The Defender 110 miniature stands out against a pale backdrop with bold lettering.",
     "copy": "The Defender frame shows a diecast SUV from above, set against pale and grey artwork with large Defender lettering and a smaller Defender 110 caption. Its angular roof and upright shape are the focus of the composition.",
     "q": "Which Defender is shown in this frame?",
     "a": "The main artwork reads Defender 110. Compare the vehicle and lettering in the photos with the recipient's preferred model before choosing the Tasman Blue version."
@@ -219,7 +221,8 @@ const entries=Object.freeze({
     "oldMeta": "Fortuner Black 3D Car Frame – Design 1. Automotive wall decor for car enthusiasts. Shop online in India.",
     "oldOg": "Fortuner Black 3D Car Frame – Design 1. Automotive wall decor for car enthusiasts. Shop online in India.",
     "alt": "Black Fortuner on blue graphic with prominent text in a black display frame",
-    "summary": "Fortuner Black 3D Car Frame – Design 1. Black fortuner on blue graphic with prominent text.",
+    "revision": "2027-01-01T07:00:00Z",
+    "summary": "Fortuner Black 3D Car Frame – Design 1. A black SUV sits over bold lettering on blue artwork. Compare the quieter caption on Design 2.",
     "copy": "Black Fortuner Design 1 uses a diagonally placed diecast SUV against deep blue artwork with a large upper caption and an additional lower text area. It suits a collector who prefers the denser poster-style layout.",
     "q": "What is the difference between Black Fortuner Designs 1 and 2?",
     "a": "Design 1 has a larger upper caption and extra text below the car; Design 2 has a simpler blue composition with Fortuner lettering near the bottom."
@@ -232,7 +235,8 @@ const entries=Object.freeze({
     "oldMeta": "Fortuner Black 3D Car Frame – Design 2. Automotive wall decor for car enthusiasts. Shop online in India.",
     "oldOg": "Fortuner Black 3D Car Frame – Design 2. Automotive wall decor for car enthusiasts. Shop online in India.",
     "alt": "Black Fortuner on a blue background with a small lower caption in a black display frame",
-    "summary": "Fortuner Black 3D Car Frame – Design 2. Black fortuner on a blue background with a small lower caption.",
+    "revision": "2027-01-01T07:00:00Z",
+    "summary": "Fortuner Black 3D Car Frame – Design 2. The small caption below the black SUV leaves more of the blue background visible than in Design 1.",
     "copy": "Black Fortuner Design 2 positions the dark diecast SUV on blue artwork, keeping the lower Fortuner caption as the main text. It offers a less text-heavy composition than Black Fortuner Design 1.",
     "q": "Which black Fortuner frame has the simpler caption?",
     "a": "Design 2 shows a smaller caption near the lower part of the cover. Design 1 adds a larger top heading and more lower text; the model is black in both photos."
@@ -245,7 +249,8 @@ const entries=Object.freeze({
     "oldMeta": "G Wagon 3D Car Frame. Automotive wall decor for car enthusiasts. Shop online in India. See the product photos and available choices at SNERA.",
     "oldOg": "G Wagon 3D Car Frame. Automotive wall decor for car enthusiasts. Shop online in India. See the product photos and available choices at SNERA.",
     "alt": "Black G Wagon with grey water-style artwork in a black display frame",
-    "summary": "G Wagon 3D Car Frame. Black g wagon with grey water-style artwork.",
+    "revision": "2027-01-01T07:00:00Z",
+    "summary": "G Wagon 3D Car Frame for Display. A black G Wagon miniature sits over a grey ripple pattern. See the model and artwork up close.",
     "copy": "This G Wagon frame features a black diecast SUV, an angular roofline and a grey image with a pale splash graphic. The G-Class wording in the cover helps identify the vehicle in a collection of SUV frames.",
     "q": "What does the G Wagon frame depict?",
     "a": "The product photo shows a dark G-Class-style SUV on grey artwork, rather than one of the Fortuner or Defender models. Check the photo against the vehicle the recipient likes."
@@ -336,7 +341,8 @@ const entries=Object.freeze({
     "oldMeta": "Thar Red 3D Car Frame. Automotive wall decor for car enthusiasts. Shop online in India. See the product photos and available choices at SNERA.",
     "oldOg": "Thar Red 3D Car Frame. Automotive wall decor for car enthusiasts. Shop online in India. See the product photos and available choices at SNERA.",
     "alt": "Red Thar with a dark roof on grey road-style artwork in a black display frame",
-    "summary": "Thar Red 3D Car Frame. Red thar with a dark roof on grey road-style artwork.",
+    "revision": "2027-01-01T07:00:00Z",
+    "summary": "Red Thar 3D Car Frame for Display. The bright red body and dark roof stand out against grey road artwork. Compare it with the black Thar.",
     "copy": "The Thar Red frame puts a bright red diecast off-roader over grey artwork with road lines and a Mahindra Thar caption. The cover photo shows the car at an angle, with a dark roof and red doors visible.",
     "q": "What distinguishes the red Thar frame from the black one?",
     "a": "The red body stands out against the grey backing. The black version uses a dark body on a similar road-style composition; compare the vehicle colour and pose in the photos."
@@ -365,7 +371,7 @@ function frameEditorial(product, seo) {
   }
   const answer={q:row.q,a:row.a};
   seo.faq.unshift(answer); if (seo.inStock) seo.buyerTip=answer;
-  seo.editorialRevision=row.title ? '2026-12-28T04:30:00Z' : '2026-12-27T22:20:00Z';
+  seo.editorialRevision=row.revision || (row.title ? '2026-12-28T04:30:00Z' : '2026-12-27T22:20:00Z');
   return true;
 }
 module.exports=frameEditorial;

@@ -78,6 +78,9 @@ const ideas = {
 };
 
 function giftIdeas(page, allowed = new Set()) {
-  return (ideas[page?.slug] || []).filter(([slug]) => allowed.has(slug));
+  return (ideas[page?.slug] || []).filter(([slug]) => allowed.has(slug)).map(([slug, label, tip]) => {
+    const price = allowed.get?.(slug);
+    return [slug, price ? label + ' · ' + price : label, tip];
+  });
 }
 module.exports = { customActions, giftIdeas };

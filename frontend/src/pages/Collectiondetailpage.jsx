@@ -22,6 +22,9 @@ function searchWords(value) {
   return value.toLowerCase().replace(/[०-९]/g,n=>String(n.charCodeAt(0)-2406))
     .split(/\s+/).map(w=>regionalTerms.get(w) ?? w).join(' ').replace(/\bt[\s-]?shirts?\b|\btees?\b/g, ' tshirt ')
     .replace(/\bpersonalized\b/g, 'personalised')
+    .replace(/\bkey[ -]?(?:chain|ring)s?\b/g, 'keychain')
+    .replace(/\b(?:convert|convertor)\b/g, 'converter')
+    .replace(/\bx mart\b/g, 'xmart')
     .replace(/\b(frames|cases|covers|gifts|keychains|shirts|invitations|bikes|cars)\b/g, word => word.slice(0,-1))
     .match(/[\p{L}\p{M}\p{N}]+/gu) || [];
 }
@@ -179,7 +182,11 @@ export default function CollectionDetailPage() {
       <SEOHead title={title} description={sm?.description || c.description || `Shop ${c.name} at SNERA.`}
         url={canonical} canonical={canonical} noindex={noindex} image={sm?.og?.image} schemas={schemas}/>
       <nav className="ap-crumb"><Link to="/">Home</Link> / <Link to="/shop">Shop</Link> / {c.name}</nav>
-      <div className="ap-head"><h1>{inPhotos ? 'Personalised Photo Gifts' : inDevotional ? 'Devotional 3D Frames' : inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inPhotos ? 'Slide out a favourite photo, open a six-photo mini book or unfold 12 prints on your desk. Made to order with your photos. Images are design previews.' : inDevotional ? 'Made to order. Each image is a design preview. Confirm the finish and dimensions with SNERA before ordering.' : inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : sm?.intro || c.description}</p></div>
+      <div className="ap-head"><h1>{inPhotos ? 'Personalised Photo Gifts' : inDevotional ? 'Devotional 3D Frames' : inNfc ? 'NFC Gifts' : inKeys ? 'Keychains' : slug === 'gifts' ? 'Personalised gifts and keychains' : c.name}{model && !inNfc && !inKeys ? ` — ${model}` : null}{page > 1 ? ` · Page ${page}` : ''}</h1><p>{inPhotos ? 'Slide out a favourite photo, open a six-photo mini book or unfold 12 prints on your desk. Made to order with your photos. Images are design previews.' : inDevotional ? 'Made to order. Each image is a design preview. Confirm the finish and dimensions with SNERA before ordering.' : inNfc ? 'Share a profile, song or website with a tap. Choose a single NFC gift or build your own pack.' : inKeys ? 'Small 3D-printed gifts for keys, bags and everyday carry.' : sm?.intro || c.description}</p></div>
+      {firstPage && !!sm?.giftGuides?.length && <nav aria-label="Gift ideas by occasion and recipient"
+        style={{display:'flex',flexWrap:'wrap',columnGap:18,rowGap:8,marginBottom:20,lineHeight:1.7}}>
+        {sm.giftGuides.map(g => <Link key={g.path} style={{textDecoration:'underline',textUnderlineOffset:3}} to={g.path}>{g.label}</Link>)}
+      </nav>}
       {video && <figure style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:16,margin:'12px 0 24px'}}>
         <video controls muted playsInline preload="none" width="444" height="378" style={{width:'min(100%,250px)',height:'auto',borderRadius:12}}
           poster={video.thumbnailUrl} src={video.contentUrl} aria-label={video.name}/>

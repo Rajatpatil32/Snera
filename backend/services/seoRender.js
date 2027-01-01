@@ -14,7 +14,8 @@ const seo = require('./seo');
 const { attachProductAliases } = require('./establishedUrls');
 const { buildSearchCollections } = require('./searchCollections');
 // Bump when pre-rendered catalogue HTML or structured data changes.
-const SNAPSHOT_VERSION = 93; // Pocket 5 snap-fit digital checkout in the STL catalogue.
+const SNAPSHOT_VERSION = 94; // Product metadata, gift comparisons and buyer navigation.
+const buyerRevision = '2027-01-01T07:00:00Z';
 const discoveryRevision = '2026-12-23T00:00:00Z';
 // Keep the actual editorial revision date stable across unrelated rebuilds.
 const collectionGuideRevision = Date.parse('2026-12-21T00:00:00Z');
@@ -150,7 +151,7 @@ function renderProductBody(p, s, related = [], topics = []) {
   if (digital) parts.push(invitationLinks, occasionLinks);
   else if (p.category === 'Gifts' || /3d[ -]?print/i.test([p.category,p.name,...(p.tags || [])].join(' '))) parts.push(stlLink);
   if (p.slug === gravity.physicalPath.split('/').pop()) parts.push('<p><a href="'+esc(gravity.path)+'">Print it yourself · ₹'+gravity.price+' V2 STL and 3MF files</a></p>');
-  if (p.slug === printDemos.slug) parts.push(printVideo(printDemos.book), '<p><a href="'+esc(chalisa.path)+'">Hanuman Chalisa mini book STL · ₹250</a> for printing at home.</p>');
+  if (p.slug === printDemos.slug) parts.push(printVideo(printDemos.book), '<p><a href="'+esc(chalisa.path)+'">Hanuman Chalisa mini book STL · ₹'+chalisa.price+'</a> for printing at home.</p>');
   // Same details and FAQ as the live product page (both come from seo.js), so crawlers and visitors read identical content
   parts.push(`<h2>About this product</h2><dl>${s.facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl>`);
   if (s.images.length) {
@@ -173,7 +174,9 @@ function renderProductBody(p, s, related = [], topics = []) {
 }
 
 function renderCollectionBody(c, products, related = []) {
-  const parts = [breadcrumbNav(c.breadcrumbs), '<main>', `<h1>${esc(c.h1)}</h1>`, `<p>${esc(c.intro)}</p>`];
+  const parts = [breadcrumbNav(c.breadcrumbs), '<main>', `<h1>${esc(c.slug === 'gifts' ? 'Personalised gifts and keychains' : c.h1)}</h1>`, `<p>${esc(c.intro)}</p>`];
+  if (c.giftGuides?.length) parts.push('<nav aria-label="Gift ideas by occasion and recipient">' +
+    c.giftGuides.map(g => '<a href="'+esc(g.path)+'">'+esc(g.label)+'</a>').join(' · ') + '</nav>');
   if (c.jsonLd?.video) {
     const v = c.jsonLd.video;
     parts.push(`<figure><video controls muted playsinline preload="none" width="444" height="378" style="max-width:100%;height:auto" poster="${esc(v.thumbnailUrl)}" src="${esc(v.contentUrl)}" aria-label="${esc(v.name)}"></video><figcaption>${esc(v.description)}</figcaption></figure>`);
@@ -207,16 +210,18 @@ function collectionLinks(title, items) {
 }
 
 function renderHomeBody(collections, products, topics = [], spotlight = []) {
-  const parts = ['<main>', '<h1>Find your style. Make it yours.</h1>', `<p>${esc(seo.HOME.description)}</p>`];
-  parts.push('<h2>STL files for 3D printing</h2><p>Send a photo, sketch or product link for a <a href="/stl-files">custom STL file for 3D printing</a>. <a href="/stl-files#scale">Calculate STL scale</a>.</p><p><a href="'+esc(chalisa.path)+'">Hanuman Chalisa mini book STL &amp; 3MF download · ₹250</a> · <a href="/stl-files#sample">Download a free fit-test STL</a></p>');
+  const parts = ['<main>', '<h1>Personalised gifts, phone cases and 3D car frames from SNERA</h1>', `<p>${esc(seo.HOME.description)}</p>`];
+  parts.push('<h2>STL files for 3D printing</h2><p>Send a photo, sketch or product link for a <a href="/stl-files">custom STL file for 3D printing</a>. <a href="/stl-files#scale">Calculate STL scale</a>.</p><p><a href="'+esc(chalisa.path)+'">Hanuman Chalisa mini book STL &amp; 3MF download · ₹'+chalisa.price+'</a> · <a href="/stl-files#sample">Download a free fit-test STL</a></p>');
   const topic = (slug, label) => topics.some(t => t.slug === slug) ? `<a href="/collection/${slug}">${label}</a>` : label;
+  parts.push('<p>Explore <a href="/stl-files/daily-use">everyday 3D designs</a> and ask about a printed item or a file for your own printer.</p>');
+  if (spotlight.some(p => p.slug === '3d-printed-hanuman-chalisa-mini-book-keychain')) parts.push('<p>Want the finished item? See the <a href="/product/3d-printed-hanuman-chalisa-mini-book-keychain">3D-printed Hanuman Chalisa book keychain</a>.</p>');
   parts.push('<h2>Find the right design</h2><p>Shopping for a driver? Compare ' +
     topic('browse-bmw-car-frames', 'BMW 3D car frames') + ' and ' + topic('browse-fortuner-car-frames', 'Fortuner frames') +
     ' by model, colour and display format.</p><p>For ' + topic('browse-iphone-converter-kits', 'iPhone converter cases and kits') +
     ', match the model name in Settings. A converter changes the look of your phone while the camera and internal hardware stay the same.</p>');
   const phonePicks = spotlight.filter(p => ['multi-color-silicone-suction-pads','pitaka-magsafe-case-for-iphone-ultra-slim-aramid-fiber-cover','xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max'].includes(p.slug));
   if (phonePicks.length) parts.push('<p>Compare phone accessories: ' + phonePicks.map(p => '<a href="' + esc(seo.productPath(p.slug)) + '">' + esc(p.name) + '</a>').join(' · ') + '. Check your model or surface before ordering.</p>');
-  parts.push('<p>For a personal gift, explore <a href="/custom/personalised-gifts-for-men">gifts for him</a>, <a href="/custom/personalised-gifts-for-women">gifts for her</a> or <a href="/custom/customised-clothing-online-india">custom clothing</a>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p>');
+  parts.push('<p>For a personal gift, explore <a href="/custom/personalised-gifts-for-men">gifts for him</a>, <a href="/custom/personalised-gifts-for-women">gifts for her</a> or <a href="/custom/customised-clothing-online-india">custom clothing</a>. </p><p>Browse <a href="/collection/gifts">personalised gifts</a> by occasion. Compare <a href="/custom/birthday-gift-ideas-personalised">birthday gifts</a> and <a href="/custom/anniversary-gift-ideas-personalised">anniversary gifts</a>, or see <a href="/blog/personalised-gift-ideas-for-women">how to choose a gift for her</a>.</p>');
   parts.push('<p><a href="/shop">Browse all products</a> · <a href="/custom">Custom printing</a> · <a href="/about">About SNERA</a></p>');
   parts.push(invitationLinks, '<p><a href="/invitations/engagement-invitations.html">Engagement</a> · <a href="/invitations/baby-shower-invitations.html">Baby shower</a> · <a href="/invitations/hindi-invitation-maker.html">हिंदी निमंत्रण</a></p>', nfcLink, packLinks, collectionLinks('Shop by category', collections), collectionLinks('Shop by interest', topics));
   if (products.length) parts.push(`<h2>Featured products</h2><ul>${products.map((p) => `<li>${productLink(p)}</li>`).join('')}</ul>`);
@@ -237,22 +242,22 @@ function renderShopBody(collections, products, topics = []) {
 // Mirrors frontend/src/pages/SeoLandingPage.jsx: same title/description, FAQ + Service JSON-LD,
 // same headings and the same "How it works" steps.
 const SHARED_FAQS = [
-  ['How long does delivery take?', 'Your order is printed and dispatched within 24–48 hours and reaches you in 5–7 business days anywhere in India.'],
+  ['How long does delivery take?', 'Allow 24–48 hours for printing and dispatch after approval, then 5–7 business days for standard delivery in India. Confirm the timing for your PIN code before ordering for an event.'],
   ['Can I see a preview before you print?', 'Yes. We share a digital preview on WhatsApp and print only after you approve it.'],
 ];
 const HUB = {
   path: '/custom',
-  title: 'Custom Printing & Personalised Gift Ideas in India | SNERA',
-  description: 'Custom t-shirts, hoodies, mugs and personalised gift ideas for men, women, couples and groups in India. Made on demand, no minimum order.',
-  h1: 'Custom Printing & Personalised Gift Ideas in India',
-  intro: 'SNERA prints t-shirts, hoodies and gifts only after you order them. Pick a use below, or describe your idea and we will turn it into a print-ready design.',
+  title: 'Custom Printing Online in India | T-Shirts & Gifts | SNERA',
+  description: 'Print a single T-shirt or plan a group order. Compare custom clothing, photo gifts and name keychains, then request a design preview on WhatsApp.',
+  h1: 'Custom printing and personalised gifts in India',
+  intro: 'Choose a gift by recipient or occasion, or start with the item you want to print. For a quote, send your design, quantity, delivery PIN code and the date you need it.',
 };
 const withBrand = (t) => (t.includes('SNERA') ? t : `${t} — SNERA`);
 const steps = [
   'Share your idea, text or artwork',
   'Approve the digital preview on WhatsApp',
   'We print your design and dispatch in 24–48 hours',
-  'Delivered across India in 5–7 business days',
+  'Allow 5–7 business days in India after dispatch',
 ];
 
 // Only the storefront build renders /custom, so backend-only installs do not need frontend files.
@@ -306,7 +311,7 @@ function buildHubPage(allPages, groups) {
     const list = allPages.filter((x) => x.group === g);
     return list.length ? `<section><h2>${esc(label)}</h2><ul>${list.map((x) => `<li><a href="/custom/${esc(x.slug)}">${esc(x.h1)}</a></li>`).join('')}</ul></section>` : '';
   }).join('');
-  return { path: '/custom', indexable: true, lastmod: discoveryRevision, head, body: wrap(`${breadcrumbNav(crumbs)}<main><h1>${esc(HUB.h1)}</h1><p>${esc(HUB.intro)}</p>${customPageActions().html}${sections}</main>`) };
+  return { path: '/custom', indexable: true, lastmod: buyerRevision, head, body: wrap(`${breadcrumbNav(crumbs)}<main><h1>${esc(HUB.h1)}</h1><p>${esc(HUB.intro)}</p>${customPageActions().html}${sections}</main>`) };
 }
 
 // ─── Blog posts ─────────────────────────────────────────────────────────────
@@ -536,6 +541,21 @@ function renderStaticBody(pg, extra = '') {
 }
 
 // ─── Manifest consumed by frontend/scripts/prerender.js ─────────────────────
+// Catalogue creation can precede publication (for example, a draft).
+function productDates({ createdAt, updatedAt }) {
+  const iso = value => {
+    if (!(value instanceof Date) && typeof value !== 'string') return null;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+  };
+  const created = iso(createdAt);
+  const modified = iso(updatedAt);
+  return {
+    ...(created && { dateCreated: created }),
+    ...(modified && (!created || modified >= created) && { dateModified: modified }),
+  };
+}
+
 // Tokenise and sort each category once. Use the next slug in the same
 // category as a tie-breaker so equal scores don't all promote the same items.
 function relatedProducts(discoverable) {
@@ -630,6 +650,7 @@ function buildManifest(products, collections, blogs = []) {
     const coll = collByName.get(seo.clean(p.category).toLowerCase());
     const s = seo.buildProductSeo(p, { collection: coll, activeSlugs: canonicalSlugs });
     pages.push({
+      giftPrice: s.inStock && !s.preOrder ? s.facts.find(f => f.label === 'Price')?.value : undefined,
       sourceSummary: s.description, sourceImage: s.og.image, sourceUpdated: s.editorialRevision,
       answerLinks: s.indexable && s.canonical === s.url
         ? s.faq.map(f => [f.q, f.anchor]) : [],
@@ -646,11 +667,13 @@ function buildManifest(products, collections, blogs = []) {
           `<meta property="product:availability" content="${s.inStock ? (s.preOrder ? 'preorder' : 'in stock') : 'out of stock'}" />`,
           `<meta property="product:price:currency" content="${seo.CURRENCY}" />`,
         ],
-        jsonLd: [s.jsonLd.product, s.jsonLd.breadcrumb, ...(p.slug===printDemos.slug ? [videoSchema(printDemos.book)] : []), ...(s.editorialRevision && s.jsonLd.faq && (s.devotional || s.photoGift || s.phoneGuide || /^(Anime|Just Mind Things)$/.test(p.category)) ? [s.jsonLd.faq] : []), {
+        jsonLd: [s.jsonLd.product, { ...s.jsonLd.breadcrumb, '@id': s.url + '#breadcrumb' }, ...(p.slug===printDemos.slug ? [videoSchema(printDemos.book)] : []), ...(s.editorialRevision && s.jsonLd.faq && (s.devotional || s.photoGift || s.phoneGuide || /^(Anime|Just Mind Things)$/.test(p.category)) ? [s.jsonLd.faq] : []), {
           '@context': 'https://schema.org', '@type': 'WebPage', '@id': s.url + '#webpage',
           url: s.url, name: s.title, description: s.description, inLanguage: 'en-IN',
           isPartOf: { '@id': seo.SITE_URL + '/#website' }, publisher: { '@id': seo.ORG_ID },
           mainEntity: { '@id': s.jsonLd.product['@id'] },
+          breadcrumb: { '@id': s.url + '#breadcrumb' },
+          ...productDates(p),
           ...(s.images[0] ? {primaryImageOfPage: {'@type':'ImageObject',contentUrl:s.images[0].url, url:s.images[0].url,caption:s.images[0].alt}} : {}),
         }],
       }),
@@ -689,7 +712,7 @@ function buildManifest(products, collections, blogs = []) {
     const lastmod = [c, ...prods].reduce((latest, item) => {
       const time = Date.parse(item.updatedAt);
       return Number.isFinite(time) ? Math.max(time, latest) : latest;
-    }, cs.slug === 'browse-iphone-converter-kits' ? Date.parse(require('./phoneReviewedEditorial').revision) : ['browse-bmw-car-frames','3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T10:30:00Z') : ['anime','outerwear','gifts','browse-personalised-phone-cases', '3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T00:00:00Z')
+    }, cs.slug === 'gifts' ? Date.parse(buyerRevision) : cs.slug === 'browse-iphone-converter-kits' ? Date.parse(require('./phoneReviewedEditorial').revision) : ['browse-bmw-car-frames','3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T10:30:00Z') : ['anime','outerwear','gifts','browse-personalised-phone-cases', '3d-car-frames'].includes(cs.slug) ? Date.parse('2026-12-24T00:00:00Z')
       : cs.slug === 'phone-cases-accessories' ? Date.parse(require('./phoneEditorial').revision) : cs.slug === 'browse-iphone-converter-kits' ? Date.parse(discoveryRevision)
       : cs.slug === 'digital-video-invitations' ? Date.parse('2026-12-28T06:11:00Z')
       : cs.slug === 'browse-nfc-keychains' ? Date.parse('2026-12-28T05:15:00Z') : cs.guide ? collectionGuideRevision : 0);
@@ -813,7 +836,7 @@ function buildManifest(products, collections, blogs = []) {
   ].filter(p => publicPaths.has(seo.productPath(p.slug)));
   pages.push({
     path: '/',
-    lastmod: spotlight.some(p => ['multi-color-silicone-suction-pads','pitaka-magsafe-case-for-iphone-ultra-slim-aramid-fiber-cover','xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max'].includes(p.slug)) ? require('./phoneReviewedEditorial').revision : '2026-12-24T10:30:00Z',
+    lastmod: buyerRevision,
     indexable: true,
     head: renderHead({
       title: seo.HOME.title, description: seo.HOME.description, canonical: seo.SITE_URL,

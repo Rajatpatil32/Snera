@@ -116,7 +116,10 @@ test('first release refreshes old snapshots, preserves redirects and fails close
     const sampleIds = Array.from(greeting.matchAll(/<option value="([a-z0-9-]+)" data-caption=/g), m=>m[1]);
     const sitemap = read('sitemap.xml');
     const extraClips = [...sitemap.matchAll(/<url>[\s\S]*?<\/url>/g)].filter(m=>m[0].includes('/stl-files/') && m[0].includes('<video:video>'));
-    assert.ok(extraClips.some(m=>m[0].includes('pocket-5-cable-winder')));
+    const pocket = [...sitemap.matchAll(/<url>[\s\S]*?<\/url>/g)].filter(m=>m[0].includes('<loc>https://snera.in/stl-files/pocket-5-cable-winder</loc>'));
+    assert.equal(pocket.length, 1);
+    assert.ok(pocket[0][0].includes('/demos/pocket5-snap/assembly.gif'));
+    assert.doesNotMatch(pocket[0][0], /<video:video>/);
     assert.equal(sitemap.split('<video:video>').length-1,sampleIds.length + extraClips.length);
     const gallery = JSON.parse(greeting.match(/<script id="gallery-schema"[^>]*>(.*?)<\/script>/)[1]);
     assert.equal(gallery.mainEntity.numberOfItems,78);

@@ -39,7 +39,8 @@ function shoppingSearch(query) {
   }));
   const raw = input.replace(/[०-९]/g, n => String(n.charCodeAt(0)-2406))
     .split(/\s+/).map(w => dictionary.get(w) ?? w).join(' ').trim()
-    .replace(/\bshaadi\b/g,'wedding').replace(/\b(?:ki|ka) (?:keemat|daam|rate)\b/g,'price');
+    .replace(/\bshaadi\b/g,'wedding')
+    .replace(/\bx mart\b/g,'xmart').replace(/\bconvert(?= (?:to |1[78]\b))/g,'converter').replace(/\b(?:ki|ka) (?:keemat|daam|rate)\b/g,'price');
   if (!raw || raw.length > 100 || /[^a-z0-9 ?,.'’&-]/.test(raw)) return null;
   const terms = raw.replace(/\b(?:i am|i'm|im) (?:looking|searching) for\b/g,' ')
     .replace(/\b(?:how much (?:is|does)|do you (?:have|sell)|where (?:can|do) i (?:get|find|order)|i (?:need|want)|can you (?:show|find) me)\b/g,' ')

@@ -1,5 +1,5 @@
 // Auto-generated SEO landing-page content. Edit copy here; slugs are mirrored in backend/data/seoSlugs.json.
-export const SEO_GROUPS = [["product", "Products & Services"], ["gift", "Personalised Gift Ideas"], ["wear", "Customised Clothing"], ["use", "By Occasion & Use"], ["method", "Printing Methods"], ["city", "Delivery Cities"]];
+export const SEO_GROUPS = [["gift", "Personalised Gift Ideas"], ["product", "Products & Services"], ["wear", "Customised Clothing"], ["use", "By Occasion & Use"], ["method", "Printing Methods"], ["city", "Delivery Cities"]];
 
 export const SEO_PAGES = [
  {
@@ -7,7 +7,7 @@ export const SEO_PAGES = [
   "slug": "on-demand-tshirt-printing",
   "h1": "On-Demand T-Shirt Printing in India",
   "title": "On-Demand T-Shirt Printing India",
-  "desc": "Order printed t-shirts on demand in India. No minimum order, no stock. Printed on 220 GSM cotton and delivered in 5–7 days. Design yours today.",
+  "desc": "Order one printed T-shirt or a batch on demand in India. Check the artwork preview and allow 5–7 business days for standard delivery after dispatch.",
   "intro": "SNERA prints every t-shirt only after you order it. There is no stock to buy and no minimum quantity — your design is printed on 220 GSM heavyweight cotton and delivered across India.",
   "points": [
    "Printed only after you order — nothing sits in a warehouse",
@@ -41,7 +41,7 @@ export const SEO_PAGES = [
    "on demand tshirt printing online",
    "printable t-shirt on demand"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "product",
@@ -1449,10 +1449,10 @@ export const SEO_PAGES = [
   "slug": "custom-tshirt-printing-indore",
   "h1": "Custom T-Shirt Printing for Indore",
   "title": "Custom T-Shirt Printing Indore",
-  "desc": "Order custom printed t-shirts online for delivery in Indore. No minimum order, 220 GSM cotton, 5–7 business days delivery.",
+  "desc": "Order custom printed t-shirts online for delivery in Indore. No minimum order, 220 GSM cotton, standard delivery in 5–7 business days after dispatch.",
   "intro": "SNERA is an online custom t-shirt studio that prints on demand and delivers across India, including Indore. Indore’s colleges, coaching batches, startups and families can order one tee or a full batch — printed on 220 GSM cotton and delivered to your door.",
   "points": [
-   "Delivered to Indore in 5–7 business days",
+   "Allow 5–7 business days for delivery to Indore after dispatch",
    "No minimum order — one piece or a full batch",
    "Digital preview on WhatsApp before printing",
    "Free shipping above ₹999"
@@ -1487,17 +1487,17 @@ export const SEO_PAGES = [
    "online t-shirt printing indore",
    "bulk t-shirt printing indore"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "city",
   "slug": "custom-tshirt-printing-mumbai",
   "h1": "Custom T-Shirt Printing for Mumbai",
   "title": "Custom T-Shirt Printing Mumbai",
-  "desc": "Order custom printed t-shirts online for delivery in Mumbai. No minimum order, 220 GSM cotton, 5–7 business days delivery.",
+  "desc": "Order custom printed t-shirts online for delivery in Mumbai. No minimum order, 220 GSM cotton, standard delivery in 5–7 business days after dispatch.",
   "intro": "SNERA is an online custom t-shirt studio that prints on demand and delivers across India, including Mumbai. Mumbai’s event crews, college fests and startups can order small or large batches — printed on 220 GSM cotton and delivered to your door.",
   "points": [
-   "Delivered to Mumbai in 5–7 business days",
+   "Allow 5–7 business days for delivery to Mumbai after dispatch",
    "No minimum order — one piece or a full batch",
    "Digital preview on WhatsApp before printing",
    "Free shipping above ₹999"
@@ -1532,17 +1532,17 @@ export const SEO_PAGES = [
    "online t-shirt printing mumbai",
    "bulk t-shirt printing mumbai"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "city",
   "slug": "custom-tshirt-printing-delhi",
   "h1": "Custom T-Shirt Printing for Delhi",
   "title": "Custom T-Shirt Printing Delhi",
-  "desc": "Order custom printed t-shirts online for delivery in Delhi. No minimum order, 220 GSM cotton, 5–7 business days delivery.",
+  "desc": "Order custom printed t-shirts online for delivery in Delhi. No minimum order, 220 GSM cotton, standard delivery in 5–7 business days after dispatch.",
   "intro": "SNERA is an online custom t-shirt studio that prints on demand and delivers across India, including Delhi. Delhi’s college societies, offices and event teams can order tees for the whole group — printed on 220 GSM cotton and delivered to your door.",
   "points": [
-   "Delivered to Delhi in 5–7 business days",
+   "Allow 5–7 business days for delivery to Delhi after dispatch",
    "No minimum order — one piece or a full batch",
    "Digital preview on WhatsApp before printing",
    "Free shipping above ₹999"
@@ -1577,17 +1577,17 @@ export const SEO_PAGES = [
    "online t-shirt printing delhi",
    "bulk t-shirt printing delhi"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "city",
   "slug": "custom-tshirt-printing-bengaluru",
   "h1": "Custom T-Shirt Printing for Bengaluru",
   "title": "Custom T-Shirt Printing Bengaluru",
-  "desc": "Order custom printed t-shirts online for delivery in Bengaluru. No minimum order, 220 GSM cotton, 5–7 business days delivery.",
+  "desc": "Order custom printed t-shirts online for delivery in Bengaluru. No minimum order, 220 GSM cotton, standard delivery in 5–7 business days after dispatch.",
   "intro": "SNERA is an online custom t-shirt studio that prints on demand and delivers across India, including Bengaluru. Bengaluru’s tech teams, startups and meetup groups can order brand tees in small batches — printed on 220 GSM cotton and delivered to your door.",
   "points": [
-   "Delivered to Bengaluru in 5–7 business days",
+   "Allow 5–7 business days for delivery to Bengaluru after dispatch",
    "No minimum order — one piece or a full batch",
    "Digital preview on WhatsApp before printing",
    "Free shipping above ₹999"
@@ -1622,17 +1622,17 @@ export const SEO_PAGES = [
    "online t-shirt printing bengaluru",
    "bulk t-shirt printing bengaluru"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "city",
   "slug": "custom-tshirt-printing-pune",
   "h1": "Custom T-Shirt Printing for Pune",
   "title": "Custom T-Shirt Printing Pune",
-  "desc": "Order custom printed t-shirts online for delivery in Pune. No minimum order, 220 GSM cotton, 5–7 business days delivery.",
+  "desc": "Order custom printed t-shirts online for delivery in Pune. No minimum order, 220 GSM cotton, standard delivery in 5–7 business days after dispatch.",
   "intro": "SNERA is an online custom t-shirt studio that prints on demand and delivers across India, including Pune. Pune’s colleges, clubs and companies can order matching tees for the whole group — printed on 220 GSM cotton and delivered to your door.",
   "points": [
-   "Delivered to Pune in 5–7 business days",
+   "Allow 5–7 business days for delivery to Pune after dispatch",
    "No minimum order — one piece or a full batch",
    "Digital preview on WhatsApp before printing",
    "Free shipping above ₹999"
@@ -1667,17 +1667,17 @@ export const SEO_PAGES = [
    "online t-shirt printing pune",
    "bulk t-shirt printing pune"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "city",
   "slug": "custom-tshirt-printing-hyderabad",
   "h1": "Custom T-Shirt Printing for Hyderabad",
   "title": "Custom T-Shirt Printing Hyderabad",
-  "desc": "Order custom printed t-shirts online for delivery in Hyderabad. No minimum order, 220 GSM cotton, 5–7 business days delivery.",
+  "desc": "Order custom printed t-shirts online for delivery in Hyderabad. No minimum order, 220 GSM cotton, standard delivery in 5–7 business days after dispatch.",
   "intro": "SNERA is an online custom t-shirt studio that prints on demand and delivers across India, including Hyderabad. Hyderabad’s teams, events and student groups can order custom tees on demand — printed on 220 GSM cotton and delivered to your door.",
   "points": [
-   "Delivered to Hyderabad in 5–7 business days",
+   "Allow 5–7 business days for delivery to Hyderabad after dispatch",
    "No minimum order — one piece or a full batch",
    "Digital preview on WhatsApp before printing",
    "Free shipping above ₹999"
@@ -1712,17 +1712,17 @@ export const SEO_PAGES = [
    "online t-shirt printing hyderabad",
    "bulk t-shirt printing hyderabad"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "city",
   "slug": "custom-tshirt-printing-chennai",
   "h1": "Custom T-Shirt Printing for Chennai",
   "title": "Custom T-Shirt Printing Chennai",
-  "desc": "Order custom printed t-shirts online for delivery in Chennai. No minimum order, 220 GSM cotton, 5–7 business days delivery.",
+  "desc": "Order custom printed t-shirts online for delivery in Chennai. No minimum order, 220 GSM cotton, standard delivery in 5–7 business days after dispatch.",
   "intro": "SNERA is an online custom t-shirt studio that prints on demand and delivers across India, including Chennai. Chennai’s clubs, colleges and families can order custom tees and gifts online — printed on 220 GSM cotton and delivered to your door.",
   "points": [
-   "Delivered to Chennai in 5–7 business days",
+   "Allow 5–7 business days for delivery to Chennai after dispatch",
    "No minimum order — one piece or a full batch",
    "Digital preview on WhatsApp before printing",
    "Free shipping above ₹999"
@@ -1757,17 +1757,17 @@ export const SEO_PAGES = [
    "online t-shirt printing chennai",
    "bulk t-shirt printing chennai"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "city",
   "slug": "custom-tshirt-printing-kolkata",
   "h1": "Custom T-Shirt Printing for Kolkata",
   "title": "Custom T-Shirt Printing Kolkata",
-  "desc": "Order custom printed t-shirts online for delivery in Kolkata. No minimum order, 220 GSM cotton, 5–7 business days delivery.",
+  "desc": "Order custom printed t-shirts online for delivery in Kolkata. No minimum order, 220 GSM cotton, standard delivery in 5–7 business days after dispatch.",
   "intro": "SNERA is an online custom t-shirt studio that prints on demand and delivers across India, including Kolkata. Kolkata’s festival committees, clubs and colleges can order group tees online — printed on 220 GSM cotton and delivered to your door.",
   "points": [
-   "Delivered to Kolkata in 5–7 business days",
+   "Allow 5–7 business days for delivery to Kolkata after dispatch",
    "No minimum order — one piece or a full batch",
    "Digital preview on WhatsApp before printing",
    "Free shipping above ₹999"
@@ -1798,17 +1798,17 @@ export const SEO_PAGES = [
    "online t-shirt printing kolkata",
    "bulk t-shirt printing kolkata"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "city",
   "slug": "custom-tshirt-printing-ahmedabad",
   "h1": "Custom T-Shirt Printing for Ahmedabad",
   "title": "Custom T-Shirt Printing Ahmedabad",
-  "desc": "Order custom printed t-shirts online for delivery in Ahmedabad. No minimum order, 220 GSM cotton, 5–7 business days delivery.",
+  "desc": "Order custom printed t-shirts online for delivery in Ahmedabad. No minimum order, 220 GSM cotton, standard delivery in 5–7 business days after dispatch.",
   "intro": "SNERA is an online custom t-shirt studio that prints on demand and delivers across India, including Ahmedabad. Ahmedabad’s businesses, garba groups and colleges can order custom tees online — printed on 220 GSM cotton and delivered to your door.",
   "points": [
-   "Delivered to Ahmedabad in 5–7 business days",
+   "Allow 5–7 business days for delivery to Ahmedabad after dispatch",
    "No minimum order — one piece or a full batch",
    "Digital preview on WhatsApp before printing",
    "Free shipping above ₹999"
@@ -1843,17 +1843,17 @@ export const SEO_PAGES = [
    "online t-shirt printing ahmedabad",
    "bulk t-shirt printing ahmedabad"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "city",
   "slug": "custom-tshirt-printing-jaipur",
   "h1": "Custom T-Shirt Printing for Jaipur",
   "title": "Custom T-Shirt Printing Jaipur",
-  "desc": "Order custom printed t-shirts online for delivery in Jaipur. No minimum order, 220 GSM cotton, 5–7 business days delivery.",
+  "desc": "Order custom printed t-shirts online for delivery in Jaipur. No minimum order, 220 GSM cotton, standard delivery in 5–7 business days after dispatch.",
   "intro": "SNERA is an online custom t-shirt studio that prints on demand and delivers across India, including Jaipur. Jaipur’s wedding parties, events and brands can order custom tees online — printed on 220 GSM cotton and delivered to your door.",
   "points": [
-   "Delivered to Jaipur in 5–7 business days",
+   "Allow 5–7 business days for delivery to Jaipur after dispatch",
    "No minimum order — one piece or a full batch",
    "Digital preview on WhatsApp before printing",
    "Free shipping above ₹999"
@@ -1888,17 +1888,17 @@ export const SEO_PAGES = [
    "online t-shirt printing jaipur",
    "bulk t-shirt printing jaipur"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "city",
   "slug": "custom-tshirt-printing-lucknow",
   "h1": "Custom T-Shirt Printing for Lucknow",
   "title": "Custom T-Shirt Printing Lucknow",
-  "desc": "Order custom printed t-shirts online for delivery in Lucknow. No minimum order, 220 GSM cotton, 5–7 business days delivery.",
+  "desc": "Order custom printed t-shirts online for delivery in Lucknow. No minimum order, 220 GSM cotton, standard delivery in 5–7 business days after dispatch.",
   "intro": "SNERA is an online custom t-shirt studio that prints on demand and delivers across India, including Lucknow. Lucknow’s colleges, clubs and families can order custom tees online — printed on 220 GSM cotton and delivered to your door.",
   "points": [
-   "Delivered to Lucknow in 5–7 business days",
+   "Allow 5–7 business days for delivery to Lucknow after dispatch",
    "No minimum order — one piece or a full batch",
    "Digital preview on WhatsApp before printing",
    "Free shipping above ₹999"
@@ -1933,17 +1933,17 @@ export const SEO_PAGES = [
    "online t-shirt printing lucknow",
    "bulk t-shirt printing lucknow"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "city",
   "slug": "custom-tshirt-printing-bhopal",
   "h1": "Custom T-Shirt Printing for Bhopal",
   "title": "Custom T-Shirt Printing Bhopal",
-  "desc": "Order custom printed t-shirts online for delivery in Bhopal. No minimum order, 220 GSM cotton, 5–7 business days delivery.",
+  "desc": "Order custom printed t-shirts online for delivery in Bhopal. No minimum order, 220 GSM cotton, standard delivery in 5–7 business days after dispatch.",
   "intro": "SNERA is an online custom t-shirt studio that prints on demand and delivers across India, including Bhopal. Bhopal’s colleges, teams and event groups can order custom tees online — printed on 220 GSM cotton and delivered to your door.",
   "points": [
-   "Delivered to Bhopal in 5–7 business days",
+   "Allow 5–7 business days for delivery to Bhopal after dispatch",
    "No minimum order — one piece or a full batch",
    "Digital preview on WhatsApp before printing",
    "Free shipping above ₹999"
@@ -1978,15 +1978,15 @@ export const SEO_PAGES = [
    "online t-shirt printing bhopal",
    "bulk t-shirt printing bhopal"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "gift",
   "slug": "personalised-gifts-for-men",
   "h1": "Personalised Gift Ideas for Men in India",
   "title": "Personalised Gifts for Men | Keychains & Desk Gifts",
-  "desc": "Find a customised gift for him in India. Compare a vehicle number plate keychain, a 3D name pen holder and printed tees. Ask for a preview on WhatsApp.",
-  "intro": "For a first car, put the registration on a miniature number plate. For a new job, try a name pen holder for his desk. If you share an inside joke, send the line and see how it would look on a T-shirt.",
+  "desc": "Compare a personalised number plate keychain for a car owner with a 3D name pen holder for his desk. See prices and check the details needed for each gift.",
+  "intro": "For a first car, put the registration on a miniature number plate. For a new job, try a name pen holder for his desk. If you want to keep the surprise, pick the detail you can check without asking him.",
   "points": [
    "Custom t-shirts and hoodies with his name, photo or artwork",
    "Mugs, keychains and tote bags for smaller gifts",
@@ -1995,8 +1995,8 @@ export const SEO_PAGES = [
   ],
   "faqs": [
    [
-    "What are good personalised gifts for men?",
-    "Popular choices are a custom t-shirt or hoodie with his name, a photo or a favourite line, a printed mug for his desk, or a keychain and tote bag he will use every day."
+    "What can I personalise without a photo?",
+    "Use the number of a favourite vehicle for a keychain or his preferred name on a pen holder. Confirm the spelling, spacing and capital letters before approving the design."
    ],
    [
     "Can I gift something for a specific occasion?",
@@ -2019,15 +2019,16 @@ export const SEO_PAGES = [
    "gift ideas for men",
    "custom gifts for him",
    "personalised gift for men online india"
-  ]
+  ],
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "gift",
   "slug": "personalised-gifts-for-women",
   "h1": "Personalised Gift Ideas for Women in India",
   "title": "Personalised Gifts for Women | Photo & Name Gifts",
-  "desc": "Compare personalised gifts for her in India, from a Spotify photo keychain to an LED name lamp. Choose a picture, favourite song or name for your gift.",
-  "intro": "A favourite photo can travel on a keychain or sit beside her bed. For a music lover, pair the picture with a song. For a new home, consider a name lamp that fits her shelf.",
+  "desc": "Shop personalised gifts for her in India. Compare a Spotify photo keychain with an LED name lamp, check prices and see what to send for a preview.",
+  "intro": "For a song she plays on repeat, pair a photo with a Spotify link on a keychain. If she loves decorating her room, a lamp with her name gives her something to keep on the bedside table.",
   "points": [
    "Oversized and classic t-shirts with her name, photo or artwork",
    "Tote bags, phone cases, mugs and keychains for everyday use",
@@ -2036,8 +2037,8 @@ export const SEO_PAGES = [
   ],
   "faqs": [
    [
-    "What are good personalised gifts for women?",
-    "A custom t-shirt with her name or a photo, a tote bag with a quote she loves, a phone case with a design, or a printed mug are all popular, easy-to-use gifts."
+    "What can I give her if I do not have a good photo?",
+    "Choose a name lamp and share the exact spelling she uses. If you have a photo but it is a group shot, ask for a crop preview before choosing a small keychain."
    ],
    [
     "Can I make a gift from a photo?",
@@ -2060,15 +2061,16 @@ export const SEO_PAGES = [
    "gift ideas for women",
    "custom gifts for her",
    "personalised gift for her online india"
-  ]
+  ],
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "gift",
   "slug": "gift-ideas-for-boyfriend",
   "h1": "Customised Gift Ideas for Your Boyfriend",
   "title": "Customised Gifts for Boyfriend | Music & Gym Gifts",
-  "desc": "Choose a gift for your boyfriend based on a hobby or memory. Compare a personalised kettlebell keychain, a photo with a song and custom printed tees.",
-  "intro": "The best gift for a boyfriend is one only you could give. Print a photo of the two of you, a date that matters or an inside joke on a t-shirt, hoodie, mug or keychain — we design it with you and print it after you approve the preview.",
+  "desc": "Compare a custom gym keychain and a Spotify photo keychain for your boyfriend. Check prices and choose a personal detail for a birthday or anniversary.",
+  "intro": "If he spends his mornings at the gym, add his initials to a kettlebell keychain for his kit bag. For a music fan, use a concert photo and the song you both remember.",
   "points": [
    "A t-shirt or hoodie with your photo, initials or a special date",
    "A mug or keychain he will see every day",
@@ -2077,8 +2079,8 @@ export const SEO_PAGES = [
   ],
   "faqs": [
    [
-    "What should I gift my boyfriend that is personal?",
-    "A custom t-shirt or hoodie with a photo, your names or an inside joke, plus a printed mug or keychain, makes a gift that is clearly made for him."
+    "How do I check a song link before turning it into a gift?",
+    "Copy the song link from Spotify and open it on another phone. Check that it opens the right recording, then send the link with the photo you want to use."
    ],
    [
     "Can we get matching items?",
@@ -2102,15 +2104,16 @@ export const SEO_PAGES = [
    "personalised gift for boyfriend",
    "custom t-shirt gift for boyfriend",
    "photo gift for boyfriend"
-  ]
+  ],
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "gift",
   "slug": "gift-ideas-for-girlfriend",
   "h1": "Customised Gift Ideas for Your Girlfriend",
   "title": "Personalised Gifts for Girlfriend | Cases & Lamps",
-  "desc": "Turn shared photos into a phone case or celebrate an anniversary with a lamp. Compare gift ideas for your girlfriend and see what details to send.",
-  "intro": "Make it personal. A t-shirt with a photo of you both, a tote bag with her favourite line, a phone case with a design she likes or a mug with a message — SNERA prints it to order and you approve the preview first.",
+  "desc": "Choose a photo collage phone case or an anniversary lamp for your girlfriend. See prices and find out when you need her exact phone model.",
+  "intro": "Put photos from a favourite trip on a case she can carry every day. If you are celebrating a date together, an anniversary lamp lets you use both names without needing her phone model.",
   "points": [
    "T-shirts, tote bags, phone cases and mugs with your design",
    "Photo and text prints from your own pictures",
@@ -2119,8 +2122,8 @@ export const SEO_PAGES = [
   ],
   "faqs": [
    [
-    "What is a good personalised gift for a girlfriend?",
-    "A custom t-shirt with a photo or a line that means something to you, a tote bag, a phone case or a printed mug are practical gifts she can use every day."
+    "Can I order a photo case if I only know the phone brand?",
+    "Check the exact model first. Phones from the same brand can have different dimensions and camera openings. If asking would spoil the surprise, consider the lamp instead."
    ],
    [
     "Can I add a message or a date?",
@@ -2144,15 +2147,16 @@ export const SEO_PAGES = [
    "personalised gift for girlfriend",
    "custom t-shirt gift for girlfriend",
    "photo gift for girlfriend"
-  ]
+  ],
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "gift",
   "slug": "gift-ideas-for-couples",
   "h1": "Couple Gift Ideas: Matching Tees, Mugs and More",
   "title": "Personalised Gifts for Couples | Photos & Names",
-  "desc": "Compare a wedding photo frame, a couple name phone case and matching printed T-shirts. See what photos, names and sizes to prepare before you order.",
-  "intro": "Gifts for couples work best when they match. SNERA prints a shared design — your names, a photo, an anniversary date or a joke only you two get — on two t-shirts, a pair of mugs or a set of keychains.",
+  "desc": "Compare a wedding photo frame and a personalised couple name case. Check prices, photo cropping and phone fit before you order a gift for two.",
+  "intro": "For a wedding gift they can display together, start with a photo that leaves room around both faces. For an everyday gift, put both names on a phone case in the order the couple prefers.",
   "points": [
    "Matching t-shirts for two with the same or complementary designs",
    "Mugs and keychains as small matching gifts",
@@ -2161,8 +2165,8 @@ export const SEO_PAGES = [
   ],
   "faqs": [
    [
-    "What are good gift ideas for couples?",
-    "Matching custom t-shirts, a pair of printed mugs and matching keychains are popular because both people use them and the design is yours alone."
+    "Does a couple name case come as a pair?",
+    "Two names can appear on one case. Check the quantity shown on the product page. For two phones, confirm the exact models and the total price for both cases before ordering."
    ],
    [
     "Can we print different designs that work together?",
@@ -2190,15 +2194,15 @@ export const SEO_PAGES = [
    "customised gifts for couples",
    "couple gift mug and t-shirt"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "gift",
   "slug": "birthday-gift-ideas-personalised",
   "h1": "Personalised Birthday Gift Ideas in India",
   "title": "Personalised Birthday Gifts | Name Tags & Lamps",
-  "desc": "Find a customised birthday gift with a name, nickname or message. Compare keychains and lamps, or ask SNERA to print your design on a T-shirt.",
-  "intro": "A birthday gift with their name, age or favourite photo stands out from anything off the shelf. Pick a t-shirt, hoodie, mug, keychain or tote bag, tell us your idea and approve the preview — SNERA prints it to order.",
+  "desc": "Find a personalised birthday gift in India. Compare a name tag for a bag with an LED name lamp, check prices and plan around the birthday date.",
+  "intro": "A nickname can go on a tag for a school bag or a lamp for a bedroom. Start with where the birthday gift will be used, then check the spelling and how much space the design allows.",
   "points": [
    "Name, age, photo or a short message printed as you want",
    "Choose from t-shirts, hoodies, mugs, keychains and tote bags",
@@ -2207,8 +2211,8 @@ export const SEO_PAGES = [
   ],
   "faqs": [
    [
-    "What are good personalised birthday gifts?",
-    "A custom t-shirt with their name or a photo, a printed mug, a keychain or a tote bag are simple, useful gifts that feel personal."
+    "How can I check whether my gift will arrive before the birthday?",
+    "Share the product, delivery PIN code and birthday date before ordering. Ask about the time needed for artwork approval and production as well as the delivery estimate after dispatch."
    ],
    [
     "Can I print a photo on a birthday gift?",
@@ -2236,15 +2240,15 @@ export const SEO_PAGES = [
    "birthday gift with name printed",
    "custom birthday t-shirt gift"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "gift",
   "slug": "anniversary-gift-ideas-personalised",
   "h1": "Personalised Anniversary Gift Ideas in India",
   "title": "Personalised Anniversary Gifts | Lamps & Music",
-  "desc": "Mark an anniversary with a lamp showing a special date or pair a favourite photo with a Spotify song. Compare personalised gifts for couples in India.",
-  "intro": "Mark the date with something you can wear or use. SNERA prints your names, the day you met or a favourite photo on matching t-shirts, mugs or keychains, designed with you and printed only after you approve.",
+  "desc": "Compare an anniversary lamp with a photo and music keychain. See prices and decide how to use your wedding date, favourite photo or first dance song.",
+  "intro": "Use the date you met on a lamp for your home, or pair a wedding photo with the song from your first dance on a music keychain. Choose the detail that tells your story best.",
   "points": [
    "Names, dates and photos printed on matching pieces",
    "T-shirts, mugs and keychains to choose from",
@@ -2253,8 +2257,8 @@ export const SEO_PAGES = [
   ],
   "faqs": [
    [
-    "What is a good personalised anniversary gift?",
-    "Matching t-shirts with your names or date, a pair of printed mugs, or matching keychains are simple gifts that feel personal."
+    "What should I send for an anniversary gift preview?",
+    "For a lamp, send both names and write the month in words. For a music keychain, send a clear photo and a Spotify link to the exact version of your song."
    ],
    [
     "Can you print a photo of us?",
@@ -2286,15 +2290,15 @@ export const SEO_PAGES = [
    "couple anniversary t-shirt",
    "personalised anniversary mug"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "gift",
   "slug": "personalised-gifts-for-friends",
   "h1": "Personalised Gifts for Friends in India",
   "title": "Personalised Gifts for Friends | Custom Keychains",
-  "desc": "Compare customised gifts for friends, from a meme face keychain to matching bag tags for a trip. Send your photo or names for a design preview.",
-  "intro": "Friendship gifts are best when they carry a shared memory. Print an inside joke, a photo from a trip or everyone’s names on a t-shirt, mug or keychain — one for a friend or matching sets for the whole group.",
+  "desc": "Compare custom meme face keychains and travel bag name tags for friends. Check prices and prepare a group order with a different name for each friend.",
+  "intro": "Turn an inside joke into a face keychain, or order matching name tags for a group trip. Choose a photo your friend would enjoy showing others, especially if the gift will hang on a bag.",
   "points": [
    "Inside jokes, photos and names printed your way",
    "Matching t-shirts for friend groups and trips",
@@ -2303,8 +2307,8 @@ export const SEO_PAGES = [
   ],
   "faqs": [
    [
-    "What can I gift a friend that is personal?",
-    "A custom t-shirt with a shared joke or photo, a printed mug or a keychain with their name are easy, memorable gifts."
+    "How should I send different names for a group of friends?",
+    "Make a list with one name and quantity per line. Match each photo filename to the person on the list and ask to review every spelling before printing."
    ],
    [
     "Can we get matching t-shirts for the whole group?",
@@ -2336,15 +2340,15 @@ export const SEO_PAGES = [
    "best friend gift personalised",
    "group gift custom printed"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "gift",
   "slug": "personalised-gifts-for-mom",
   "h1": "Personalised Gift Ideas for Mom in India",
   "title": "Personalised Gifts for Mom | Photo Cases & Lamps",
-  "desc": "Give your mother a family photo collage phone case or an acrylic name lamp. Check the model, photo layout and spelling before placing an order.",
-  "intro": "A gift for mom works when it is something she will actually use. Print her name, a family photo or a short message on a mug, tote bag, phone case or t-shirt — SNERA makes it to order and you approve the preview first.",
+  "desc": "Find a personalised gift for Mom. Compare a family photo collage case with an acrylic name lamp, check prices and choose a design she can use every day.",
+  "intro": "If Mom keeps family photos on her phone, turn a few into a collage for the case. For a gift by her reading chair, try a name lamp with the nickname only your family uses.",
   "points": [
    "Mugs, tote bags and phone cases she can use every day",
    "Photo t-shirts with a family picture",
@@ -2353,8 +2357,8 @@ export const SEO_PAGES = [
   ],
   "faqs": [
    [
-    "What is a good personalised gift for mom?",
-    "A printed mug, a tote bag, a phone case or a t-shirt with her name, a family photo or a message are practical gifts that feel personal."
+    "Which family pictures work on a small phone case?",
+    "Choose close-ups with similar lighting and space around each face. Check the preview for the camera opening, especially if the most important photo is in the top corner."
    ],
    [
     "Can I print a family photo?",
@@ -2387,15 +2391,15 @@ export const SEO_PAGES = [
    "photo gift for mom",
    "custom mug for mom"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "gift",
   "slug": "personalised-gifts-for-dad",
   "h1": "Personalised Gift Ideas for Dad in India",
   "title": "Personalised Gifts for Dad | Car & Desk Gifts",
-  "desc": "Choose a customised gift for Dad inspired by his car or workspace. Compare a miniature number plate keychain with a personalised pen holder for his desk.",
-  "intro": "Dads rarely ask for anything, so make it count. A mug for his desk, a t-shirt with a family photo or a keychain with a message — SNERA prints it to order after you approve the preview.",
+  "desc": "Compare a custom number plate keychain and a desk pen holder for Dad. Check prices and plan a birthday or Father’s Day gift using his car number or name.",
+  "intro": "If Dad still talks about the first family car, recreate its number plate on a keychain. For his study, use the name he signs on letters for a personalised pen holder.",
   "points": [
    "T-shirts, mugs, keychains and tote bags to choose from",
    "Names, family photos and short messages printed as approved",
@@ -2404,8 +2408,8 @@ export const SEO_PAGES = [
   ],
   "faqs": [
    [
-    "What is a good personalised gift for dad?",
-    "A printed mug, a t-shirt with a family photo or a message, or a keychain with his name are useful gifts he will keep using."
+    "How can I check an old vehicle number for a gift?",
+    "Look for a clear family photo of the plate, then copy the letters and numbers into the order. Check the difference between O and zero. You only need to share the text for the design."
    ],
    [
     "Can the whole family get matching t-shirts?",
@@ -2433,15 +2437,15 @@ export const SEO_PAGES = [
    "custom mug for dad",
    "father gift custom t-shirt"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "wear",
   "slug": "customised-clothing-online-india",
-  "h1": "Customised Clothing Online in India",
-  "title": "Customised Clothing Online India",
-  "desc": "Customised clothing online in India: design your own t-shirts, hoodies, polos and tank tops. Printed on demand with no minimum order, delivered across India.",
-  "intro": "Customised clothing means you decide what is on it. Upload your artwork, describe an idea or share a photo, pick a t-shirt, hoodie, polo or tank top, and SNERA prints it after you approve the preview — one piece or a full batch.",
+  "h1": "Custom Clothing Online in India",
+  "title": "Custom Clothing Online | T-Shirts, Hoodies & Polos",
+  "desc": "Order custom clothing in India. Compare T-shirts, hoodies and polos, check sizes and send your artwork, quantity and delivery PIN code for a quote.",
+  "intro": "Choose a T-shirt for a photo or a favourite line, a polo for a small team logo or a hoodie for a larger back print. For a group order, collect the size of each garment before requesting a quote.",
   "points": [
    "T-shirts, oversized and drop-shoulder tees, hoodies, polos and tank tops",
    "Your design, photo, name or text — front, back or sleeve",
@@ -2450,8 +2454,8 @@ export const SEO_PAGES = [
   ],
   "faqs": [
    [
-    "What is customised clothing?",
-    "It is clothing printed with your own design, text or photo instead of a ready-made print. At SNERA you choose the item, colour and size, and we print it to order."
+    "What do I need for a custom clothing quote?",
+    "Share the garment, colour, quantity by size, print location and artwork. Include your PIN code and event date so the team can check production time and delivery."
    ],
    [
     "Which clothes can I customise?",
@@ -2479,7 +2483,7 @@ export const SEO_PAGES = [
    "design your own clothes india",
    "custom printed clothing"
   ],
-  "editorialRevision": "2026-12-22T00:00:00Z"
+  "editorialRevision": "2027-01-01T07:00:00Z"
  },
  {
   "group": "wear",

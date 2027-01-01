@@ -24,7 +24,9 @@ test('compatible device models are not described as separate purchasable offers'
 
 test('invitation metadata preserves the actual design and language', () => {
   const page = discovery.discover('create-rajput-saga',catalogue,159900,true);
-  assert.match(typeof page === 'string' ? page : JSON.stringify(page), /Rajasthani Wedding Video – Palace of Promises \| SNERA/);
+  const html = typeof page === 'string' ? page : JSON.stringify(page);
+  assert.match(html, /Rajasthani Wedding Invitation Video in Hindi \| SNERA/);
+  assert.match(html, /Palace of Promises/);
   const hindi = discovery.discover('hindi-invitation-maker',catalogue,159900,true);
   assert.match(typeof hindi === 'string' ? hindi : JSON.stringify(hindi), /हिंदी में शादी और जन्मदिन का वीडियो निमंत्रण \| SNERA/);
 });

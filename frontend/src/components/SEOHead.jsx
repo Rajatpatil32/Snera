@@ -8,6 +8,7 @@ export default function SEOHead({
   title = 'SNERA',
   description = 'Shop phone cases, 3D car frames, T-shirts and personalised gifts from SNERA in India.',
   image = 'https://snera.in/images/og-share.webp',
+  imageAlt = '',
   url = 'https://snera.in',
   noindex = false,                       // used by Checkout / Order success / Track order
   canonical: canonicalOverride = null,
@@ -52,7 +53,7 @@ export default function SEOHead({
       <meta property="og:description"  content={ogDescription} />
       <meta property="og:image"        content={image} />
 
-      <meta property="og:image:alt"    content={ogTitle} />
+      <meta property="og:image:alt"    content={imageAlt || ogTitle} />
       <meta property="og:url"          content={canonical} />
       <meta property="og:site_name"    content="SNERA" />
       <meta property="og:locale"       content="en_IN" />
@@ -68,7 +69,7 @@ export default function SEOHead({
       <meta name="twitter:title"       content={ogTitle} />
       <meta name="twitter:description" content={ogDescription} />
       <meta name="twitter:image"       content={image} />
-      <meta name="twitter:image:alt"   content={ogTitle} />
+      <meta name="twitter:image:alt"   content={imageAlt || ogTitle} />
 
       {/* Regional pairs use the same XML sitemap across the Store and Studio. */}
       {!regionalPages.has(canonical) && <link rel="alternate" hreflang="en-IN" href={canonical} />}

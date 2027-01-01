@@ -11,14 +11,15 @@ import { trackGrowth } from '../utils/growth';
 function publishedGiftSlugs() {
   try {
     const rows = JSON.parse(document.getElementById('snera-gifts')?.textContent || '[]');
-    return new Set(Array.isArray(rows) ? rows : []);
+    // Previous releases embedded the published slugs without display prices.
+    return new Map((Array.isArray(rows) ? rows : []).map(row => Array.isArray(row) ? row : [row, '']));
   } catch { return new Set(); }
 }
 const SITE = 'https://snera.in';
 
 // FAQs that are true for every page (match the site FAQ / Shipping Policy)
 const SHARED_FAQS = [
-  ['How long does delivery take?', 'Your order is printed and dispatched within 24–48 hours and reaches you in 5–7 business days anywhere in India.'],
+  ['How long does delivery take?', 'Allow 24–48 hours for printing and dispatch after approval, then 5–7 business days for standard delivery in India. Confirm the timing for your PIN code before ordering for an event.'],
   ['Can I see a preview before you print?', 'Yes. We share a digital preview on WhatsApp and print only after you approve it.'],
 ];
 
@@ -29,8 +30,8 @@ export default function SeoLandingPage() {
   useEffect(() => { window.scrollTo(0, 0); }, [slug]);
 
   const url = slug ? `/custom/${slug}` : '/custom';
-  const hubTitle = 'Custom Printing & Personalised Gift Ideas in India | SNERA';
-  const hubDesc = 'Custom t-shirts, hoodies, mugs and personalised gift ideas for men, women, couples and groups in India. Made on demand, no minimum order.';
+  const hubTitle = 'Custom Printing Online in India | T-Shirts & Gifts | SNERA';
+  const hubDesc = 'Print a single T-shirt or plan a group order. Compare custom clothing, photo gifts and name keychains, then request a design preview on WhatsApp.';
   const name = page ? page.title : hubTitle;
   const desc = page ? page.desc : hubDesc;
 
@@ -78,10 +79,10 @@ export default function SeoLandingPage() {
               <Link to="/">Home</Link> / <Link to="/custom">Custom Printing</Link>{page && <> / <span>{page.h1}</span></>}
             </nav>
             <h1 style={{ fontFamily: 'var(--sans)', fontWeight: 700, fontSize: 'clamp(1.8rem,4.2vw,3rem)', lineHeight: 1.12, marginBottom: '1rem' }}>
-              {page ? page.h1 : 'Custom Printing & Personalised Gift Ideas in India'}
+              {page ? page.h1 : 'Custom printing and personalised gifts in India'}
             </h1>
             <p className="speakable" style={{ fontSize: '1rem', color: 'var(--stone2)', lineHeight: 1.8, maxWidth: 720 }}>
-              {page ? page.intro : 'SNERA prints t-shirts, hoodies and gifts only after you order them. Pick a use below, or describe your idea and we will turn it into a print-ready design.'}
+              {page ? page.intro : 'Choose a gift by recipient or occasion, or start with the item you want to print. For a quote, send your design, quantity, delivery PIN code and the date you need it.'}
             </p>
             <div style={{ display: 'flex', gap: '.8rem', flexWrap: 'wrap', marginTop: '1.6rem' }}>
               <a onClick={() => trackGrowth('whatsapp')} href={whatsAppLink(message)}
@@ -111,7 +112,7 @@ export default function SeoLandingPage() {
 
               <h2 style={{ fontFamily: 'var(--sans)', fontWeight: 700, fontSize: '1.3rem', marginBottom: '1rem' }}>How it works</h2>
               <ol style={{ display: 'grid', gap: '.7rem', marginBottom: '3rem', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', counterReset: 'step' }}>
-                {['Share your idea, text or artwork', 'Approve the digital preview on WhatsApp', 'We print your design and dispatch in 24–48 hours', 'Delivered across India in 5–7 business days'].map((t, i) => (
+                {['Share your idea, text or artwork', 'Approve the digital preview on WhatsApp', 'We print your design and dispatch in 24–48 hours', 'Allow 5–7 business days in India after dispatch'].map((t, i) => (
                   <li key={t} style={card}><strong style={{ color: 'var(--accent)' }}>{i + 1}.</strong> {t}</li>
                 ))}
               </ol>

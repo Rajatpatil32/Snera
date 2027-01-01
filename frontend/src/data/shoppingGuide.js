@@ -24,6 +24,10 @@ function shoppingGuide(value, topics = [], spotlight = []) {
   if (chalisa && (printFile || digitalModel)) {
     return ['/stl-files/hanuman-chalisa-mini-book','Hanuman Chalisa mini book STL & 3MF download · ₹250'];
   }
+  if (chalisa && /\b(?:key ?chains?|key ?rings?|mini book)\b|कीचेन|मिनी बुक/.test(q) &&
+      !/\b(?:pdf|download|file|digital|lyrics)\b|डाउनलोड|डिजिटल/.test(q)) {
+    return item('3d-printed-hanuman-chalisa-mini-book-keychain');
+  }
   if (printFile) {
     if (/\b(?:replacement|spare|knob|spacer)\b|पुर्जा/.test(q)) return ['/stl-files/replacement-parts', 'Measure a replacement part for an STL quote'];
     if (/\b(?:key ?chains?|key ?rings?)\b|कीचेन/.test(q)) return ['/stl-files/keychains', 'Plan a printable keychain and request an STL file'];
@@ -80,6 +84,9 @@ function shoppingGuide(value, topics = [], spotlight = []) {
   if (/\bfortuner\b/.test(q) && /\bframes?\b/.test(q)) return topic('browse-fortuner-car-frames','Compare Fortuner 3D car frames');
   if (/\bsuction\b/.test(q) && /\b(?:stickers?|pads?|phone|mirror)\b/.test(q)) return item('multi-color-silicone-suction-pads');
   if (/\b(?:iphone )?camera rings?\b/.test(q) && !/samsung|galaxy|android|oneplus/.test(q)) return item('luxury-iphone-diamond-camera-ring');
+  if (/\bx ?mart\b/.test(q) && /\b(?:glass|8k)\b/.test(q) && !/\b(?:1[0-7]|samsung|android)\b/.test(q)) {
+    return item('xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max');
+  }
   if (/\bgifts?\b/.test(q)) {
     const routes = [
       [/\b(?:mum|mom|mother)\b/, 'personalised-gifts-for-mom', 'Personalised gifts for Mom'],
@@ -95,6 +102,9 @@ function shoppingGuide(value, topics = [], spotlight = []) {
     ];
     const match = routes.find(([pattern]) => pattern.test(q));
     if (match) return ['/custom/' + match[1], match[2]];
+    if (/\b(?:custom(?:i[sz](?:ed|ation))?|personali[sz]ed|photo|name)\b/.test(q)) {
+      return ['/collection/gifts', 'Compare personalised gifts and keychains'];
+    }
   }
   if (/\bt ?shirts?\b/.test(q) && /\b(?:custom(?:i[sz]ed)?|print\w*|bulk|220 gsm|own design)\b/.test(q)) {
     return /\bbulk\b/.test(q) ? ['/custom/bulk-tshirt-printing', 'Ask about bulk T-shirt printing']

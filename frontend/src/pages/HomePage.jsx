@@ -11,8 +11,8 @@ import SEOHead from '../components/SEOHead';
 import useSEO from '../hooks/useseo';
 import { Rail, ShopByInterest, readTopics } from '../components/ApprovedCatalogue';
 
-const title = 'Phone Cases, Car Frames, Fashion & Gifts India | SNERA';
-const description = 'Shop graphic T-shirts, phone cases, personalised gifts, video invitations, 3D printed creations and car frames online at SNERA.';
+const title = 'Personalised Gifts, Phone Cases & 3D Car Frames | SNERA';
+const description = 'Shop personalised gifts online in India. Choose a photo keychain, phone case, 3D car frame or graphic T-shirt, or create a video invitation for WhatsApp.';
 const defaultBanner = '/snera-banner.webp';
 const defaultAlt = 'Shop the SNERA collection';
 const trending = { name: 'Trending Now', slug: 'trending', url: '/shop' };
@@ -28,7 +28,8 @@ function readHome() {
 
 export default function HomePage() {
   const topics = readTopics();
-  const phonePicks = readTopics('snera-spotlight').filter(p => ['multi-color-silicone-suction-pads','pitaka-magsafe-case-for-iphone-ultra-slim-aramid-fiber-cover','xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max'].includes(p.slug));
+  const spotlight = readTopics('snera-spotlight');
+  const phonePicks = spotlight.filter(p => ['multi-color-silicone-suction-pads','pitaka-magsafe-case-for-iphone-ultra-slim-aramid-fiber-cover','xmart-8k-borderless-tempered-glass-for-iphone-18-pro-18-pro-max'].includes(p.slug));
   const topic = (slug, label) => topics.some(t => t.slug === slug) ? <Link to={`/collection/${slug}`}>{label}</Link> : label;
   const [initial] = useState(readHome);
   const [attempt,retry] = useState(0);
@@ -97,7 +98,7 @@ export default function HomePage() {
       <SaleBanner />
       <InvitationSpotlight/>
       <section className="ap-home-hero">
-        <h1 className="sn-campaign">
+        <h1 className="sn-campaign" aria-label="Personalised gifts, phone cases and 3D car frames from SNERA">
           <Link to="/shop">
             {banner === defaultBanner
               ? <img src="/snera-be-you.webp" alt="SNERA — Be different. Be you. Shop now" width="2172" height="724" fetchpriority="high"/>
@@ -129,13 +130,15 @@ export default function HomePage() {
       </section>
       <section className="container" style={{maxWidth:820,lineHeight:1.75,paddingBlock:'2rem'}}><h2>STL files for 3D printing</h2>
         <p style={{marginBottom:'2rem'}}>Send a photo, sketch or product link for a <Link style={{textDecoration:'underline'}} to="/stl-files">custom STL file for 3D printing</Link>. <Link style={{textDecoration:'underline'}} to="/stl-files#scale">Calculate STL scale</Link>.</p>
-        <p style={{marginBottom:'2rem'}}><Link style={{textDecoration:'underline'}} to="/stl-files/hanuman-chalisa-mini-book">Hanuman Chalisa mini book STL &amp; 3MF download · ₹250</Link> · <Link style={{textDecoration:'underline'}} to="/stl-files#sample">Download a free fit-test STL</Link></p>
+        <p style={{marginBottom:'2rem'}}><Link style={{textDecoration:'underline'}} to="/stl-files/hanuman-chalisa-mini-book">Hanuman Chalisa mini book STL &amp; 3MF download · ₹{kit.price}</Link> · <Link style={{textDecoration:'underline'}} to="/stl-files#sample">Download a free fit-test STL</Link></p>
+        <p>Explore <Link to="/stl-files/daily-use">everyday 3D designs</Link> and ask about a printed item or a file for your own printer.</p>
+        {spotlight.some(p => p.slug === '3d-printed-hanuman-chalisa-mini-book-keychain') && <p>Want the finished item? See the <Link to="/product/3d-printed-hanuman-chalisa-mini-book-keychain">3D-printed Hanuman Chalisa book keychain</Link>.</p>}
         <h2>Find the right design</h2>
         <p style={{marginBottom:'1rem'}}>Shopping for a driver? Compare {topic('browse-bmw-car-frames', 'BMW 3D car frames')} and {topic('browse-fortuner-car-frames', 'Fortuner frames')} by model, colour and display format.</p>
         <p style={{marginBottom:'1rem'}}>For {topic('browse-iphone-converter-kits', 'iPhone converter cases and kits')}, match the model name in Settings. A converter changes the look of your phone while the camera and internal hardware stay the same.</p>
 
         {!!phonePicks.length && <p style={{marginBottom:'1rem'}}>Compare phone accessories: {phonePicks.map((p,i)=><React.Fragment key={p.slug}>{i>0 && ' · '}<Link to={'/product/'+p.slug}>{p.name}</Link></React.Fragment>)}. Check your model or surface before ordering.</p>}
-        <p style={{marginBottom:'1rem'}}>For a personal gift, explore <Link to="/custom/personalised-gifts-for-men">gifts for him</Link>, <Link to="/custom/personalised-gifts-for-women">gifts for her</Link> or <Link to="/custom/customised-clothing-online-india">custom clothing</Link>. For an event, choose a video to send in a chat or a wedding website where guests can reply.</p></section>
+        <p style={{marginBottom:'1rem'}}>For a personal gift, explore <Link to="/custom/personalised-gifts-for-men">gifts for him</Link>, <Link to="/custom/personalised-gifts-for-women">gifts for her</Link> or <Link to="/custom/customised-clothing-online-india">custom clothing</Link>. </p><p style={{marginBottom:'1rem'}}>Browse <Link to="/collection/gifts">personalised gifts</Link> by occasion. Compare <Link to="/custom/birthday-gift-ideas-personalised">birthday gifts</Link> and <Link to="/custom/anniversary-gift-ideas-personalised">anniversary gifts</Link>, or see <Link to="/blog/personalised-gift-ideas-for-women">how to choose a gift for her</Link>.</p></section>
       <nav className="sn-services" aria-label="Shopping information">
         <Link to="/shipping-policy"><GiftIcon name="truck"/>Free standard shipping from ₹999</Link>
         <Link to="/about"><GiftIcon name="pen"/>Made to order at SNERA</Link>

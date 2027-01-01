@@ -1004,7 +1004,9 @@ function buildFaq(product, name, customisable, noReturns, options) {
   if (product.category === 'Gifts' && /keychain|keyring/i.test(name) && /3d[ -]?print/i.test(name)) {
     faq.push({
       q: 'Does this keychain come with an STL file?',
-      a: 'The order is for the physical keychain. To print your own, use Request an STL file and share the design and dimensions. SNERA confirms availability, permissions and pricing separately.',
+      a: product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain'
+        ? 'This order is for the physical keychain. If you have a 3D printer, the separate digital kit includes STL and 3MF files.'
+        : 'The order is for the physical keychain. To print your own, use Request an STL file and share the design and dimensions. SNERA confirms availability, permissions and pricing separately.',
     });
   }
   const frame = frameDetails(product);
@@ -1959,6 +1961,15 @@ function buildProductSeo(product, ctx = {}) {
       !clean(seoFields.metaTitle) && title.startsWith('Xmart 8K Tempered Glass '))) &&
       !(Date.parse(seo.editorialRevision) >= Date.parse(searchRevision))) seo.editorialRevision = searchRevision;
   require('./apparelSearchCopy')(product, seo);
+  // Match only reviewed copy. Preserve seller edits, disabled offers and price changes.
+  if (seo.inStock && options.range && !clean(seoFields.metaDescription) &&
+      product.slug === '3d-printed-hanuman-chalisa-mini-book-keychain' &&
+      seo.description.includes('tiny folding book')) {
+    seo.description = 'Buy the physical Hanuman Chalisa mini book keychain for ' + options.range +
+      '. The 3D printed book folds open and clips to a bag or keys. STL files are sold separately.';
+    if (!clean(seoFields.ogDescription)) seo.og.description = seo.description;
+    seo.editorialRevision = '2027-01-01T07:00:00Z';
+  }
   const anchors = new Set();
   seo.faq = seo.faq.map(row => {
     const stem = 'answer-' + (toSlug(row.q).slice(0,84).replace(/-+$/, '') || 'detail');
@@ -2119,7 +2130,7 @@ function buildCollectionSeo(collection, products = []) {
   const oldGiftMeta = oldGiftsCopy && clean(s.metaDescription) === 'Shop personalised gifts online at SNERA — custom photo mugs, keychains, LED lamps, showpieces and gift sets. Free shipping above ₹999 across India.';
   const devotional = frames && products.some(p => p.tags?.includes('devotional'));
   const phones = collection.slug === 'phone-cases-accessories';
-  const title = phones && !clean(s.metaTitle) ? 'iPhone & Samsung Cases, Covers and Accessories | SNERA' : devotional ? '3D Frames for Cars, Bikes & Devotional Wall Art | SNERA' : (!oldGiftTitle && clean(s.metaTitle)) || (tees && 'Graphic T-Shirts & Oversized Tees Online in India | SNERA') || (frames && '3D Car Frames & Automotive Wall Art Online in India | SNERA') || (hasKeys && '3D Printed Keychains & Personalised Gifts in India | SNERA') || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
+  const title = phones && !clean(s.metaTitle) ? 'iPhone & Samsung Cases, Covers and Accessories | SNERA' : devotional ? '3D Frames for Cars, Bikes & Devotional Wall Art | SNERA' : (!oldGiftTitle && clean(s.metaTitle)) || (tees && 'Graphic T-Shirts & Oversized Tees Online in India | SNERA') || (frames && '3D Car Frames & Automotive Wall Art Online in India | SNERA') || (hasKeys && 'Personalised Gifts & Keychains Online in India | SNERA') || (invitations ? `Digital Video Invitations for WhatsApp | ${BRAND}` : `${name} Collection | Buy Online | ${BRAND}`);
   const sample = products.slice(0, 3).map((p) => clean(p.name)).filter(Boolean);
   const generated = tees
     ? 'Shop graphic T-shirts from SNERA. Compare the front and back prints, fit and fabric, then use the size guide to choose your tee.'
@@ -2132,10 +2143,10 @@ function buildCollectionSeo(collection, products = []) {
     : `The ${BRAND} ${name} collection.`;
   const supplied = clean(collection.description);
   const oldGiftIntro = oldGiftsCopy && supplied === 'Personalised gifts crafted and printed just for you — from custom photo mugs and keychains to LED lamps, showpieces, and curated gift sets. The perfect way to make any occasion memorable.';
-  const intro = phones ? 'Shop iPhone and Samsung Galaxy cases in India. Compare MagSafe covers, personalised designs, camera rings and screen protectors by device.' : devotional ? 'Shop 3D car frames, bike frames and devotional wall art in India. Compare miniature displays, LED designs and flat prints by model and price.' : oldGiftIntro ? 'Choose a 3D printed keychain or a personalised gift. Compare designs and check which details you can customise before ordering.'
+  const intro = phones ? 'Shop iPhone and Samsung Galaxy cases in India. Compare MagSafe covers, personalised designs, camera rings and screen protectors by device.' : devotional ? 'Shop 3D car frames, bike frames and devotional wall art in India. Compare miniature displays, LED designs and flat prints by model and price.' : oldGiftIntro ? 'Choose a photo book for a shared memory, a name tag for a bag or a 3D printed keychain for someone’s favourite hobby.'
     : invitations && supplied === 'Personalized digital invitation videos for every celebration.' ? generated : supplied || generated;
   const description = devotional ? intro : (!oldGiftMeta && clean(s.metaDescription)) || (hasKeys
-    ? 'Shop 3D printed keychains and personalised gifts in India. Compare name tags, miniatures and bag charms, or request an STL file for your own print.'
+    ? 'Shop personalised gifts online in India. Compare photo books, name keychains and desk gifts for birthdays, anniversaries and friends.'
     : truncate(intro, 158));
   const guide = collectionGuide(collection.slug, products);
   const shoppingLinks = ['phone-cases-accessories', 'browse-iphone-converter-kits'].includes(collection.slug)
@@ -2168,6 +2179,16 @@ function buildCollectionSeo(collection, products = []) {
     slug: collection.slug, path, url, canonical: url, indexable,
     robots: indexable ? ROBOTS_INDEX : ROBOTS_NOINDEX,
     title, description, intro, h1: name, image, count,
+    ...(collection.slug === 'gifts' && count ? { giftGuides: [
+      ['birthday-gift-ideas-personalised', 'Birthday gifts'],
+      ['anniversary-gift-ideas-personalised', 'Anniversary gifts'],
+      ['gift-ideas-for-boyfriend', 'For boyfriend'],
+      ['gift-ideas-for-girlfriend', 'For girlfriend'],
+      ['gift-ideas-for-couples', 'For couples'],
+      ['personalised-gifts-for-friends', 'For friends'],
+      ['personalised-gifts-for-mom', 'For Mum'],
+      ['personalised-gifts-for-dad', 'For Dad'],
+    ].map(([slug, label]) => ({ path: '/custom/' + slug, label })) } : {}),
     ...(designChoices ? { designChoices, studioAnswers: [
       {
         q: 'Can I edit a sample film myself?',
@@ -2217,8 +2238,8 @@ const HERO_IMAGE = process.env.HERO_IMAGE_URL || `${SITE_URL}/snera-be-you.webp`
 
 const HOME = {
   path: '/',
-  title: 'Phone Cases, Car Frames, Fashion & Gifts India | SNERA',
-  description: 'Shop graphic T-shirts, phone cases, personalised gifts, 3D printed creations and car frames online at SNERA.',
+  title: 'Personalised Gifts, Phone Cases & 3D Car Frames | SNERA',
+  description: 'Shop personalised gifts online in India. Choose a photo keychain, phone case, 3D car frame or graphic T-shirt, or create a video invitation for WhatsApp.',
 };
 const SHOP = {
   path: '/shop',

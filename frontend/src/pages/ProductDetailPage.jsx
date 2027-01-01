@@ -266,6 +266,7 @@ function InvitationProduct({ product }) {
   const data = sm?.jsonLd?.product;
   const schemas = useSEO({
     type: 'product',
+    product,
     primaryImage: sm?.images?.[0],
     productJsonLd: data?.offers?.availableDeliveryMethod?.endsWith?.('#DeliveryModeDirectDownload') ? data : null,
     breadcrumbs: sm?.breadcrumbs,
@@ -275,7 +276,7 @@ function InvitationProduct({ product }) {
   });
   return (
     <main style={{maxWidth:1120,margin:'0 auto',padding:'calc(var(--nav-h) + 2rem) 1.25rem 4rem'}}>
-      <SEOHead title={title} description={description} schemas={schemas} canonical={sm?.canonical} noindex={sm?.indexable === false} product={{price:product.price,inStock:sm?.inStock}} url={`https://snera.in/product/${product.slug}`} image={image}/>
+      <SEOHead title={title} description={description} schemas={schemas} canonical={sm?.canonical} noindex={sm?.indexable === false} product={{price:product.price,inStock:sm?.inStock}} url={`https://snera.in/product/${product.slug}`} image={sm?.og?.image || image} imageAlt={sm?.og?.imageAlt || product.name}/>
       <nav aria-label="Breadcrumb" style={{marginBottom:'1.5rem'}}><Link to="/shop">Shop</Link> / <Link to="/collection/digital-video-invitations">Digital video invitations</Link></nav>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',gap:'2rem',alignItems:'center'}}>
         {image && <img src={image} alt="Original wedding and celebration video invitation examples" style={{width:'100%',maxWidth:520,aspectRatio:'1/1',objectFit:'cover',borderRadius:12}}/>}
@@ -470,13 +471,12 @@ function ProductView({ product, colour, size }) {
   const schemas = useSEO({
     type: 'product',
     product,
+    primaryImage: sm?.images?.[0],
     productJsonLd: sm?.jsonLd?.product,
     breadcrumbs: crumbs,
     pageUrl: `/product/${product.slug}`,
     pageName: seoTitle,
     pageDescription: metaDescription,
-    datePublished: product.createdAt ? new Date(product.createdAt).toISOString().split('T')[0] : undefined,
-    dateModified: product.updatedAt ? new Date(product.updatedAt).toISOString().split('T')[0] : undefined,
   });
 
   const pageSchemas = isMiniBook ? [...schemas, ...printVideoSchemas(true)] : schemas;
@@ -489,6 +489,7 @@ function ProductView({ product, colour, size }) {
         canonical={sm?.canonical}
         noindex={sm?.indexable === false}
         image={ogImg}
+        imageAlt={selectedPhoto ? altFor(selectedPhoto, product.name) : sm?.og?.imageAlt || product.name}
         product={headProduct}
         schemas={(sm?.devotional || sm?.photoGift || sm?.phoneGuide || /^(Anime|Just Mind Things)$/.test(product.category)) && sm.jsonLd?.faq ? [...pageSchemas, sm.jsonLd.faq] : pageSchemas}
       />
