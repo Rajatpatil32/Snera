@@ -123,7 +123,7 @@ export default function StlPage(){
           <Link to="/stl-files/daily-use">45 daily use designs · See how they work</Link>
           <Link to={gravity.path}>Gravity phone holder V2 STL · ₹{gravity.price}</Link>
           <a href="#chalisa">Hanuman Chalisa STL · ₹250</a>
-          <a href="#hanuman-photo-cube">Hanuman photo cube STL · Enquire</a>
+          <a href="#hanuman-photo-cube">Hanuman Chalisa cube STL · Enquire</a>
           <a href="#sample">Free fit-test STL</a>
           <a href="/stl-files/pocket-5-cable-winder">Pocket 5 cable winder STL · ₹300</a>
           <a href="#quote">Custom design</a>
@@ -139,30 +139,27 @@ export default function StlPage(){
           <article id="hanuman-photo-cube" className="stl-brief" aria-labelledby="hanuman-cube-title"
             style={{scrollMarginTop:160,marginTop:24,background:'#fff8ee',border:'1px solid #e6d5bd'}}>
             <strong className="stl-kicker">KEYCHAIN STL · PROTOTYPE</strong>
-            <h2 id="hanuman-cube-title">Jai Shri Ram Hanuman folding photo cube keychain STL</h2>
-            <svg viewBox="0 0 320 156" role="img" aria-label="Open five-photo layout and separate Jai Shri Ram lid, shown as a diagram"
+            <h2 id="hanuman-cube-title">Hanuman Chalisa folding photo cube keychain STL</h2>
+            <svg viewBox="0 0 340 144" role="img" aria-label="Five picture panels open to the left of the folding Hanuman Chalisa pages"
               style={{display:'block',width:'100%',maxWidth:340,margin:'0 auto'}}>
-              <g stroke="#941c27" strokeWidth="2" fill="#c73837">
-                {[[57,57],[57,7],[57,107],[7,57],[107,57]].map(([x,y])=>(
-                  <g key={x+'-'+y} transform={'translate('+x+' '+y+')'}>
-                    <rect width="42" height="42" rx="3"/>
-                    <rect x="6" y="6" width="30" height="30" rx="1" fill="#ffe2ab"/>
-                  </g>
-                ))}
-                <path d="M64 53h28 M64 103h28 M53 64v28 M103 64v28" strokeWidth="5" strokeLinecap="round"/>
-                <circle cx="242" cy="23" r="14"/>
-                <circle cx="242" cy="21" r="6" fill="#fff8ee"/>
-                <rect x="188" y="32" width="108" height="108" rx="9"/>
-                <rect x="195" y="39" width="94" height="94" rx="5" stroke="#f3be6e" fill="none"/>
-              </g>
-              <g fill="#ffe2ab" textAnchor="middle" fontWeight="bold" lang="hi">
-                <text x="242" y="79" fontSize="25">जय श्री</text>
-                <text x="242" y="116" fontSize="34">राम</text>
-              </g>
+              <path stroke="#af762c" strokeWidth="7" d="M30 72H190 M118 28V116"/>
+              {[[10,52],[54,52],[98,52],[98,8],[98,96]].map(([x,y])=>(
+                <g key={x+'-'+y} transform={'translate('+x+' '+y+')'}>
+                  <rect width="40" height="40" rx="3" fill="#bc2727"/>
+                  <rect x="5" y="5" width="30" height="30" rx="1" fill="#ffd795"/>
+                </g>
+              ))}
+              <rect x="142" y="52" width="40" height="40" rx="3" fill="#bc2727"/>
+              {Array.from({length:11},(_,i)=>(
+                <g key={i} transform={'translate('+(182+i*13)+' '+(i%2 ? 51 : 56)+') skewY('+(i%2 ? 21 : -21)+')'}>
+                  <rect width="13" height="32" fill={i%2 ? '#ede1cc' : '#fffdf8'} stroke="#ad926a"/>
+                  <path d="M3 8H10 M3 12H10 M3 16H10 M3 20H10 M3 24H10" stroke="#916947"/>
+                </g>
+              ))}
             </svg>
-            <p>Four hinged panels open around a centre photo. Add five 22 × 22 mm Hanuman pictures, fold the panels up and secure the engraved lid with a cord.</p>
-            <p>Four STL designs make six parts. Two small hinge test files are included. Supply your own photos, pins, cord and ring. Physical print testing is pending.</p>
-            <a className="stl-link" href={whatsAppLink('Hi SNERA! Is the Jai Shri Ram Hanuman folding photo cube keychain STL available for my printer? Please share the price and licence.')}
+            <p>Lift the hinged lid, lower the sides and unfold the 11 connected pages to the right. Five picture panels frame the Hanuman Chalisa. The lid stays attached.</p>
+            <p>The prototype includes seven STL designs, hinge test pieces and printable inserts. Pins and a keyring are needed. The side clips and full assembly still need a physical print test.</p>
+            <a className="stl-link" href={whatsAppLink('Hi SNERA! Is the Hanuman Chalisa folding photo cube keychain STL available for my printer? Please share the price and licence.')}
               target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Ask about the photo cube STL on WhatsApp ↗</a>
           </article>
         )}
