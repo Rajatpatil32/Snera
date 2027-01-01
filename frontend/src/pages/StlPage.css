@@ -224,3 +224,25 @@
   .studio-banner .studio-eyebrow{letter-spacing:.09em;font-size:.58rem}
 
 }
+
+/* Unified STL catalogue: only the selected concept GIF loads. */
+.studio-catalogue-intro{max-width:76ch!important;margin:0 0 22px!important}
+.studio-filters{padding:20px;border:1px solid var(--line);background:#f5f4ed;border-radius:14px;margin:0 0 28px}
+.studio-filters label{margin:0 0 6px;font-size:.95rem}
+.stl .studio-filters input{max-width:560px;margin:0;background:#fff}
+.studio-filter-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.stl .studio-filter-chips button{margin:0;background:white;color:var(--forest);border:1px solid #c3ccc0;padding:10px 15px;border-radius:24px;font-size:.9rem;min-height:44px}
+.stl .studio-filter-chips button[aria-pressed=true]{background:var(--forest);color:white;border-color:var(--forest)}
+.studio-filters .studio-result-count{margin:12px 0 0;font-size:.9rem;color:#46554e}
+.studio-shelf{row-gap:30px;align-items:start}
+.studio-item{min-width:0}
+.studio-concept .studio-photo>a{display:block;height:100%}
+.studio-concept-title{display:block;color:var(--ink);font-weight:600;line-height:1.3;margin:14px 0 5px;overflow-wrap:anywhere}
+.studio-concept-title:hover{text-decoration:underline}
+.studio-badge{font-size:.78rem;line-height:1.4}
+.stl .studio-play{position:absolute;right:8px;bottom:8px;margin:0;border-radius:20px;background:#fff;color:#17362e;font-size:.82rem;line-height:1.2;padding:9px 12px;box-shadow:0 2px 8px #0002;min-height:36px}
+.stl .studio-play[aria-pressed=true]{background:var(--forest);color:white}
+.studio-concept-quote{display:inline-block;color:var(--leaf);font-size:.85rem;font-weight:600;margin-top:9px;line-height:1.35;text-decoration:underline;text-underline-offset:3px}
+.studio-load{text-align:center;margin:24px 0 0}
+.stl .studio-load button{border:1px solid var(--forest);color:var(--forest);background:white;margin:0;min-height:44px}
+@media(max-width:650px){.studio-filters{padding:14px;margin-bottom:18px}.stl .studio-filter-chips button{font-size:.8rem;padding:8px 12px}.studio-shelf{row-gap:23px}.studio-concept-title{font-size:.95rem}.studio-concept-quote{font-size:.8rem}.stl .studio-play{padding:7px 9px;right:6px;bottom:6px}}

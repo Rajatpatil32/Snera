@@ -7,7 +7,7 @@ function add(manifest,build) {
   const site=manifest.siteUrl.replace(/\/$/,'');
   const anchor=(row)=>'<li><a href="'+row.path+'"><img alt="'+escape(imageAlt(row))+'" loading="lazy" width="140" height="140" style="width:140px;max-width:100%;height:auto" src="'+row.images[0]+'"> '+escape(row.name)+'</a> · AI concept preview<p>'+escape(row.action)+'.</p></li>';
   const answers=row=>questions(row).map(([q,a])=>'<h2>'+escape(q)+'</h2><p>'+escape(a)+'</p>').join('');
-  const links='<ul>'+examples.map(item=>'<li><a href="'+item.path+'">'+escape(item.phrase)+'</a></li>').join('')+'</ul>';
+  const links='<section aria-label="Everyday STL catalogue"><h2>45 everyday STL design concepts</h2><p>Custom digital files on request; physical products in India only. These are concepts, not ready downloads.</p>'+[...new Set(items.map(i=>i.category))].map(category=>'<h3>'+escape(category)+'</h3><ul>'+items.filter(i=>i.category===category).map(item=>'<li><a href="'+item.path+'">'+escape(item.phrase)+' STL</a> — '+escape(item.use)+'</li>').join('')+'</ul>').join('')+'</section>';
   const jump='<p><a href="'+hub+'">Explore 45 everyday 3D printing ideas and request an STL quote</a></p>';
   for(const p of manifest.pages) if(['/shop','/stl-files'].includes(p.path))p.body=p.body.replace('</main>',jump+(p.path==='/stl-files'?links:'')+'</main>');
   for(const row of [null,...items]){
@@ -33,7 +33,7 @@ function add(manifest,build) {
       '<p>'+escape(row.use)+'</p><p>The STL file still needs to be created. Contact SNERA to check feasibility, price and timing before you order.</p>'+
       '<p><a rel="noopener noreferrer" target="_blank" href="https://wa.me/919407104122?text='+encodeURIComponent(draft(row,false))+'">Ask for the STL file on WhatsApp</a></p>'+
       answers(row)+'<p>For a file quote, include your printer and nozzle size. Ask about the licence if you plan to sell prints.</p>'+
-      '<h2>Related 3D printing ideas</h2><ul>'+related(row).map(anchor).join('')+'</ul>':
+      '<h2>Related 3D printing ideas</h2><ul>'+related(row).map(anchor).join('')+'</ul><p><a href="/stl-files#catalogue">Browse all STL files and custom designs</a></p>':
       '<h1>'+escape(hubHeading)+'</h1><p>'+desc+' These designs still need printing and testing.</p><ul>'+items.map(anchor).join('')+'</ul>'+answers(null))+'</main>';
     manifest.pages.push({path:m.path,indexable:true,lastmod:'2027-01-01',head,body,images,video:m.video,demo:row?site+row.demo:undefined,daily:row?publicRecord(row):undefined});
   }

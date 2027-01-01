@@ -68,7 +68,7 @@ test('Everyday designs expose their own search answer, preview and next choices 
   previews.add(manifest,root);
   const [entry,catalogue,...pages]=manifest.pages;
   assert.ok(catalogue.body.includes(hubHeading));
-  for(const x of examples)assert.ok(entry.body.includes('href="'+x.path+'"'));
+  for(const x of items)assert.ok(entry.body.includes('href="'+x.path+'"'));
   assert.equal(new Set(items.map(i=>i.question)).size,items.length);
   const titles=new Set(),descs=new Set();
   for (const i of items){
@@ -83,7 +83,7 @@ test('Everyday designs expose their own search answer, preview and next choices 
     assert.equal(schema.mainEntity.associatedMedia.contentUrl,p.demo);
     assert.equal(schema.mainEntity.creativeWorkStatus,'Concept');
     assert.equal(schema.mainEntity.name,i.name);
-    assert.equal(schema.hasPart.length,2);
+    assert.equal(schema.hasPart.length,3);
     for(const [j,[q,a]] of questions(i).entries()){
       assert.equal(schema.hasPart[j].name,q);
       assert.equal(schema.hasPart[j].acceptedAnswer.text,a);

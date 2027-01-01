@@ -193,3 +193,22 @@ test('more answers stay available without expanding the whole page on first visi
   fireEvent.click(screen.getByRole('button',{name:/Show all .* questions/}));
   expect(document.querySelectorAll('.stl-faq details:not([hidden])')).toHaveLength(stl.questions.length);
 });
+
+test('all everyday concepts are reachable in the combined catalogue and searchable by buyer intent',()=>{
+  setup(stl.path);
+  expect(screen.getByText('49 designs found')).toBeVisible();
+  const input=screen.getByRole('searchbox',{name:'Find your next 3D print'});
+  fireEvent.change(input,{target:{value:'milk packet holder STL'}});
+  expect(screen.getByText('1 designs found')).toBeVisible();
+  const card=screen.getByRole('link',{name:'Milk Packet Holder with Handle STL'});
+  expect(card.getAttribute('href')).toMatch(/^\/stl-files\//);
+  const demo=screen.getByRole('button',{name:'How it works: Milk Packet Holder with Handle'});
+  fireEvent.click(demo);
+  expect(screen.getByAltText(/Milk Packet Holder with Handle concept demo/)).toHaveAttribute('src','/daily-use/03-demo.gif');
+  fireEvent.change(input,{target:{value:''}});
+  fireEvent.click(screen.getByRole('button',{name:'Ready downloads'}));
+  expect(screen.getByText('4 designs found')).toBeVisible();
+  fireEvent.click(screen.getByRole('button',{name:'All',exact:true}));
+  for(let i=0;i<4;i++){const more=screen.queryByRole('button',{name:/Show more designs/});if(more)fireEvent.click(more);}
+  expect(document.querySelectorAll('#catalogue .studio-concept')).toHaveLength(45);
+});

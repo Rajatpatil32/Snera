@@ -8,7 +8,7 @@ import {whatsAppLink, WA_LABEL} from '../utils/whatsapp';
 import PrintDemos, {PrinterDemo,printVideoSchemas} from '../components/PrintDemos';
 import StlKit from '../components/StlKit';
 import SEOHead from '../components/SEOHead';
-import {examples as everydayExamples} from '../data/dailyUse';
+import {examples as everydayExamples, items as dailyItems, categories as dailyCategories, findDesigns, draft as dailyDraft, imageAlt as dailyAlt} from '../data/dailyUse';
 import stl from '../data/stl.json';
 import gravity from '../data/gravityKit.json';
 import './StlPage.css';
@@ -75,7 +75,22 @@ function CubePreview({guide=false}) {
   </article>;
 }
 
+const kitCategories = {gravity:'Tech','pocket-5':'Tech',chalisa:'Keychains','hanuman-photo-cube':'Keychains'};
+const kitSearch = {gravity:'gravity self centring phone mobile holder stand desk wall', 'pocket-5':'pocket 5 cable winder usb c sim card organiser organizer',chalisa:'hanuman chalisa mini book sliding plates devotional keychain', 'hanuman-photo-cube':'hanuman chalisa folding photo cube keychain hinged pages devotional'};
 function Catalogue({active,onSelect}) {
+  const [query,setQuery]=useState('');
+  const [category,setCategory]=useState('All');
+  const [limit,setLimit]=useState(8);
+  const [demo,setDemo]=useState(null);
+  const filters=[...dailyCategories,'Keychains','Ready downloads'];
+  const words=query.toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').split(/\s+/).filter(w=>w&&!['stl','3mf','3d','file','files','print','printing','printable','custom','buy','download','for','a','in','india','price','online'].includes(w));
+  const visibleKits=models.filter(m=>(category==='All'||category==='Ready downloads'||kitCategories[m.id]===category)&&words.every(w=>kitSearch[m.id].includes(w)));
+  const daily=category==='Ready downloads'||category==='Keychains'?[]:findDesigns(query,category);
+  const update=(value,kind)=>{
+    if(kind==='search')setQuery(value);else setCategory(value);
+    setLimit(8);setDemo(null);
+    if(active)onSelect('');
+  };
   const selected = models.find(m=>m.id===active);
   const close = () => {
     onSelect('');
@@ -83,11 +98,20 @@ function Catalogue({active,onSelect}) {
   };
   return <section id="catalogue" className="studio-collection" aria-labelledby="studio-files">
     <div className="studio-heading">
-      <h2 id="studio-files">STL downloads</h2>
+      <h2 id="studio-files">STL files &amp; everyday designs</h2>
       <a href="#sample" className="studio-text">Free fit-test STL <span aria-hidden="true">↓</span></a>
     </div>
+    <p className="studio-catalogue-intro">Explore four digital kits and {dailyItems.length} custom everyday concepts in one collection. Choose a ready download or ask us to create a file for your measurements.</p>
+    <div className="studio-filters">
+      <label htmlFor="studio-search">Find your next 3D print</label>
+      <input id="studio-search" type="search" value={query} maxLength={70} onChange={e=>update(e.target.value,'search')} placeholder="Search phone stands, soap holders, cable clips…"/>
+      <div role="group" aria-label="Filter STL catalogue" className="studio-filter-chips">
+        {filters.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>update(c,'category')}>{c==='Tech'?'Tech & mobile':c}</button>)}
+      </div>
+      <p className="studio-result-count" role="status">{visibleKits.length+daily.length} designs found</p>
+    </div>
     <div className="studio-shelf" role="group" aria-label="Choose a 3D design">
-      {models.map(m=><div className="studio-item" key={m.id}>
+      {visibleKits.map(m=><div className="studio-item" key={m.id}>
         <button id={'preview-'+m.id} className="studio-product" type="button"
           aria-label={m.name} aria-describedby={'price-'+m.id} aria-controls="studio-preview"
           aria-pressed={active===m.id} onClick={()=>onSelect(active===m.id?'':m.id)}>
@@ -98,8 +122,21 @@ function Catalogue({active,onSelect}) {
         </button>
         <a className="studio-title" href={m.path}>{m.title}</a>
         <span className="studio-meta" id={'price-'+m.id}><b>₹{m.price}</b> {m.format}</span>
+        <small className="studio-badge">Digital kit · View file details</small>
       </div>)}
+      {daily.slice(0,limit).map(row=><article className="studio-item studio-concept" key={row.path}>
+        <div className="studio-photo">
+          <a href={row.path}><img src={demo===row.id?row.demo:row.images[0]} alt={demo===row.id?row.name+' concept demo: '+row.action:dailyAlt(row)} width="400" height="400" loading="lazy" decoding="async"/></a>
+          <button className="studio-play" type="button" aria-label={(demo===row.id?'Stop demo: ':'How it works: ')+row.name} aria-pressed={demo===row.id} onClick={()=>setDemo(demo===row.id?null:row.id)}>{demo===row.id?'■':'▶'} <span>{demo===row.id?'Stop':'Demo'}</span></button>
+        </div>
+        <a className="studio-concept-title" href={row.path}>{row.name} STL</a>
+        <span className="studio-meta">{row.category} · Custom quote</span>
+        <small className="studio-badge">AI concept · File on request</small>
+        <a className="studio-concept-quote" href={whatsAppLink(dailyDraft(row,false))} target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Request STL on WhatsApp ↗</a>
+      </article>)}
     </div>
+    {!visibleKits.length&&!daily.length&&<p>No matching designs. <a className="studio-text" href="#quote">Tell us your idea for a custom STL.</a></p>}
+    {daily.length>limit&&<div className="studio-load"><button type="button" onClick={()=>setLimit(n=>n+12)}>Show more designs ({daily.length-limit} remaining)</button></div>}
     <div id="studio-preview" hidden={!selected} tabIndex={-1} role="region" aria-label="Model details">
       <button type="button" className="studio-close" aria-label="Close model details" onClick={close}>×</button>
       {selected?.idea && <a href={selected.path} className="studio-idea">{selected.idea}</a>}
@@ -147,13 +184,6 @@ function Catalogue({active,onSelect}) {
         </div>
       </article>
     </div>
-    <Link to="/stl-files/daily-use" className="studio-daily">
-      <span className="studio-stack" aria-hidden="true">
-        {[0,2,5].map(i=><img key={i} loading="lazy" src={everydayExamples[i].images[0]} width="112" height="112" alt=""/>)}
-      </span>
-      <span><b>45 everyday 3D printing ideas</b><small>AI concept previews · Request a file on WhatsApp</small></span>
-      <span aria-hidden="true">→</span>
-    </Link>
   </section>;
 }
 

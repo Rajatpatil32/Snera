@@ -71,13 +71,14 @@ function related(item) {
 function questions(item) {
   if(!item)return guide;
   const fit=item.fit.replace(/^./,c=>c.toLowerCase());
-  return [[item.question,item.answer],['What should I measure?', 'Share '+fit+' '+item.note]];
+  return [[item.question,item.answer],['What should I measure?', 'Share '+fit+' '+item.note],
+    ['Can I buy a custom '+item.primary+' STL file?', 'Yes, request a quote for the '+item.name+'. This concept is not an instant download. Share '+fit+' We confirm feasibility, file price, licence and delivery time before payment. Digital file enquiries are welcome worldwide; physical product enquiries are for India only.']];
 }
 function imageAlt(item,i=0){
   return item.name+' · '+views[i].alt;
 }
 function publicRecord(row){
-  return {name:row.name,alternateName:row.phrase,category:row.category,description:row.use,
+  return {name:row.name,alternateName:row.phrase,category:row.category,description:row.use,primarySearch:row.primary+' STL file',quoteUrl:'https://wa.me/919407104122?text='+encodeURIComponent(draft(row,false)),
     action:row.action,questions:questions(row).map(([question,answer])=>({question,answer})),
     image:site+row.images[0],related:related(row).map(other=>other.url)};
 }
