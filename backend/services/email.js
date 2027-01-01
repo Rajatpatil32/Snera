@@ -215,7 +215,7 @@ function buildOrderConfirmationHTML(order) {
 }
 
 // ─── Shipping notification email ───────────────────────────────────────────────
-function buildShippingHTML(order) {
+function buildShippingHTML(order, test = false) {
   const siteUrl = process.env.FRONTEND_URL || 'https://snera.in';
   const trackUrl = `${siteUrl}/track-order?order=${encodeURIComponent(order.orderNumber)}`;
   const courierUrl = getCourierTrackingUrl(order.courier, order.trackingId, order.trackingUrl);
@@ -235,6 +235,7 @@ function buildShippingHTML(order) {
       </tr>
       <tr>
         <td style="background:#FFFFFF;padding:40px;border-bottom:1px solid #F2F0EB;">
+          ${test ? '<p style="margin:0 0 16px;color:#8B5E35;">Test email only. This sample tracking ID is for preview purposes.</p>' : ''}
           <div style="font-size:32px;margin-bottom:12px;">🚚</div>
           <h1 style="margin:0 0 8px;font-family:Georgia,serif;font-size:24px;font-weight:400;color:#1C1B18;">${shipped ? 'Your order is on its way!' : 'Your tracking details are ready'}</h1>
           <p style="margin:0;font-size:13px;color:#7A776F;line-height:1.7;">
@@ -450,11 +451,54 @@ async function submitCustomerMail({ email, cc, subject, text, html }) {
   return true;
 }
 
-async function sendShippingNotification(order) {
+// Require a positive receipt. A timeout after submission is ambiguous, so never
+// submit the same message to a second provider in that case.
+async function submitTracking({ email, cc, subject, text, html }) {
+  const raw = (process.env.EMAIL_FROM || '').trim();
+  const sender = raw.match(/^[^<>\r\n]*<([^<>]+)>$/)?.[1] || raw;
+  let failure = { accepted: false, issue: 'configuration' };
+  if (process.env.BREVO_API_KEY && singleMailbox(sender)) {
+    const provider = 'Brevo';
+    try {
+      const receipt = await getBrevo().sendTransacEmail({
+        sender: { email: sender, name: 'SNERA' }, to: [{ email }],
+        ...(cc ? { cc: [{ email: cc }] } : {}), subject, textContent: text, htmlContent: html,
+      });
+      return receipt?.messageId || receipt?.messageIds?.length
+        ? { accepted: true, provider } : { accepted: false, provider, issue: 'unknown' };
+    } catch (error) {
+      const status = error.status ?? error.response?.status;
+      // Only fall back on an explicit authentication failure before acceptance.
+      if (status !== 401) {
+        const rejected = [400, 403, 404, 422, 429].includes(status);
+        return { accepted: false, provider, issue: rejected ? 'rejected' : 'unknown' };
+      }
+      failure = { accepted: false, provider, issue: 'authentication' };
+    }
+  }
+  const from = singleMailbox(sender) ? sender : process.env.EMAIL_USER;
+  if (!singleMailbox(from) || !process.env.EMAIL_USER || !process.env.EMAIL_PASS) return failure;
+  const provider = 'SMTP';
+  try {
+    const info = await createTransporter().sendMail({
+      from: { name: 'SNERA', address: from }, to: email, ...(cc ? { cc } : {}), subject, text, html,
+    });
+    const accepted = (info?.accepted || []).map(address => address.toLowerCase());
+    const complete = [email, cc].filter(Boolean).every(address => accepted.includes(address.toLowerCase()));
+    if (complete && !info.rejected?.length && !info.pending?.length) return { accepted: true, provider };
+    const issue = accepted.length ? 'partial' : info?.rejected?.length ? 'rejected' : 'unknown';
+    return { accepted: false, provider, issue };
+  } catch (error) {
+    const issue = error.code === 'EAUTH' ? 'authentication' : error.responseCode >= 400 ? 'rejected' : 'unknown';
+    return { accepted: false, provider, issue };
+  }
+}
+
+async function deliverTracking(order, test = false) {
   const email = order.customer?.email?.trim();
   const courier = order.courier || 'Blue Dart';
   const link = getCourierTrackingUrl(courier, order.trackingId, order.trackingUrl);
-  if (!singleMailbox(email) || !link || !process.env.EMAIL_FROM) return false;
+  if (!singleMailbox(email) || !link) return { accepted: false, issue: 'invalid' };
   const track = (process.env.FRONTEND_URL || 'https://snera.in') + '/track-order?order=' + encodeURIComponent(order.orderNumber);
   const subject = order.status === 'shipped'
     ? `Your order ${order.orderNumber} has shipped | SNERA`
@@ -464,15 +508,25 @@ async function sendShippingNotification(order) {
     `Courier: ${courier}`, `Tracking ID: ${order.trackingId}`,
     `Track with the courier: ${link}`, `Track on SNERA: ${track}`,
   ].join('\n');
-  try {
-    return await submitCustomerMail({
-      email, cc: storeMailbox(email) ? undefined : STORE_CC,
-      subject, text, html: buildShippingHTML(order),
-    });
-  } catch {
-    // Do not retry ambiguous or partially accepted submissions automatically.
-    return false;
-  }
+  return submitTracking({
+    email, cc: storeMailbox(email) ? undefined : STORE_CC,
+    subject: test ? '[TEST] ' + subject : subject,
+    text: test ? 'Test only. This is a sample shipment.\n\n' + text : text,
+    html: buildShippingHTML(order, test),
+  });
+}
+
+async function sendShippingNotification(order) {
+  return (await deliverTracking(order)).accepted;
+}
+
+// No request or customer data can enter the test message.
+function sendTrackingTest() {
+  return deliverTracking({
+    orderNumber: 'SNERA-TEST-01', status: 'confirmed',
+    courier: 'Delhivery', trackingId: 'SNERA-DEMO-12345',
+    customer: { name: 'SNERA Team', email: STORE_CC },
+  }, true);
 }
 
 // ─── Homepage enquiry → SNERA inbox ───────────────────────────────────────────
@@ -504,6 +558,8 @@ module.exports = {
   sendEnquiryNotification,
   sendOrderConfirmation,
   sendShippingNotification,
+  deliverTracking,
+  sendTrackingTest,
   getCourierTrackingUrl,
   buildOrderConfirmationHTML, // exported for local testing (see test-email-local.js)
 };

@@ -236,7 +236,7 @@ function mockShipment(t, initial = {}) {
     process.env[key] = val;
     t.after(() => { if (old == null) delete process.env[key]; else process.env[key] = old; });
   }
-  const transport = { async sendMail(mail) { sent.push(mail); return { rejected: [] }; } };
+  const transport = { async sendMail(mail) { sent.push(mail); return { accepted: [mail.to,mail.cc].filter(Boolean), rejected: [] }; } };
   t.mock.method(deps('nodemailer'), 'createTransport', () => transport);
   t.mock.method(Order.collection, 'findOne', async () => structuredClone(record));
   const apply = update => {
@@ -331,5 +331,53 @@ test('two competing admin saves lead to one shipment notice and a stale-edit con
     method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)
   }).then(res=>res.status);
   assert.deepEqual((await Promise.all([send(),send()])).sort(),[200,409]);
+  assert.equal(sent.length,1);
+});
+
+test('the fixed tracking preview is authenticated, rate limited and independent of any order', async t => {
+  const {sent,record} = mockShipment(t);
+  const before = structuredClone(record);
+  const path = '/admin/tracking-email-test';
+  const anon = await fetch('http://127.0.0.1:'+server.address().port+'/orders'+path,{
+    method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sendTest:true}),
+  });
+  assert.equal(anon.status,401);
+  await request(path,400,{sendTest:true,to:customer.email});
+  assert.deepEqual(await request(path,200,{sendTest:true}),{accepted:true,provider:'SMTP'});
+  await request(path,429,{sendTest:true});
+  assert.equal(sent.length,1);
+  assert.deepEqual(record,before);
+  const [mail] = sent;
+  assert.equal(mail.to,'snera.store@gmail.com');
+  assert.equal(mail.cc,undefined);
+  assert.equal(mail.bcc,undefined);
+  assert.ok(mail.subject.startsWith('[TEST] '));
+  for (const part of [mail.text,mail.html]) {
+    assert.ok(part.includes('https://www.delhivery.com/track/package/SNERA-DEMO-12345'));
+    assert.ok(part.includes('track-order?order=SNERA-TEST-01'));
+    assert.ok(!part.includes(record.orderNumber) && !part.includes(customer.email));
+  }
+});
+
+test('a saved ID with no email record can be sent once without editing fulfilment', async t => {
+  const {record,sent,edit} = mockShipment(t,{status:'confirmed',trackingId:'LEGACY'});
+  await edit({notes:'only notes'});
+  assert.equal(sent.length,0);
+  await edit({retryTrackingEmail:true});
+  assert.equal(record.status,'confirmed');
+  assert.equal(record.trackingId,'LEGACY');
+  assert.equal(record.trackingEmailProvider,'SMTP');
+  assert.ok(record.trackingEmailAt);
+  assert.equal(record.trackingEmailStatus,'sent');
+  await edit({retryTrackingEmail:true},400);
+  await edit({status:'shipped'});
+  assert.equal(sent.length,1);
+});
+
+test('first pasted link for unnotified ID sends even if equal to the generated URL', async t => {
+  const {sent,edit} = mockShipment(t,{trackingId:'LEGACY'});
+  const trackingUrl='https://www.delhivery.com/track/package/LEGACY';
+  await edit({trackingUrl});
+  await edit({trackingUrl});
   assert.equal(sent.length,1);
 });

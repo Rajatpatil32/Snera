@@ -66,6 +66,9 @@ const orderSchema = new mongoose.Schema({
   trackingId:  { type: String },
   trackingUrl: { type: String, maxlength: 2048 },
   trackingEmailStatus: { type: String, enum: ['sending', 'sent', 'unconfirmed'] },
+  trackingEmailProvider: { type: String, enum: ['Brevo', 'SMTP'] },
+  trackingEmailAt: { type: Date },
+  trackingEmailIssue: { type: String, enum: ['invalid', 'configuration', 'authentication', 'rejected', 'partial', 'unknown'] },
   trackingEmailAttempt: { type: String, select: false },
   courier:     { type: String, default: 'Blue Dart' },
   notes:       { type: String }

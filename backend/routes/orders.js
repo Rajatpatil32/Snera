@@ -8,7 +8,7 @@ const Collection = require('../models/Collection');
 const { priceOrder, MAX_ITEMS } = require('../services/orderPricing');
 const { checkoutAttribution } = require('../services/growthTracking');
 const auth    = require('../middleware/auth');
-const { sendOrderConfirmation, sendShippingNotification } = require('../services/email');
+const { sendOrderConfirmation, deliverTracking, sendTrackingTest } = require('../services/email');
 const { getCourierTrackingUrl, planTracking } = require('../services/courierTracking');
 const { randomUUID } = require('node:crypto');
 const { createRazorpayOrder, verifyPaymentSignature, capturedPaymentState, paymentRetryState } = require('../services/payment');
@@ -490,6 +490,14 @@ async function listOrders(req, res) {
 router.get('/', auth, listOrders);
 router.post('/admin/search', auth, listOrders);
 
+router.post('/admin/tracking-email-test', noStore, auth, require('../middleware/requestLimit')({limit:2}), async (req, res) => {
+  if (req.body?.sendTest !== true || Object.keys(req.body).length !== 1) {
+    return res.status(400).json({ error: 'Only the fixed store test is available.' });
+  }
+  const receipt = await sendTrackingTest().catch(() => ({ accepted: false, issue: 'unknown' }));
+  res.status(receipt.accepted ? 200 : 502).json(receipt);
+});
+
 router.get('/:id', auth, async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ error: 'Invalid order ID' });
   try {
@@ -540,8 +548,10 @@ router.patch('/:id', auth, async (req, res) => {
       filter.trackingEmailStatus = prev.trackingEmailStatus ?? null;
       update.trackingEmailAttempt = randomUUID();
       update.trackingEmailStatus = 'sending';
+      update.trackingEmailAt = new Date();
+      write.$unset = { trackingEmailProvider: 1, trackingEmailIssue: 1 };
     } else if (plan.clear) {
-      write.$unset = { trackingEmailStatus: 1, trackingEmailAttempt: 1 };
+      write.$unset = { trackingEmailStatus: 1, trackingEmailAttempt: 1, trackingEmailAt: 1, trackingEmailProvider: 1, trackingEmailIssue: 1 };
     }
     const order = await Order.findOneAndUpdate(filter, write, { returnDocument: 'after', runValidators: true });
     if (!order) return res.status(409).json({ error: 'Order changed. Reload before saving.' });
@@ -553,12 +563,15 @@ router.patch('/:id', auth, async (req, res) => {
     const result = order.toObject();
     delete result.trackingEmailAttempt;
     if (plan.send) {
-      const accepted = await sendShippingNotification(order).catch(() => false);
-      result.trackingEmailStatus = accepted ? 'sent' : 'unconfirmed';
+      const receipt = await deliverTracking(order).catch(() => ({ accepted: false, issue: 'unknown' }));
+      const outcome = { trackingEmailStatus: receipt.accepted ? 'sent' : 'unconfirmed' };
+      if (receipt.provider) outcome.trackingEmailProvider = receipt.provider;
+      if (receipt.issue) outcome.trackingEmailIssue = receipt.issue;
+      Object.assign(result, outcome);
       // A later tracking correction can finish first. Never overwrite its result.
       await Order.updateOne(
         { _id: order._id, trackingEmailAttempt: update.trackingEmailAttempt },
-        { $set: { trackingEmailStatus: result.trackingEmailStatus }, $unset: { trackingEmailAttempt: 1 } },
+        { $set: outcome, $unset: { trackingEmailAttempt: 1 } },
         { timestamps: false }
       ).catch(() => console.warn('Tracking email status could not be recorded'));
     }

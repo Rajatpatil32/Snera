@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import API from '../../utils/api';
 import AdminOrderDetailPage from './AdminOrderDetailPage';
 
-jest.mock('../../utils/api', () => ({ get: jest.fn(), patch: jest.fn() }));
+jest.mock('../../utils/api', () => ({ get: jest.fn(), post: jest.fn(), patch: jest.fn() }));
 
 const order = {
   _id: '123', orderNumber: 'SNR01234', createdAt: '2026-05-13T20:03:00Z', updatedAt: '2026-05-14T20:03:00.000Z',
@@ -40,6 +40,7 @@ const saveButton = () => screen.getByRole('button', { name: 'Save changes' });
 beforeEach(() => {
   API.get.mockReset().mockResolvedValue({ data: order });
   API.patch.mockReset();
+  API.post.mockReset();
 });
 
 test('keeps each photo, variant, quantity, amount and instructions together and restores order filters', async () => {
@@ -164,4 +165,29 @@ test('a corrected ID clears the previous parcel link and retry is a separate exp
   expect(await screen.findByText(/accepted by the mail service/)).toBeVisible();
   expect(API.patch).toHaveBeenLastCalledWith('/orders/123',{retryTrackingEmail:true,expectedUpdatedAt:order.updatedAt});
   expect(screen.queryByText('Retry tracking email')).toBeNull();
+});
+
+test('the test button sends once to the fixed store address without submitting order details', async () => {
+  API.post.mockResolvedValueOnce({data:{accepted:true,provider:'SMTP'}});
+  openOrder();
+  const testButton = await screen.findByRole('button',{name:'Send test to snera.store@gmail.com'});
+  fireEvent.click(testButton);
+  fireEvent.click(testButton);
+  expect(await screen.findByText(/Test email accepted by SMTP/)).toBeVisible();
+  expect(testButton).toBeDisabled();
+  expect(API.post).toHaveBeenCalledTimes(1);
+  expect(API.post).toHaveBeenCalledWith('/orders/admin/tracking-email-test',{sendTest:true});
+  expect(API.patch).not.toHaveBeenCalled();
+});
+
+test('an older tracking number can be sent explicitly without changing order fields', async () => {
+  API.patch.mockResolvedValueOnce({data:{...order,trackingEmailStatus:'sent',trackingEmailProvider:'SMTP',trackingEmailAt:order.updatedAt}});
+  openOrder();
+  const send = await screen.findByRole('button',{name:'Send tracking email'});
+  expect(API.patch).not.toHaveBeenCalled();
+  fireEvent.click(send);
+  expect(await screen.findByText(/accepted by the mail service/)).toBeVisible();
+  expect(screen.getByText(/IST SMTP/)).toBeVisible();
+  expect(API.patch).toHaveBeenCalledWith('/orders/123',{retryTrackingEmail:true,expectedUpdatedAt:order.updatedAt});
+  expect(screen.queryByRole('button',{name:'Send tracking email'})).toBeNull();
 });

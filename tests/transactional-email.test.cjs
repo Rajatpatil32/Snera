@@ -22,10 +22,10 @@ function capture(t) {
   });
   const smtp = [], brevo = [];
   t.mock.method(fromBackend('nodemailer'), 'createTransport', options => ({
-    async sendMail(message) { smtp.push({ options, message }); },
+    async sendMail(message) { smtp.push({ options, message }); return { accepted: [message.to,message.cc].filter(Boolean) }; },
   }));
   t.mock.method(fromBackend('sib-api-v3-sdk').ApiClient.instance, 'callApi',
-    async (...args) => { brevo.push(args[7]); return { data: {} }; });
+    async (...args) => { brevo.push(args[7]); return { data: { messageId: "test-message" } }; });
   return { smtp, brevo };
 }
 
@@ -278,4 +278,25 @@ test('shipping rejects unsafe recipient lists, deduplicates Gmail aliases, and n
   t.mock.method(fromBackend('sib-api-v3-sdk').ApiClient.instance, 'callApi', async () => { throw Error('timeout'); });
   assert.equal(await mail.sendShippingNotification(order),false);
   assert.equal(smtp.length,1);
+});
+
+test('tracking normalises sender and requires a receipt, including store CC on SMTP', async t => {
+  const {brevo,smtp} = capture(t);
+  process.env.BREVO_API_KEY = 'dummy';
+  process.env.EMAIL_FROM = 'SNERA <store@example.invalid>';
+  assert.deepEqual(await mail.sendTrackingTest(),{accepted:true,provider:'Brevo'});
+  assert.equal(brevo[0].sender.email,'store@example.invalid');
+  assert.deepEqual(brevo[0].to,[{email:'snera.store@gmail.com'}]);
+  assert.equal(brevo[0].cc,undefined);
+  const api = fromBackend('sib-api-v3-sdk').ApiClient.instance;
+  api.callApi.mock.mockImplementationOnce(async () => ({data:{}}));
+  assert.deepEqual(await mail.deliverTracking(order),{accepted:false,provider:'Brevo',issue:'unknown'});
+  assert.equal(smtp.length,0);
+  api.callApi.mock.mockImplementationOnce(async () => {throw Object.assign(new Error('private'),{status:401});});
+  assert.deepEqual(await mail.deliverTracking(order),{accepted:true,provider:'SMTP'});
+  assert.equal(smtp.length,1);
+  process.env.BREVO_API_KEY = '';
+  const transporter = fromBackend('nodemailer').createTransport;
+  transporter.mock.mockImplementationOnce(() => ({sendMail:async()=>({accepted:[order.customer.email]})}));
+  assert.deepEqual(await mail.deliverTracking(order),{accepted:false,provider:'SMTP',issue:'partial'});
 });

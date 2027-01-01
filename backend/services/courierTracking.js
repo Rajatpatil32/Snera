@@ -62,10 +62,13 @@ function planTracking(previous, changes, retry) {
   }
   const before = getCourierTrackingUrl(oldCourier, oldID, oldURL);
   const after = getCourierTrackingUrl(courier, id, changes.trackingUrl ?? oldURL);
-  const changed = id !== oldID || after !== before;
+  // A first pasted link may equal the generated URL on older orders with
+  // tracking already saved. It still needs a first notification.
+  const firstLink = !previous.trackingEmailStatus && !oldURL && Boolean(changes.trackingUrl);
+  const changed = id !== oldID || after !== before || firstLink;
   const firstDispatch = status === 'shipped' && previous.status !== 'shipped' && !previous.trackingEmailStatus;
   const eligible = after && !['cancelled', 'delivered'].includes(status);
-  if (retry && (!eligible || previous.trackingEmailStatus !== 'unconfirmed')) {
+  if (retry && (!eligible || (previous.trackingEmailStatus && previous.trackingEmailStatus !== 'unconfirmed'))) {
     return { error: 'Reload this order to check its current tracking email status.' };
   }
   if (id && !after && (changed || firstDispatch || changes.courier)) {

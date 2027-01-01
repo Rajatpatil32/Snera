@@ -98,6 +98,42 @@ function editable(order) {
   };
 }
 
+const mailIssues = {
+  invalid: 'Check the customer email and tracking details.',
+  configuration: 'The mail service is not configured.',
+  authentication: 'The mail service rejected the login.',
+  rejected: 'The mail service rejected the message.',
+  partial: 'Only some recipients were accepted. Check before resending.',
+  unknown: 'No confirmation from the mail service.',
+};
+
+function TrackingTest() {
+  const [result, setResult] = useState(null);
+  async function send() {
+    if (result) return;
+    setResult({ sending: true });
+    try {
+      const { data } = await API.post('/orders/admin/tracking-email-test', { sendTest: true });
+      setResult(data);
+    } catch (error) {
+      const data = error.response?.data;
+      setResult({ provider: data?.provider, issue: data?.issue, error: data?.error });
+    }
+  }
+  return (
+    <div className="od-editor" style={{ marginTop: 24 }}>
+      <strong>Test tracking email</strong>
+      <small>Uses a sample Delhivery ID and link. Only the store receives this preview. No order changes.</small>
+      <button className="btn" type="button" onClick={send} disabled={Boolean(result)}>
+        {result?.sending ? 'Sending test…' : 'Send test to snera.store@gmail.com'}
+      </button>
+      {result && !result.sending && (result.accepted
+        ? <p role="status">Test email accepted by {result.provider} for snera.store@gmail.com.</p>
+        : <p role="alert">Test email unconfirmed. {result.provider} {mailIssues[result.issue] || result.error || mailIssues.unknown} Check the inbox before sending again.</p>)}
+    </div>
+  );
+}
+
 function ManageOrder({ order, onUpdate, onReload }) {
   const [draft, setDraft] = useState(() => editable(order));
   const [saving, setSaving] = useState(false);
@@ -133,7 +169,7 @@ function ManageOrder({ order, onUpdate, onReload }) {
       const { data } = await API.patch(`/orders/${order._id}`, body);
       onUpdate(data);
       setDraft(editable(data));
-      setMessage({ text: retry ? 'Tracking email retry completed.' : 'Order updated.' });
+      if (!retry) setMessage({ text: 'Order updated.' });
     } catch (error) {
       if (error.response?.status === 409) {
         setMessage({ error: true, conflict: true, text: 'This order changed while you were editing it. Copy any notes you want to keep before reloading.' });
@@ -183,12 +219,22 @@ function ManageOrder({ order, onUpdate, onReload }) {
         {canNotify && !edited.trackingId && (changes.status === 'shipped' || edited.trackingUrl) && (
           <p className="od-warn">Add a tracking ID to send the tracking email.</p>
         )}
+        {!trackingChanged && current.trackingId && canNotify && !order.trackingEmailStatus && (
+          <div className="od-warn">
+            No tracking email recorded. Check the store inbox first. This sends to the customer and copies snera.store@gmail.com.
+            {order.updatedAt && <button className="btn" type="button"
+              onClick={event => save(event, true)} disabled={dirty || saving || message?.conflict}>Send tracking email</button>}
+          </div>
+        )}
+        {!trackingChanged && order.trackingEmailAt && (
+          <small>Tracking email attempt {new Date(order.trackingEmailAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST {order.trackingEmailProvider}</small>
+        )}
         {!trackingChanged && order.trackingEmailStatus === 'sent' && (
           <p>Tracking email accepted by the mail service. Store copy goes to snera.store@gmail.com.</p>
         )}
         {!trackingChanged && order.trackingEmailStatus === 'unconfirmed' && (
           <div className="od-warn" role="alert">
-            The order was saved. Email delivery is unconfirmed. Check the store inbox before retrying to avoid a duplicate.
+            The order was saved. Email delivery is unconfirmed. {mailIssues[order.trackingEmailIssue]} Check the store inbox before retrying to avoid a duplicate.
             {canNotify && order.updatedAt && <button className="btn" type="button"
               onClick={event => save(event, true)} disabled={dirty || saving || message?.conflict}>Retry tracking email</button>}
           </div>
@@ -205,6 +251,7 @@ function ManageOrder({ order, onUpdate, onReload }) {
           {saving ? 'Saving…' : 'Save changes'}
         </button>
       </form>
+      <TrackingTest/>
     </section>
   );
 }
