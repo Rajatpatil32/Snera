@@ -6,6 +6,17 @@
   const pay = el('pay'), save = el('save'), check = el('check'), retry = el('retry');
   const status = el('status'), reference = el('reference');
   if (![buy, world, offer, consent, pay, save, check, retry, status, reference].every(Boolean)) return;
+  // Use the same on-demand animation from both gallery and product copy.
+  el('play')?.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    const radio = document.getElementById('view-gif');
+    const frame = document.getElementById('gif-frame');
+    if (!radio || !frame) return;
+    event.preventDefault();
+    radio.checked = true;
+    radio.focus({preventScroll:true});
+    frame.scrollIntoView({block:'nearest'});
+  });
   el('stop')?.addEventListener('click', () => {
     const first = document.getElementById('view-closed');
     if (first) { first.checked = true; first.focus({preventScroll:true}); }

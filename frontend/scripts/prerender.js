@@ -745,11 +745,7 @@ function updateShellImages(file) {
   // Pocket 5 has a standalone canonical page and its own digital checkout.
   const pocket5 = {
     path:'/stl-files/pocket-5-cable-winder', indexable:true, lastmod:'2027-01-01',
-    images:['closed.webp','open.webp','inside.webp','dial.webp','assembly.gif'].map(view=>origin+'/demos/pocket5-snap/'+view),
-    video:{durationSeconds:35,name:'How to assemble and wind the Pocket 5 snap-fit cable reel',
-      description:'Fit the four clips, slide the lid, lock the tray and wind a 1 m charging cable with both plugs outside.',
-      contentUrl:origin+'/demos/pocket5-snap/demo.mp4',thumbnailUrl:origin+'/demos/pocket5-snap/inside.webp',
-      uploadDate:'2027-01-01T12:45:00+05:30'}
+    images:['closed.webp','open.webp','inside.webp','dial.webp','assembly.gif'].map(view=>origin+'/demos/pocket5-snap/'+view)
   };
   const gravityKit = manifest.pages.find(p=>p.indexable && p.path==='/stl-files/gravity-phone-holder-v2');
   const stlDesign = stlPage ? {...stlSource(stlPage),
@@ -770,7 +766,7 @@ function updateShellImages(file) {
     cableWinder:{name:'Pocket 5 cable winder and SIM card organiser STL',url:origin+pocket5.path,
       format:'Personal-use ZIP with six STL parts, two fit samples and instructions', price:300, currency:'INR',
       status:'Snap-fit CAD prototype, physical test pending', delivery:'Download after verified payment in India',
-      image:pocket5.images[0], images:pocket5.images, video:pocket5.video.contentUrl, nozzle:'0.4 mm', material:'PETG',
+      image:pocket5.images[0], images:pocket5.images, animation:pocket5.images[4], nozzle:'0.4 mm', material:'PETG',
       cable:'1 m flexible 3.2 mm USB-C lead. Both plugs stay outside.'},
     digitalKit:kit ? {name:'Hanuman Chalisa Mini Book STL and 3MF files',...stlSource(kit)} : null,
     internationalDigital
