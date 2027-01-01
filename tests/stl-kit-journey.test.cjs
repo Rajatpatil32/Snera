@@ -92,7 +92,7 @@ function journey(){
     await tick();
     const page=sim.render();
     assert.equal(page.offer?.available,true);
-    assert.equal(page.offer.price,150);
+    assert.equal(page.offer.price,250);
     assert.equal(page.offer.licence,'personal');
   };
   sim.open=async()=>{
@@ -106,7 +106,7 @@ function journey(){
     await Promise.all([accepted.pay(),accepted.pay()]);
     assert.equal(server.created,1);
     assert.equal(attempts.length,1);
-    assert.equal(attempts[0].amount,15000);
+    assert.equal(attempts[0].amount,25000);
     assert.equal(attempts[0].currency,'INR');
     assert.equal(attempts[0].order_id,server.row.orderId);
     assert.equal(sim.render().canPay,false);

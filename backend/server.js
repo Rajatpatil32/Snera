@@ -60,6 +60,17 @@ if (growth.enabled()) {
 }
 const storeTraffic = require('./routes/storeTraffic');
 app.use('/api', storeTraffic.router);
+// Read-only packaging key for the V2 kit. Checkout stays closed during staging.
+app.get('/api/stl-kit/gravity-v2/status', requestLimit({limit:60}), async (_req,res) => {
+  res.set('Cache-Control','no-store');
+  try {
+    if (isVps && mongoose.connection.readyState === 1) {
+      const publicKey = await require('./services/gravityAsset').publicKey(mongoose.connection.collection('stlassets'));
+      return res.json({available:false,publicKey});
+    }
+  } catch { /* fail closed */ }
+  return res.status(503).json({available:false});
+});
 app.use('/api/stl-kit', require('./routes/stlKit'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -152,6 +163,8 @@ const mongoOptions = isVps ? { autoIndex: false, autoCreate: false, serverSelect
 mongoose.connect(mongoUri, mongoOptions)
   .then(() => {
     console.log('✓ MongoDB connected');
+    if (isVps) require('./services/gravityAsset').prepare(mongoose.connection.collection('stlassets'))
+      .catch(() => console.error('V2 digital asset preparation paused'));
     require('./services/adminAlerts').start();
     const reminders = require('./services/checkoutReminders');
     reminders.start().catch(reminders.warn);
