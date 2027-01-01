@@ -1,10 +1,11 @@
+import cubeKit from '../data/cubeKit.json';
 import ChalisaCubeV3 from '../components/ChalisaCubeV3';
 import { trackGrowth } from '../utils/growth';
 import React, {useState, useRef} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import API from '../utils/api';
 import {whatsAppLink, WA_LABEL} from '../utils/whatsapp';
-import PrintDemos, {printVideoSchemas} from '../components/PrintDemos';
+import PrintDemos, {PrinterDemo,printVideoSchemas} from '../components/PrintDemos';
 import StlKit from '../components/StlKit';
 import SEOHead from '../components/SEOHead';
 import {examples as everydayExamples} from '../data/dailyUse';
@@ -164,7 +165,8 @@ export default function StlPage(){
       <nav className="stl-links stl-jumps" aria-label="STL downloads">
           <Link to="/stl-files/daily-use">45 daily use designs · See how they work</Link>
           <Link to={gravity.path}>Gravity phone holder V2 STL · ₹{gravity.price}</Link>
-          <a href="#chalisa">Hanuman Chalisa STL · ₹250</a>
+          <a href="#hanuman-photo-cube">Photo cube V3 · ₹{cubeKit.price}</a>
+          <a href="#chalisa">Chalisa mini book · ₹250</a>
           <a href="#hanuman-photo-cube">Hanuman Chalisa cube STL · Enquire</a>
           <a href="#sample">Free fit-test STL</a>
           <a href="/stl-files/pocket-5-cable-winder">Pocket 5 cable winder STL · ₹300</a>
@@ -214,8 +216,11 @@ export default function StlPage(){
             <ChalisaCubeV3/>
             <p>Remove the keyring, lift the attached lid and unfold five photo panels. Choose a folded paper insert for the simpler build or print the 11 hinged pages shown above.</p>
             <p>The V3 ZIP includes 16 STL files, four 3MF plates, printable inserts and an assembly guide. Start with the fit test for a 0.4 mm nozzle. Pins and a metal ring are needed. Physical print testing is pending.</p>
-            <a className="stl-link" href={whatsAppLink('Hi SNERA! Please share the price and licence for the Hanuman Chalisa folding photo cube V3 digital ZIP (STL and 3MF, 0.4 mm nozzle).')}
-              target="_blank" rel="noopener noreferrer" onClick={()=>window.dispatchEvent(new Event('snera:whatsapp'))}>Ask about the V3 STL and 3MF files ↗</a>
+            <div className="stl-actions">
+              <Link className="stl-wa" to={cubeKit.path}>Get V3 STL &amp; 3MF · ₹{cubeKit.price}</Link>
+              <Link className="stl-link" to={cubeKit.physicalPath}>Pre-order the printed cube · ₹{cubeKit.physicalPrice}</Link>
+            </div>
+            {page!==stl && <PrinterDemo/>}
           </article>
         )}
       {page===stl && <article id="chalisa" className="stl-brief stl-offer" aria-labelledby="chalisa-name">

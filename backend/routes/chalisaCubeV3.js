@@ -46,3 +46,14 @@ router.get([path, path + '/download'], auth, limit({limit:30}), archive);
 router.post(path, auth, limit({limit:5}),
   express.raw({type:'application/zip',limit:bytes,inflate:false}), archive);
 module.exports = router;
+
+// Paid fulfilment uses the exact same private archive verified during upload.
+module.exports.asset = Object.freeze({
+  bytes, digest:sha256, price:require('../data/cubeKit.json').price, file,
+  async read(collection) {
+    const row = await collection.findOne(query,{projection:{archive:1}});
+    const data = Buffer.isBuffer(row?.archive) ? row.archive : row?.archive?.value(true);
+    if (!valid(data)) throw Error('Cube V3 unavailable');
+    return data;
+  }
+});

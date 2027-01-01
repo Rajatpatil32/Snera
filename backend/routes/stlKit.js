@@ -268,3 +268,8 @@ module.exports.forPocket5 = asset => {
   if (asset?.price !== 300 || typeof asset.read !== 'function') throw Error('Invalid Pocket 5 release');
   return createKit('pocket5-snap', 'SNERA-Pocket5-Snap-04mm.zip', asset);
 };
+
+module.exports.forCube = asset => {
+  if (asset?.price !== 299 || typeof asset.read !== 'function') throw Error('Invalid cube release');
+  return createKit('chalisa-cube-v3', asset.file, asset);
+};

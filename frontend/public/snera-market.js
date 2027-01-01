@@ -6,6 +6,7 @@
   const key = 'snera_market_v1';
   const markets = { IN:'India', US:'United States', CA:'Canada', WORLD:'Worldwide' };
   const domestic = {
+    'chalisa-cube':'/stl-files/hanuman-chalisa-photo-cube',
     'stl-kit':'/stl-files/hanuman-chalisa-mini-book',
     'custom-stl':'/stl-files',
     invitations:'/invitations/',
@@ -67,6 +68,7 @@
   }
   const path = () => loc.pathname.toLowerCase().replace(/\.html$/,'').replace(/\/+$/,'') || '/';
   function item(p) {
+    if (p === domestic['chalisa-cube'] || p === '/product/jai-shri-ram-hanuman-folding-photo-cube-keychain') return 'chalisa-cube';
     if (/^\/(wedding-websites|invitations\/weddings)(\/|$)/.test(p)) return 'wedding-websites';
     if (/^\/(custom-greetings|invitation-samples)(\/|$)/.test(p)) return 'greetings';
     if (/^\/(invitations|invitation-guides|wedding-invitation-message|product\/personalized-video-invitation|collection\/digital-video-invitations)(\/|$)/.test(p)) return 'invitations';
@@ -89,6 +91,11 @@
       if (p === '/checkout') {
         const row = JSON.parse(w.sessionStorage.getItem('snera_pending_store_order_v1'));
         return !!row && /^SNR\d{5,16}$/.test(row.number) && recent(row.at);
+      }
+      if (p === domestic['chalisa-cube']) {
+        const row = JSON.parse(w.sessionStorage.getItem('snera_cube_v3_stl_v1'));
+        return !!row && /^[a-f0-9]{64}$/.test(row.token) && row.licence==='personal' && recent(row.created) &&
+          /^STL-[A-F0-9]{24}$/.test(row.reference || '');
       }
       if (p === '/stl-files/gravity-phone-holder-v2') {
         const row = JSON.parse(w.sessionStorage.getItem('snera_gravity_v2_stl_v1'));

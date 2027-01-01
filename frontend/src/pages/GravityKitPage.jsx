@@ -1,3 +1,4 @@
+import {PrinterDemo} from '../components/PrintDemos';
 import React, {useEffect, useState} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import SEOHead from '../components/SEOHead';
@@ -100,6 +101,7 @@ export default function GravityKitPage() {
         <p>Use upright on a stable surface. Avoid vehicles, overhead mounting and vibration.</p>
       </section>
     </div>
+    <PrinterDemo/>
     <section className="ck-section ck-delivery" id="digital-delivery">
       <h2>Download, support and returns</h2>
       <p>{kit.delivery}</p><p>{kit.returns}</p><p>{kit.support}</p>

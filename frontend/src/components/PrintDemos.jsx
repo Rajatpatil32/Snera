@@ -44,3 +44,14 @@ export default function PrintDemos({bookOnly=false}) {
     {!bookOnly && <p className="sn-print-note">The first video shows a customer’s finished mini book. The second shows a separate print in progress. The ₹250 ZIP contains digital files only. Check the digital previews for the supplied design.</p>}
   </section>;
 }
+
+export function PrinterDemo({compact=false}) {
+  const content = <div className="sn-print-demos sn-print-book">
+    <Clip clip={demos.printer}/>
+    <p className="sn-print-note">Studio example · The printer is working on a separate piece.</p>
+  </div>;
+  return compact ? <details style={{marginBlock:16}}>
+    <summary style={{cursor:'pointer',paddingBlock:12}}>Inside SNERA · Watch 3D printing (8 sec)</summary>
+    {content}
+  </details> : <section aria-label="Inside SNERA’s 3D printing studio">{content}</section>;
+}

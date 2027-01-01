@@ -32,6 +32,7 @@ const PackPage = lazy(() => import('./pages/PackPage'));
 const MultiLinkCardPage = lazy(() => import('./pages/MultiLinkCardPage'));
 const PersonalisedNfcPage = lazy(() => import('./pages/PersonalisedNfcPage'));
 const DailyUsePage = lazy(() => import('./pages/DailyUsePage'));
+const CubeKitPage = lazy(() => import('./pages/CubeKitPage'));
 const GravityKitPage = lazy(() => import('./pages/GravityKitPage'));
 const ChalisaKitPage = lazy(() => import('./pages/ChalisaKitPage'));
 const StlPage = lazy(() => import('./pages/StlPage'));
@@ -176,6 +177,7 @@ export default function App({ productPreview }) {
                   <Route path="/stl-files/replacement-parts" element={<StlPage/>}/>
                   <Route path="/stl-files/gravity-phone-holder-v2" element={<GravityKitPage/>}/>
                   <Route path="/stl-files/hanuman-chalisa-mini-book" element={<ChalisaKitPage/>}/>
+                  <Route path="/stl-files/hanuman-chalisa-photo-cube" element={<CubeKitPage/>}/>
                   <Route path="/stl-files/keychains" element={<StlPage/>}/>
                   <Route path="/contact" element={<ContactPage/>}/>
                   <Route path="/about" element={<AboutPage/>}/>

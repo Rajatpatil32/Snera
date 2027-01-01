@@ -1,3 +1,4 @@
+import cubeKit from '../data/cubeKit.json';
 import React, { useEffect, useRef, useState } from 'react';
 import API from '../utils/api';
 import { trackGrowth } from '../utils/growth';
@@ -5,21 +6,23 @@ import gravityKit from '../data/gravityKit.json';
 import './StlKit.css';
 
 // A separate closure keeps payment recovery and download names isolated by kit.
-function createCheckout(gravity) {
-const STORAGE = gravity ? 'snera_gravity_v2_stl_v1' : 'snera_chalisa_stl_v1';
+function createCheckout(kind) {
+const cube = kind === 'cube';
+const gravity = kind === 'gravity';
+const STORAGE = cube ? 'snera_cube_v3_stl_v1' : gravity ? 'snera_gravity_v2_stl_v1' : 'snera_chalisa_stl_v1';
 const WEEK = 7 * 86400000;
 // Same immutable release as backend/routes/stlKit.js, which verifies its SHA-256.
-const KIT_BYTES = gravity ? 3804320 : 16755579;
-const base = gravity ? '/stl-kit/gravity-v2' : '/stl-kit';
-const price = gravity ? gravityKit.price : 250;
-const ZIP_NAME = gravity ? 'SNERA-Gravity-V2.zip' : 'SNERA-Hanuman-Chalisa-STL-Kit.zip';
+const KIT_BYTES = cube ? 9701306 : gravity ? 3804320 : 16755579;
+const base = cube ? '/stl-kit/chalisa-cube-v3' : gravity ? '/stl-kit/gravity-v2' : '/stl-kit';
+const price = cube ? cubeKit.price : gravity ? gravityKit.price : 250;
+const ZIP_NAME = cube ? 'SNERA-Chalisa-Cube-V3-04mm.zip' : gravity ? 'SNERA-Gravity-V2.zip' : 'SNERA-Hanuman-Chalisa-STL-Kit.zip';
 const SAVE_MS = 90000;
 const TERMS = {
   personal: 'Print for yourself or give finished prints as gifts. Selling prints requires separate permission.',
   'commercial-print': 'You may print for personal use, give prints as gifts and sell finished physical prints.',
 };
 const knownLicence = value => Object.prototype.hasOwnProperty.call(TERMS, value);
-const offerReady = data => data?.available === true && data.price === price && knownLicence(data.licence) && (!gravity || data.licence === 'personal');
+const offerReady = data => data?.available === true && data.price === price && knownLicence(data.licence) && (!(gravity || cube) || data.licence === 'personal');
 const requiresCheck = session => !!(session?.signed || session?.delivered || session?.hold);
 
 function readSession() {
@@ -47,7 +50,7 @@ function newSession(licence) {
 }
 
 function checkOrder(order, session) {
-  return (order?.amount === price * 100 || (order?.amount === (gravity ? 14900 : 15000) && session.orderId === order.orderId && !!session.reference)) && typeof order.paid === 'boolean' &&
+  return (order?.amount === price * 100 || (!cube && order?.amount === (gravity ? 14900 : 15000) && session.orderId === order.orderId && !!session.reference)) && typeof order.paid === 'boolean' &&
     /^STL-[A-F0-9]{24}$/.test(order.reference) && /^order_[A-Za-z0-9]{1,64}$/.test(order.orderId) &&
     (order.paid || /^rzp_live_[A-Za-z0-9]+$/.test(order.key)) &&
     (!session.reference || session.reference === order.reference) &&
@@ -265,7 +268,7 @@ function StlKit({onAvailability} = {}) {
       const gateway = new window.Razorpay({
         key:data.key, amount:data.amount, currency:'INR', order_id:data.orderId, name:'SNERA',
         retry:{enabled:false},
-        description:gravity ? 'Gravity phone holder V2 · STL and 3MF files' : 'Hanuman Chalisa mini book · STL download',
+        description:cube ? 'Hanuman Chalisa photo cube V3 · STL and 3MF download' : gravity ? 'Gravity phone holder V2 · STL and 3MF files' : 'Hanuman Chalisa mini book · STL download',
         handler:proof => {
           if (attempt.current !== marker) return;
           attempt.current = null;
@@ -331,21 +334,21 @@ function StlKit({onAvailability} = {}) {
         {session.delivered ? 'Download again' : 'Recheck payment & download'}
       </button>}
       {canPay && <button type="button" disabled={!accepted || !!busy} onClick={pay}>
-        {session?.reference ? 'Retry original order' : (gravity ? 'Buy V2 files · ₹' + price : 'Buy STL kit · ₹250')}
+        {session?.reference ? 'Retry original order' : (cube ? 'Buy V3 files · ₹' + price : gravity ? 'Buy V2 files · ₹' + price : 'Buy STL kit · ₹250')}
       </button>}
     </div>
     {saveUrl && !expired && <small>Download didn’t start? Tap Save ZIP within 90 seconds to save the copy already on this device.</small>}
     {session && !session.delivered && !expired && <small>Already paid? Recheck above. Do not pay again. For help, share only your order reference with SNERA.</small>}
     <div role="status" aria-live="polite">{message || busy}</div>
-    {!gravity && session?.delivered && !expired && <KitReview token={session.token}/>}
+    {!gravity && !cube && session?.delivered && !expired && <KitReview token={session.token}/>}
   </div>;
 }
 
 return StlKit;
 }
-const StlKit = createCheckout(false);
+const StlKit = createCheckout('book');
 export default StlKit;
-export const GravityCheckout = createCheckout(true);
+export const GravityCheckout = createCheckout('gravity');
 
 function KitReview({token}) {
   const [note,setNote] = useState('');
@@ -405,3 +408,5 @@ function KitReview({token}) {
     </form>
   </details>;
 }
+
+export const CubeCheckout = createCheckout('cube');

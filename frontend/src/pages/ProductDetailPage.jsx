@@ -1,7 +1,8 @@
+import cubeKit from '../data/cubeKit.json';
 import ChalisaCubeV3, {cubeId, cubeSlug} from '../components/ChalisaCubeV3';
 import { collectionLabel } from '../utils/collectionLabel';
 import { CopyChoice, offerLink, OptionFinder } from '../components/ProductChoice';
-import PrintDemos, { bookSlug, printVideoSchemas } from '../components/PrintDemos';
+import PrintDemos, { bookSlug, printVideoSchemas, PrinterDemo } from '../components/PrintDemos';
 import ProductAnswers from '../components/ProductAnswers';
 import SneraLoader from '../components/SneraLoader';
 import { ProductPreview } from '../components/ProductPreview';
@@ -463,7 +464,7 @@ function ProductView({ product, colour, size }) {
   const isPhotoCube = product._id === cubeId || product.slug === cubeSlug;
   const isMiniBook = product.slug === bookSlug;
   const isGravityHolder = product.slug === gravitySlug && product.category === 'Gifts';
-  const preOrder = isGravityHolder && (sm?.preOrder ?? product.tags?.includes('made to order'));
+  const preOrder = isPhotoCube || isGravityHolder && (sm?.preOrder ?? product.tags?.includes('made to order'));
   const showMechanism = isGravityHolder && activeImg === 'demo';
   const headProduct = sm
     ? { price: finalPrice, inStock: !unavailable, preOrder, seo: { metaTitle: sm.title, metaDescription: sm.description, keywords: sm.keywords, ogTitle: sm.og?.title, ogDescription: sm.og?.description } }
@@ -481,7 +482,10 @@ function ProductView({ product, colour, size }) {
     pageDescription: metaDescription,
   });
 
-  const pageSchemas = isMiniBook ? [...schemas, ...printVideoSchemas(true)] : schemas;
+  const showPrinter = isPhotoCube || isMiniBook || isGravityHolder ||
+    /3d[ -]?print/i.test([product.name,...(product.tags || [])].join(' '));
+  const pageSchemas = isMiniBook ? [...schemas, ...printVideoSchemas()] :
+    showPrinter ? [...schemas, printVideoSchemas()[1]] : schemas;
   return (
     <>
       <SEOHead
@@ -603,7 +607,11 @@ function ProductView({ product, colour, size }) {
                   </span>
                 )}
               </div>
-              {isGravityHolder ? (
+              {isPhotoCube ? <div style={{paddingBlock:12,lineHeight:1.6}}>
+                <p>{sm?.preOrderAdvice || 'Physical pre-order for India. This is a CAD preview. Print testing is pending. Check dispatch timing before payment.'}</p>
+                <a href="#cube-motion" style={{textDecoration:'underline'}}>Watch the cube unfold</a>
+                {' · '}<Link to={cubeKit.path} style={{textDecoration:'underline'}}>Buy the digital files · ₹{cubeKit.price}</Link>
+              </div> : isGravityHolder ? (
                 <div style={{background:'var(--off)',borderRadius:8,padding:'.8rem 1rem .35rem',fontSize:'.92rem',lineHeight:1.55}}>
                   <p style={{margin:0}}>{unavailable ? 'The assembled holder is currently unavailable.' :
                     sm?.preOrderAdvice || 'Check phone fit and dispatch timing before paying. The images are CAD previews.'}</p>
@@ -761,7 +769,7 @@ function ProductView({ product, colour, size }) {
                   <div style={{fontSize:'.78rem'}}>Before discounts, for this selection alone. Final total at checkout.</div>
                 </div>
               )}
-              {sm?.preOrderAdvice && !isGravityHolder && <p style={{fontSize:'.9rem',lineHeight:1.6,padding:'.75rem',background:'var(--off)',border:'1px solid var(--sand)',margin:0}}>{sm.preOrderAdvice}</p>}
+              {sm?.preOrderAdvice && !isGravityHolder && !isPhotoCube && <p style={{fontSize:'.9rem',lineHeight:1.6,padding:'.75rem',background:'var(--off)',border:'1px solid var(--sand)',margin:0}}>{sm.preOrderAdvice}</p>}
               {/* ── Qty + Add to cart ── */}
               <div data-snera-buy="" style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'.65rem' }}>
                 <div style={{ display:'flex', alignItems:'center', border:'1px solid var(--sand)' }}>
@@ -821,10 +829,11 @@ function ProductView({ product, colour, size }) {
               </details>}
               <ProductEnquiry product={product} link={link} qty={qty} selection={[colourLabel(product.colorGroups?.[activeColour]?.name), selSize].filter(v => v && !/^(standard|one size|default(?: title)?|new colou?r)$/i.test(v)).join(' / ')}/>
               {isMiniBook && <PrintDemos bookOnly/>}
-              {isPhotoCube && <section aria-label="How the Hanuman photo cube opens">
+              {isPhotoCube && <section id="cube-motion" style={{scrollMarginTop:160}} aria-label="How the Hanuman photo cube opens">
                 <ChalisaCubeV3/>
-                <Link to="/stl-files#hanuman-photo-cube" style={{textDecoration:'underline'}}>Print your own cube · V3 STL and 3MF files</Link>
+                <Link to={cubeKit.path} style={{textDecoration:'underline'}}>Print your own cube · V3 STL and 3MF files</Link>
               </section>}
+              <PrinterDemo compact={!showPrinter}/>
               <div style={{ display:'flex', flexWrap:'wrap', gap:'.65rem 1.25rem', fontSize:'.8rem' }}>
                 {!isPhotoCube && !isGravityHolder && (product.category === 'Gifts' || /3d[ -]?print/i.test([product.category,product.name,...(product.tags || [])].join(' '))) &&
                   <Link to="/stl-files" state={{product:product.slug}} style={{textDecoration:'underline'}}>{isMiniBook ? 'Request a custom STL design' : 'Request an STL file'}</Link>}

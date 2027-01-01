@@ -9,6 +9,7 @@ const route = item => '/digital/' + item.slug;
 const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const descriptions = {
+  'chalisa-cube':'3D print a folding Hanuman Chalisa photo cube keychain. Get 16 STL files and four 3MF plates for a 0.4 mm nozzle. Ask on WhatsApp for local pricing.',
   'stl-kit':'Download the Hanuman Chalisa Mini Book STL and 3MF kit with two nozzle editions, sliding plates and printable Hindi inserts. Ask for pricing on WhatsApp.',
   'custom-stl':'Order a custom STL file from a sketch, photo or measurements. Get a WhatsApp quote for a downloadable 3D model you can print locally.',
   invitations:'Personalise an HD video invitation for a wedding, birthday or baby shower. Ask SNERA about designs, delivery time and pricing on WhatsApp.',
@@ -16,6 +17,7 @@ const descriptions = {
   'wedding-websites':'Share your wedding schedule, venue directions and RSVP form in one link. Request a WhatsApp quote for a personalised wedding website.'
 };
 const titles = {
+  'chalisa-cube':'Hanuman Chalisa Photo Cube V3 STL & 3MF Files',
   'stl-kit':'Hanuman Chalisa Mini Book STL & 3MF Files',
   'custom-stl':'Custom STL Design for 3D Printing',
   'invitations':'Personalised Video Invitations for WhatsApp',

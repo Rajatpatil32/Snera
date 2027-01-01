@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
 import SEOHead from '../components/SEOHead';
-import PrintDemos, {bookSlug, printVideoSchemas} from '../components/PrintDemos';
+import PrintDemos, {bookSlug, printVideoSchemas, PrinterDemo} from '../components/PrintDemos';
 import StlKit from '../components/StlKit';
 import API from '../utils/api';
 import {whatsAppLink} from '../utils/whatsapp';
@@ -40,7 +40,7 @@ const schemas = (inStock,feedback) => [
   }))},
   {'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:crumbs.map(([name,path],i)=>
     ({'@type':'ListItem',position:i+1,name,item:site+path}))},
-  ...printVideoSchemas(true)
+  ...printVideoSchemas()
 ];
 
 function Preview() {
@@ -136,6 +136,7 @@ export default function ChalisaKitPage() {
         <p>{kit.customerPrint.note}</p>
         <div className="ck-links"><a href="#kit-previews">See the ZIP previews</a></div>
         <PrintDemos bookOnly/>
+        <PrinterDemo/>
         <div className="ck-links"><a href="#buy">Back to the ₹{kit.price} kit</a></div>
       </section>
     </div>

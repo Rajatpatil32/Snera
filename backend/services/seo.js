@@ -1970,6 +1970,22 @@ function buildProductSeo(product, ctx = {}) {
     if (!clean(seoFields.ogDescription)) seo.og.description = seo.description;
     seo.editorialRevision = '2027-01-01T07:00:00Z';
   }
+  if (product.slug === 'jai-shri-ram-hanuman-folding-photo-cube-keychain') {
+    const kit = require('../data/cubeKit.json');
+    seo.preOrder = true;
+    seo.madeToOrder = true;
+    seo.devotional = true;
+    seo.editorialRevision = '2027-01-01T12:44:00Z';
+    seo.preOrderAdvice = 'India pre-order for one assembled V3 keychain. The animation is a CAD preview. Physical testing is pending. Please confirm dispatch timing before payment.';
+    seo.enquiry = {label:'Check cube availability', message:'Hi SNERA, when could the assembled Hanuman Chalisa V3 photo cube be dispatched? '+seo.url};
+    seo.longDescription = product.description;
+    seo.buyerTip = {q:'What comes with the Hanuman Chalisa photo cube?',a:'One assembled red keychain with five Hanuman pictures, 11 folding pages and a metal ring. The digital files are sold separately.'};
+    seo.faq = [seo.buyerTip, {q:kit.questions[2][0],a:kit.questions[2][1]}, {q:kit.questions[3][0],a:kit.questions[3][1]},
+      {q:'Can I order this as a Hanuman Jayanti return gift?',a:'Yes. Ask SNERA to confirm the quantity, PIN code and event date before placing a bulk order.'},
+      {q:'Is this the sliding mini book?',a:'This cube opens into five photo panels with hinged pages. The sliding mini book is a separate design.'},
+      {q:'क्या यह तैयार हनुमान चालीसा कीचेन है?',a:'हाँ, यह पाँच तस्वीरों और 11 पन्नों वाला तैयार कीचेन है। प्री-ऑर्डर से पहले भेजने की तारीख पूछ लें।'}];
+    seo.facts = [{label:'Format',value:'Assembled photo cube keychain'}, {label:'Closed size',value:'Approx. 51 × 49 × 43 mm, excluding ring'}, {label:'Availability',value:seo.inStock?'Pre-order in India':'Out of stock'}, {label:'Care',value:'Remove the ring before opening. Keep dry and away from small children.'}];
+  }
   const anchors = new Set();
   seo.faq = seo.faq.map(row => {
     const stem = 'answer-' + (toSlug(row.q).slice(0,84).replace(/-+$/, '') || 'detail');

@@ -1,0 +1,119 @@
+{
+  "path": "/stl-files/hanuman-chalisa-photo-cube",
+  "sku": "SNERA-CHALISA-CUBE-V3-STL",
+  "price": 299,
+  "physicalPrice": 499,
+  "physicalPath": "/product/jai-shri-ram-hanuman-folding-photo-cube-keychain",
+  "title": "Hanuman Chalisa Photo Cube V3 STL & 3MF – ₹299 | SNERA",
+  "h1": "Hanuman Chalisa photo cube keychain V3 · STL & 3MF",
+  "description": "Print a folding Hanuman Chalisa keychain with five photo panels. The ₹299 V3 ZIP includes 16 STL files, four 3MF plates and a fit test for a 0.4 mm nozzle.",
+  "intro": "Make a folding Hanuman keychain with five photo panels. Choose the simpler paper insert or build the 11 hinged pages shown in the animation.",
+  "notice": "CAD prototype. A physical print test is pending. Print the fit test first and check the hinges and keyring before printing a full set.",
+  "message": "Hi SNERA, I’m interested in the Hanuman Chalisa photo cube V3 STL and 3MF kit. Can you help me choose the right build for my printer?",
+  "gallery": [
+    {
+      "src": "/demos/hanuman-chalisa-cube-v3.jpg",
+      "alt": "Closed red Hanuman Chalisa V3 cube with attached lid and keyring"
+    },
+    {
+      "src": "/demos/hanuman-chalisa-cube-v3.gif",
+      "alt": "V3 photo cube opening to show five pictures and eleven folding pages"
+    }
+  ],
+  "delivery": "Digital delivery is free. Save the ZIP in the checkout tab after payment is verified. No physical items are shipped.",
+  "returns": "After we deliver the ZIP, we don’t accept change-of-mind returns. If the files are missing or defective, we’ll help you get a working copy. We’ll review duplicate charges for a refund.",
+  "support": "Email contact@snera.in with your order reference. Never share your UPI PIN or OTP.",
+  "offerTerms": {
+    "availableDeliveryMethod": "http://purl.org/goodrelations/v1#DeliveryModeDirectDownload",
+    "shippingDetails": {
+      "@type": "OfferShippingDetails",
+      "shippingDestination": {
+        "@type": "DefinedRegion",
+        "addressCountry": "IN"
+      },
+      "shippingRate": {
+        "@type": "MonetaryAmount",
+        "value": 0,
+        "currency": "INR"
+      },
+      "deliveryTime": {
+        "@type": "ShippingDeliveryTime",
+        "handlingTime": {
+          "@type": "QuantitativeValue",
+          "minValue": 0,
+          "maxValue": 0,
+          "unitCode": "DAY"
+        },
+        "transitTime": {
+          "@type": "QuantitativeValue",
+          "minValue": 0,
+          "maxValue": 0,
+          "unitCode": "DAY"
+        }
+      }
+    },
+    "hasMerchantReturnPolicy": {
+      "@type": "MerchantReturnPolicy",
+      "applicableCountry": "IN",
+      "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
+      "merchantReturnLink": "https://snera.in/refund-policy#digital-kit"
+    }
+  },
+  "contents": [
+    [
+      "Start with the fit test",
+      "Use 00_Fit_test.3mf to check seven samples. Slice at 100% scale with your own printer and filament profile."
+    ],
+    [
+      "Paper build · 6 pieces",
+      "Print P_Easy_body.3mf and fold the paper insert. This version needs fewer printed parts."
+    ],
+    [
+      "Mechanical build · 17 pieces",
+      "Print M1_Mechanical_body.3mf and M2_Pages_11.3mf. The second plate includes ten leaves and one end page."
+    ],
+    [
+      "Individual parts and artwork",
+      "The ZIP includes 16 STL files including seven test pieces, four 3MF plates, Start-here.pdf, Inserts-A4.pdf and Checks.txt."
+    ]
+  ],
+  "questions": [
+    [
+      "Will I receive a physical keychain for ₹299?",
+      "No. This is a personal-use digital download. The assembled photo cube is a separate ₹499 pre-order in India."
+    ],
+    [
+      "What do I need to 3D print the cube?",
+      "Use a 0.4 mm nozzle, filament, straight 1.75 mm hinge pins and a metal keyring with a 20 mm inner diameter. You also need paper for the inserts and adhesive."
+    ],
+    [
+      "How does the Hanuman Chalisa cube open?",
+      "Remove the ring from the two locking tabs, lift the attached lid and fold down the panels. Unfold the pages to read the Chalisa."
+    ],
+    [
+      "How big is the closed photo cube?",
+      "The V3 model measures about 51 × 49 × 43 mm before adding the loose metal ring. Printed dimensions can vary."
+    ],
+    [
+      "Can I sell printed cubes or share the design?",
+      "The personal licence allows prints for yourself and gifts. Selling prints requires separate permission. Do not redistribute the files."
+    ],
+    [
+      "How do I download the ZIP after payment?",
+      "Save the ZIP in the same checkout tab after payment verification. You can recover it there for seven days from order creation. If debited, recheck payment before trying again."
+    ],
+    [
+      "क्या यह हनुमान चालीसा कीचेन की प्रिंट फ़ाइल है?",
+      "हाँ, इस डिजिटल पैक में STL और 3MF फ़ाइलें हैं। तैयार कीचेन अलग से ऑर्डर करें।"
+    ]
+  ],
+  "answerIds": {
+    "Will I receive a physical keychain for ₹299?": "answer-digital-only",
+    "What do I need to 3D print the cube?": "answer-supplies",
+    "How does the Hanuman Chalisa cube open?": "answer-open",
+    "How big is the closed photo cube?": "answer-size",
+    "Can I sell printed cubes or share the design?": "answer-licence",
+    "How do I download the ZIP after payment?": "answer-download",
+    "क्या यह हनुमान चालीसा कीचेन की प्रिंट फ़ाइल है?": "answer-hindi"
+  }
+}

@@ -63,6 +63,7 @@ app.use('/api', storeTraffic.router);
 const stlKit = require('./routes/stlKit');
 app.use('/api/stl-kit/gravity-v2', stlKit.forGravity(require('./services/gravityAsset')));
 app.use('/api/stl-kit/pocket5-snap', stlKit.forPocket5(require('./services/pocket5Asset')));
+app.use('/api/stl-kit/chalisa-cube-v3', stlKit.forCube(require('./routes/chalisaCubeV3').asset));
 app.use('/api/stl-kit', stlKit);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

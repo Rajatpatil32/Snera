@@ -171,7 +171,7 @@ function inject(shell, page) {
   const html = source.replace('</head>', () => `    ${markTags(page.head)}\n      <noscript><style>#boot-loader{display:none!important}</style></noscript>\n  </head>`);
   // A slow or failed script should never obscure a real product with a
   // full-screen loader. The React app can adopt this same article on boot.
-  if (nfcPage || page.path.startsWith('/stl-files/daily-use') || page.path === '/stl-files/hanuman-chalisa-mini-book' || page.path === '/stl-files/gravity-phone-holder-v2' || /^\/(product|collection|blog|custom)\/[a-z0-9_-]+$/i.test(page.path)) {
+  if (nfcPage || page.path.startsWith('/stl-files/daily-use') || page.path === '/stl-files/hanuman-chalisa-mini-book' || page.path === '/stl-files/hanuman-chalisa-photo-cube' || page.path === '/stl-files/gravity-phone-holder-v2' || /^\/(product|collection|blog|custom)\/[a-z0-9_-]+$/i.test(page.path)) {
     return html.replace(LOADER, () => '<div id="root"><div class="snera-product-preview">' + page.body + '</div>');
   }
   return html.replace(LOADER, (m) => m + page.body);
@@ -749,10 +749,11 @@ function updateShellImages(file) {
     path:'/stl-files/pocket-5-cable-winder', indexable:true, lastmod:'2027-01-01',
     images:['closed.webp','open.webp','inside.webp','dial.webp','assembly.gif'].map(view=>origin+'/demos/pocket5-snap/'+view)
   };
+  const cubeKit = manifest.pages.find(p=>p.indexable && p.path==='/stl-files/hanuman-chalisa-photo-cube');
   const gravityKit = manifest.pages.find(p=>p.indexable && p.path==='/stl-files/gravity-phone-holder-v2');
   const stlDesign = stlPage ? {...stlSource(stlPage), ...stlPage.stlService,
     questions:stlPage.stlQuestions || require('../src/data/stl.json').questions.map(([question])=>question),
-    guides:manifest.pages.filter(p=>p.indexable && p.path!==kitPath && p!==gravityKit && p.path.startsWith('/stl-files/') && p.stlQuestions)
+    guides:manifest.pages.filter(p=>p.indexable && p.path!==kitPath && p!==gravityKit && p!==cubeKit && p.path.startsWith('/stl-files/') && p.stlQuestions)
       .map(stlSource)} : null;
   const internationalDigital = digital && {
     store:'SNERA',language:'en',market:'Outside India',delivery:'Digital only',
@@ -764,6 +765,7 @@ function updateShellImages(file) {
       .map(p=>({url:origin+p.path, ...p.daily, demo:p.demo, video:p.video.contentUrl,
         status:'Design concept. Enquiries only. File creation and physical testing pending.',delivery:'STL by quote. Printed product enquiries in India only.'})),
     store:'SNERA', language:'en-IN', market:'India', currency:'INR', products:sources, videoDesigns, weddingDesigns, stlDesign,
+    photoCube:cubeKit ? {name:'Hanuman Chalisa V3 photo cube keychain STL and 3MF',...stlSource(cubeKit),price:cubeKit.kitPrice,nozzle:'0.4 mm',licence:'Personal',physicalProduct:origin+'/product/jai-shri-ram-hanuman-folding-photo-cube-keychain'} : null,
     gravityKit:gravityKit ? {name:'Gravity phone holder V2 STL and 3MF', ...stlSource(gravityKit), price:gravityKit.kitPrice,
       format:'Personal-use digital ZIP', status:'CAD prototype, hardware and assembly required'} : null,
     cableWinder:{name:'Pocket 5 cable winder and SIM card organiser STL',url:origin+pocket5.path,

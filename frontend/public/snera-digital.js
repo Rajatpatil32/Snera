@@ -60,6 +60,22 @@
       ]
     },
     {
+      slug: 'chalisa-cube', nav: 'Photo cube', category: 'STL + 3MF download',
+      title: 'Hanuman Chalisa Photo Cube V3 STL',
+      intro: 'Make a keychain with five photo panels and a folded paper insert or 11 hinged pages. The ZIP contains 16 STL files, four 3MF plates, printable inserts and a guide. This prototype awaits a physical print test.',
+      detail: 'Personal licence · 0.4 mm nozzle · Digital files only',
+      photos: [
+        ['/demos/hanuman-chalisa-cube-v3.jpg','Closed cube','CAD preview of the Hanuman Chalisa photo cube keychain',540,384],
+        ['/demos/hanuman-chalisa-cube-v3.gif','Watch it open','Animated V3 folding photo cube with eleven pages',540,384]
+      ],
+      ratio:'wide', followup:'the personal licence and how I’ll receive the V3 ZIP',
+      questions:[
+        ['Is the assembled cube shipped?', 'Only the digital files are supplied outside India. You can print the keychain locally.', 'answer-download'],
+        ['What supplies will I need?', 'Use a 0.4 mm nozzle, filament, 1.75 mm hinge pins, paper, adhesive and a metal ring with a 20 mm inner diameter. Start with the fit test.', 'answer-materials'],
+        ['May I sell my prints?', 'The personal licence allows prints for yourself or as gifts. Selling prints requires separate permission. Do not redistribute the files.', 'answer-personal']
+      ]
+    },
+    {
       slug: 'custom-stl', nav: 'Custom STL', category: '3D design service',
       title: 'Custom STL Design',
       intro: 'Your idea. Our 3D design skills. Describe what you want to print or send a sketch or photo on WhatsApp. Include any sizes you know in millimetres for a custom STL quote.',
@@ -159,7 +175,9 @@
         '<a class="snd-answer" target="_blank" rel="noopener noreferrer" href="'+escape(whatsapp({title:'Gravity phone holder V2 STL and 3MF files',followup:'the personal licence and file delivery'},markets.WORLD,0,0,'/digital/custom-stl'))+'">Ask for the V2 file price on WhatsApp</a></p>' : '';
     const everyday = item.slug === 'custom-stl'
       ? '<p><a class="snd-answer" href="/stl-files/daily-use">Explore 45 daily use STL concepts and ask for a file quote</a></p>' : '';
-    return everyday + gravity + project + item.questions.map(([q,a,id])=>
+    const video = ['stl-kit','chalisa-cube','custom-stl'].includes(item.slug)
+      ? '<details><summary>Inside SNERA · Watch 3D printing (8 sec)</summary><video muted playsinline controls preload="none" width="225" height="400" style="max-width:100%;height:auto" poster="/demos/stl-print-v1.jpg" src="/demos/stl-print-v1.mp4"></video><p>Studio example showing a separate print.</p></details>' : '';
+    return video + everyday + gravity + project + item.questions.map(([q,a,id])=>
       `<details id="${escape(id)}"><summary>${escape(q)}</summary><p>${escape(a)}</p><a class="snd-answer" href="#${escape(id)}" aria-label="Link to this answer — ${escape(q)}">Link to this answer</a></details>`
     ).join('');
   }
